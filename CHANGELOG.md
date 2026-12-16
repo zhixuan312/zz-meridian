@@ -15,7 +15,7 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 ### Breaking
 
-- **The template now has a `/health` route, and its password gate (`proxy.ts`) leaves `/health` open.** A project that takes these files over by hand and has its own page at `/health` keeps one of the two, and takes the opening in `proxy.ts` only if what it answers there may be public.
+- **The template now has a `/health` route, and its password gate (`proxy.ts`) leaves `/health` open.** A project that takes these files over by hand and has its own page at `/health` keeps one of the two, and takes the opening in `proxy.ts` only if what it answers there may be public. A project that takes `app/health/route.ts` by hand also declares `/health` in `requestDependentRoutes` in `scripts/verify.config.ts` (the template does), or its route policy (`node scripts/route-policy.ts`) fails.
 
 ### Fixed
 

@@ -227,6 +227,9 @@ const config: VerifyConfig = {
       pressRoutes: ROLE_ROUTES,
     },
   },
+  // `/health` answers with the version that is running and is never cached: it reads the headers on every request, so
+  // it cannot be prerendered into the build.
+  requestDependentRoutes: [{ path: '/health', reason: 'Answers with the version that is running, never cached: it reads the headers on every request.' }],
   refusal,
 };
 
