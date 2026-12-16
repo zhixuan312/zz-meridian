@@ -33,6 +33,8 @@ COPY --from=build --chown=node:node /app/.next ./.next
 COPY --from=build --chown=node:node /app/public ./public
 # The Atlas's source markdown, decisions, token files and the config files `next start` reads; never tests, .git or .env.
 COPY --from=build --chown=node:node /runtime ./
+ARG APP_RELEASE
+ENV APP_RELEASE=${APP_RELEASE}
 EXPOSE 80
 USER node
 CMD ["sh", "-c", "{ [ -n \"$DEMO_PASSWORD\" ] || [ \"$DEMO_READ_ONLY\" = \"1\" ]; } || { echo 'DEMO_PASSWORD is not set and DEMO_READ_ONLY is not 1; refusing to start' >&2; exit 1; }; exec node_modules/.bin/next start -p 80 -H 0.0.0.0"]

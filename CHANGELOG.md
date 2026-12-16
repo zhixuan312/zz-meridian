@@ -7,7 +7,7 @@ Every release of ZZ Meridian, newest first. Versions follow semver: a removed or
 ### Added
 
 - **`DEMO_READ_ONLY=1` opens a deployment to the public without letting anyone write.** Every collection bound in `src/data/access.ts` refuses `create`, `update` and `remove`, and each form answers "This is a public demo, so changes are not saved." where it shows its errors. Reads, filters, the CSV export and View as work as before. `/api/assistant` answers 404 and the assistant is not drawn, whatever `ASSISTANT_*` says. Unset, nothing changes.
-- **`GET /health` answers the running version.** It is open in every mode, the password gate included, and is never cached.
+- **`GET /health` answers the running release.** It answers JSON with `ok` and `release` — `release` is `APP_RELEASE` when set, otherwise the package version — open in every mode, the password gate included, and never cached.
 
 ### Changed
 

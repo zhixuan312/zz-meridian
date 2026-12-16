@@ -108,12 +108,26 @@ describe('the read-only public demo', () => {
     expect(malformed.status).toBe(404);
   });
 
-  it('answers GET /health with the package version and no cache', async () => {
+  it('answers GET /health with ok and release as JSON, using APP_RELEASE when set and the package version otherwise, and no cache', async () => {
     const version = (JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { version: string }).version;
-    const res = await health();
-    expect(res.status).toBe(200);
-    expect(await res.text()).toBe(version);
-    expect(res.headers.get('cache-control')).toBe('no-store');
+    const saved = process.env.APP_RELEASE;
+    const answer = async (expected: string) => {
+      const res = await health();
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toBe('application/json');
+      expect(res.headers.get('cache-control')).toBe('no-store');
+      expect(await res.text()).toBe(expected);
+    };
+    try {
+      delete process.env.APP_RELEASE;
+      await answer(JSON.stringify({ ok: true, release: version }));
+      process.env.APP_RELEASE = '';
+      await answer(JSON.stringify({ ok: true, release: version }));
+      process.env.APP_RELEASE = '0.39.9-abc1234';
+      await answer('{"ok":true,"release":"0.39.9-abc1234"}');
+    } finally {
+      if (saved === undefined) delete process.env.APP_RELEASE; else process.env.APP_RELEASE = saved;
+    }
   });
 });
 

@@ -86,4 +86,32 @@ describe('the demo image mark', () => {
     const runtime = dockerfile.slice(runtimeStart);
     expect(runtime).toMatch(/^COPY --from=build\b[^\n]*\/app\/public\s+\.\/public\s*$/m);
   });
+
+  it('demo.yml names only the two CapRover secrets and feeds one release string to the tag and APP_RELEASE', () => {
+    const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/demo.yml'), 'utf8');
+    const caprover = [...workflow.matchAll(/secrets\.(CAPROVER_[A-Z0-9_]+)/g)].map((m) => m[1]);
+    expect([...new Set(caprover)].sort()).toEqual(['CAPROVER_TOKEN_MERIDIAN', 'CAPROVER_URL']);
+    expect(workflow).not.toMatch(/CAPROVER_SERVER|CAPROVER_APP_TOKEN|CAPROVER_APP\b/);
+
+    const metaStep = workflow.match(/id: meta\n\s+run: \|\n((?: {10}[^\n]*\n)+)/);
+    expect(metaStep).toBeTruthy();
+    const script = metaStep![1]!.split('\n').map((l) => l.slice(10)).join('\n');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'meridian-demo-meta-'));
+    temps.push(dir);
+    const out = path.join(dir, 'github-output');
+    fs.writeFileSync(out, '');
+    const meta = spawnSync('sh', ['-c', script], {
+      cwd: ROOT,
+      env: { ...process.env, GITHUB_SHA: '0123456789abcdef0123456789abcdef01234567', GITHUB_OUTPUT: out },
+      encoding: 'utf8',
+    });
+    expect(meta.status, meta.stderr).toBe(0);
+    const version = (JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { version: string }).version;
+    const release = `${version}-0123456`;
+    const lines = fs.readFileSync(out, 'utf8').trim().split('\n');
+    expect(lines).toContain(`image=ghcr.io/zhixuan312/zz-meridian:${release}`);
+    expect(lines).toContain(`release=${release}`);
+    expect(workflow).toMatch(/tags: \$\{\{ steps\.meta\.outputs\.image \}\}/);
+    expect(workflow).toMatch(/build-args: APP_RELEASE=\$\{\{ steps\.meta\.outputs\.release \}\}/);
+  });
 });
