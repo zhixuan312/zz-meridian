@@ -10,7 +10,8 @@ RUN npm install -g pnpm@11.9.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
-RUN pnpm build && \
+RUN sh .github/demo/apply.sh && \
+    pnpm build && \
     mkdir -p /runtime && \
     cp package.json next.config.ts tsconfig.json pnpm-workspace.yaml README.md CONTRIBUTING.md CHANGELOG.md /runtime/ && \
     cp -r docs decisions tokens /runtime/ && \
@@ -28,6 +29,7 @@ WORKDIR /app
 ENV NODE_ENV=production PORT=80 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/.next ./.next
+COPY --from=build --chown=node:node /app/public ./public
 # The Atlas's source markdown, decisions, token files and the config files `next start` reads; never tests, .git or .env.
 COPY --from=build --chown=node:node /runtime ./
 EXPOSE 80
