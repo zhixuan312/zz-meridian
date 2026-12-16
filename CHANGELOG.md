@@ -14,6 +14,10 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 - **`scripts/lib/tier2.ts` no longer exports `History`, `HISTORY_FILE`, `SPREAD`, `readHistory`, `nextHistory` or `staleBaseline`; `compare` and `table` take a measured baseline's values and label rather than a history, `reportRun` no longer takes `previousTag`, and `node scripts/test-run.ts stage tier2` is removed.** Delete code that reads, merges or uploads `scripts/perf-history.json`; `reportRun` and `reportOrWarn` now compare locally with the last `out/perf-record.json` (or the seed), or take `baseline: { values, label, commit }` for a measured baseline. Use `pnpm test:t2` locally and the after-release `tier2` job in CI.
 
+### Fixed
+
+- The Tier 2 Web Vitals (LCP, INP, CLS and frames) now keep every page measured; since 0.39.0 only the last page measured was kept.
+
 ## [0.41.0] · 2026-12-16
 
 ### Changed

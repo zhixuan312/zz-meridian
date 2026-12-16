@@ -46,7 +46,7 @@ import { discover } from './lib/routes.ts';
 import config from './verify.config.ts';
 import { holdArgs } from './lib/args.ts';
 import path from 'node:path';
-import { recordPart } from './lib/tier2.ts';
+import { recordPart, type Value } from './lib/tier2.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
@@ -150,6 +150,8 @@ async function measure(route: string): Promise<Measured> {
 }
 
 let failures = 0, overFloor = 0, nearFloor = 0;
+/** Every route's values, recorded together after the loop so the last route measured does not replace the rest. */
+const values: Value[] = [];
 for (const route of ROUTES) {
   let m = await measure(route);
   // One dropped frame among two hundred is inside the noise of the machine this measures on, and the frame is not always
@@ -168,14 +170,15 @@ for (const route of ROUTES) {
   if (bad) failures++;
   else if (missed.length) overFloor++;
   else if (near.length) nearFloor++;
-  recordPart(ROOT, 'vitals', [
+  values.push(
     { check: 'vitals.lcp', page: route, unit: 's', value: m.lcp / 1000 },
     { check: 'vitals.inp', page: route, unit: 'ms', value: m.inp },
     { check: 'vitals.cls', page: route, unit: 'score', value: m.cls },
     { check: 'vitals.frames', page: route, unit: 'ms', value: m.longest, samples: m.taps.map((t) => t.longest) },
-  ]);
+  );
   console.log(`${bad ? 'FAIL' : missed.length ? 'warn' : near.length ? 'warn' : 'ok  '} ${route.padEnd(36)} LCP ${(m.lcp / 1000).toFixed(2)} s · INP ${Math.round(m.inp)} ms · CLS ${m.cls.toFixed(3)} · frames over 50 ms: ${m.dropped} of ${m.frames}, longest ${Math.round(m.longest)} ms${again ? ' (second measure)' : ''} · taps: ${m.tapped}${m.dropped ? ` · dropped by: ${m.droppedBy} · ${m.cause}` : ''}${m.inp >= 100 ? ` · slowest tap: ${m.slowest}` : ''}${m.moved ? ` · moved most: ${m.moved}` : ''}${missed.length ? `\n  ${missed.join(', ')}` : ''}${!bad && near.length ? `\n  ${near.join(', ')}` : ''}${m.answer ? `\n  ${m.answer}` : ''}`);
 }
+recordPart(ROOT, 'vitals', values);
 await page.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 page.close();
 console.log(`\n${vitalsSummary(ROUTES.length, failures, overFloor, nearFloor)}`);
