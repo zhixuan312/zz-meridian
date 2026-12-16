@@ -4,13 +4,14 @@
  * of at most 500 rows, so `readAll` keeps asking — and it must keep asking for *the same question*, or a caller that
  * needs the rows in an order or with a condition gets the first page of a different one.
  *
- * The request fixtures exercise real product queries; array collections cross both the page and public offset boundaries.
+ * The request fixtures exercise real product queries; an array collection crosses the page and caller-offset boundaries,
+ * and a pre-sorted collection crosses the public offset ceiling without sorting 100k rows for every page.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { readAll, readInScope } from '@/data/read';
-import { arrayCollection } from '@/lib/collection';
+import { arrayCollection, type AnyCollection } from '@/lib/collection';
 import { hasSample } from './sample-present';
 import type * as Access from '@/data/access';
 import { resolveAccess } from '@/data/access';
@@ -42,10 +43,28 @@ const LARGE = 'read-all-offset-boundary';
 const largeRows = Array.from({ length: 100502 }, (_, rank) => ({
   id: `row-${String(rank).padStart(6, '0')}`, rank, lane: rank === 100501 ? 'excluded' : 'kept',
 }));
-const large = arrayCollection({
+// The public offset ceiling is 100000, so crossing it needs more than 100500 matching rows (202 pages of 500).
+// An array collection would filter and sort all 100502 rows again for every page; this collection answers the same
+// normalized question from pre-sorted slices, so the case tests readAll's traversal and the ceiling without that work.
+const kept = largeRows.slice(0, -1);
+const keptDesc = [...kept].reverse();
+const largeDesc = [...largeRows].reverse();
+const large: AnyCollection = {
   name: LARGE, label: 'Rows', description: 'Public offset boundary regression rows.', key: 'id', title: (row) => String(row.rank),
-  fields: z.object({ rank: z.number(), lane: z.string() }), rows: largeRows, allow: [],
-});
+  fields: z.object({ rank: z.number(), lane: z.string() }),
+  aggregate: async () => { throw new Error('not used'); },
+  async query(q) {
+    const where = q.where ?? [];
+    const onlyKept = where.length === 1 && where[0]!.field === 'lane' && where[0]!.op === 'eq' && where[0]!.value === 'kept';
+    if (where.length && !onlyKept) throw new Error(`unexpected condition ${JSON.stringify(where)}`);
+    if (q.sort && q.sort.field !== 'rank' && q.sort.field !== 'id') throw new Error(`unexpected sort ${q.sort.field}`);
+    const base = onlyKept ? kept : largeRows;
+    const ordered = q.sort?.dir === 'desc' ? (onlyKept ? keptDesc : largeDesc) : base;
+    const offset = q.offset ?? 0;
+    const limit = q.limit ?? 100;
+    return { rows: ordered.slice(offset, offset + limit), total: base.length };
+  },
+};
 
 describe('readAll with a question', () => {
   it.skipIf(!sample)('answers with every row the collection holds when no condition is asked', async () => {
@@ -94,5 +113,5 @@ describe('readAll with a question', () => {
     const page = await readInScope(scope, LARGE, { offset: 100000, limit: 1000, sort: { field: 'rank', dir: 'asc' } });
     expect(page.rows.map((row) => row.id)).toEqual(largeRows.slice(100000, 100500).map((row) => row.id));
     expect(page.total).toBe(largeRows.length);
-  }, 30_000);
+  });
 });
