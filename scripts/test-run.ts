@@ -544,9 +544,9 @@ const STAGES = ['static', 'sweep', 'deep'] as const;
 const SWEEPS = ['audit', 'interactions', 'keyboard', 'rest'] as const;
 
 /** A stage's last line and exit: 1 for a failed check, 2 for a check the environment could not run, else 0. */
-function stageExit(name: string, failed: string[], notRun: string[], declared: string[], overBudget: string[], reported: string[] = [], counts?: { files: number; tests: number }): number {
+function stageExit(name: string, failed: string[], notRun: string[], declared: string[], reported: string[] = [], counts?: { files: number; tests: number }): number {
   for (const d of declared) console.log(`not run (declared by the project's configuration): ${d}`);
-  const { line, exit } = summaryLine({ command: `test:${name}`, failed, notRun, declared, overBudget, reported, covers: 'every check the stage runs', ...(counts ?? {}) });
+  const { line, exit } = summaryLine({ command: `test:${name}`, failed, notRun, declared, overBudget: [], reported, covers: 'every check the stage runs', ...(counts ?? {}) });
   console.log(line);
   return exit === 0 && notRun.length ? 2 : exit;
 }
@@ -561,7 +561,7 @@ function stageStatic(): number {
   if (t1.status !== 0) into.failed.push('the test suite');
   if (productionBuild() !== 0) into.failed.push('the production build');
   routePolicy(declared, into.failed);
-  return stageExit('stage static', into.failed, [], declared, [], into.reported, { files: t1.files, tests: t1.tests });
+  return stageExit('stage static', into.failed, [], declared, into.reported, { files: t1.files, tests: t1.tests });
 }
 
 /** A production build, then one function sweep against it. */
@@ -580,7 +580,7 @@ async function stageSweep(name: string): Promise<number> {
     ...r.findings.map((s) => `audit (${s})`),
     ...r.notes.map((s) => `browser suites (${s})`),
   ];
-  return stageExit(`stage sweep ${name}`, failed, notRun, declared, [], reported);
+  return stageExit(`stage sweep ${name}`, failed, notRun, declared, reported);
 }
 
 /** The deep tests the changes since `since` reach, optionally one part of them; none reached is a decision, not a skip. */
@@ -600,7 +600,7 @@ function stageDeep(since: string, part: { i: number; n: number } | null): number
   }
   console.log(`deep tests${part ? ` (part ${part.i}/${part.n})` : ''}: ${files.join(', ')}`);
   const deep = deepTests('Tier 1 browser-fixture tests (tests/deep-*)', files);
-  return stageExit('stage deep', deep.status !== 0 ? ['the browser-fixture tests'] : [], deep.ran ? [] : ['browser-fixture tests (tests/deep-*) (no Chrome)'], [], []);
+  return stageExit('stage deep', deep.status !== 0 ? ['the browser-fixture tests'] : [], deep.ran ? [] : ['browser-fixture tests (tests/deep-*) (no Chrome)'], []);
 }
 
 function stageMain(argv: string[]): Promise<number> | number {
