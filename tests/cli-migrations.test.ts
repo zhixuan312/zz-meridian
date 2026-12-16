@@ -841,9 +841,51 @@ describe('a prepared query filter with no type', () => {
   });
 });
 
-// 0.39.5's two workflow migrations read the team's CI files. `teamSources` walks app, pages, src and tests and SOURCE
-// reads only script extensions, so both entries tested a `.github/workflows/` path that could never be in that list: an
-// update reported neither, while the changelog promised it would name the affected workflows.
+// 0.39.5's workflow migration read the team's CI files. `teamSources` walks app, pages, src and tests and SOURCE reads
+// only script extensions, so the entry tested a `.github/workflows/` path that could never be in that list: an update
+// reported nothing, while the changelog promised it would name the affected workflows. 0.41.0 removed the other, which
+// asked for a `stage perf` step the release no longer has.
+// 0.41.0: `test:t2` measures Tier 2 only and never fails, and the 20-sample protocol is removed. Both migrations list
+// every workflow line that needs an edit by file and line, so a team knows exactly which steps to move and delete.
+describe('the 0.41.0 migrations about a workflow\'s test commands', () => {
+  const CI = '.github/workflows/ci.yml';
+  const workflow = (steps: string) => project({ [CI]: `name: CI\non: push\njobs:\n  gate:\n    runs-on: ubuntu-latest\n    steps:\n${steps}` });
+
+  it('names every line of a workflow that gates on test:t2 or calls stage perf, by file and line', () => {
+    const root = workflow(
+      '      - run: pnpm test:t2\n' +
+      '      - run: node scripts/test-run.ts stage perf\n',
+    );
+    const reported = releaseMigrations(root, '0.40.0', '0.41.0');
+    expect(reported.find((m) => m.id === 'test-t2-gate')?.paths).toEqual([`${CI}:7`]);
+    expect(reported.find((m) => m.id === 'stage-perf-removed')?.paths).toEqual([`${CI}:8`]);
+  });
+
+  it('lists each offending line in every workflow that holds one, and leaves fixed workflows alone', () => {
+    const root = project({
+      [CI]: 'on: push\njobs:\n  a:\n    steps:\n      - run: pnpm test:t2\n      - run: pnpm test:t2\n',
+      '.github/workflows/deploy.yaml': 'on: push\njobs:\n  a:\n    steps:\n      - run: node scripts/test-run.ts stage perf\n',
+      '.github/workflows/clean.yml': 'on: push\njobs:\n  a:\n    steps:\n      - run: pnpm test:release\n',
+    });
+    expect(byId('test-t2-gate').since).toBe('0.41.0');
+    expect(byId('test-t2-gate').applies(root, '0.40.0')).toEqual([`${CI}:5`, `${CI}:6`]);
+    expect(byId('stage-perf-removed').applies(root, '0.40.0')).toEqual(['.github/workflows/deploy.yaml:5']);
+    expect(byId('test-t2-gate').applies(project({ '.github/workflows/clean.yml': 'on: push\njobs:\n  a:\n    steps:\n      - run: pnpm test:release\n' }), '0.40.0')).toBeNull();
+    expect(byId('stage-perf-removed').applies(project({ '.github/workflows/clean.yml': 'on: push\njobs:\n  a:\n    steps:\n      - run: pnpm test:release\n' }), '0.40.0')).toBeNull();
+  });
+
+  it('does not list a comment that only mentions the commands', () => {
+    const root = workflow('      # pnpm test:t2 and stage perf used to be here\n      - run: pnpm test:t1\n');
+    expect(byId('test-t2-gate').applies(root, '0.40.0')).toBeNull();
+    expect(byId('stage-perf-removed').applies(root, '0.40.0')).toBeNull();
+  });
+
+  it('never asks for a stage perf step, with no migration still naming the removed protocol stage', () => {
+    expect(RELEASE_MIGRATIONS.map((m) => m.id)).not.toContain('perf-outside-the-gate');
+    for (const m of RELEASE_MIGRATIONS.filter((m) => m.id !== 'stage-perf-removed')) expect(m.instructions, m.id).not.toContain('stage perf');
+  });
+});
+
 describe('the 0.39.5 migrations about a CI workflow', () => {
   const CI = '.github/workflows/ci.yml';
   const workflow = (steps: string) => project({ [CI]: `name: CI\non: push\njobs:\n  gate:\n    runs-on: ubuntu-latest\n    steps:\n${steps}` });
@@ -851,7 +893,6 @@ describe('the 0.39.5 migrations about a CI workflow', () => {
   it('are reported for a workflow that runs the test commands and holds nothing itself', () => {
     const root = workflow('      - run: pnpm test:release\n');
     expect(releaseMigrations(root, '0.39.4', '0.40.0').map((m) => [m.id, m.paths])).toEqual(expect.arrayContaining([
-      ['perf-outside-the-gate', [CI]],
       ['reported-not-blocking', [CI]],
     ]));
   });
@@ -860,13 +901,11 @@ describe('the 0.39.5 migrations about a CI workflow', () => {
     const root = workflow('      - run: pnpm exec eslint .\n      - run: pnpm exec tsc --noEmit\n      - run: pnpm test:t1\n');
     const ids = releaseMigrations(root, '0.39.4', '0.40.0').map((m) => m.id);
     expect(ids).not.toContain('reported-not-blocking');
-    expect(ids).not.toContain('perf-outside-the-gate');
   });
 
   it('say nothing about a project with no workflows', () => {
     const root = project({ 'src/views/home.tsx': 'export const x = 1;\n' });
     const ids = releaseMigrations(root, '0.39.4', '0.40.0').map((m) => m.id);
-    expect(ids).not.toContain('perf-outside-the-gate');
     expect(ids).not.toContain('reported-not-blocking');
   });
 });

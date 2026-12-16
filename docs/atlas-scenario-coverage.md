@@ -307,7 +307,7 @@ This historical ledger records the original delivery, as retained in the [0.36.0
 | `tests/cli-workspace-shell.test.ts` | added | the gate in this repository; the package leaves it out of a project |
 | `tests/counts-and-lists.test.tsx` | added | the gate, here and in a project that keeps the file |
 | `tests/customer-figures.test.ts` | added | the gate, here and in a project that keeps the file |
-| `tests/deep-unload.test.ts` | added | the browser-fixture tests (`vitest run tests/deep-`), the release and the weekly `deep` job; the package leaves it out of a project |
+| `tests/deep-unload.test.ts` | added | the browser-fixture tests (`vitest run tests/deep-`), the release and the after-release `deep` job; the package leaves it out of a project |
 | `tests/empty-views.test.tsx` | changed | the gate, here and in a project that keeps the file |
 | `tests/engineering-records.test.ts` | added | the gate, here and in a project that keeps the file |
 | `tests/engineering-workflows.test.ts` | added | the gate, here and in a project that keeps the file |

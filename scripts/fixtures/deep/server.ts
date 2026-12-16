@@ -19,8 +19,6 @@ const server = http.createServer((req, res) => {
   const [pathname, search] = (req.url ?? '/').split('?');
   // The image /slow-load waits for: answered after 6 s, past the 4 s open() gives fonts, so the page's load event comes well after its HTML.
   if (req.url === '/slow-asset') { setTimeout(() => res.writeHead(200, { 'content-type': 'image/gif' }).end(Buffer.from('R0lGODlhAQABAAAAACw=', 'base64')), 6000); return; }
-  // The live pages' resync action: the answer the provider's refreshCollections gives.
-  if (pathname === '/live-act' && req.method === 'POST') { res.writeHead(200, { 'content-type': 'text/x-component' }).end('0:{"ok":true}\n'); return; }
   // A rail route that redirects to a page under it, for navigate's journey (#97).
   if (pathname === '/nav-redirect') { res.writeHead(302, { location: '/nav-redirect/thing-a' }).end(); return; }
   // Two redirects, for the audit's address rules: one page that answers at another address, and one that keeps its

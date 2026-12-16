@@ -87,8 +87,8 @@ Write the status on the line under the title: `Status: beta`.
 | Command | What it does | When |
 |---|---|---|
 | `pnpm test:t1` | The static checks, then the Tier 1 tests the import graph reaches from the changes since the last green run | After each change |
-| `pnpm test:t2` | The same for the affected Tier 2 tests (`*.perf.test.ts(x)`), with the affected Tier 1 tests and the browser function sweeps, which are Tier 1 and need a build and Chrome | After a change to shared components, the shell or data; after a Tier 2 or Tier 3 phase |
-| `pnpm test:release` | Every Tier 1 and Tier 2 test, once, with the browser sweeps, the timed browser suites, lint, the type check and a production build | Weekly in CI, and by hand when a question calls for it; a release does not run it locally |
+| `pnpm test:t2` | Tier 2 only: the size values, contrast, the timed browser suites and `*.perf.test.ts(x)`, compared with the last run and always exiting 0 | After a change to shared components, the shell or data; after a Tier 2 phase |
+| `pnpm test:release` | Every Tier 1 test once, including the browser sweeps and the deep browser-fixture tests, then every Tier 2 measurement with lint, the type check and a production build | By hand before shipping; a release workflow does not run it locally |
 | `pnpm tokens` | Generates the token CSS and the Tailwind bridge from `tokens/` (`--check` only compares) | After any token change |
 | `node scripts/contrast.ts [--all]` | Every specified foreground on its background, in every theme and accent, and the chart palette's colour-vision checks | Every test command |
 | `node scripts/registry.ts` | Regenerates the Atlas registry from the card folders (`--check` only compares) | After adding or renaming a card |
@@ -99,7 +99,7 @@ Write the status on the line under the title: `Status: beta`.
 | `node scripts/vitals.ts [--atlas]` | Diagnostic, with a production build running: LCP, INP, CLS and dropped frames on a mid-range phone | Directly, on a quiet machine |
 | `node scripts/interactions.ts` | Diagnostic, with the app running: presses every control and follows every link | Directly, after a change that could break a control |
 | `node scripts/keyboard.ts` | Diagnostic, with the app running: Tab through each page and back | Directly, after a change to focus or order |
-| `pnpm exec vitest run tests/deep- --no-file-parallelism` | The browser-fixture tests of the check scripts: each planted defect is found and each corrected twin passes | Its own stage of `pnpm test:t1` and `pnpm test:t2` when a script changed, and of `pnpm test:release`; Meridian's repository only |
+| `pnpm exec vitest run tests/deep- --no-file-parallelism` | The browser-fixture tests of the check scripts: each planted defect is found and each corrected twin passes | Its own stage of `pnpm test:release`, and the after-release `deep` job; Meridian's repository only |
 | `node scripts/brand.ts --name … [--hue … --chroma …]` | Renames and rebrands a copy in place; a brand hue becomes an accent preset that holds contrast in every theme | Starting a project |
 | `node scripts/shot.ts <routes> --width 1440,390 --theme light,dark [--whole-page]` | Screenshots into `out/shots/` | While editing |
 
@@ -114,7 +114,7 @@ A check is code, and it is wrong in the ways code is. Before a new check, or a c
 
 1. Add an entry to `CHANGELOG.md` under a new version, following the rule at its top: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very large feature release, is a major. Say under Breaking what breaks and what to do instead.
 2. `node cli/scripts/set-version.ts <v>`, then `node scripts/check.ts`. A release that changes the checks themselves (a check script, a tier, a budget) first meets the `Releases` rule in `docs/testing.md`.
-3. Commit and push to `master`, then dispatch once: `gh workflow run release.yml -f version=<v>`. The workflow's jobs are the proof: the static stage, four browser sweeps, the deep tests a change reaches and the consumer smoke from the tarball. Tier 2 runs beside them and never blocks. It then publishes with provenance, checks the registry's tarball is the tested one, and tags last. `pnpm test:release` with the Postgres references runs weekly (`.github/workflows/weekly.yml`).
+3. Commit and push to `master`, then dispatch once: `gh workflow run release.yml -f version=<v>`. The workflow's jobs are the proof: `build`, `static` (with `next build` and the route policy), `consumer` and `recovery`. It then publishes with provenance, checks the registry's tarball is the tested one, tags last, and dispatches `after-release.yml` with the tag as its ref. That workflow runs the four browser sweeps, the deep tests a change reaches, the created dashboard's rest sweep, the Postgres fixture and the Tier 2 measurements, and its summary names every check that failed or did not run.
 
 The `/release` command (`.claude/commands/release.md`) is this procedure as a runbook.
 

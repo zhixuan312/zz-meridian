@@ -38,9 +38,9 @@ describe("Usage names the product's reporting timezone wherever it names a zone"
     expect(context).not.toMatch(/UTC/);
   });
 
-  // #139: /usage is the rail route that draws /requests, so its live registration is what gives the navigation protocol
-  // an after-live start. The read's revisions travel with its data; a subscribed collection read through
-  // readAllInScope (hours, regions) carries none, and the stream resyncs a name it has no revision for.
+  // #139: /usage is a live page whose read returns the revisions it was served. The read's revisions travel with its
+  // data; a subscribed collection read through readAllInScope (hours, regions) carries none, and the stream resyncs a
+  // name it has no revision for.
   it('hands Usage\'s live stream the revisions its read touched, and resyncs the two that carry none (#139)', async () => {
     const { data } = await usageTool.read({ period: '30d' });
     expect(Object.keys(data.revisions ?? {}).sort()).toEqual(['days', 'endpoints', 'responses']);

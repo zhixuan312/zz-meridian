@@ -147,7 +147,7 @@ const STALE: readonly (readonly [RegExp, string])[] = [
 export const STALE_SURFACES: readonly string[] = [
   'README.md', 'AGENTS.md', 'CONTRIBUTING.md', 'cli/README.md', 'docs/testing.md', 'docs/distribution.md', 'docs/benchmark.md', 'docs/agents.md', 'docs/start-a-dashboard.md', 'docs/atlas-scenario-coverage.md', 'docs/skill-evals.md', 'docs/data-display.md', 'docs/data-layers.md', 'docs/product-workspaces.md', 'docs/surfaces.md', 'docs/voice.md',
   'scripts/test-run.ts', 'scripts/brand.ts', 'scripts/verify.config.ts', 'scripts/audit.ts', 'scripts/interactions.ts', 'scripts/keyboard.ts', 'scripts/assistant.ts', 'scripts/live.ts', 'scripts/navigate.ts', 'scripts/vitals.ts', 'scripts/sizes.ts', 'scripts/shot.ts', 'scripts/route-policy.ts', 'cli/src/context.ts', 'cli/src/create.ts', 'cli/src/cli.ts', 'cli/src/session.ts', 'cli/src/merge-report.ts', 'cli/src/reconcile.ts', 'cli/scripts/smoke.ts',
-  '.github/workflows/release.yml', '.github/workflows/weekly.yml',
+  '.github/workflows/release.yml', '.github/workflows/after-release.yml',
 ];
 
 /** The trees the skill is installed into: the repository's own, and the two an adopted project carries. */

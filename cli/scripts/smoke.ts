@@ -9,12 +9,14 @@
  * layer), committed to git as a team's would be. The team's files must come out unchanged, the tests must pass under
  * the team's own eslint config, and next build must succeed.
  * --create: a new dashboard from the tarball, then its test:t1 and its next build: what a person who creates a dashboard
- * does first. --created-release runs its test:release instead (weekly passes it), --created-t2 its test:t2, and
- * --created-report only the shipped reporting, and --created-rest (release passes it) its test:t1, its next build and then
- * its rest sweep (`browser.ts --depth fn --built --only rest`).
+ * does first. --created-release runs its test:release instead (the after-release `created` job passes it no longer: it runs
+ * --created-rest), --created-t2 its test:t2, and --created-report only the shipped reporting, and --created-rest (the
+ * after-release `created` job) its test:t1, its next build and then its rest sweep
+ * (`browser.ts --depth fn --built --only rest`).
  * `node cli/scripts/consumer.ts` packs this working tree and runs this file against that tarball.
- * --verify runs the adopted project's own pnpm test:t2 as well: the browser sweeps report the browser not run until the
- * project says where its presses go, and a scratch copy that sets noLiveApi: true runs them.
+ * --verify runs the adopted project's own pnpm test:t2 as well: test:t2 measures Tier 2 only, so the timed browser
+ * suites report the browser not run until the project says where its presses go, and a scratch copy that sets
+ * noLiveApi: true runs them.
  * --keep leaves the fixture projects in the temporary folder for inspection; without it they are removed, pass, fail, error or interrupt.
  * Both sections also check the agent context: adopt keeps AGENTS.md's bytes and adds one managed block and the brief;
  * create writes the block and the brief and keeps the assistant's tracing of docs/brief.md. Both fresh manifests hold
@@ -23,7 +25,7 @@
  * --update and --update-all need registry access. The adopted fixture is a project adopted with a published package,
  * then given what a team's project carries (a card edit, a kept skill file and token file, a brief, an extra doc, a team
  * page fix) and committed. The running tarball is then its update target.
- * --update [--origins N]: the N newest releases before this one (default 1, the release's case; weekly passes 3), read
+ * --update [--origins N]: the N newest releases before this one (default 1; the release's consumer job passes 3), read
  * from the registry, each adopted and created. Each commits its team's work, dry-runs (which must write nothing),
  * updates, resolves what is reported, finalizes with the tests and the build, and keeps the team's bytes. The window
  * moves with every release and never grows; an origin older than it is updated in steps (references/update.md).
@@ -155,9 +157,9 @@ if (args.includes('--adopt') || !sections.some((s) => args.includes(s))) {
   check(tests.status === 0, 'after the restyle, npm run test:t1 passes in the adopted project', tests.stdout + tests.stderr);
   const build = sh('npx', ['next', 'build'], app);
   check(build.status === 0, 'next build passes in the adopted project', build.stdout + build.stderr);
-  // The project's own commands: test:t2 builds the app and runs its browser sweeps. An adopted project has not said
-  // where its presses go, so the browser is reported not run and never passed; a scratch copy that says `noLiveApi`
-  // lets the sweeps run, as the skill's step 5 asks a team to.
+  // The project's own commands: test:t2 measures Tier 2 only — it builds the app and runs the timed browser suites.
+  // An adopted project has not said where its presses go, so the browser is reported not run and never passed; a
+  // scratch copy that says `noLiveApi` lets the timed suites run, as the skill's step 5 asks a team to.
   if (args.includes('--verify')) {
     const t2 = sh('npm', ['run', 'test:t2'], app);
     check(t2.status === 0, 'test:t2 passes in the adopted project', t2.stdout + t2.stderr);
@@ -169,11 +171,11 @@ if (args.includes('--adopt') || !sections.some((s) => args.includes(s))) {
     write(safe, 'scripts/verify.config.ts', read(safe, 'scripts/verify.config.ts').replace(/\n  refusal,\n\};/, '\n  refusal,\n  noLiveApi: true,\n};'));
     const ran = sh('npm', ['run', 'test:t2'], safe);
     const out = ran.stdout + ran.stderr;
-    // The sweeps run, and the navigation has no check to run — the project has not said where its presses go — so it is
-    // reported not run with that reason on every run, never as a pass, and does not hold the project's last-green
-    // marker. The line below is what the suite says; the ok line says the same, not "passes the browser sweeps".
+    // The timed suites run, and the navigation has no check to run — the project has not said where its presses go — so
+    // it is reported not run with that reason on every run, never as a pass. The line below is what the suite says;
+    // the ok line says the same, not "passes the browser sweeps".
     check(ran.status === 0 && !/^not run browser/m.test(out) && /^not run \(declared by the project's configuration\): browser suites \(navigation: /m.test(out) && /no navigation check is configured/.test(out),
-      'with noLiveApi, the browser sweeps run and the navigation is reported not run (no navigation check is configured)', out);
+      'with noLiveApi, the timed browser suites run and the navigation is reported not run (no navigation check is configured)', out);
   }
   const bad = sh('npx', ['--yes', '--package', tarball, 'zz-meridian', 'adopt', '--allow-dirty', '--name', 'a\\b'], app);
   check(bad.status !== 0 && /backslash/.test(bad.stderr), 'a brand value with a backslash is refused before anything is copied', bad.stderr);
@@ -211,7 +213,7 @@ const said = (r: Ran) => [r.out, r.err, r.log].join('\n');
  * The migrations `cli/src/migrations.ts` declares since 0.5.0: changes in the team's own files, resolved by editing them.
  * A release that adds a migration adds it here and to `bringReleaseOver`, or the origins before it fail at finalize.
  */
-const RELEASE_IDS = ['verify-modes', 'shell-assistant-promise', 'assistant-available-promise', 'clock-now-required', 'cache-components-config', 'connection-boundaries', 'authorized-read', 'scoped-invalidation', 'live-provider', 'authorized-endpoints', 'share-view-context', 'agent-reads-section', 'assistant-view-tools', 'nav-needs', 'agent-reads-own-group', 'refusal-declared', 'managed-exports-removed', 'view-tool-page-explore', 'agent-does-here-section', 'sample-pages-renamed', 'marker-measured-on-observe', 'view-page-matched-as-next', 'journey-moved', 'today-in-timezone', 'no-data-mark', 'table-grid', 'four-layers', 'direct-query-escape', 'app-description', 'live-stream-shutdown', 'missing-routes', 'use-size-callback-ref', 'self-hosted-fonts', 'nav-item-fields', 'workspace-homes-moved', 'env-reset-before-each', 'computed-series-slot', 'proposal-approve-required', 'open-command-moved', 'kept-file-lacks-export', 'explore-filter-type', 'perf-outside-the-gate', 'reported-not-blocking'];
+const RELEASE_IDS = ['verify-modes', 'shell-assistant-promise', 'assistant-available-promise', 'clock-now-required', 'cache-components-config', 'connection-boundaries', 'authorized-read', 'scoped-invalidation', 'live-provider', 'authorized-endpoints', 'share-view-context', 'agent-reads-section', 'assistant-view-tools', 'nav-needs', 'agent-reads-own-group', 'refusal-declared', 'managed-exports-removed', 'view-tool-page-explore', 'agent-does-here-section', 'sample-pages-renamed', 'marker-measured-on-observe', 'view-page-matched-as-next', 'journey-moved', 'today-in-timezone', 'no-data-mark', 'table-grid', 'four-layers', 'direct-query-escape', 'app-description', 'live-stream-shutdown', 'missing-routes', 'use-size-callback-ref', 'self-hosted-fonts', 'nav-item-fields', 'workspace-homes-moved', 'env-reset-before-each', 'computed-series-slot', 'proposal-approve-required', 'open-command-moved', 'kept-file-lacks-export', 'explore-filter-type', 'reported-not-blocking', 'test-t2-gate', 'stage-perf-removed'];
 
 const filesUnder = (dir: string, rel = ''): string[] => {
   if (!fs.existsSync(path.join(dir, rel))) return [];
@@ -287,6 +289,17 @@ function bringReleaseOver(proj: string, route: string, reported: string[] = [], 
       .replace(/`pnpm\s+verify --extra [^`]+` replaces them for one run\./g, 'The browser suite checks them.')
       .replace(/`pnpm\s+verify`/g, 'the test commands')
       .replace(/`pnpm\s+gate`/g, '`pnpm test:t1`'));
+  }
+  // `test-t2-gate` and `stage-perf-removed` are 0.41.0's: a workflow that gates on `test:t2` moves that step to
+  // `test:release`, and a step that calls `stage perf` is deleted. The team's workflow is its own on both routes.
+  const workflows = (): string[] => fs.existsSync(path.join(proj, '.github/workflows'))
+    ? fs.readdirSync(path.join(proj, '.github/workflows'), { withFileTypes: true }).filter((e) => e.isFile() && /\.ya?ml$/.test(e.name)).map((e) => `.github/workflows/${e.name}`)
+    : [];
+  if (reported.includes('test-t2-gate')) {
+    for (const f of workflows()) edit(proj, f, (t) => t.replace(/\btest:t2\b/g, 'test:release'));
+  }
+  if (reported.includes('stage-perf-removed')) {
+    for (const f of workflows()) edit(proj, f, (t) => t.split('\n').filter((l) => l.trimStart().startsWith('#') || !/\bstage\s+perf\b/.test(l)).join('\n'));
   }
   // The 0.5.0 migration asks an adopted project to set the two flags. A team that keeps its config is resolving it as
   // it may — an update never switches a project's rendering on to get a green finalize — and finalize then reports the
@@ -481,6 +494,17 @@ function mainUpgrade(): Upgraded {
   check(fs.existsSync(path.join(proj, session, 'MERGE.md')) && /^migration\s+\S+\s+pending$/m.test(real.out) && !/ is declared as "[^"]*", a specification Meridian cannot compare/.test(read(proj, `${session}/MERGE.md`)), 'it writes MERGE.md and reports the migrations, and reads every dependency range it holds', real.out + real.err);
   check(['base', 'ours', 'new'].every((d) => fs.existsSync(path.join(proj, session, d, CARD))), `it stages ${CARD} with base, ours and new copies`);
   check(/^migration\s+cache-components-config\b/m.test(real.out), "it reports cache-components-config, the one release migration an adopted project's own files still need", real.out);
+  // The 0.41.0 migrations only apply when the running package is at least 0.41.0: a checkout before its version bump packs
+  // as the next patch of the old release, and update then has no 0.41.0 migration to report.
+  if (!semverLess(VERSION, '0.41.0')) {
+    const workflowBefore = read(proj, '.github/workflows/ci.yml');
+    const workflowLine = (pattern: RegExp) => workflowBefore.split('\n').findIndex((l) => !l.trimStart().startsWith('#') && pattern.test(l)) + 1;
+    const workflowPlaces = [workflowLine(/\btest:t2\b/), workflowLine(/\bstage\s+perf\b/)].map((n) => `.github/workflows/ci.yml:${n}`);
+    const mergeBefore = read(proj, `${session}/MERGE.md`);
+    check(/^migration\s+test-t2-gate\b/m.test(real.out) && /^migration\s+stage-perf-removed\b/m.test(real.out)
+      && workflowPlaces.every((p) => mergeBefore.includes(`\`${p}\``)),
+      `the update reports the team workflow's gate and stage perf step by file and line (${workflowPlaces.join(', ')})`, real.out + '\n' + mergeBefore);
+  }
   check(/^outcome: migration-required/m.test(real.out) && /^Next: .*update --finalize/m.test(real.out), 'it prints the outcome and the pinned next command', real.out);
   const installSecs = Number(/install (\d+(?:\.\d+)?)s/.exec(real.out)?.[1] ?? 0);
   const initial = real.wall / 1000 - installSecs;
@@ -519,7 +543,11 @@ function mainUpgrade(): Upgraded {
   check(!refusalDeclared || /^export const refusal\b/m.test(read(proj, 'src/app.config.ts')), "the refusal-declared migration's edit is in the adopted project's src/app.config.ts: it declares refusal");
   const verifyModes = resolutions.some((r) => r.id === 'migration:verify-modes' && r.status === 'resolved');
   check(!verifyModes || !/\bpnpm (?:verify|gate)\b/.test(read(proj, 'scripts/verify.config.ts')), "the verify-modes migration's edit is in the adopted project's scripts/verify.config.ts: no comment names the removed commands");
-  const migrated = ['next.config.ts', ...(navNeeds || refusalDeclared ? ['src/app.config.ts'] : []), ...(verifyModes ? ['scripts/verify.config.ts'] : [])];
+  const testT2Gate = resolutions.some((r) => r.id === 'migration:test-t2-gate' && r.status === 'resolved');
+  const stagePerf = resolutions.some((r) => r.id === 'migration:stage-perf-removed' && r.status === 'resolved');
+  check(!testT2Gate || (/\btest:release\b/.test(read(proj, '.github/workflows/ci.yml')) && !/\btest:t2\b/.test(read(proj, '.github/workflows/ci.yml'))), "the test-t2-gate migration's edit is in the team's workflow: its gate runs test:release");
+  check(!stagePerf || !/\bstage\s+perf\b/.test(read(proj, '.github/workflows/ci.yml')), "the stage-perf-removed migration's edit is in the team's workflow: the stage perf step is deleted");
+  const migrated = ['next.config.ts', ...(navNeeds || refusalDeclared ? ['src/app.config.ts'] : []), ...(verifyModes ? ['scripts/verify.config.ts'] : []), ...(testT2Gate || stagePerf ? ['.github/workflows/ci.yml'] : [])];
   const changed = OWNED.filter((f) => !migrated.includes(f) && sha(path.join(proj, f)) !== owned[f]);
   check(changed.length === 0, "the brief, the extra doc, README, the team's files and the kept files are unchanged, and the verify config and app config where no migration names them", changed.join('\n'));
   const agentsAfter = read(proj, 'AGENTS.md');
@@ -546,7 +574,7 @@ function mainUpgrade(): Upgraded {
 }
 
 /**
- * The releases an update is tested from: the `--origins` newest published before this one (1 at release, 3 weekly),
+ * The releases an update is tested from: the `--origins` newest published before this one (1 by default, 3 in the release consumer job),
  * read from the registry, so the window moves with every release and never grows.
  */
 function origins(n: number): string[] {
@@ -654,7 +682,8 @@ function originUpgrade(version: string, route: 'adopt' | 'create') {
   }
   // `src/app.config.ts` and `scripts/verify.config.ts` are the team's, and the migrations that name them are theirs to
   // make in them: `bringReleaseOver` makes those edits when the update reports them, exactly as it makes 0.5.0's edit to
-  // `next.config.ts`, which `mainUpgrade`'s own list above excludes for the same reason. Every other team file must be
+  // `next.config.ts`, which `mainUpgrade`'s own list above excludes for the same reason. The team's workflow file is the
+  // same: the 0.41.0 migrations edit its `test:t2` gate and delete its `stage perf` step. Every other team file must be
   // byte-identical.
   const changed = teamOwned.filter((f) => f !== 'src/app.config.ts' && f !== 'scripts/verify.config.ts' && sha(path.join(proj, f)) !== owned[f]);
   check(changed.length === 0, `${label}: the team's own files are unchanged`, changed.join('\n'));
@@ -673,11 +702,11 @@ if (args.includes('--update-all') && adoptedBase()) {
   mainUpgrade();
   const session = `.meridian/update/${VERSION}`;
   /** An update that stops with items pending, resolved by keeping ours and finalized. */
-  const finish = (proj: string, label: string, pkg = tarball, env: Record<string, string> = {}, version = VERSION) => {
+  const finish = (proj: string, label: string, pkg = tarball, env: Record<string, string> = {}, version = VERSION, limit = FINALIZE_LIMIT_MS) => {
     resolveAll(proj, version, 'Kept ours; the project works as it is.');
     const fin = zz(pkg, proj, ['update', '--finalize'], `${label} finalize`, env);
     check(fin.status === 0 && /^outcome: complete/m.test(fin.out), `${label}: finalize completes`, said(fin));
-    checkFinalizeTime(label, fin.wall, FINALIZE_LIMIT_MS, said(fin));
+    checkFinalizeTime(label, fin.wall, limit, said(fin));
     return fin;
   };
 
@@ -862,7 +891,7 @@ if (args.includes('--update-all') && adoptedBase()) {
 
       const up = zz(nextPackage, proj, ['update'], 'update', env);
       check(up.status === 2 && /ZZ_MERIDIAN_LOCAL_RELEASES/.test(up.out), `${label}: the update to the local ${NEXT} package applies, reading ${VERSION} through ZZ_MERIDIAN_LOCAL_RELEASES`, up.out + up.err);
-      finish(proj, label, nextPackage, env, NEXT);
+      finish(proj, label, nextPackage, env, NEXT, origin === 'create' ? FINALIZE_CREATED_LIMIT_MS : FINALIZE_LIMIT_MS);
       const manifest = finalManifest(proj);
       check(manifest.version === NEXT && manifest.brand.hex === NEW_HEX && unmanaged(manifest).length === 0, `${label}: the manifest is ${NEXT}, keeps the rebranded brand and holds only managed paths`, JSON.stringify(manifest.brand));
       done(proj);
@@ -899,10 +928,9 @@ if (args.includes('--create')) {
   const createOffenders = unmanaged(JSON.parse(text('.meridian/manifest.json')));
   check(JSON.parse(text('.meridian/manifest.json')).version === VERSION && createOffenders.length === 0, 'the create manifest is the running version and holds only managed paths', createOffenders.join('\n'));
   // A created project's test:t1 and next build by default: its first run is what a person who creates a dashboard does.
-  // `--created-release` (weekly) runs its whole test:release instead, `--created-t2` its test:t2. `--created-report` runs
-  // the shipped reporting in this project instead — the step that once read `cli/package.json` and crashed every
-  // project's release — in about a second rather than the created dashboard's whole suite, or the 20-sample protocol a
-  // CI=true `test:t2` adds (32 minutes).
+  // `--created-release` runs its whole test:release instead, `--created-t2` its test:t2. `--created-report` runs the
+  // shipped reporting in this project instead — the step that once read `cli/package.json` and crashed every project's
+  // release — in about a second rather than the created dashboard's whole suite.
   if (args.includes('--created-report')) {
     const t = Date.now();
     const report = sh(process.execPath, ['--experimental-strip-types', '-e', `import('./scripts/lib/tier2.ts').then(async (m) => { const r = await m.reportOrWarn({ root: process.cwd(), values: [{ check: 'vitals.lcp', page: '/', unit: 's', value: 1 }], seed: { 'vitals.lcp': 2.5 }, previousTag: process.env.PREVIOUS_TAG }); console.log(r.lines.join('\\n')); if (r.lines.some((l) => l.startsWith('warn tier2: could not report'))) process.exit(1); })`], dir);
@@ -919,7 +947,7 @@ if (args.includes('--create')) {
     const t = sh(pm, ['run', command], dir);
     console.log(`     ${command} (created, ${secs(performance.now() - t0)}s)`);
     // The cause, not the tail: the last 40 lines of stderr hid it in run 42646698631. The whole output goes to out/,
-    // which the release and weekly consumer jobs upload; the verdict and FAIL lines go to the job log.
+    // which the release consumer job and the after-release created job upload; the verdict and FAIL lines go to the job log.
     if (t.status === 0) check(true, `${pm} run ${command} passes in the new dashboard`);
     else {
       const files = writeNestedRun(path.join(ROOT, 'out'), 'consumer-test-release', t);

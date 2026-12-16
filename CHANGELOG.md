@@ -7,6 +7,12 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 ### Changed
 
 - **The browser suites hold at most 4 browsers at once with more than 8 GB of memory available, and 2 with less.**
+- **The release gates only what a patch cannot take back, and the rest runs after the release.** `publish` now needs exactly `build`, `static`, `consumer` and `recovery`. `static` adds the production build and the route policy check, which ran only inside the rest sweep before. `consumer` creates a dashboard and updates from each of the last three releases, without the created dashboard's rest sweep. `recovery` runs the update recovery and failure cases (`--update-all`) that moved from the deleted weekly workflow. After the release job tags, it dispatches the new `after-release.yml` with the tag as its ref; that workflow runs the four browser sweeps, the deep tests (only the changes since the release before, as before), the created dashboard's rest sweep, the Postgres fixture and the Tier 2 measurements, never touching the tag or npm. Its summary job writes one closing line: every check passed, the checks that failed and belong in the next patch, or the checks that did not run and why. A workflow that dispatched the deleted weekly workflow by hand can dispatch `after-release.yml` with any tag or commit.
+
+### Breaking
+
+- **`pnpm test:t2` measures Tier 2 only. It no longer runs Tier 1 tests or the browser sweeps, and it never fails. Run `pnpm test:t1` after a change and `pnpm test:release` before you ship. A workflow that used `test:t2` as its gate now needs `test:release`; the update lists each one.**
+- **The 20-sample protocol is removed, with `scripts/perf.ts`, `--depth perf`, `stage perf` and the fixtures, conditions and tests only it used. Delete the step that calls `stage perf`; the update lists each workflow that does.**
 
 ### Security
 

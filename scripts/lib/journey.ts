@@ -1,9 +1,9 @@
 /**
- * The journey scripts/navigate.ts and scripts/perf.ts both take: a tab instrumented to time a press by the page's own
- * clock, a start on the rail route (or the workspace menu) that reaches the destination, the waits a visitor would make
- * (the destination's prefetch, the phone drawer), and the three times from the press: the shell, the data and the
- * interaction, and each workspace's home the start may go through. scripts/navigate.ts says what each time means and how
- * a run is judged; this module only takes them.
+ * The journey scripts/navigate.ts takes: a tab instrumented to time a press by the page's own clock, a start on the rail
+ * route (or the workspace menu) that reaches the destination, the waits a visitor would make (the destination's prefetch,
+ * the phone drawer), and the three times from the press: the shell, the data and the interaction, and each workspace's home
+ * the start may go through. scripts/navigate.ts says what each time means and how a run is judged; this module only takes
+ * them.
  */
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -19,13 +19,11 @@ export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
 export type Device = 'desktop' | 'phone';
 export type Metric = 'shell' | 'data' | 'interactive';
-/** What the visitor's tab has done before the press: `warm` waited for prefetch, `cold` had none for the destination, `afterLive` just refreshed. */
-export type Condition = 'warm' | 'cold' | 'afterLive';
 export const DEVICES: Device[] = ['desktop', 'phone'];
 export const METRICS: Metric[] = ['shell', 'data', 'interactive'];
 /** The phone is slow by design: its waits are longer, never its budgets. */
 const PATIENCE: Record<Device, number> = { desktop: 10_000, phone: 30_000 };
-/** How long a press may take to show its result before the control is called dead: past every cold interactive budget. */
+/** How long a press may take to show its result before the control is called dead. */
 const RESULT_WAIT: Record<Device, number> = { desktop: 5000, phone: 12_000 };
 
 /** The fields of the team's config that navigate reads, each optional: an older product's config has none of them. */
@@ -33,7 +31,7 @@ export type NavConfig = BudgetsConfig & { navigationChecks?: NavigationCheck[]; 
 
 // ---- what a journey can end in ----
 
-type Kind = 'never-ready' | 'wrong-result' | 'control-dead' | 'prefetched' | 'compositor-stalled';
+type Kind = 'never-ready' | 'wrong-result' | 'control-dead' | 'compositor-stalled';
 /** A failure that is the answer, not a measurement to repeat. */
 export class Fail extends Error {
   kind: Kind;
@@ -46,7 +44,7 @@ export type Measured = { ms: number } | { fail: Fail } | { absent: string };
  * press. `landed`, when the press arrived under the route rather than at it (a rail route that redirects): where it did.
  * `empty`, when the data was the page's first-run state rather than `readySelector`.
  */
-export type Sample = { shell: Measured; data: Measured | null; interactive: Measured | null; drawerMs?: number; prefetchCapped: boolean; refused?: number; prefetched?: number; landed?: string; empty?: boolean };
+export type Sample = { shell: Measured; data: Measured | null; interactive: Measured | null; drawerMs?: number; prefetchCapped: boolean; prefetched?: number; landed?: string; empty?: boolean };
 
 /** What a first-run EmptyState draws (`data-empty`): the data arrived and holds nothing yet (#97). */
 export const FIRST_RUN = '[data-empty="first-run"]';
@@ -130,39 +128,11 @@ const INSTRUMENT = `${DEEP_SOURCE}\n(() => {
     const key = Object.keys(h).find((k) => k.toLowerCase() === name);
     return key ? h[key] : null;
   };
-  // What perf needs of a live refresh: the Server Actions that answered { ok: true }, and the router's own (not prefetch) RSC reads.
-  const act = nav.act = { started: 0, inFlight: 0, results: [], arrivedAt: [] };
-  const rsc = nav.rsc = { reads: [] };
-  // A cold sample refuses the destination's prefetches: they are counted here and never reach the network.
-  nav.blocked = [];
-  nav.track = false;
   const nativeFetch = window.fetch.bind(window);
   window.fetch = (input, init) => {
     const prefetch = headerOf(input, init, 'next-router-prefetch');
-    const action = headerOf(input, init, 'next-action') !== null;
-    // The router's own reads are watched only while a refresh is awaited, so a timed navigation's response is never tapped.
-    const read = nav.track && !action && prefetch === null && headerOf(input, init, 'rsc') !== null;
-    if (prefetch === null && !action && !read) return nativeFetch(input, init);
-    if (action) {
-      const at = act.started++;
-      act.inFlight++;
-      act.results[at] = null;
-      return nativeFetch(input, init).then((r) => {
-        // The router refresh begins once the page has this answer, so the answer's arrival is what its read is placed after.
-        act.arrivedAt[at] = performance.now();
-        const finish = (ok) => { act.results[at] = ok; act.inFlight--; };
-        r.clone().text().then((t) => finish(r.ok && /"ok":true/.test(t)), () => finish(false));
-        return r;
-      }, (e) => { act.results[at] = false; act.inFlight--; throw e; });
-    }
-    if (read) {
-      const mine = { start: performance.now(), done: false };
-      rsc.reads.push(mine);
-      const settle = () => { mine.done = true; };
-      return nativeFetch(input, init).then((r) => { r.clone().arrayBuffer().then(settle, settle); return r; }, (e) => { settle(); throw e; });
-    }
+    if (prefetch === null) return nativeFetch(input, init);
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, location.href);
-    if (window.__navBlock && url.pathname === window.__navBlock) { nav.blocked.push(url.href); return Promise.reject(new TypeError('prefetch refused by the cold sample')); }
     const seen = { url: url.href, path: url.pathname, done: false, headers: { 'next-router-prefetch': String(prefetch), 'next-router-segment-prefetch': String(headerOf(input, init, 'next-router-segment-prefetch')) } };
     nav.prefetches.push(seen);
     // Done is the whole body read, not the headers: a response still streaming is still on the link.
@@ -252,10 +222,9 @@ async function poll<T>(read: () => Promise<T | null | false>, until: number): Pr
 
 // ---- the journey ----
 
-/** Instruments every page this tab opens from now on; `refuse` is a path whose router prefetches the page must never send. */
-export async function prepare(page: Page, refuse?: string): Promise<void> {
+/** Instruments every page this tab opens from now on. */
+export async function prepare(page: Page): Promise<void> {
   await page.send('Network.enable');
-  if (refuse !== undefined) await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__navBlock = ${JSON.stringify(refuse)};` });
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: INSTRUMENT });
 }
 
@@ -317,67 +286,12 @@ async function awaitPrefetch(page: Page, route: string): Promise<boolean> {
   const from = Date.now();
   let quiet = 0;
   const idle = await poll(async () => {
-    const state = await page.eval<{ started: boolean; done: boolean }>(`({ started: window.__nav.blocked.length > 0 || window.__nav.prefetches.some((p) => p.path === ${JSON.stringify(route)} && p.headers['next-router-segment-prefetch'] !== '/_tree'), done: window.__nav.prefetches.every((p) => p.done) && window.__nav.loading() === 0 })`);
+    const state = await page.eval<{ started: boolean; done: boolean }>(`({ started: window.__nav.prefetches.some((p) => p.path === ${JSON.stringify(route)} && p.headers['next-router-segment-prefetch'] !== '/_tree'), done: window.__nav.prefetches.every((p) => p.done) && window.__nav.loading() === 0 })`);
     if (!state.done || (!state.started && Date.now() - from < PREFETCH_START_WAIT)) { quiet = 0; return false; }
     quiet = quiet || Date.now();
     return Date.now() - quiet >= PREFETCH_SETTLE;
   }, from + PREFETCH_WAIT);
   return idle !== null;
-}
-
-/** How long a verified refresh may take: the Server Action, then the router's read of the page. */
-const REFRESH_WAIT = 15_000;
-/** How long the router's read may take to start once the action has answered. */
-const REFRESH_START_WAIT = 3000;
-/** How often the `online` event is sent again while no resync has started: the provider may not be listening yet. */
-const ONLINE_EVERY = 250;
-
-/**
- * Resyncs the tab's live provider without writing anything: the provider listens for `online`, reads the collections again
- * through `refreshCollections` and then refreshes the router. Resolves only when an action started after the event answered
- * `{ ok: true }` and the router read that followed it has its whole body, and throws never-ready otherwise.
- *
- * The provider listens only once the page has hydrated and registered its collections, and an event sent before that is
- * lost: on a loaded runner one sent at once made a live page read as not live, a different route each week. So the event is
- * sent again every `ONLINE_EVERY` ms until a resync starts, for at most `startWait`; a page that starts none in that time
- * is not live. A resync that started then has `REFRESH_WAIT` to answer.
- */
-export async function liveRefresh(page: Page, startWait = REFRESH_WAIT): Promise<void> {
-  const state = `(() => { const n = window.__nav; return { started: n.act.started, results: n.act.results, arrivedAt: n.act.arrivedAt, inFlight: n.act.inFlight, reads: n.rsc.reads }; })()`;
-  type State = { started: number; results: (boolean | null)[]; arrivedAt: number[]; inFlight: number; reads: { start: number; done: boolean }[] };
-  // The provider's own opening resync may still be running; the refresh that counts starts after it.
-  const quiet = await poll(() => page.eval<State>(state).then((v) => v.inFlight === 0), Date.now() + REFRESH_WAIT);
-  if (quiet === null) throw new Fail('never-ready', `a live refresh was still running ${REFRESH_WAIT} ms after the page loaded`);
-  await page.eval(`window.__nav.track = true`);
-  const from = (await page.eval<State>(state)).started;
-  let sent = 0;
-  const begun = await poll(async () => {
-    if ((await page.eval<State>(state)).started > from) return true;
-    if (Date.now() - sent >= ONLINE_EVERY) { sent = Date.now(); await page.eval(`window.dispatchEvent(new Event('online'))`); }
-    return false;
-  }, Date.now() + startWait);
-  if (!begun) {
-    await page.eval(`window.__nav.track = false`);
-    throw new Fail('never-ready', `no refresh action started within ${startWait} ms of sending the page online events (is the starting page live?)`);
-  }
-  const verified = await poll(async () => {
-    const v = await page.eval<State>(state);
-    const at = v.results.findIndex((r, i) => i >= from && r === true);
-    return at >= 0 && v.inFlight === 0 ? { arrivedAt: v.arrivedAt[at] } : false;
-  }, Date.now() + REFRESH_WAIT);
-  if (!verified) {
-    await page.eval(`window.__nav.track = false`);
-    throw new Fail('never-ready', `no refresh action answered { ok: true } within ${REFRESH_WAIT} ms of starting (is the starting page live?)`);
-  }
-  // The router's read is the first one to begin after the answer; it is finished when its whole body is in.
-  const refreshed = await poll(async () => {
-    const v = await page.eval<State>(state);
-    return v.reads.find((r) => r.start >= verified.arrivedAt)?.done === true;
-  }, Date.now() + REFRESH_START_WAIT + REFRESH_WAIT);
-  await page.eval(`window.__nav.track = false`);
-  if (!refreshed) throw new Fail('never-ready', 'the router refresh after the verified live refresh did not finish');
-  // Committed to the screen, not only received.
-  await page.eval(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`);
 }
 
 /**
@@ -460,7 +374,7 @@ export function redirectedEverywhere(routes: string[], landed: Record<string, st
  * workspace menu instead of the rail: the trigger (on a phone, inside the drawer it opens first), then the item named for
  * the workspace, timed from the item's press.
  */
-export async function journey(page: Page, device: Device, start: string, route: string, check: NavigationCheck | undefined, run: { origin: string; condition: Condition; menu?: string }): Promise<Sample> {
+export async function journey(page: Page, device: Device, start: string, route: string, check: NavigationCheck | undefined, run: { origin: string; menu?: string }): Promise<Sample> {
   await openStart(page, device, start, run.origin);
   const link = `nav a[href=${JSON.stringify(route)}]`;
   const cap = PATIENCE[device];
@@ -478,8 +392,6 @@ export async function journey(page: Page, device: Device, start: string, route: 
   } else if (!(await poll(() => point(page, leave), Date.now() + cap))) throw new Fail('never-ready', `the rail has no pressable ${missing}`);
   // A link's destination is prefetched once it is shown; a menu's, once the menu opens (below).
   let prefetchCapped = menu === undefined && !(await awaitPrefetch(page, route));
-  // After-live presses at once after the refresh, which dropped the router's cache: nothing warms the destination again first.
-  if (run.condition === 'afterLive') await liveRefresh(page);
   let at: { x: number; y: number } | null;
   if (menu === undefined) {
     at = await poll(() => point(page, link), Date.now() + cap);
@@ -491,18 +403,11 @@ export async function journey(page: Page, device: Device, start: string, route: 
     const t = await press(page, trigger);
     if (!(await poll(() => point(page, WORKSPACE_ITEM, menu), t + cap))) throw new Fail('never-ready', `the workspace menu offers no item for ${menu}`);
     // The menu prefetches the pages it offers as it opens: a warm press waits for them, as one on a link does.
-    if (run.condition === 'warm') prefetchCapped = !(await awaitPrefetch(page, route));
+    prefetchCapped = !(await awaitPrefetch(page, route));
     at = await poll(() => point(page, WORKSPACE_ITEM, menu), Date.now() + cap);
     if (!at) throw new Fail('never-ready', `the workspace menu's item for ${menu} is covered or gone`);
   }
   const prefetched = menu === undefined ? undefined : await page.eval<number>(`window.__nav.prefetches.filter((p) => p.path === ${JSON.stringify(route)}).length`);
-  // A cold sample is cold only if no prefetch of the destination got through: the page refused them, and the browser's own
-  // record of requests has none for the destination either.
-  const refused = await page.eval<number>(`window.__nav.blocked.length`);
-  if (run.condition === 'cold') {
-    const reached = await page.eval<string[]>(`performance.getEntriesByType('resource').filter((e) => new URL(e.name).pathname === ${JSON.stringify(route)}).map((e) => e.name)`);
-    if (reached.length) throw new Fail('prefetched', `${reached.length} request(s) for ${route} had already been made before the press (${reached[0]})`);
-  }
   const spec = { route, from: start, title: check?.title ?? '', ready: check?.readySelector ?? '', text: (check?.readyText ?? '').toLowerCase() };
   await page.eval(`window.__nav.arm(${JSON.stringify(spec)})`);
   const { t: t0, trace: shellTrace } = await tracedPress(page, at);
@@ -535,14 +440,13 @@ export async function journey(page: Page, device: Device, start: string, route: 
       interactive: check ? { fail: new Fail('never-ready', 'the shell was never reached') } : null,
       drawerMs,
       prefetchCapped,
-      refused,
       prefetched,
     };
   }
   const shell = { ms: shellMs };
   const where = await page.eval<string>('location.pathname');
   const landed = where === route ? undefined : where;
-  if (!check) return { shell, data: null, interactive: null, drawerMs, prefetchCapped, refused, prefetched, landed };
+  if (!check) return { shell, data: null, interactive: null, drawerMs, prefetchCapped, prefetched, landed };
 
   // Data and interaction run side by side: a control that is there at once does not wait for a body that is not. A link probe
   // is the exception: its press leaves the route, and the data counts only on the route, so it is pressed once the data is
@@ -555,7 +459,7 @@ export async function journey(page: Page, device: Device, start: string, route: 
   } else [data, interactive] = await Promise.all([measureData(page, route, check, t0, cap), measureInteraction(page, route, check, t0, cap, RESULT_WAIT[device])]);
   const empty = await page.eval<boolean>('window.__nav.res.empty === true');
   if (check.probe === 'dialog') await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
-  return { shell, data, interactive, drawerMs, prefetchCapped, refused, prefetched, landed, empty };
+  return { shell, data, interactive, drawerMs, prefetchCapped, prefetched, landed, empty };
 }
 
 /** The page's own time for `name`, in ms since the press, once it has one; null when `until` (a clock time) passes first. */

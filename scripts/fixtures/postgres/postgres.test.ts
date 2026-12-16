@@ -17,7 +17,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
  * product's), MERIDIAN_POOLER_URL, the same database through PgBouncer in transaction mode with one server connection,
  * and MERIDIAN_PG, a directory whose node_modules holds `pg`, which the template does not install; it refuses to run
  * without them rather than skip. It lives beside the fixtures, outside tests/, so the gate and the deep suite never
- * collect it: the weekly job `postgres` runs it with its own config (vitest.config.ts beside it), against service
+ * collect it: the after-release job `postgres` runs it with its own config (vitest.config.ts beside it), against service
  * containers.
  */
 const DATABASE = process.env.MERIDIAN_POSTGRES_URL;

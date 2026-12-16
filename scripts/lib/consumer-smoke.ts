@@ -1,7 +1,7 @@
 /**
  * Whether a change owes the consumer smoke before it is pushed, and which half. The smoke lives in Meridian's own
  * repository (`cli/`): a project made from it has no CLI, and its `scripts/` changes are the release's managed files, not
- * a release being prepared. The tool answers both questions so `test:t2` cannot run it where it does not exist.
+ * a release being prepared. The tool answers both questions so the release consumer job cannot run it where it does not exist.
  */
 import fs from 'node:fs';
 import path from 'node:path';

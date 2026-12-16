@@ -23,7 +23,7 @@ export type NavigationCheck = {
   budget?: Partial<{ [K in keyof ReadinessBudget]: Partial<DeviceBudget> }>;
 };
 export type Budgets = {
-  navigation: { warm: ReadinessBudget; cold: ReadinessBudget; afterLive: ReadinessBudget };
+  navigation: { warm: ReadinessBudget };
   /** `null`: each route the baseline holds is held to it alone, and the default cap binds only a route it does not. */
   firstLoadKb: number | null;
   firstLoadGrowthPct: number;
@@ -33,19 +33,13 @@ export type Budgets = {
 };
 export type BudgetsConfig = {
   budgets?: {
-    navigation?: { warm?: ReadinessBudget; cold?: ReadinessBudget; afterLive?: ReadinessBudget };
+    navigation?: { warm?: ReadinessBudget };
     firstLoadKb?: number | null;
     firstLoadGrowthPct?: number;
     htmlGrowthPct?: number;
     htmlKb?: Record<string, number>;
     prefetchKb?: { desktop: number; phoneClosed: number };
   };
-};
-
-const COLD: ReadinessBudget = {
-  shellMs: { desktop: 600, phone: 1500 },
-  dataMs: { desktop: 1500, phone: 3000 },
-  interactiveMs: { desktop: 2000, phone: 4000 },
 };
 
 /** The first-load cap, in KiB, for a route the baseline does not hold, and for every route unless `firstLoadKb` is null. */
@@ -59,8 +53,6 @@ export const DEFAULT_BUDGETS: Budgets = {
       dataMs: { desktop: 500, phone: 1500 },
       interactiveMs: { desktop: 750, phone: 2000 },
     },
-    cold: COLD,
-    afterLive: COLD,
   },
   firstLoadKb: FIRST_LOAD_CAP_KB,
   firstLoadGrowthPct: 5,
@@ -70,18 +62,16 @@ export const DEFAULT_BUDGETS: Budgets = {
 };
 
 /**
- * A route's limits in ms for a condition and device. Warm, the check's own figure stands in for the shared one on the
- * metric and device it names; cold and after-live keep the shared figure, since a route's own figure is earned by its
- * warm reading.
+ * A route's limits in ms for a device: the check's own figure stands in for the shared one on the metric and device it
+ * names, and the other metrics and devices keep the shared figure.
  */
 export function limitsFor(
   budgets: Budgets,
-  condition: keyof Budgets['navigation'],
   device: keyof DeviceBudget,
   check: NavigationCheck | undefined,
 ): { shell: number; data: number; interactive: number } {
-  const shared = budgets.navigation[condition];
-  const own = condition === 'warm' ? check?.budget : undefined;
+  const shared = budgets.navigation.warm;
+  const own = check?.budget;
   return {
     shell: own?.shellMs?.[device] ?? shared.shellMs[device],
     data: own?.dataMs?.[device] ?? shared.dataMs[device],
@@ -89,13 +79,12 @@ export function limitsFor(
   };
 }
 
-/** A config's partial budgets over the defaults; after-live follows cold unless it is set. */
+/** A config's partial budgets over the defaults. */
 export function budgetsOf(config: BudgetsConfig): Budgets {
   const b = config.budgets ?? {};
   const warm = b.navigation?.warm ?? DEFAULT_BUDGETS.navigation.warm;
-  const cold = b.navigation?.cold ?? DEFAULT_BUDGETS.navigation.cold;
   return {
-    navigation: { warm, cold, afterLive: b.navigation?.afterLive ?? cold },
+    navigation: { warm },
     firstLoadKb: b.firstLoadKb === null ? null : b.firstLoadKb ?? DEFAULT_BUDGETS.firstLoadKb,
     firstLoadGrowthPct: b.firstLoadGrowthPct ?? DEFAULT_BUDGETS.firstLoadGrowthPct,
     htmlGrowthPct: b.htmlGrowthPct ?? DEFAULT_BUDGETS.htmlGrowthPct,

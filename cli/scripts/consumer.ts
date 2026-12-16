@@ -5,8 +5,8 @@
  *                                [--created-release | --created-t2 | --created-report | --created-rest] [--keep]
  *
  * It builds the payload from the working tree, compiles the CLI, packs it into out/smoke-pack/, and runs
- * cli/scripts/smoke.ts against that tarball with the flags given. `pnpm test:t2` packs through this same file, so the
- * tarball a developer tries and the one the gate tries are made by one path. Exit code: 1 when a pack step fails
+ * cli/scripts/smoke.ts against that tarball with the flags given. The release consumer job packs through this same
+ * file, so the tarball a developer tries and the one the gate tries are made by one path. Exit code: 1 when a pack step fails
  * (before any smoke runs), else the smoke's own.
  */
 import { spawnSync } from 'node:child_process';
@@ -36,8 +36,8 @@ export function nextPatch(version: string): string {
 }
 
 /**
- * Packs the compiled CLI labelled as the next patch, as weekly.yml does: master usually carries a version already on
- * npm, and `update` refuses a running package whose bytes differ from the published one. `cli/package.json` is written
+ * Packs the compiled CLI labelled as the next patch, as the release consumer job does: master usually carries a version
+ * already on npm, and `update` refuses a running package whose bytes differ from the published one. `cli/package.json` is written
  * just before the pack and its original bytes are restored after, also on failure or an interrupt.
  */
 function packCli(): { tarball: string | null; error: string } {

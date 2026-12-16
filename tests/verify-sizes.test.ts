@@ -95,12 +95,10 @@ describe('the Node major an HTML baseline was recorded under', () => {
 });
 
 describe('the budgets', () => {
-  it('inherits after-live from cold and takes a partial override', () => {
-    expect(DEFAULT_BUDGETS.navigation.afterLive).toEqual(DEFAULT_BUDGETS.navigation.cold);
-    const b = budgetsOf({ budgets: { firstLoadKb: 900, navigation: { cold: { ...DEFAULT_BUDGETS.navigation.cold, shellMs: { desktop: 700, phone: 1600 } } } } });
+  it('takes a warm navigation override beside the defaults', () => {
+    const b = budgetsOf({ budgets: { firstLoadKb: 900, navigation: { warm: { ...DEFAULT_BUDGETS.navigation.warm, shellMs: { desktop: 700, phone: 1600 } } } } });
     expect(b.firstLoadKb).toBe(900);
-    expect(b.navigation.afterLive.shellMs).toEqual({ desktop: 700, phone: 1600 });
-    expect(b.navigation.warm).toEqual(DEFAULT_BUDGETS.navigation.warm);
+    expect(b.navigation.warm.shellMs).toEqual({ desktop: 700, phone: 1600 });
     expect(budgetsOf({})).toEqual(DEFAULT_BUDGETS);
   });
 });

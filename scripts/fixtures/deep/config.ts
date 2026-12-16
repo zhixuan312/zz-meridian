@@ -3,7 +3,7 @@
 // a loaded machine's timings cannot decide them (a phone shell at 488 ms once failed /nav-multi on a busy runner).
 const LOOSE = { desktop: 30_000, phone: 30_000 };
 const config = {
-  budgets: { navigation: { warm: { shellMs: LOOSE, dataMs: LOOSE, interactiveMs: LOOSE }, cold: { shellMs: LOOSE, dataMs: LOOSE, interactiveMs: LOOSE } } },
+  budgets: { navigation: { warm: { shellMs: LOOSE, dataMs: LOOSE, interactiveMs: LOOSE } } },
   navigationChecks: [
     { path: '/nav-home', title: 'Home', readySelector: 'main table tbody tr', probe: 'toggle', controlSelector: 'main button#toggle', resultSelector: 'main button#toggle' },
     // The control and its result are inside an open shadow root.

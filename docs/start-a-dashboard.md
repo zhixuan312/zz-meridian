@@ -97,8 +97,8 @@ The console's assistant is off until you set the `ASSISTANT_*` variables (`.env.
 
 ```sh
 pnpm test:t1       # the tests affected by the change since the last green run
-pnpm test:t2       # the affected Tier 2 tests too
-pnpm test:release  # every Tier 1 and Tier 2 test, once, with lint and the type check
+pnpm test:t2       # Tier 2 measurements only, compared with the last run and never failing
+pnpm test:release  # every Tier 1 test including the browser sweeps, then every Tier 2 measurement
 ```
 
-`pnpm test:t1` is the check to run before you finish a change. Run `pnpm test:t2` after a change to shared components, the shell or data, and `pnpm test:release` before a release. `test:t2` runs the browser sweeps (`scripts/browser.ts --depth fn`); `test:release` adds the timed ones on a quiet machine (`--depth timed`). Each script can also be run alone against a served build when a question calls for it, with the flags at the top of the file. They look inside open shadow roots, so a web component's content is measured, pressed and walked like any other; a custom element they cannot look inside is reported as `unmeasured:`. `skills/zz-meridian/references/validation.md` says what each line means and what to do about it.
+`pnpm test:t1` is the check to run before you finish a change. Run `pnpm test:t2` after a change to shared components, the shell or data, and `pnpm test:release` before a release. `pnpm test:t2` measures Tier 2 only — the sizes, contrast, the timed browser suites and `*.perf.test` — compares with the last run and never fails; `test:release` runs every Tier 1 test including the browser sweeps (`scripts/browser.ts --depth fn`), then every Tier 2 measurement. Each script can also be run alone against a served build when a question calls for it, with the flags at the top of the file. They look inside open shadow roots, so a web component's content is measured, pressed and walked like any other; a custom element they cannot look inside is reported as `unmeasured:`. `skills/zz-meridian/references/validation.md` says what each line means and what to do about it.

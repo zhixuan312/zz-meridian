@@ -42,7 +42,7 @@ function mappingErrors(check: NavigationCheck, routes: string[]): string[] {
  * while the config maps the whole rail.
  */
 export function resolveCoverage(
-  mode: 'default' | 'full' | 'perf',
+  mode: 'default' | 'full',
   routes: string[],
   checks: NavigationCheck[] = [],
   known: string[] = routes,
@@ -76,16 +76,6 @@ export function resolveCoverage(
     return { path, data: state, interaction: state } as const;
   });
   return { routes: out, errors, warnings };
-}
-
-/**
- * The routes of a run the project has configured no navigation check for. The navigation walk judges their shell and
- * reports data and interaction not configured; the 20-sample protocol has nothing to sample there at all. Both are
- * declared configuration, never passes, and neither holds the last-green marker.
- */
-export function unconfiguredRoutes(routes: string[], checks: { path: string }[] = []): string[] {
-  const mapped = new Set(checks.map((c) => c.path));
-  return routes.filter((r) => !mapped.has(r));
 }
 
 /**

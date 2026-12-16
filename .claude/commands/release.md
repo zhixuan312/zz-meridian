@@ -23,7 +23,7 @@ node -p "require('./cli/package.json').version + ' / ' + require('./package.json
 npm view zz-meridian version          # what consumers get today
 git tag -l 'v*' | tail -3
 gh run list --workflow=release.yml -L 3
-gh run list --workflow=weekly.yml -L 1   # the whole test:release with Postgres, and the consumer's recovery cases, weekly
+gh run list --workflow=after-release.yml -L 1   # the sweeps, deep tests, created rest sweep, Postgres and Tier 2 after the last release
 curl -s https://meridian.zz.place/health # what the public demo answers today
 ```
 
@@ -35,8 +35,8 @@ curl -s https://meridian.zz.place/health # what the public demo answers today
 - Tag and Release exist, and the demo answers the same version: released.
 - Tag and Release exist, and the demo is unreachable or answers an older version: released, the demo still
   behind; the published package stays, and the demo moves to the tag in step 5.
-- The latest weekly run is red: read which job and why before releasing. It does not block a release (decision 0010),
-  but a broken full walkthrough or recovery case is usually a reason to fix first.
+- The latest after-release run is red: read which check failed and why before releasing. It does not block a release
+  (decision 0010); a check that failed after the previous release is fixed in the next patch.
 
 ## 2. The changelog and the docs
 
@@ -67,18 +67,20 @@ gh run watch "$(gh run list --workflow=release.yml -L1 --json databaseId -q '.[0
 One run: a failed check job stops `publish`, so a dry run first would only repeat it. `-f dry_run=true` stays for changing
 the workflow itself.
 
-The check jobs install and run the template's code and never hold a credential. `static` runs lint, the type check and
-every Vitest file but the browser-fixture tests. `sweep-audit`, `sweep-interactions`, `sweep-keyboard` and `sweep-rest`
-each build once and run one Tier 1 browser sweep. `deep` runs the browser-fixture tests (`tests/deep-*`) that the
-changes since the previous tag reach, in two parts. `consumer` runs the consumer smoke from the tarball: adopt, create
-(the new dashboard runs `test:t1`, a production build and the rest sweep) and update a project of the release before.
-`tier2` measures timing and size beside them with `continue-on-error`: it never blocks the publish or the tag.
+The gate jobs install and run the template's code and never hold a credential. `publish` needs exactly `build`,
+`static`, `consumer` and `recovery`. `static` runs the static checks, the type check, lint, every Tier 1 test file but
+the deep tests, `next build` and the route policy. `consumer` runs the consumer smoke from the tarball: adopt, create
+(the new dashboard runs `test:t1` and a build) and update a project from each of the last three releases. `recovery`
+runs the update's recovery and failure cases (`--update-all`). The four browser sweeps, the deep tests a change since
+the previous tag reaches, the created dashboard's rest sweep, the Postgres fixture and the Tier 2 measurements run
+after the release, in `after-release.yml`, which the release job dispatches with the tag as its ref; its summary names
+every check that failed or did not run, and it never touches the tag or npm.
 `publish` installs nothing, checks that tarball's hash, publishes it with `npm` (pnpm does not do the OIDC exchange) and
 `--provenance`, and waits for the registry. `release` runs `npx zz-meridian@<v> --version`, checks the registry serves
 the tested tarball (equal sha256) with provenance, creates a project from the registry (it must have a `.gitignore`) and
 updates a project created with the release before to `<v>` (exit 0 or 2, no refusal): the two paths that behave
-differently once the version is published. Then it creates the tag and the Release, and `tier2-attach` adds the Tier 2
-record and table to it.
+differently once the version is published. Then it creates the tag and the Release, and dispatches `after-release.yml`;
+its `tier2-attach` adds the Tier 2 record and table to the Release.
 
 ## 5. Move the public demo
 

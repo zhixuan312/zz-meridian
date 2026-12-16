@@ -29,18 +29,18 @@ describe('coverage', () => {
     ]);
     expect(c.warnings.some((l) => /(^|[\s'"`])\/($|[\s'"`,:.])/.test(l))).toBe(true);
   });
-  it('fails an unmapped route in full and perf, naming it', () => {
+  it('fails an unmapped route in full, naming it', () => {
     const names = (lines: string[]) => lines.some((l) => /(^|[\s'"`])\/($|[\s'"`,:.])/.test(l));
-    for (const mode of ['full', 'perf'] as const) expect(names(resolveCoverage(mode, ['/', '/requests'], [check('/requests')]).errors), mode).toBe(true);
+    expect(names(resolveCoverage('full', ['/', '/requests'], [check('/requests')]).errors)).toBe(true);
   });
   it('fails a broken mapping in every mode', () => {
     const broken = { ...check('/requests'), readySelector: '' };
-    for (const mode of ['default', 'full', 'perf'] as const) expect(resolveCoverage(mode, ['/requests'], [broken]).errors.length).toBeGreaterThan(0);
+    for (const mode of ['default', 'full'] as const) expect(resolveCoverage(mode, ['/requests'], [broken]).errors.length).toBeGreaterThan(0);
     const unknown = { ...check('/requests'), probe: 'delete' as never };
     expect(resolveCoverage('default', ['/requests'], [unknown]).errors.length).toBeGreaterThan(0);
   });
   it('refuses duplicate mappings in every mode, including mappings outside the smoke selection', () => {
-    for (const mode of ['default', 'full', 'perf'] as const) {
+    for (const mode of ['default', 'full'] as const) {
       const c = resolveCoverage(mode, ['/requests'], [check('/requests'), check('/requests')]);
       expect(c.errors).toEqual([expect.stringContaining('/requests: more than one navigation check')]);
       expect(c.routes).toEqual([{ path: '/requests', data: 'not-configured', interaction: 'not-configured' }]);

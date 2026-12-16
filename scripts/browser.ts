@@ -1,9 +1,10 @@
 /**
- * The browser suites: a production build walked by a real browser, run by `test:t2` and `test:release`.
+ * The browser suites: a production build walked by a real browser, run by `test:t2`, `test:release` and the
+ * after-release sweeps.
  *
- *   node scripts/browser.ts --depth fn[,timed][,perf] [--only audit|interactions|keyboard|rest] [--built] [--browsers <n>]
+ *   node scripts/browser.ts --depth fn[,timed] [--only audit|interactions|keyboard|rest] [--built] [--browsers <n>]
  *
- * `fn` is the function-only set, run whenever a change can alter what a page draws or what a control does:
+ * `fn` is the function-only set, run by `test:release` and the after-release sweeps:
  * scripts/navigate.ts with its budgets unjudged, the audit of every page at every width in both themes
  * (scripts/audit.ts), every control pressed and every link followed (scripts/interactions.ts), the whole keyboard path
  * (scripts/keyboard.ts), the assistant walk-through (scripts/assistant.ts), the product's own `browserChecks` and the
@@ -23,14 +24,11 @@
  * (scripts/vitals.ts). It runs last, alone. It is Tier 2: a suite that prints FAIL is listed under `reported` and leaves
  * the run green; a suite that could not run is `not run`, never ok.
  *
- * `perf` is the 20-sample navigation protocol (scripts/perf.ts), judged the same way as `timed`. It runs only where CI is
- * true, and `scripts/perf.ts` still ships: the release workflow's `tier2` job and `test:release`'s own tier 2 stage ask
- * for it. A local run reports it not run rather than judging the machine.
- *
  * `--built` reuses the production build the caller already made (test:release builds once).
  *
- * The build's sizes (scripts/sizes.ts) run once against the app this run starts, whatever the depth: first-load bytes of
- * every route and every page's gzipped HTML, each against its budget and baseline. The HTML needs an app serving the
+ * The build's sizes (scripts/sizes.ts) run once against the app this run starts, whatever the depth (the `rest` sweep
+ * owns them in the fn set, the timed suites beside them elsewhere): first-load bytes of every route and every page's
+ * gzipped HTML, each against its budget and baseline. The HTML needs an app serving the
  * build, so it runs here rather than beside the build itself, which starts nothing.
  *
  * The presses and the walk-throughs change data, so nothing runs against a backend that is not proven local: a data URL
@@ -111,7 +109,7 @@ const notRun: string[] = [];
 const declared: string[] = [];
 let failed = false;
 const ran: string[] = [];
-/** The timed and perf suites that printed FAIL: Tier 2, reported and never failing the run. */
+/** The timed suites that printed FAIL: Tier 2, reported and never failing the run. */
 const reported: string[] = [];
 const notes: string[] = [];
 /** What a Tier 2 check ran and found — the audit's small targets, low contrast, heading holes and nested scrollers —
@@ -260,7 +258,7 @@ function report(name: string, r: Ran): void {
   notes.push(...relaunchNotes(r.out));
 }
 
-/** A timed or perf suite: its verdict goes through `timedOutcome`, so a FAIL is reported with its output and the run stays green. */
+/** A timed suite: its verdict goes through `timedOutcome`, so a FAIL is reported with its output and the run stays green. */
 function reportTimed(name: string, r: Ran): void {
   if (timedOutcome(outcomeOf(r)) !== 'reported') { report(name, r); return; }
   phase('FAIL', name, r.took);
@@ -284,9 +282,9 @@ function relaunchNotes(out: string): string[] {
   } catch { return []; }
 }
 
-/** The `notRun` list a suite's own summary printed (`navigate: {...}`, `perf: {...}`), or nothing when it printed none. */
+/** The `notRun` list a suite's own summary printed (`navigate: {...}`), or nothing when it printed none. */
 function notRunEntries(out: string): string[] {
-  const line = /^(?:navigate|perf): (\{.*\})$/m.exec(out)?.[1];
+  const line = /^navigate: (\{.*\})$/m.exec(out)?.[1];
   if (!line) return [];
   try { return (JSON.parse(line) as { notRun?: string[] }).notRun ?? []; } catch { return []; }
 }
@@ -314,13 +312,8 @@ if (stepProblems.length) missing.push(...stepProblems);
 
 if (missing.length) {
   for (const m of missing) log(`not run browser: ${m}`);
-  for (const d of ['fn', 'timed', 'perf']) if (want(d)) notRun.push(`${d}: ${missing.join('; ')}`);
+  for (const d of ['fn', 'timed']) if (want(d)) notRun.push(`${d}: ${missing.join('; ')}`);
   finish();
-}
-if (want('perf') && process.env.CI !== 'true') {
-  log('not run perf: the 20-sample protocol runs where CI is true, in the weekly job');
-  notRun.push('perf');
-  depth.delete('perf');
 }
 if (!depth.size) finish();
 
@@ -583,10 +576,6 @@ if (want('timed')) {
   }
   for (const script of ownTimed) reportTimed(`the product's timed check ${script}`, await run(script, ['--base', here]));
   reportTimed('LCP, INP, CLS and dropped frames on a mid-range phone', await run('scripts/vitals.ts', ['--base', here]));
-}
-
-if (want('perf')) {
-  reportTimed('performance: 20 samples per route, device and condition, p95 against the budgets', await run('scripts/perf.ts', ['--base', `http://127.0.0.1:${server.port}`]));
 }
 
 finish();

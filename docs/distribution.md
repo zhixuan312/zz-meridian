@@ -170,7 +170,7 @@ A migration only reads team-owned files (the ownership rule's managed paths are 
 A project already on the new shape gets no line. Every entry names the command that proves it — `test:release` where the change reaches the build, `test:t1` where a test run is enough — and its
 instructions name the section of a reference (`cache.md`, `live.md`, `validation.md`, `agents.md`, `customize.md`), of the Start guide or of `docs/assistant.md` to follow.
 
-Thirty-three arrived after 0.5.0 and are resolved as the skill's `references/update.md` says: `share-view-context` and `agent-reads-section` (0.9.0), `assistant-view-tools` (0.10.0), `nav-needs` (0.13.0), `agent-reads-own-group` (0.15.0), `refusal-declared`, `managed-exports-removed`, `view-tool-page-explore`, `agent-does-here-section` and `sample-pages-renamed` (0.16.0), `marker-measured-on-observe` (0.16.2), `view-page-matched-as-next`, `journey-moved` and `today-in-timezone` (0.16.3), `no-data-mark` (0.19.0), `table-grid` (0.26.0), `four-layers` (0.28.0), which moves thirty-eight modules into `src/logic/`, `env-reset-before-each` (0.29.0), `direct-query-escape` and `app-description` (0.30.0), `live-stream-shutdown` (0.31.1), `missing-routes` and `computed-series-slot` (0.32.0), `use-size-callback-ref` (0.33.0), `self-hosted-fonts` (0.34.0), and `nav-item-fields` and `workspace-homes-moved` (0.36.0), and `proposal-approve-required` and `open-command-moved` (0.37.0), `kept-file-lacks-export` and `explore-filter-type` (0.39.2), `perf-outside-the-gate` and `reported-not-blocking` (0.39.5). The ten of 0.5.0 are:
+Thirty-four arrived after 0.5.0 and are resolved as the skill's `references/update.md` says: `share-view-context` and `agent-reads-section` (0.9.0), `assistant-view-tools` (0.10.0), `nav-needs` (0.13.0), `agent-reads-own-group` (0.15.0), `refusal-declared`, `managed-exports-removed`, `view-tool-page-explore`, `agent-does-here-section` and `sample-pages-renamed` (0.16.0), `marker-measured-on-observe` (0.16.2), `view-page-matched-as-next`, `journey-moved` and `today-in-timezone` (0.16.3), `no-data-mark` (0.19.0), `table-grid` (0.26.0), `four-layers` (0.28.0), which moves thirty-eight modules into `src/logic/`, `env-reset-before-each` (0.29.0), `direct-query-escape` and `app-description` (0.30.0), `live-stream-shutdown` (0.31.1), `missing-routes` and `computed-series-slot` (0.32.0), `use-size-callback-ref` (0.33.0), `self-hosted-fonts` (0.34.0), and `nav-item-fields` and `workspace-homes-moved` (0.36.0), and `proposal-approve-required` and `open-command-moved` (0.37.0), `kept-file-lacks-export` and `explore-filter-type` (0.39.2), `reported-not-blocking` (0.39.5), `test-t2-gate` and `stage-perf-removed` (0.41.0). The ten of 0.5.0 are:
 
 | Id | Reported when a team-owned file still has | Completion step |
 |----|-------------------------------------------|-----------------|
@@ -185,7 +185,7 @@ Thirty-three arrived after 0.5.0 and are resolved as the skill's `references/upd
 | `live-provider` | `src/data/collections.ts` without `src/data/live-actions.ts`, or a dashboard layout with neither `LiveProvider` nor `ConsoleLive` | `live.md`, "The live starters" and "Refreshing": add the five files and the provider |
 | `authorized-endpoints` | `app/api/assistant/route.ts`, or an `actions.ts` Server Action file, without a `resolveAccess` call | `cache.md`, "The assistant route": call `resolveAccess()` first and bring `tools.ts` and `respond.ts` over |
 
-The consumer smoke (`--update`) updates a project adopted and a project created with each of the newest releases before this one (`--origins`: one at release, three weekly). It resolves the migrations the update reports, as `references/update.md` tells an agent: a created origin, whose files are the template's,
+The consumer smoke (`--update`) updates a project adopted and a project created with each of the newest releases before this one (`--origins`: three in the consumer gate). It resolves the migrations the update reports, as `references/update.md` tells an agent: a created origin, whose files are the template's,
 takes the release's versions of the affected team-owned files (never a test) and the files that arrived with them; an adopted origin,
 whose pages are the team's own, makes the minimal edit the instruction names. It then records the resolutions and
 finalizes, so `test:t1`, the build and its route and size checks run on the result, and checks the team's own files kept their bytes.
@@ -238,28 +238,25 @@ Modelled on the release pipeline of the owner's earlier packages, one package in
 
 1. **Dispatch**: `gh workflow run release.yml -f version=<v> [-f dry_run=true]`, from `master`. The version must equal
    `cli/package.json`'s and the tag must be unused.
-2. **Checks** (ubuntu-24.04, 4 CPUs, the reference profile): one job per check, each run once and none of them
-   `test:release`. `static` runs lint, the type check and every Vitest file but the browser-fixture tests, which
-   includes the package's own `tests/cli-*`. `sweep-audit`, `sweep-interactions`, `sweep-keyboard` and `sweep-rest` each
-   build once and run one Tier 1 browser sweep (`node scripts/test-run.ts stage sweep <name>`). `deep` runs the
-   browser-fixture tests `tests/deep-*` that the changes since the previous tag reach, all of them when `scripts/`,
-   `journeys/` or a deep test changed, in two parts. `consumer` runs the consumer smoke from the built tarball (step
-   4). `tier2` runs the timed suites with `continue-on-error`: it is reported and never blocks the publish or the tag.
-   The 20-sample protocol is not here — it has its own `perf` job, off the gate, and its values are attached to the
-   Release after it finishes (see "The release, end to end"). The Postgres suite is not run here, because no job holds a service.
-   Recovery and failure cases, and the created dashboard's whole `test:release`, run weekly (below). When each command
-   runs, in a project and in this repository, is `docs/testing.md`'s `## When each runs`.
+2. **Gates** (ubuntu-24.04, 4 CPUs, the reference profile): `publish` needs exactly `build`, `static`, `consumer`
+   and `recovery`. `static` runs the static checks, the type check, lint, every Tier 1 test file except the deep
+   tests (which includes the package's own `tests/cli-*`), `next build` and the route policy.
+   `consumer` runs the consumer smoke from the built tarball: adopt, create, and update from each of the last three
+   releases, without the created dashboard's rest sweep. `recovery` runs the update's recovery and failure cases
+   (`--update-all`): an interrupted update, a failed install, a type error, abort, a dirty tree and a rebrand. The
+   four browser sweeps, the deep tests, the created dashboard's rest sweep, the Postgres suite and the Tier 2
+   measurements run after the release, in `after-release.yml` (below); none of them blocks the publish or the tag.
+   When each command runs, in a project and in this repository, is `docs/testing.md`'s `## When each runs`.
 3. **Pack and assert, before anything is irreversible**: `npm pack` in `cli/`, then on the tarball: the bin has its
    `#!/usr/bin/env node` line; `payload/skills/zz-meridian/SKILL.md` and its references are there; at least 60 component
    folders are there; no `node_modules/`, `tests/` of the CLI, `out/` or `.next/`.
-4. **Consumer smoke, from the tarball** (`smoke.ts --adopt --create --update`):
+4. **Consumer smoke, from the tarball** (`smoke.ts --adopt --create --update --origins 3` in `consumer`; `--update-all` in `recovery`; `--create --created-rest` in the after-release `created` job):
    - `adopt` into `cli/test/fixture-next-app` (a minimal App Router app with two pages, its own stylesheet, a button and a data module), then
      install, `tsc --noEmit` and `next build`, all green. This is the test that keeps the Route A list complete.
-   - `create` into a clean folder, then its `test:t1`, `next build` and the rest sweep (`--created-rest`); the weekly run runs the created project's whole `pnpm test:release` instead (`--created-release`).
-   - `update` from the release before (adopted and created, read from the registry): a dry-run that writes nothing, the
-     update, what it reports resolved, finalize with the Tier 1 checks, the build and its route and size checks, and the team's bytes unchanged. One origin
-     at release and the last three weekly, so the time stays the same however many releases there are; the updater's
-     own stages and each migration have their tests (`--update-all`, `tests/cli-*`).
+   - `create` into a clean folder, then its `test:t1` and `next build`; the after-release `created` job runs the rest sweep against that build (`--created-rest`).
+   - `update` from each of the last three releases (adopted and created, read from the registry): a dry-run that writes nothing, the
+     update, what it reports resolved, finalize with the Tier 1 checks, the build and its route and size checks, and the team's bytes unchanged.
+     The updater's own stages and each migration have their tests (`--update-all`, `tests/cli-*`).
 5. **Publish** the tarball with `npm` 11.5.1 or newer through trusted publishing (OIDC), with `--provenance`. `pnpm
    publish` does not perform the OIDC exchange.
 6. **The registry's package**: `npx zz-meridian@<version> --version` answers the version, the registry's tarball has the
@@ -271,17 +268,9 @@ Modelled on the release pipeline of the owner's earlier packages, one package in
 7. **Tag `v<version>` last**, then the GitHub Release with the version's `CHANGELOG.md` section as its body.
 8. **The public demo** is then deployed from that tag at https://meridian.zz.place; `.claude/commands/release.md` says how the demo moves to the tag and is checked, and `.github/workflows/demo.yml` builds and deploys the image, refusing a commit the tag does not point to.
 
-`dry_run` stops after step 4. After the tag, `tier2-attach` puts `perf-record.json`, `perf-history.json` and the Tier 2 table on the Release.
+`dry_run` stops before publishing; it does not dispatch `after-release.yml`. After the tag, the release job dispatches `after-release.yml` with the tag as its `ref`; the workflow never touches the tag or npm.
 
-**Weekly** (`.github/workflows/weekly.yml`, Mondays and on demand, master's current commit): `pnpm test:release` on the
-whole tree (a fresh clone has no green marker) with the Postgres references against a Postgres and a PgBouncer, and the consumer smoke's `--adopt --update --origins 3 --update-all` from a tarball packed from that commit, labelled as
-the next patch so `update` treats it as unpublished:
-the update from each of the last three releases, the updater's stages on the 0.3.0 fixture, and every recovery and
-failure case of the update. Both run the
-consumer smoke's `--adopt` and `--update`; weekly reaches three releases back and every recovery case, a release only the
-one before it. Each job keeps its log as an artifact. A failure notifies;
-nothing waits on it. `docs/testing.md` says when each check runs, and that a red here does not of itself hold
-a release.
+**After the release** (`.github/workflows/after-release.yml`, `workflow_dispatch` with a required `ref` input, dispatched by the release job with the tag or run by hand with any tag or commit): the four browser sweeps (`sweep-audit`, `sweep-interactions`, `sweep-keyboard`, `sweep-rest`); `deep`, the browser-fixture tests a change since the release before reaches, in two parts; `created`, the created dashboard's rest sweep; `postgres`, the Postgres fixture against a Postgres and a PgBouncer; and `tier2`, the Tier 2 measurements with `continue-on-error`, reported and never failing. `tier2-attach` puts `perf-record.json`, `perf-history.json` and the Tier 2 table on the Release. The final `summary` job writes one line to the job summary: every check passed, the checks that failed with "Fix it in the next patch", or the checks that did not run and why. Nothing runs on a schedule.
 
 A `/release` runbook (`.claude/commands/release.md`) holds the judgement before dispatch — the version, the changelog
 section and the docs sweep — and moves the public demo to the tag afterwards. A `cli/scripts/set-version.ts`

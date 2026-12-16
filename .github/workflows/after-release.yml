@@ -1,0 +1,550 @@
+# What runs after a release (decision 0010, docs/distribution.md): the checks a patch can take back. release.yml
+# dispatches this workflow once it has tagged, with the tag as `ref`; it can also be dispatched by hand for any tag or
+# commit. It never touches the tag or npm: it only reads, measures, reports, and attaches the Tier 2 table to the
+# Release of the version it checks.
+#
+# Jobs:
+# - the four browser sweeps (audit, interactions, keyboard, rest);
+# - `deep`: the browser-fixture tests the release-before rule reaches (the whole set only when scripts/, journeys/ or a
+#   deep test changed since the previous release's tag);
+# - `created`: a dashboard created from this commit's tarball and its rest sweep (`--created-rest`);
+# - `postgres`: the Postgres and PgBouncer services from the old weekly run, against the Postgres fixture;
+# - `tier2`: the timed Tier 2 measurements, reported and never failing; `tier2-attach` puts its record, history and
+#   table on the Release;
+# - `summary`: one closing line on the job summary saying whether every check passed, which failed (fix it in the next
+#   patch), and which did not run.
+
+name: after-release
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Tag or commit to check, for example v0.40.0 or a full commit SHA'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  sweep-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: 11.9.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: The audit sweep
+        run: |
+          set -euo pipefail
+          node scripts/test-run.ts stage sweep audit
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: failure()
+        with:
+          name: after-release-sweep-audit
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  sweep-interactions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: 11.9.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: The interactions sweep
+        run: |
+          set -euo pipefail
+          node scripts/test-run.ts stage sweep interactions
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: failure()
+        with:
+          name: after-release-sweep-interactions
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  sweep-keyboard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: 11.9.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: The keyboard sweep
+        run: |
+          set -euo pipefail
+          node scripts/test-run.ts stage sweep keyboard
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: failure()
+        with:
+          name: after-release-sweep-keyboard
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  sweep-rest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: 11.9.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: The rest sweep and its sizes
+        run: |
+          set -euo pipefail
+          node scripts/test-run.ts stage sweep rest
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: failure()
+        with:
+          name: after-release-sweep-rest
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # The browser-fixture tests (tests/deep-*) the changes since the release before reach, in two parallel legs. The
+  # checkout holds the whole history and the tags. When no release before this one has a tag here, the base is the
+  # first commit and every deep test runs. The previous tag is read from git, never npm.
+  deep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    outputs:
+      not-run: ${{ steps.deep.outputs.not-run }}
+    env:
+      CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: 11.9.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: The base the deep tests compare with
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          if [[ "$REF" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then V="${REF#v}"; else V="$(node -p "require('./package.json').version")"; fi
+          PREVIOUS_TAG="v$(VERSION="$V" node -e '
+            const { execFileSync } = require("node:child_process");
+            const n = (x) => x.split(".").map(Number);
+            const lt = (a, b) => { const p = n(a), q = n(b); for (let i = 0; i < 3; i++) if (p[i] !== q[i]) return p[i] < q[i]; return false; };
+            const tags = execFileSync("git", ["tag", "--merged", "HEAD", "--list", "v*"], { encoding: "utf8" }).trim().split("\n").filter(Boolean).map((t) => t.replace(/^v/, "")).filter((v) => /^\d+\.\d+\.\d+$/.test(v));
+            console.log(tags.filter((v) => lt(v, process.env.VERSION)).sort((a, b) => (lt(a, b) ? -1 : 1)).at(-1) ?? "");
+          ')"
+          if [ "$PREVIOUS_TAG" != "v" ] && git rev-parse -q --verify "refs/tags/$PREVIOUS_TAG" >/dev/null; then
+            BASE="$PREVIOUS_TAG"
+            echo "base: $BASE, the release before this one"
+          else
+            BASE="$(git rev-list --max-parents=0 HEAD | tail -1)"
+            echo "base: $BASE, the first commit (no release before this one has a tag here), so every deep test runs"
+          fi
+          echo "BASE=$BASE" >> "$GITHUB_ENV"
+      - name: The deep tests, part ${{ matrix.part }} of 2
+        id: deep
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          set +e
+          node scripts/test-run.ts stage deep --since "$BASE" --part ${{ matrix.part }}/2 2>&1 | tee "out/deep-${{ matrix.part }}.txt"
+          STATUS=${PIPESTATUS[0]}
+          set -e
+          if grep -q '^not run: tests/deep-\*' "out/deep-${{ matrix.part }}.txt"; then
+            REASON="$(sed -n 's/^not run: tests\/deep-\* (no change since \(.*\) reaches them)$/no change since \1 reaches them/p' "out/deep-${{ matrix.part }}.txt")"
+            [ -n "$REASON" ] && echo "not-run=$REASON" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$STATUS"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: failure()
+        with:
+          name: after-release-deep-${{ matrix.part }}
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # A dashboard created from the ref's tarball, and its rest sweep. It runs no whole test:release and no update.
+  created:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: 11.9.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Pack this ref
+        run: |
+          set -euo pipefail
+          npm install --prefix /tmp/tooling --no-save --no-package-lock --ignore-scripts typescript@5.9.3 @types/node@24.19.1
+          node cli/scripts/build-payload.ts
+          /tmp/tooling/node_modules/.bin/tsc -p cli/tsconfig.json --typeRoots /tmp/tooling/node_modules/@types
+          mkdir -p /tmp/pack
+          (cd cli && npm pack --ignore-scripts --pack-destination /tmp/pack >/dev/null)
+          ls /tmp/pack/zz-meridian-*.tgz
+      - name: The created dashboard's rest sweep
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          node cli/scripts/smoke.ts --tarball "$(ls /tmp/pack/zz-meridian-*.tgz)" --create --created-rest 2>&1 | tee out/created-rest.txt
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: after-release-created
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # Postgres and PgBouncer from the old weekly run: the Postgres fixture against real services.
+  postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      not-run: ${{ steps.ready.outputs.not-run }}
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24
+        env:
+          POSTGRES_USER: meridian
+          POSTGRES_PASSWORD: meridian
+          POSTGRES_DB: meridian_test
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U meridian" --health-interval 2s --health-timeout 5s --health-retries 30
+      # One server connection, so the advisory-lock case is the same on every run.
+      pgbouncer:
+        image: edoburu/pgbouncer:v1.26.0-p0@sha256:b17551c776ef7e5769ef80b956d20f85e2fd25dd8912d31d58f782aad495b711
+        env:
+          DB_HOST: postgres
+          DB_USER: meridian
+          DB_PASSWORD: meridian
+          DB_NAME: meridian_test
+          POOL_MODE: transaction
+          AUTH_TYPE: scram-sha-256
+          DEFAULT_POOL_SIZE: '1'
+          LISTEN_PORT: '6432'
+        ports: ['6432:6432']
+    env:
+      MERIDIAN_POSTGRES_URL: postgres://meridian:meridian@127.0.0.1:5432/meridian_test
+      MERIDIAN_POOLER_URL: postgres://meridian:meridian@127.0.0.1:6432/meridian_test
+      MERIDIAN_PG: /tmp/pg
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: 11.9.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: pg, which the template does not install
+        run: npm install --prefix /tmp/pg --no-save --no-package-lock --ignore-scripts pg@8.23.1
+      - name: Wait for Postgres through PgBouncer
+        id: ready
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            if pg_isready -h 127.0.0.1 -p 6432 -U meridian; then exit 0; fi
+            sleep 1
+          done
+          echo "not-run=the service did not start" >> "$GITHUB_OUTPUT"
+          echo "::notice::postgres is not run: the service did not start"
+      - name: The Postgres fixture
+        if: steps.ready.outputs.not-run == ''
+        run: |
+          set -euo pipefail
+          pnpm exec vitest run --config scripts/fixtures/postgres/vitest.config.ts
+
+  # Tier 2 after release: measured and reported, never failing. Its record travels to `tier2-attach`.
+  tier2:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    continue-on-error: true
+    env:
+      CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: 11.9.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The release before this one, read from git tags, and the history its Release carries. A missing asset is
+      # tolerated: the run then compares with the seed.
+      - name: The release before this one, and its Tier 2 history
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          if [[ "$REF" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then V="${REF#v}"; else V="$(node -p "require('./package.json').version")"; fi
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+          PREV="$(VERSION="$V" node -e '
+            const { execFileSync } = require("node:child_process");
+            const n = (x) => x.split(".").map(Number);
+            const lt = (a, b) => { const p = n(a), q = n(b); for (let i = 0; i < 3; i++) if (p[i] !== q[i]) return p[i] < q[i]; return false; };
+            const tags = execFileSync("git", ["tag", "--merged", "HEAD", "--list", "v*"], { encoding: "utf8" }).trim().split("\n").filter(Boolean).map((t) => t.replace(/^v/, "")).filter((v) => /^\d+\.\d+\.\d+$/.test(v));
+            console.log(tags.filter((v) => lt(v, process.env.VERSION)).sort((a, b) => (lt(a, b) ? -1 : 1)).at(-1) ?? "");
+          ')"
+          echo "PREVIOUS_TAG=v$PREV" >> "$GITHUB_ENV"
+          if [ -n "$PREV" ]; then
+            gh release download "v$PREV" --pattern perf-history.json --dir scripts || echo "::notice::v$PREV carries no perf-history.json: the run compares with the seed"
+          fi
+      - name: The Tier 2 stage
+        run: |
+          set -euo pipefail
+          node scripts/test-run.ts stage tier2
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: ${{ !cancelled() }}
+        with:
+          name: tier2-record
+          path: out/perf-record.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # Tier 2 attached after the release: the record and the next history go on the Release as assets, and the table is
+  # appended to its notes. A missing record leaves the Release as it is. It touches neither the tag nor npm.
+  tier2-attach:
+    needs: [tier2]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write   # the Release's assets and notes
+    outputs:
+      record: ${{ steps.history.outputs.record }}
+      release: ${{ steps.history.outputs.release }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        continue-on-error: true
+        with:
+          name: tier2-record
+          path: /tmp/tier2
+      - name: The next history, from the release before this one's
+        id: history
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          if [[ "$REF" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then V="${REF#v}"; else V="$(node -p "require('./package.json').version")"; fi
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+          if [ ! -f /tmp/tier2/perf-record.json ]; then
+            echo "record=no" >> "$GITHUB_OUTPUT"
+            echo "::notice::no Tier 2 record was produced: the Release is left as it is"
+            exit 0
+          fi
+          echo "record=yes" >> "$GITHUB_OUTPUT"
+          TAG_REF="refs/tags/v$V"
+          if ! TAG_COMMIT="$(git rev-parse -q --verify "$TAG_REF^{commit}" 2>/dev/null)"; then
+            echo "release=no" >> "$GITHUB_OUTPUT"
+            echo "::notice::there is no Release for this ref: tag v$V does not exist"
+            exit 0
+          fi
+          if [ "$TAG_COMMIT" != "$(git rev-parse HEAD)" ]; then
+            echo "release=no" >> "$GITHUB_OUTPUT"
+            echo "::notice::there is no Release for this ref: tag v$V points to another commit"
+            exit 0
+          fi
+          echo "release=yes" >> "$GITHUB_OUTPUT"
+          PREV="$(VERSION="$V" node -e '
+            const { execFileSync } = require("node:child_process");
+            const n = (x) => x.split(".").map(Number);
+            const lt = (a, b) => { const p = n(a), q = n(b); for (let i = 0; i < 3; i++) if (p[i] !== q[i]) return p[i] < q[i]; return false; };
+            const tags = execFileSync("git", ["tag", "--merged", "HEAD", "--list", "v*"], { encoding: "utf8" }).trim().split("\n").filter(Boolean).map((t) => t.replace(/^v/, "")).filter((v) => /^\d+\.\d+\.\d+$/.test(v));
+            console.log(tags.filter((v) => lt(v, process.env.VERSION)).sort((a, b) => (lt(a, b) ? -1 : 1)).at(-1) ?? "");
+          ')"
+          mkdir -p /tmp/tier2/prev
+          if [ -n "$PREV" ]; then
+            gh release download "v$PREV" --pattern perf-history.json --dir /tmp/tier2/prev || echo "::notice::v$PREV carries no perf-history.json: this release starts the history"
+          fi
+          echo "PREVIOUS_TAG=v$PREV" >> "$GITHUB_ENV"
+          node --input-type=module -e "
+            import fs from 'node:fs';
+            import path from 'node:path';
+            import { pathToFileURL } from 'node:url';
+            const { nextHistory } = await import(pathToFileURL(path.resolve('scripts/lib/tier2.ts')).href);
+            const [recordFile, previousFile, outFile] = process.argv.slice(1);
+            const record = JSON.parse(fs.readFileSync(recordFile, 'utf8'));
+            const previous = fs.existsSync(previousFile) ? JSON.parse(fs.readFileSync(previousFile, 'utf8')) : null;
+            fs.writeFileSync(outFile, JSON.stringify(nextHistory(previous, record), null, 1) + '\\n');
+          " /tmp/tier2/perf-record.json /tmp/tier2/prev/perf-history.json /tmp/tier2/perf-history.json
+      - name: The record and the history on the Release, and the table in its notes
+        run: |
+          set -euo pipefail
+          [ -f /tmp/tier2/perf-history.json ] || { echo "::notice::nothing to attach"; exit 0; }
+          if ! gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "::notice::there is no Release for this ref: v$VERSION has no GitHub Release, so nothing is attached"
+            exit 0
+          fi
+          gh release upload "v$VERSION" /tmp/tier2/perf-record.json /tmp/tier2/perf-history.json --clobber
+          gh release view "v$VERSION" --json body --jq .body > /tmp/notes.md
+          # The run's own table against the history, and the baseline's age. Reported, never a gate.
+          node -e '
+            const fs = require("fs");
+            const record = JSON.parse(fs.readFileSync("/tmp/tier2/perf-record.json", "utf8"));
+            const prevFile = "/tmp/tier2/prev/perf-history.json";
+            const history = fs.existsSync(prevFile) ? JSON.parse(fs.readFileSync(prevFile, "utf8")) : { releases: [] };
+            const newest = history.releases[0]?.version;
+            const prev = (process.env.PREVIOUS_TAG || "").replace(/^v/, "");
+            const lines = ["", "### Performance (Tier 2, reported, never a gate)", ""];
+            lines.push(...(record.table || []).map((l) => `- ${l}`));
+            if (newest && prev && newest !== prev) lines.push("", `- warn: baseline is ${newest}, the previous release is ${prev}; the comparison is against an older release`);
+            fs.appendFileSync("/tmp/notes.md", lines.join("\n") + "\n");
+          '
+          gh release edit "v$VERSION" --notes-file /tmp/notes.md
+
+  # The closing line on the job summary: one of the release verdicts, with the version filled in, and the not-run form
+  # after it when a check did not run.
+  summary:
+    needs: [sweep-audit, sweep-interactions, sweep-keyboard, sweep-rest, deep, created, postgres, tier2, tier2-attach]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Write the release verdict
+        env:
+          REF: ${{ inputs.ref }}
+          AUDIT: ${{ needs.sweep-audit.result }}
+          INTERACTIONS: ${{ needs.sweep-interactions.result }}
+          KEYBOARD: ${{ needs.sweep-keyboard.result }}
+          REST: ${{ needs.sweep-rest.result }}
+          DEEP: ${{ needs.deep.result }}
+          CREATED: ${{ needs.created.result }}
+          POSTGRES: ${{ needs.postgres.result }}
+          TIER2: ${{ needs.tier2.result }}
+          TIER2_ATTACH: ${{ needs.tier2-attach.result }}
+          TIER2_RECORD: ${{ needs.tier2-attach.outputs.record }}
+          TIER2_RELEASE: ${{ needs.tier2-attach.outputs.release }}
+          DEEP_NOT_RUN: ${{ needs.deep.outputs.not-run }}
+          POSTGRES_NOT_RUN: ${{ needs.postgres.outputs.not-run }}
+        run: |
+          set -euo pipefail
+          if [[ "$REF" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then V="${REF#v}"; else V="$(node -p "require('./package.json').version")"; fi
+          VERSION="$V" node - <<'JS'
+          const fs = require('node:fs');
+          const v = process.env.VERSION;
+          const checks = [
+            ['sweep-audit', process.env.AUDIT],
+            ['sweep-interactions', process.env.INTERACTIONS],
+            ['sweep-keyboard', process.env.KEYBOARD],
+            ['sweep-rest', process.env.REST],
+            ['deep', process.env.DEEP],
+            ['created', process.env.CREATED],
+            ['postgres', process.env.POSTGRES],
+            ['tier2', process.env.TIER2],
+            ['tier2-attach', process.env.TIER2_ATTACH],
+          ];
+          const failed = checks.filter(([, r]) => r !== 'success' && r !== 'skipped').map(([name]) => name);
+          const record = process.env.TIER2_RECORD === 'yes';
+          const lines = [];
+          if (failed.length) {
+            lines.push(`v${v} is released. ${failed.length} check${failed.length === 1 ? '' : 's'} failed after release: ${failed.join(', ')}. Fix it in the next patch.`);
+          }
+          if (!record) {
+            lines.push(`v${v} is released. Not run: Tier 2 was not run (no Tier 2 record was produced).`);
+          } else if (!failed.length) {
+            lines.push(`v${v} is released. Every check after release passed.`);
+          }
+          for (const [name, result] of checks) {
+            if (result === 'skipped') lines.push(`v${v} is released. Not run: ${name} (the job was skipped).`);
+          }
+          if (process.env.TIER2_RELEASE === 'no') lines.push(`v${v} is released. Not run: tier2-attach (there is no Release for this ref).`);
+          if (process.env.DEEP_NOT_RUN) lines.push(`v${v} is released. Not run: deep (${process.env.DEEP_NOT_RUN}).`);
+          if (process.env.POSTGRES_NOT_RUN) lines.push(`v${v} is released. Not run: postgres (${process.env.POSTGRES_NOT_RUN}).`);
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+          console.log(lines.join('\n'));
+          JS

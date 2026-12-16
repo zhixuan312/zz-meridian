@@ -122,7 +122,7 @@ describe('the table after a deep-fixture run', () => {
   it('holds only this run\'s browser values: the parts are cleared before the browser stage', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tier2-parts-'));
     try {
-      recordPart(root, 'navigate', [{ check: 'nav.shell', page: '/live-late-b phone', unit: 'ms', value: 196 }]);
+      recordPart(root, 'navigate', [{ check: 'nav.shell', page: '/members phone', unit: 'ms', value: 196 }]);
       clearParts(root);
       recordPart(root, 'navigate', [{ check: 'nav.shell', page: '/ phone', unit: 'ms', value: 30 }]);
       expect(readParts(root).flatMap((p) => p.values).map((v) => v.page)).toEqual(['/ phone']);

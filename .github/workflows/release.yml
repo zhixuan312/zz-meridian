@@ -1,25 +1,27 @@
-# Release the zz-meridian package (decisions 0009 and 0010, docs/distribution.md): the checks, pack, the consumer path
-# end to end, then publish with provenance, then tag LAST.
+# Release the zz-meridian package (decisions 0009 and 0010, docs/distribution.md): the checks a patch cannot take back,
+# the pack, the consumer path, the recovery cases, then publish with provenance and tag LAST. The checks a patch can
+# take back run after the tag in `.github/workflows/after-release.yml`, dispatched from here with the tag as `ref`.
 #
-# WHAT GATES A RELEASE. The checks that decide whether this tarball works, each run once, each its own job on its own
-# clock: the static stage (every Vitest file but the browser-fixture tests, with lint and the type check beside them —
-# both Tier 3, so a finding in either is reported and gates nothing), the four browser
-# sweeps (audit, interactions, keyboard, rest), the browser-fixture tests the changes since the release before reach
-# (two parallel legs), and the consumer smoke from the tarball, which adopts, creates (test:t1, a production build and
-# the rest sweep in the new dashboard), and updates a project of the release before (adopted and created) to finalize.
-# Tier 2 (timing, size) runs beside them, is reported, and gates nothing. The update from the last three releases runs
-# weekly; the window moves with each release and never grows. The recovery and failure matrices and the created
-# dashboard's whole suite run weekly (weekly.yml) and never here: weekly is weekly, release is release.
+# WHAT GATES A RELEASE. `publish` needs exactly four jobs, each once, each on its own clock:
+# - `build`: makes the tarball with nothing but Node, git and a pinned TypeScript installed without its scripts, and
+#   records its hash.
+# - `static`: the static checks, the dependency audit gate, lint and the type check (reporting), every Tier 1 Vitest
+#   file, the production build (`next build`) and the route policy, so a build or route-policy failure stops `publish`
+#   here and never 25 minutes into a sweep.
+# - `consumer`: the consumer smoke from the tarball: adopt, create (the created dashboard's `test:t1` and build), and
+#   update to finalize from each of the last three releases, both adopted and created.
+# - `recovery`: the update smoke's recovery and failure cases (`--update-all`): the interrupted update, failed install,
+#   type error, abort, dirty tree and rebrand.
+# Tier 2, the four browser sweeps, the deep tests and the created dashboard's rest sweep are reported or run after the
+# release by `after-release.yml`; a red there is fixed in the next patch. The old weekly workflow is deleted: nothing is
+# scheduled in its place.
 # After publishing, the registry's tarball is compared byte for byte with the tested one; identical bytes are not tested
-# twice. Two short steps run against the registry, since they behave differently once the version is published:
-# create from it, and update to it from the release before.
+# twice. Two short steps run against the registry, since they behave differently once the version is published: create
+# from it, and update to it from the release before.
 #
-# WHY THESE JOBS. `build` makes the tarball with nothing but Node, git and a pinned TypeScript installed without its
-# scripts, and records its hash. The check jobs install the template's dependencies and run their code (Chrome)
-# against that commit and tarball; they cannot change the tarball and hold no credential. `publish` installs nothing,
-# checks the hash, and is the only job with id-token: write, inside the `npm` environment, which only master may use.
-# `release` checks the registry serves the tested tarball with provenance, then tags and writes the Release, without the
-# publishing token. `tier2-attach` then puts the Tier 2 record, history and table on the Release.
+# WHY THESE JOBS. `publish` installs nothing, checks the hash, and is the only job with id-token: write, inside the
+# `npm` environment, which only master may use. `release` checks the registry serves the tested tarball with provenance,
+# then tags and writes the Release, without the publishing token; last it dispatches `after-release.yml` with the tag.
 #
 # WHY THE TAG IS LAST. The tag proves a finished release. Nothing is tagged until the package is on the registry and a
 # consumer has run it, so "tagged but not on npm" cannot happen. It never waits for Tier 2.
@@ -132,10 +134,11 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # The static stage: every Vitest file but the browser-fixture tests, with lint and the type check beside them — both
-  # report and neither fails this job (Tier 3; the build is what proves the tree compiles). The template snapshot
-  # the package carries is a build output, so a fresh checkout has none, and the package's own tests read it (`adopt`'s
-  # configuration and skill tests). Built from HEAD, which is the release commit here.
+  # The static stage: the static checks, lint and the type check (reported, Tier 3), every Tier 1 Vitest file,
+  # the production build and the route policy. The build and route policy gate `publish` here:
+  # 0.40.0's first release failed the route policy 25 minutes in, in a sweep. The template snapshot the package carries
+  # is a build output, so a fresh checkout has none, and the package's own tests read it (`adopt`'s configuration and
+  # skill tests). Built from HEAD, which is the release commit here.
   static:
     needs: build
     runs-on: ubuntu-24.04
@@ -159,279 +162,10 @@ jobs:
           set -euo pipefail
           node scripts/test-run.ts stage static
 
-  # The four browser sweeps, one job each so they run side by side and `publish` can name each one. Each builds the
-  # template once and drives one sweep against it; on a failure the whole `out/` is kept under the sweep's name.
-  sweep-audit:
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    env:
-      CHROME: /usr/bin/google-chrome
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 11.9.0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: The audit sweep
-        run: |
-          set -euo pipefail
-          node scripts/test-run.ts stage sweep audit
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: failure()
-        with:
-          name: sweep-audit
-          path: out/
-          if-no-files-found: ignore
-          retention-days: 30
-
-  sweep-interactions:
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    env:
-      CHROME: /usr/bin/google-chrome
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 11.9.0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: The interactions sweep
-        run: |
-          set -euo pipefail
-          node scripts/test-run.ts stage sweep interactions
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: failure()
-        with:
-          name: sweep-interactions
-          path: out/
-          if-no-files-found: ignore
-          retention-days: 30
-
-  sweep-keyboard:
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    env:
-      CHROME: /usr/bin/google-chrome
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 11.9.0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: The keyboard sweep
-        run: |
-          set -euo pipefail
-          node scripts/test-run.ts stage sweep keyboard
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: failure()
-        with:
-          name: sweep-keyboard
-          path: out/
-          if-no-files-found: ignore
-          retention-days: 30
-
-  # The rest sweep also runs the route policy after the build.
-  sweep-rest:
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    env:
-      CHROME: /usr/bin/google-chrome
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 11.9.0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: The rest sweep and the route policy
-        run: |
-          set -euo pipefail
-          node scripts/test-run.ts stage sweep rest
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: failure()
-        with:
-          name: sweep-rest
-          path: out/
-          if-no-files-found: ignore
-          retention-days: 30
-
-  # The browser-fixture tests (tests/deep-*) the changes since the release before reach, in two parallel legs. The
-  # checkout holds the whole history and the tags, so the previous release's tag resolves. When it does not (no release
-  # before this one, or its tag was never pushed), the base is the repository's first commit and every deep test runs.
-  deep:
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1, 2]
-    env:
-      VERSION: ${{ inputs.version }}
-      CHROME: /usr/bin/google-chrome
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-          fetch-tags: true
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 11.9.0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: The base the deep tests compare with
-        run: |
-          set -euo pipefail
-          PREV="$(npm view zz-meridian versions --json | node -e 'const v=JSON.parse(require("fs").readFileSync(0,"utf8")).filter((x)=>/^\d+\.\d+\.\d+$/.test(x));const n=(x)=>x.split(".").map(Number);const lt=(a,b)=>{const p=n(a),q=n(b);for(let i=0;i<3;i++)if(p[i]!==q[i])return p[i]<q[i];return false};console.log(v.filter((x)=>lt(x,process.env.VERSION)).sort((a,b)=>lt(a,b)?-1:1).at(-1)??"")')"
-          PREVIOUS_TAG="v$PREV"
-          if [ -n "$PREV" ] && git rev-parse -q --verify "refs/tags/$PREVIOUS_TAG" >/dev/null; then
-            BASE="$PREVIOUS_TAG"
-            echo "base: $BASE, the release before this one"
-          else
-            BASE="$(git rev-list --max-parents=0 HEAD | tail -1)"
-            echo "base: $BASE, the first commit (no release before this one has a tag here), so every deep test runs"
-          fi
-          echo "BASE=$BASE" >> "$GITHUB_ENV"
-      - name: The deep tests, part ${{ matrix.part }} of 2
-        run: |
-          set -euo pipefail
-          node scripts/test-run.ts stage deep --since "$BASE" --part ${{ matrix.part }}/2
-
-  # Tier 2: measured and reported, never a gate. The job cannot fail the run (`continue-on-error`), `publish` does not
-  # wait for it and neither does the tag. Its record travels to `tier2-attach`, which puts it on the Release.
-  #
-  # The ceiling is sized to the work, not to a gate. On 0.39.4 the job was cut at 80 of its 90 measurements after 90
-  # minutes: the upload never ran, `tier2-attach` had nothing to attach, and the Release carried no record or history — so
-  # no 0.39.x Release ever got a `perf-history.json` and every comparison ran against the seed. Those 90 minutes were that
-  # run, not the work: on 0.39.5 the same stage recorded 153 values in 9.5 minutes. 150 is headroom for a slow runner, not
-  # a measured need, and the protocol's own job carries 180 for the same reason.
-  tier2:
-    needs: build
-    continue-on-error: true
-    runs-on: ubuntu-24.04
-    timeout-minutes: 150
-    env:
-      VERSION: ${{ inputs.version }}
-      CHROME: /usr/bin/google-chrome
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 11.9.0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      # The release before this one, and the history its Release carries: the values this run is compared with. A
-      # missing asset (the first release with a history) is tolerated: the run then compares with the seed.
-      - name: The release before this one, and its Tier 2 history
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          PREV="$(npm view zz-meridian versions --json | node -e 'const v=JSON.parse(require("fs").readFileSync(0,"utf8")).filter((x)=>/^\d+\.\d+\.\d+$/.test(x));const n=(x)=>x.split(".").map(Number);const lt=(a,b)=>{const p=n(a),q=n(b);for(let i=0;i<3;i++)if(p[i]!==q[i])return p[i]<q[i];return false};console.log(v.filter((x)=>lt(x,process.env.VERSION)).sort((a,b)=>lt(a,b)?-1:1).at(-1)??"")')"
-          echo "PREVIOUS_TAG=v$PREV" >> "$GITHUB_ENV"
-          if [ -n "$PREV" ]; then
-            gh release download "v$PREV" --pattern perf-history.json --dir scripts || echo "::notice::v$PREV carries no perf-history.json: the run compares with the seed"
-          fi
-      - name: The Tier 2 stage
-        run: |
-          set -euo pipefail
-          node scripts/test-run.ts stage tier2
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: ${{ !cancelled() }}
-        with:
-          name: tier2-record
-          path: out/perf-record.json
-          if-no-files-found: ignore
-          retention-days: 30
-
-  # The 20-sample protocol, alone and off the gate: measured, reported, and gating nothing. It is its own job because
-  # 20 samples across three conditions and two devices outruns the clock a gate may carry — measured on one product, the
-  # protocol took its push gate from 1 h 47 m to 2 h 37 m against a 180-minute limit, and a gate that waits on a
-  # measurement fails for the wrong reason. Its values still reach the release comparison: `tier2-attach` merges this
-  # job's record into the one `tier2` wrote, so the table and the history carry both.
-  perf:
-    needs: build
-    continue-on-error: true
-    runs-on: ubuntu-24.04
-    timeout-minutes: 180
-    env:
-      VERSION: ${{ inputs.version }}
-      CHROME: /usr/bin/google-chrome
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 11.9.0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      # The previous release's history, so this run reports against it exactly as `tier2` does.
-      - name: The release before this one, and its Tier 2 history
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          PREV="$(npm view zz-meridian versions --json | node -e 'const v=JSON.parse(require("fs").readFileSync(0,"utf8")).filter((x)=>/^\d+\.\d+\.\d+$/.test(x));const n=(x)=>x.split(".").map(Number);const lt=(a,b)=>{const p=n(a),q=n(b);for(let i=0;i<3;i++)if(p[i]!==q[i])return p[i]<q[i];return false};console.log(v.filter((x)=>lt(x,process.env.VERSION)).sort((a,b)=>lt(a,b)?-1:1).at(-1)??"")')"
-          echo "PREVIOUS_TAG=v$PREV" >> "$GITHUB_ENV"
-          if [ -n "$PREV" ]; then
-            gh release download "v$PREV" --pattern perf-history.json --dir scripts || echo "::notice::v$PREV carries no perf-history.json: the run compares with the seed"
-          fi
-      - name: The 20-sample protocol
-        run: |
-          set -euo pipefail
-          node scripts/test-run.ts stage perf
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: ${{ !cancelled() }}
-        with:
-          name: perf-record
-          path: out/perf-record.json
-          if-no-files-found: ignore
-          retention-days: 30
-
-  # The consumer path, from the tarball `build` made: adopt and create from the release before, update both to this
-  # one, create a new dashboard from the tarball and run that dashboard's `test:t1`, `next build` and rest sweep. It
-  # runs beside the stages above, each on its own clock. The created dashboard's whole suite is weekly's, not this job's.
-  # This job holds no publishing permission and no credential.
+  # The consumer path from the tarball `build` made: adopt, create a dashboard from the tarball (its own `test:t1` and
+  # `next build`), and update to finalize from each of the last three releases, adopted and created. The created
+  # dashboard's rest sweep is `created`'s in after-release.yml; the recovery cases are `recovery`'s. This job holds no
+  # publishing permission and no credential.
   consumer:
     needs: build
     runs-on: ubuntu-24.04
@@ -457,12 +191,12 @@ jobs:
         with:
           name: tarball
           path: /tmp/pack
-      - name: The consumer path, from the built tarball, with the release before updated to finalize
+      - name: The consumer path, from the built tarball, with the last three releases updated to finalize
         run: |
           set -euo pipefail
           T="/tmp/pack/zz-meridian-$VERSION.tgz"
           [ "$(sha256sum "$T" | cut -d' ' -f1)" = "$SHA256" ] || { echo "::error::the tarball is not the one build made"; exit 1; }
-          node cli/scripts/smoke.ts --tarball "$T" --adopt --create --created-rest --update
+          node cli/scripts/smoke.ts --tarball "$T" --adopt --create --update --origins 3
       # A red here names its cause: when the created dashboard's test:t1 or build fails, the smoke writes its whole
       # stdout and stderr here (`out/consumer-test-release.*.txt`) and prints its verdict and FAIL lines to the log.
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -473,8 +207,50 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+  # The update's recovery and failure cases, moved from the old weekly workflow: an interrupted update, a failed install, a type
+  # error, an abort, a dirty tree and the rebrand. They gate publish because a patch cannot take back a broken update
+  # path. No credential.
+  recovery:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      VERSION: ${{ inputs.version }}
+      SHA256: ${{ needs.build.outputs.sha256 }}
+      CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: 11.9.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: tarball
+          path: /tmp/pack
+      - name: The update's recovery and failure cases, from the built tarball
+        run: |
+          set -euo pipefail
+          T="/tmp/pack/zz-meridian-$VERSION.tgz"
+          [ "$(sha256sum "$T" | cut -d' ' -f1)" = "$SHA256" ] || { echo "::error::the tarball is not the one build made"; exit 1; }
+          mkdir -p out
+          node cli/scripts/smoke.ts --tarball "$T" --update-all 2>&1 | tee out/recovery-test.txt
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: recovery-test
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 30
+
   publish:
-    needs: [build, static, sweep-audit, sweep-interactions, sweep-keyboard, sweep-rest, deep, consumer]
+    needs: [build, static, consumer, recovery]
     if: ${{ inputs.dry_run == false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -540,6 +316,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write   # the tag and the Release, both last
+      actions: write    # dispatching after-release.yml with the tag, after tagging
     env:
       VERSION: ${{ inputs.version }}
       SHA256: ${{ needs.build.outputs.sha256 }}
@@ -594,8 +371,8 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/v$VERSION" -f "sha=$GITHUB_SHA" >/dev/null
           echo "tagged v$VERSION at $GITHUB_SHA"
 
-      # The Release carries the changelog section only. The Tier 2 table and history are added by `tier2-attach` once the
-      # timing run is done; the tag never waits for it.
+      # The Release carries the changelog section only here. The Tier 2 table and history are added by `tier2-attach`
+      # in after-release.yml once the timing run is done; the tag never waits for them.
       - name: GitHub Release, with the changelog section
         env:
           GH_TOKEN: ${{ github.token }}
@@ -605,98 +382,13 @@ jobs:
           printf '\n---\nnpm: https://www.npmjs.com/package/zz-meridian/v/%s\n' "$VERSION" >> /tmp/notes.md
           gh release create "v$VERSION" --title "v$VERSION" --notes-file /tmp/notes.md --verify-tag
 
-  # Tier 2, attached after the release: the record and the next history go on the Release as assets, and the table is
-  # appended to its notes. A missing record (the timing run failed or was cancelled) leaves the Release as it is.
-  tier2-attach:
-    needs: [tier2, perf, release]
-    if: ${{ !cancelled() && needs.release.result == 'success' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: write   # the Release's assets and notes
-    env:
-      VERSION: ${{ inputs.version }}
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        continue-on-error: true
-        with:
-          name: tier2-record
-          path: /tmp/tier2
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        continue-on-error: true
-        with:
-          name: perf-record
-          path: /tmp/perf
-      # The protocol's values join the record the timed runs wrote, so the table and the history carry both and a
-      # comparison of one release with the next still sees the protocol. A perf job that recorded nothing leaves the
-      # record exactly as `tier2` wrote it.
-      - name: The protocol's values, merged into the record
+      # After the release job has tagged, the checks a patch can take back run in after-release.yml with the tag as its
+      # ref. A dry run does not dispatch.
+      - name: Dispatch the checks after release, with the tag as its ref
+        if: ${{ inputs.dry_run == false }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [ ! -f /tmp/perf/perf-record.json ]; then
-            echo "::notice::the perf job recorded nothing: the record holds the timed values alone"
-            exit 0
-          fi
-          if [ ! -f /tmp/tier2/perf-record.json ]; then
-            cp /tmp/perf/perf-record.json /tmp/tier2/perf-record.json
-            exit 0
-          fi
-          node -e '
-            const fs = require("fs");
-            const merged = JSON.parse(fs.readFileSync("/tmp/tier2/perf-record.json", "utf8"));
-            const perf = JSON.parse(fs.readFileSync("/tmp/perf/perf-record.json", "utf8"));
-            const key = (v) => `${v.check}\u0000${v.page}`;
-            const byKey = new Map((merged.values ?? []).map((v) => [key(v), v]));
-            for (const v of perf.values ?? []) byKey.set(key(v), v);
-            merged.values = [...byKey.values()];
-            fs.writeFileSync("/tmp/tier2/perf-record.json", JSON.stringify(merged, null, 2));
-            console.log(`tier2 record: ${merged.values.length} values after merging the protocol (${(perf.values ?? []).length})`);
-          '
-      - name: The next history, from the release before this one's
-        run: |
-          set -euo pipefail
-          if [ ! -f /tmp/tier2/perf-record.json ]; then
-            echo "::notice::no Tier 2 record was produced: the Release is left as it is"
-            exit 0
-          fi
-          PREV="$(npm view zz-meridian versions --json | node -e 'const v=JSON.parse(require("fs").readFileSync(0,"utf8")).filter((x)=>/^\d+\.\d+\.\d+$/.test(x));const n=(x)=>x.split(".").map(Number);const lt=(a,b)=>{const p=n(a),q=n(b);for(let i=0;i<3;i++)if(p[i]!==q[i])return p[i]<q[i];return false};console.log(v.filter((x)=>lt(x,process.env.VERSION)).sort((a,b)=>lt(a,b)?-1:1).at(-1)??"")')"
-          mkdir -p /tmp/tier2/prev
-          if [ -n "$PREV" ]; then
-            gh release download "v$PREV" --pattern perf-history.json --dir /tmp/tier2/prev || echo "::notice::v$PREV carries no perf-history.json: this release starts the history"
-          fi
-          echo "PREVIOUS_TAG=v$PREV" >> "$GITHUB_ENV"
-          node --input-type=module -e "
-            import fs from 'node:fs';
-            import { nextHistory } from './scripts/lib/tier2.ts';
-            const [recordFile, previousFile, outFile] = process.argv.slice(1);
-            const record = JSON.parse(fs.readFileSync(recordFile, 'utf8'));
-            const previous = fs.existsSync(previousFile) ? JSON.parse(fs.readFileSync(previousFile, 'utf8')) : null;
-            fs.writeFileSync(outFile, JSON.stringify(nextHistory(previous, record), null, 1) + '\\n');
-          " /tmp/tier2/perf-record.json /tmp/tier2/prev/perf-history.json /tmp/tier2/perf-history.json
-      - name: The record and the history on the Release, and the table in its notes
-        run: |
-          set -euo pipefail
-          [ -f /tmp/tier2/perf-history.json ] || { echo "::notice::nothing to attach"; exit 0; }
-          gh release upload "v$VERSION" /tmp/tier2/perf-record.json /tmp/tier2/perf-history.json --clobber
-          gh release view "v$VERSION" --json body --jq .body > /tmp/notes.md
-          # The run's own table against the history, and the baseline's age. Reported, never a gate.
-          node -e '
-            const fs = require("fs");
-            const record = JSON.parse(fs.readFileSync("/tmp/tier2/perf-record.json", "utf8"));
-            const prevFile = "/tmp/tier2/prev/perf-history.json";
-            const history = fs.existsSync(prevFile) ? JSON.parse(fs.readFileSync(prevFile, "utf8")) : { releases: [] };
-            const newest = history.releases[0]?.version;
-            const prev = (process.env.PREVIOUS_TAG || "").replace(/^v/, "");
-            const lines = ["", "### Performance (Tier 2, reported, never a gate)", ""];
-            lines.push(...(record.table || []).map((l) => `- ${l}`));
-            if (newest && prev && newest !== prev) lines.push("", `- warn: baseline is ${newest}, the previous release is ${prev}; the comparison is against an older release`);
-            fs.appendFileSync("/tmp/notes.md", lines.join("\n") + "\n");
-          '
-          gh release edit "v$VERSION" --notes-file /tmp/notes.md
+          gh workflow run after-release.yml --ref master -f "ref=v$VERSION"
+          echo "dispatched after-release.yml with ref=v$VERSION"

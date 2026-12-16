@@ -4,7 +4,7 @@
  * The smoke runs a dashboard's own `test:release` and, when it failed, printed the last 40 lines of stdout followed by
  * stderr. The stderr tail — a test's simulated provider failure, `act()` warnings — buried the `test:release: FAIL:`
  * verdict and vitest's counts in run 42646698631, so the release could not say what failed. The cause lines are chosen
- * by their shape, and the whole output is kept in out/, which the release and weekly consumer jobs upload.
+ * by their shape, and the whole output is kept in out/, which the release consumer job and the after-release created job upload.
  */
 import fs from 'node:fs';
 import path from 'node:path';

@@ -17,6 +17,6 @@ const WRONG: Record<string, Record<string, string>> = {
   '/nav-multi': { readySelector: 'main table tbody tr.absent' },
 };
 
-const config = { ...base, budgets: { navigation: { warm: ready, cold: ready } }, navigationChecks: base.navigationChecks.map((c) => ({ ...c, ...WRONG[c.path] })) };
+const config = { ...base, budgets: { navigation: { warm: ready } }, navigationChecks: base.navigationChecks.map((c) => ({ ...c, ...WRONG[c.path] })) };
 
 export default config;

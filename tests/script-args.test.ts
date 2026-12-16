@@ -6,7 +6,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const SCRIPTS = ['audit', 'shot', 'vitals', 'keyboard', 'interactions', 'navigate', 'rail', 'perf', 'live', 'ask', 'assistant', 'sizes'];
+const SCRIPTS = ['audit', 'shot', 'vitals', 'keyboard', 'interactions', 'navigate', 'rail', 'live', 'ask', 'assistant', 'sizes'];
 // Nothing listens on port 9: a script that ignored the flag and started would fail on its first request, not run long.
 const run = (script: string, ...args: string[]) =>
   spawnSync(process.execPath, [`scripts/${script}.ts`, ...args, '--base', 'http://127.0.0.1:9'], { cwd: ROOT, encoding: 'utf8', timeout: 20_000 });

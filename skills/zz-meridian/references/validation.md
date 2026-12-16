@@ -5,14 +5,14 @@ The test commands are the only test entry points, and none takes an argument. Th
 | Command | Runs |
 |---|---|
 | `pnpm test:t1` | The static checks, then the Tier 1 tests affected by the changes since the last green run. Lint and the type check report. |
-| `pnpm test:t2` | The affected Tier 2 tests too, and the affected Tier 1 tests with them. |
-| `pnpm test:release` | Every Tier 1 and Tier 2 test, once, plus lint, the type check, a production build and its size and route checks. Lint and the type check report. |
+| `pnpm test:t2` | Tier 2 only: the size values, contrast, the timed browser suites and `*.perf.test.ts(x)`, compared with the last run and always exiting 0. |
+| `pnpm test:release` | Every Tier 1 test once, including the browser function sweeps and the deep browser-fixture tests, then every Tier 2 measurement, plus lint, the type check and a production build with its route policy. Lint and the type check report. |
 
 Tier 2 is the file convention `*.perf.test.ts(x)` and the timed browser suites; every other test under `tests/` is
 Tier 1. The browser function sweeps are Tier 1 and fail the run — a page that answered an error, content nobody can see
 or reach at all, a control that does nothing, an element a person cannot use — and what the audit finds that is only
 awkward is Tier 2 and is reported; they need a build and Chrome, so they run in
-`test:t2` and `test:release`, never in `test:t1`. `tests/deep-*`, the browser-fixture tests of the checks, are Tier 1
+`test:release` and the after-release sweep jobs, never in `test:t1` or `test:t2`. `tests/deep-*`, the browser-fixture tests of the checks, are Tier 1
 and run as their own stage, kept out of the main run by their size. `test:t1` never runs a Tier 2 check. A command
 writes `out/last-green` after a passing run and reads it before the next; a missing marker falls back to the diff
 against master, and a checkout with neither runs the whole tier. A run that ends red leaves `out/last-run.json` — the
@@ -25,8 +25,7 @@ may move" below for what a red and a limit mean, rather than deciding per change
 found as `reported, not failed` in its last line and exits 0. Read those lines — they are the work to do next, not a red
 to chase — and remember that a build which does not compile still fails Tier 1 through `next build`.
 
-`test:t2` runs the browser sweeps (`scripts/browser.ts --depth fn`); `test:release` adds the timed ones on a quiet
-machine (`--depth timed`). Each script also runs directly against a served build when a question needs it, with the
+`test:t2` measures Tier 2 only — contrast, the sizes, the timed browser suites (`--depth timed`) and `*.perf.test` — compares with the last run and never fails; `test:release` runs the browser sweeps (`scripts/browser.ts --depth fn`) and the timed ones too. Each script also runs directly against a served build when a question needs it, with the
 flags at the top of the script:
 
 | Diagnostic | What it checks |
@@ -68,7 +67,7 @@ Steps in order:
    loading, that is its data, ready, the line says `data is the first-run state`, and a
    control the empty page does not have is reported `interactive not measured: the page shows its first-run state`, a
    warning and never a pass. The error state (`data-empty="error"`) stays a failure.
-1. **The static checks** (`pnpm test:t1` and `pnpm test:t2` run them first; `test:release` too): tokens regenerate to the same CSS; the card registry is fresh; every card and
+1. **The static checks** (`pnpm test:t1` and `test:release` run them first; `test:t2` runs contrast only): tokens regenerate to the same CSS; the card registry is fresh; every card and
    page specification follows the anatomy; the product's own rules in `optional:scripts/check.local.ts`, when the file exists
    (a rule there that asks whether a path is Meridian's reads `effectiveManifest()` from `scripts/lib/effective-manifest.ts`,
    which during an update answers with the files the update brings, where `optional:.meridian/manifest.json` is still the old release's);
@@ -160,11 +159,6 @@ release before and reported, never a failure: every run records each value (per 
 `out/perf-record.json` and ends with one table sorted by change (check, page, baseline → now, change), and a flagged
 change is a report that blocks nothing. A functional bound is not a budget: a control that never answers, a page that
 never readies or a link that never responds is a red under a fixed, generous bound, never a timing budget.
-
-A condition the product has no surface for is neither a measurement nor a failure. The 20-sample protocol's `afterLive`
-starts from a rail route that registers live data through the sample `LiveProvider`; a product whose live layer is its own
-answers no route, so the run prints `n/a  perf: afterLive (<why>)` once, measures warm and cold, and ends with
-`judged nothing: perf: afterLive (<why>)`. A run that reads that way measured two conditions and had no third to measure.
 
 ## Gate failures
 

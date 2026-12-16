@@ -111,7 +111,7 @@ render nothing under Meridian's scales, and the gate names each one. Do the busi
 (`standard.md`) before the rest: what it teaches you about their data carries to every other page.
 
 **Give them a fake API.** Before the browser sweeps, `test:t1` reads and never presses; `test:t2` builds the app and
-its browser sweeps press every control, Approve, Revoke, Archive and Delete included. If their pages call a
+runs the timed suites; `test:release` and the after-release sweeps press every control, Approve, Revoke, Archive and Delete included. If their pages call a
 live backend, those presses change it, so build and serve the app against a fake first. Write
 `example:scripts/fake-api.ts`: a server on `--port 0` that answers every route the pages call with typed fixtures
 (writes answer success and are forgotten), prints `listening on <url>`, and logs each request it answers (method,

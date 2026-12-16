@@ -3,9 +3,10 @@
 // reads package.json and scripts/test-run.ts, so a fourth command, an old one coming back, or a convention that no longer
 // classifies a test file fails here by name. The planted cases prove each check is not vacuous.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isCode, isDeep, isTier2, touchesBrowser } from '../scripts/test-run.ts';
+import { isCode, isDeep, isTier2, readLastTier2, slowerSinceLast, tier2ClosingLine, touchesBrowser } from '../scripts/test-run.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const read = (p: string) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -75,11 +76,41 @@ describe('the tier convention', () => {
     expect(files.length).toBeGreaterThan(0);
     // The config collects both tiers; the runner's own `--exclude` is what keeps Tier 2 out of `test:t1`.
     expect(read('vitest.config.ts')).toContain("include: ['tests/**/*.test.{ts,tsx}']");
-    // There is no `*.perf` file today, and there need not be: `test:t2` still runs the affected Tier 1 tests. Whatever
-    // the convention matches is a performance test by name, and the browser fixtures are the Tier 1 stage of their own.
+    // There is no `*.perf` file today, and there need not be: `test:t2` measures Tier 2 only and reports, and the
+    // browser fixtures are the Tier 1 stage of their own.
     expect(isTier2('tests/example.perf.test.ts')).toBe(true);
     expect(files.filter((f) => isTier2(f)).every((f) => /\.perf\.test\.tsx?$/.test(f))).toBe(true);
     expect(files.some(isDeep)).toBe(true);
+  });
+});
+
+describe('the Tier 2 measurement and its closing line', () => {
+  it('prints one of the four promised closing lines, naming every value slower than the last run', () => {
+    expect(tier2ClosingLine({ noChrome: true, firstRun: false, slower: [] })).toBe('test:t2: not measured: no Chrome (set CHROME)');
+    expect(tier2ClosingLine({ noChrome: false, firstRun: true, slower: [] })).toBe('test:t2: first run here, nothing to compare with yet');
+    expect(tier2ClosingLine({ noChrome: false, firstRun: false, slower: [] })).toBe('test:t2: nothing slower than the last run');
+    expect(tier2ClosingLine({ noChrome: false, firstRun: false, slower: ['vitals.lcp /', 'sizes.first-load /orders'] }))
+      .toBe('test:t2: 2 values slower than the last run (reported, not failed): vitals.lcp /, sizes.first-load /orders');
+  });
+
+  it('compares the same check and page with the previous record, and calls a first run a first run', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zz-tier2-last-'));
+    try {
+      expect(readLastTier2(dir)).toBeNull();
+      fs.mkdirSync(path.join(dir, 'out'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'out', 'perf-record.json'), JSON.stringify({ values: [{ check: 'vitals.lcp', page: '/', unit: 's', value: 1.5 }] }));
+      expect(readLastTier2(dir)).toEqual([{ check: 'vitals.lcp', page: '/', unit: 's', value: 1.5 }]);
+      const previous = readLastTier2(dir);
+      const now = [
+        { check: 'vitals.lcp', page: '/', unit: 's' as const, value: 1.8 },
+        { check: 'vitals.lcp', page: '/', unit: 's' as const, value: 1.2 },
+        { check: 'vitals.lcp', page: '/orders', unit: 's' as const, value: 9 },
+      ];
+      expect(slowerSinceLast(now, previous)).toEqual(['vitals.lcp /']);
+      expect(slowerSinceLast(now, null)).toEqual([]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

@@ -117,8 +117,8 @@ const matching = (root: string, test: (rel: string, src: string) => boolean): st
  * The team's GitHub workflow files, with their text.
  *
  * A migration about a CI step has nothing to read in `app`, `pages`, `src` or `tests`, and `SOURCE` reads only script
- * extensions, so a workflow could never be found: `perf-outside-the-gate` and `reported-not-blocking` declared an
- * `applies` that matched nothing and so never fired, while the changelog promised an update would report them.
+ * extensions, so a workflow could never be found: `reported-not-blocking` declared an `applies` that matched nothing
+ * and so never fired, while the changelog promised an update would report it.
  */
 function workflowSources(root: string): { rel: string; src: string }[] {
   const files: string[] = [];
@@ -132,6 +132,15 @@ function workflowSources(root: string): { rel: string; src: string }[] {
 /** The paths of the team's workflow files where `test` holds, or null when none does. */
 const matchingWorkflows = (root: string, test: (rel: string, src: string) => boolean): string[] | null => {
   const hits = workflowSources(root).filter((f) => test(f.rel, f.src)).map((f) => f.rel);
+  return hits.length > 0 ? hits : null;
+};
+
+/** Every line of the team's workflow files where `pattern` holds, as `file:line`, or null when none does. */
+const workflowLines = (root: string, pattern: RegExp): string[] | null => {
+  const hits: string[] = [];
+  for (const { rel, src } of workflowSources(root)) {
+    src.split('\n').forEach((line, i) => { if (!line.trimStart().startsWith('#') && pattern.test(line)) hits.push(`${rel}:${i + 1}`); });
+  }
   return hits.length > 0 ? hits : null;
 };
 
@@ -424,12 +433,21 @@ const importsAMovedModule = (root: string): string[] | null =>
 
 export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
   {
-    id: 'perf-outside-the-gate',
-    since: '0.39.5',
+    id: 'test-t2-gate',
+    since: '0.41.0',
     recurring: true,
-    applies: (root) => matchingWorkflows(root, (rel, src) => /\btest:release\b/.test(src)),
-    summary: '`pnpm test:release` no longer runs the 20-sample protocol: it has its own stage, in its own non-blocking job.',
-    instructions: 'Read "Test runs" in AGENTS.md. `pnpm test:release` no longer asks the browser for `--depth perf`: 20 samples across three conditions and two devices outran the clock a gate can carry, and on one product it took that product\'s push gate from 1 h 47 m to 2 h 37 m against a 180-minute limit, so the gate failed for the wrong reason. The protocol now has a stage of its own, `node scripts/test-run.ts stage perf`: it builds, measures, records its values into the same Tier 2 record the timed suites write, reports, and exits 0, so it can never fail the job that runs it. Run it from a job or step of its own with `continue-on-error: true` and a limit sized to it — a scheduled workflow is the usual home, and `.github/workflows/weekly.yml` in Meridian\'s repository is that shape — and leave `test:release` where it is in your push gate. The release-to-release comparison keeps the protocol\'s values: `out/perf-record.json` carries them beside the timed ones.',
+    applies: (root) => workflowLines(root, /\btest:t2\b/),
+    summary: '`pnpm test:t2` measures Tier 2 only, against the last run, and never fails: a workflow that gates on it needs `pnpm test:release`.',
+    instructions: 'Read "Test runs" in AGENTS.md. Since 0.41.0 `pnpm test:t2` runs no Tier 1 test and no browser sweep: it measures Tier 2 only (size, contrast, timed suites and `*.perf.test`), compares with the last run, reports, and always exits 0, so a workflow that used it as a gate no longer holds anything. Run `pnpm test:t1` after a change and `pnpm test:release` before you ship. In each workflow line listed, replace the gate step\'s `pnpm test:t2` with `pnpm test:release`, and keep `pnpm test:t1` for a per-change step. The update lists each line by file and line number.',
+    checks: [],
+  },
+  {
+    id: 'stage-perf-removed',
+    since: '0.41.0',
+    recurring: true,
+    applies: (root) => workflowLines(root, /\bstage\s+perf\b/),
+    summary: 'The 20-sample protocol is removed, with `scripts/perf.ts`, `--depth perf` and `stage perf`.',
+    instructions: 'Delete the step that calls `stage perf` (for example `node scripts/test-run.ts stage perf`) from each workflow line listed. The 20-sample protocol is removed, with `scripts/perf.ts`, the `perf` browser depth and the `stage perf` stage; the values the timed suites measure still report. The update lists each line by file and line number.',
     checks: [],
   },
   {
@@ -667,7 +685,7 @@ export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
     since: '0.16.3',
     applies: (root) => matching(root, (rel, src) => importsOf(rel, src).some(({ from, names, namespace }) => from === 'scripts/navigate' && (namespace !== null || names.some((n) => n !== 'workspaceHomes')))),
     summary: 'The navigation journey moved from `scripts/navigate.ts` to `scripts/lib/journey.ts`, which keeps every source file Meridian ships under 700 lines.',
-    instructions: 'Bring `tests/navigate-start.test.ts` and `tests/navigate-menu-start.test.ts` over from the release as it has them. A file of your own that imports the journey — `startFor`, `journeyStart`, `journey`, `drawerRoutes`, `prepare`, `liveRefresh`, `Fail` and the types `Device`, `Metric`, `Condition`, `Measured`, `Sample` and `NavConfig` — imports it from `scripts/lib/journey.ts` instead; `scripts/navigate.ts` keeps the command and `workspaceHomes` only.',
+    instructions: 'Bring `tests/navigate-start.test.ts` and `tests/navigate-menu-start.test.ts` over from the release as it has them. A file of your own that imports the journey — `startFor`, `journeyStart`, `journey`, `drawerRoutes`, `prepare`, `Fail` and the types `Device`, `Metric`, `Measured`, `Sample` and `NavConfig` — imports it from `scripts/lib/journey.ts` instead; `scripts/navigate.ts` keeps the command and `workspaceHomes` only. `liveRefresh` and `Condition` are removed with the 20-sample protocol in 0.41.0.',
     checks: ['test:t1'],
   },
   {

@@ -137,10 +137,9 @@ describe('a card with no preview is reported once', () => {
 
 describe('navigation is planned once at every depth', () => {
   it('lists it once for the function sweep and the timed suites, and no depth lists it twice', () => {
-    for (const depth of ['fn', 'timed', 'perf'] as const) expect(navigationPlan(depth).runs, `${depth} lists navigation`).toBe(1);
+    for (const depth of ['fn', 'timed'] as const) expect(navigationPlan(depth).runs, `${depth} lists navigation`).toBe(1);
     expect(navigationPlan('fn').judged).toBe(false);
     expect(navigationPlan('timed').judged).toBe(true);
-    expect(navigationPlan('perf').judged).toBe(true);
   });
 });
 

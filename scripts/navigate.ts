@@ -114,7 +114,7 @@ async function measure(page: Page, device: Device, start: From, route: string, c
     } else if ('absent' in m) line[name] = { ms: null, verdict: 'not-configured', reason: m.absent };
     else line[name] = { ms: m.ms, limit: limits[name], verdict: 'pass' };
   };
-  const run = { origin: base, condition: 'warm' as const, menu: start.menu };
+  const run = { origin: base, menu: start.menu };
   const first = await journey(page, device, start.from, route, check, run);
   line.drawerMs = first.drawerMs;
   line.prefetchCapped = first.prefetchCapped;
@@ -221,7 +221,7 @@ async function main(): Promise<number> {
   holdArgs('navigate', args, ['--base', '--config', '--homes', '--mode', '--rail', '--rate', '--routes', '--samples', '--timing']);
   if (timing !== 'on' && timing !== 'off') { console.error(`--timing must be on or off, got ${timing}`); return 1; }
   if (mode !== 'default' && mode !== 'full') { console.error(`--mode must be default or full, got ${mode}`); return 1; }
-  if ((opt('--samples') ?? '1') !== '1') { console.error('--samples: one sample and two retakes is the only protocol here; a 20-sample protocol takes its own samples'); return 1; }
+  if ((opt('--samples') ?? '1') !== '1') { console.error('--samples: one sample and two retakes is the only protocol here'); return 1; }
 
   const config = ((await import(pathToFileURL(path.resolve(ROOT, opt('--config') ?? 'scripts/verify.config.ts')).href)) as { default?: NavConfig }).default ?? {};
   const budgets = budgetsOf(config);
@@ -332,7 +332,7 @@ async function main(): Promise<number> {
           console.log(text(line));
           continue;
         }
-        const limits = limitsFor(budgets, 'warm', device, check);
+        const limits = limitsFor(budgets, device, check);
         let line: Line;
         for (;;) {
           try {
