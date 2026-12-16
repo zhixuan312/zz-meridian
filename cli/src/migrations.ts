@@ -8,7 +8,7 @@ import path from 'node:path';
 
 import { aliasesOf } from './imports.js';
 import { nextConfigFiles, setsPprFlags } from './next-config.js';
-import { FIXED, parseManifest } from './ownership.js';
+import { FIXED, NEVER_MANAGED, parseManifest } from './ownership.js';
 import { isNewer } from './update.js';
 import { parseKeep, type Migration } from './update-session.js';
 
@@ -37,7 +37,7 @@ const MANAGED_FILES = new Set(FIXED);
  * ownership.ts), which needs the route and the payload: it also manages a created project's shipped tests and `src/lib/`,
  * and leaves `scripts/verify.config.ts` to the team. A migration that reads one of those decides for itself.
  */
-const isTeamOwned = (rel: string) => !MANAGED_DIRS.some((d) => rel.startsWith(d)) && !MANAGED_FILES.has(rel);
+const isTeamOwned = (rel: string) => NEVER_MANAGED(rel) || (!MANAGED_DIRS.some((d) => rel.startsWith(d)) && !MANAGED_FILES.has(rel));
 
 const text = (root: string, rel: string): string | null => {
   try {
@@ -64,12 +64,14 @@ const walk = (root: string, rel: string, out: string[], want: RegExp = SOURCE, o
 
 /**
  * Whether a path is the team's in this project: one its manifest does not record, so a team's own component under
- * `src/components/` is read too; without a manifest, the folder rule.
+ * `src/components/` is read too; without a manifest, the folder rule. A path update never manages is the team's even
+ * when an older manifest recorded it, as releases before 0.5.0 recorded `scripts/verify.config.ts` and
+ * `src/app.config.ts` on the adopt route.
  */
 function ownedIn(root: string): (rel: string) => boolean {
   try {
     const recorded = new Set(Object.keys(JSON.parse(text(root, '.meridian/manifest.json') ?? '').files ?? {}));
-    return (p) => !recorded.has(p);
+    return (p) => NEVER_MANAGED(p) || !recorded.has(p);
   } catch {
     return isTeamOwned;
   }

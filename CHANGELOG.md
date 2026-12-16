@@ -2,6 +2,12 @@
 
 Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very large feature release, is a major. Whatever the number, an entry says under Breaking what breaks and what to do instead.
 
+## [Unreleased]
+
+### Fixed
+
+- **An update from a project adopted with 0.3.0 or 0.4.0 reports `scripts/verify.config.ts` when its comments still name `pnpm verify` or `pnpm gate`.** Those releases recorded `scripts/verify.config.ts` and `src/app.config.ts` in `.meridian/manifest.json` as Meridian's, though update has never managed either, so the `verify-modes` migration read them as Meridian's and never named them. The checks shipped since 0.39.9 then fail on `scripts/verify.config.ts:2: names pnpm verify or pnpm gate`, so `update --finalize` fails while no migration names the file. Migrations now always read a path update never manages as the team's, even when an older manifest recorded it, so the update reports `scripts/verify.config.ts` and the team replaces the comments as the migration's instructions say.
+
 ## [0.40.0] · 2026-12-16
 
 ### Added

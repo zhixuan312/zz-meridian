@@ -209,9 +209,9 @@ const said = (r: Ran) => [r.out, r.err, r.log].join('\n');
 
 /**
  * The migrations `cli/src/migrations.ts` declares since 0.5.0: changes in the team's own files, resolved by editing them.
- * `verify-modes` is not here: its edit is a flag in a script, and no origin passes one.
+ * A release that adds a migration adds it here and to `bringReleaseOver`, or the origins before it fail at finalize.
  */
-const RELEASE_IDS = ['shell-assistant-promise', 'assistant-available-promise', 'clock-now-required', 'cache-components-config', 'connection-boundaries', 'authorized-read', 'scoped-invalidation', 'live-provider', 'authorized-endpoints', 'share-view-context', 'agent-reads-section', 'assistant-view-tools', 'nav-needs', 'agent-reads-own-group', 'refusal-declared', 'managed-exports-removed', 'view-tool-page-explore', 'agent-does-here-section', 'sample-pages-renamed', 'marker-measured-on-observe', 'view-page-matched-as-next', 'journey-moved', 'today-in-timezone', 'no-data-mark', 'table-grid', 'four-layers', 'direct-query-escape', 'app-description', 'live-stream-shutdown', 'missing-routes', 'use-size-callback-ref', 'self-hosted-fonts', 'nav-item-fields', 'workspace-homes-moved', 'env-reset-before-each', 'computed-series-slot', 'proposal-approve-required', 'open-command-moved', 'kept-file-lacks-export', 'explore-filter-type', 'perf-outside-the-gate', 'reported-not-blocking'];
+const RELEASE_IDS = ['verify-modes', 'shell-assistant-promise', 'assistant-available-promise', 'clock-now-required', 'cache-components-config', 'connection-boundaries', 'authorized-read', 'scoped-invalidation', 'live-provider', 'authorized-endpoints', 'share-view-context', 'agent-reads-section', 'assistant-view-tools', 'nav-needs', 'agent-reads-own-group', 'refusal-declared', 'managed-exports-removed', 'view-tool-page-explore', 'agent-does-here-section', 'sample-pages-renamed', 'marker-measured-on-observe', 'view-page-matched-as-next', 'journey-moved', 'today-in-timezone', 'no-data-mark', 'table-grid', 'four-layers', 'direct-query-escape', 'app-description', 'live-stream-shutdown', 'missing-routes', 'use-size-callback-ref', 'self-hosted-fonts', 'nav-item-fields', 'workspace-homes-moved', 'env-reset-before-each', 'computed-series-slot', 'proposal-approve-required', 'open-command-moved', 'kept-file-lacks-export', 'explore-filter-type', 'perf-outside-the-gate', 'reported-not-blocking'];
 
 const filesUnder = (dir: string, rel = ''): string[] => {
   if (!fs.existsSync(path.join(dir, rel))) return [];
@@ -278,6 +278,15 @@ function bringReleaseOver(proj: string, route: string, reported: string[] = [], 
   // type may lack them. The instruction's edit is the two fields, added to the type where it is missing either.
   if (reported.includes('nav-item-fields')) {
     edit(proj, 'src/app.config.ts', (t) => t.replace(/^(export type NavItem = \{[\s\S]*?)\s*\};$/m, (type, head: string) => (/\bunder\?:/.test(type) && /\bprefetch\?:/.test(type) ? type : `${head.replace(/;?\s*prefetch\?: true|;?\s*under\?: string/g, '')}; prefetch?: true; under?: string };`)));
+  }
+  // `verify-modes` is 0.5.0's, recurring: a project adopted before that release keeps comments in its verify config that
+  // name the removed verify and gate commands, and the file stays the team's. The smallest edit its instruction names is
+  // those comments rewritten to the commands that replaced them.
+  if (reported.includes('verify-modes')) {
+    edit(proj, 'scripts/verify.config.ts', (t) => t
+      .replace(/`pnpm\s+verify --extra [^`]+` replaces them for one run\./g, 'The browser suite checks them.')
+      .replace(/`pnpm\s+verify`/g, 'the test commands')
+      .replace(/`pnpm\s+gate`/g, '`pnpm test:t1`'));
   }
   // The 0.5.0 migration asks an adopted project to set the two flags. A team that keeps its config is resolving it as
   // it may — an update never switches a project's rendering on to get a green finalize — and finalize then reports the
@@ -499,17 +508,20 @@ function mainUpgrade(): Upgraded {
   check(fs.existsSync(path.join(proj, '.meridian/history', VERSION)) && !fs.existsSync(path.join(proj, session)), 'the session is archived under .meridian/history');
 
   // The team's bytes.
-  // Two team files are edited, each by the migration that names it and by nothing else: next.config.ts gets the two
-  // flags, and src/app.config.ts gets the `needs` of every item of its nav since 0.13.0 and its `refusal` since 0.16.0.
+  // Three team files are edited, each by the migration that names it and by nothing else: next.config.ts gets the two
+  // flags, src/app.config.ts gets the `needs` of every item of its nav since 0.13.0 and its `refusal` since 0.16.0, and
+  // scripts/verify.config.ts gets the verify-modes rewrite of its comments, the project having been adopted before 0.5.0.
   check(/cacheComponents: true/.test(read(proj, 'next.config.ts')) && /partialPrefetching: true/.test(read(proj, 'next.config.ts')), "the cache-components-config migration's edit is in the adopted project's next.config.ts");
   const navNeeds = resolutions.some((r) => r.id === 'migration:nav-needs' && r.status === 'resolved');
   const navItems = read(proj, 'src/app.config.ts').split('\n').filter((l) => /\bhref\s*:/.test(l));
   check(!navNeeds || (navItems.length > 0 && navItems.every((l) => /\bneeds\s*:/.test(l))), "the nav-needs migration's edit is in the adopted project's src/app.config.ts: every item names its needs", navItems.join('\n'));
   const refusalDeclared = resolutions.some((r) => r.id === 'migration:refusal-declared' && r.status === 'resolved');
   check(!refusalDeclared || /^export const refusal\b/m.test(read(proj, 'src/app.config.ts')), "the refusal-declared migration's edit is in the adopted project's src/app.config.ts: it declares refusal");
-  const migrated = ['next.config.ts', ...(navNeeds || refusalDeclared ? ['src/app.config.ts'] : [])];
+  const verifyModes = resolutions.some((r) => r.id === 'migration:verify-modes' && r.status === 'resolved');
+  check(!verifyModes || !/\bpnpm (?:verify|gate)\b/.test(read(proj, 'scripts/verify.config.ts')), "the verify-modes migration's edit is in the adopted project's scripts/verify.config.ts: no comment names the removed commands");
+  const migrated = ['next.config.ts', ...(navNeeds || refusalDeclared ? ['src/app.config.ts'] : []), ...(verifyModes ? ['scripts/verify.config.ts'] : [])];
   const changed = OWNED.filter((f) => !migrated.includes(f) && sha(path.join(proj, f)) !== owned[f]);
-  check(changed.length === 0, "the brief, the extra doc, README, verify config, the team's files and the kept files are unchanged, and the app config where no migration names it", changed.join('\n'));
+  check(changed.length === 0, "the brief, the extra doc, README, the team's files and the kept files are unchanged, and the verify config and app config where no migration names them", changed.join('\n'));
   const agentsAfter = read(proj, 'AGENTS.md');
   const begin = agentsAfter.indexOf(BEGIN);
   const end = agentsAfter.indexOf(END);
@@ -640,10 +652,11 @@ function originUpgrade(version: string, route: 'adopt' | 'create') {
   if (route === 'create' && historical.length > 0) {
     check(historical.every((p) => fs.existsSync(path.join(proj, p)) && !(p in manifest.files)) && files.length > Object.keys(manifest.files).length, `${label}: its historical page and config entries stay on disk and leave the manifest`, historical.join('\n'));
   }
-  // `src/app.config.ts` is the team's, and 0.13.0's and 0.16.0's migrations are theirs to make in it: `bringReleaseOver`
-  // makes those edits when the update reports them, exactly as it makes 0.5.0's edit to `next.config.ts`, which `mainUpgrade`'s own
-  // list above excludes for the same reason. Every other team file must be byte-identical.
-  const changed = teamOwned.filter((f) => f !== 'src/app.config.ts' && sha(path.join(proj, f)) !== owned[f]);
+  // `src/app.config.ts` and `scripts/verify.config.ts` are the team's, and the migrations that name them are theirs to
+  // make in them: `bringReleaseOver` makes those edits when the update reports them, exactly as it makes 0.5.0's edit to
+  // `next.config.ts`, which `mainUpgrade`'s own list above excludes for the same reason. Every other team file must be
+  // byte-identical.
+  const changed = teamOwned.filter((f) => f !== 'src/app.config.ts' && f !== 'scripts/verify.config.ts' && sha(path.join(proj, f)) !== owned[f]);
   check(changed.length === 0, `${label}: the team's own files are unchanged`, changed.join('\n'));
   done(proj);
 }
