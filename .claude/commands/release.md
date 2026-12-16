@@ -1,18 +1,19 @@
 ---
-description: Release the zz-meridian npm package — version, changelog, cheap local checks, then dispatch the GitHub Actions release, whose jobs are the proof: it checks, packs, runs the consumer path from the tarball, publishes with provenance through trusted publishing, and tags last.
+description: Release the zz-meridian npm package — version, changelog, cheap local checks, then dispatch the GitHub Actions release, whose jobs are the proof: it checks, packs, runs the consumer path from the tarball, publishes with provenance through trusted publishing, and tags last; then move the public demo to that tag and confirm it answers the released version.
 argument-hint: [version, e.g. 0.3.0]
 ---
 
-# /release — release the `zz-meridian` package
+# /release — release the `zz-meridian` package and the public demo
 
-Repository: `~/Documents/code/zz-meridian` (GitHub `zhixuan312/zz-meridian`), released from `master`. The package is
+Repository: GitHub `zhixuan312/zz-meridian`, released from `master`. The package is
 `cli/`; what it ships is the template at the release commit (decision 0009, `docs/distribution.md`). Your part is the
 judgement: the version, the changelog, the docs, the cheap local checks. `.github/workflows/release.yml` does the rest on
-GitHub's runners: nothing is published from a laptop, and the tag is created last.
+GitHub's runners: nothing is published from a laptop, and the tag is created last. The public demo at
+https://meridian.zz.place then moves to that tag (step 5).
 
-**$ARGUMENTS** is the version. Without it, read `npm view zz-meridian version` and choose by the rules at the top of
-`CHANGELOG.md` (a removed or renamed token, prop or card is major; a new card, token or variant is minor; a corrected
-value is a patch).
+**$ARGUMENTS** is the version. Without it, read `npm view zz-meridian version` and choose by the rule at the top of
+`CHANGELOG.md`: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or
+infrastructure underneath, or a very large feature release, is a major.
 
 ## 1. Where things stand
 
@@ -23,14 +24,17 @@ npm view zz-meridian version          # what consumers get today
 git tag -l 'v*' | tail -3
 gh run list --workflow=release.yml -L 3
 gh run list --workflow=weekly.yml -L 1   # the whole test:release with Postgres, and the consumer's recovery cases, weekly
+curl -s https://meridian.zz.place/health # what the public demo answers today
 ```
 
-- Versions equal npm's, no tag for the next one: a new release (steps 2 to 5).
-- `cli/package.json` ahead of npm, no tag: merged, not released (steps 4 and 5).
+- Versions equal npm's, no tag for the next one: a new release (steps 2 to 4, then the demo in step 5).
+- `cli/package.json` ahead of npm, no tag: merged, not released (step 4, then the demo in step 5).
 - A run for this version failed: read the failed step. If the registry already has the version
   (`npm view zz-meridian@<v> version`), the release is fine but unfinished: fix the step and dispatch the same version
   again; the publish step skips a version already there. Otherwise fix forward and dispatch again.
-- Tag and Release exist: released.
+- Tag and Release exist, and the demo answers the same version: released.
+- Tag and Release exist, and the demo is unreachable or answers an older version: released, the demo still
+  behind; the published package stays, and the demo moves to the tag in step 5.
 - The latest weekly run is red: read which job and why before releasing. It does not block a release (decision 0010),
   but a broken full walkthrough or recovery case is usually a reason to fix first.
 
@@ -76,15 +80,47 @@ updates a project created with the release before to `<v>` (exit 0 or 2, no refu
 differently once the version is published. Then it creates the tag and the Release, and `tier2-attach` adds the Tier 2
 record and table to it.
 
-## 5. Report
+## 5. Move the public demo
+
+The demo at https://meridian.zz.place runs a released version only: `.github/workflows/demo.yml` refuses to build a
+commit that the tag `v<version>` does not point to. Once the release workflow has published, tagged and written the
+GitHub Release, move the demo's branch to the commit the tag points to, as a plain fast-forward push:
+
+```bash
+git fetch --tags origin
+TAG_SHA="$(git rev-parse "v<v>^{commit}")"
+git push origin "${TAG_SHA}:refs/heads/release-meridian"
+```
+
+The same push creates the branch the first time, so it works when the remote has no `release-meridian` yet. It is never
+forced: if the remote branch cannot fast-forward to the tag, stop and find out what it holds.
+
+Then wait at most 20 minutes until the demo answers the released version:
+
+```bash
+for i in $(seq 1 120); do
+  [ "$(curl -s https://meridian.zz.place/health)" = '{"ok":true,"release":"<v>"}' ] && break
+  sleep 10
+done
+curl -s https://meridian.zz.place/health   # must be {"ok":true,"release":"<v>"}
+```
+
+Signed out, open the released pages on the demo: the Home page (`/`), Members (`/members`) and try one save, which must
+be refused as a read-only demo, the sign-in page (`/sign-in`), and the Atlas front page (`/system`).
+
+If the demo fails, the npm version stays published: fix the cause and release it as the next patch of the whole. A
+version and its tag are never reused.
+
+## 6. Report
 
 ```bash
 npm view zz-meridian@<v> version dist.attestations.provenance
 gh release view v<v>
+curl -s https://meridian.zz.place/health
 ```
 
-Say: the version, the run URL, the Tier 2 table on the Release, and whether provenance is attached
-(https://www.npmjs.com/package/zz-meridian/v/<v>).
+Say: the version, the run URL, the Tier 2 table on the Release, whether provenance is attached
+(https://www.npmjs.com/package/zz-meridian/v/<v>), and what the demo's `/health` answered.
 
 ## Rules
 

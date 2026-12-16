@@ -112,7 +112,7 @@ A check is code, and it is wrong in the ways code is. Before a new check, or a c
 
 ## Releasing
 
-1. Add an entry to `CHANGELOG.md` under a new version. Semver: a removed or renamed token, prop or card is major; a new card, token or variant is minor; a corrected value is a patch. Say in one line what breaks and what to do instead.
+1. Add an entry to `CHANGELOG.md` under a new version, following the rule at its top: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very large feature release, is a major. Say under Breaking what breaks and what to do instead.
 2. `node cli/scripts/set-version.ts <v>`, then `node scripts/check.ts`. A release that changes the checks themselves (a check script, a tier, a budget) first meets the `Releases` rule in `docs/testing.md`.
 3. Commit and push to `master`, then dispatch once: `gh workflow run release.yml -f version=<v>`. The workflow's jobs are the proof: the static stage, four browser sweeps, the deep tests a change reaches and the consumer smoke from the tarball. Tier 2 runs beside them and never blocks. It then publishes with provenance, checks the registry's tarball is the tested one, and tags last. `pnpm test:release` with the Postgres references runs weekly (`.github/workflows/weekly.yml`).
 

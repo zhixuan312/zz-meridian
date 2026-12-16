@@ -1,10 +1,12 @@
 # Build the public demo image on a push to `release-meridian` and ask CapRover to pull it. The server never builds.
 #
 # The repository is public, so this workflow runs on no pull_request: a fork's PR must never reach a credential. It
-# triggers only on the branch `release-meridian`, pushes linux/amd64 to GHCR as
-# ghcr.io/zhixuan312/zz-meridian:<version>-<short sha>, then deploys that exact tag through CapRover's app-token
-# API (the same captainDefinitionContent upload `caprover deploy --imageName` sends). The deploy job holds no checkout,
-# no GitHub token permission and no repository write; its only credentials are the two CapRover secrets.
+# triggers only on the branch `release-meridian`. Before anything is built or pushed, it stops unless the tag
+# `v<version>` from package.json exists and points to the commit being built, so the demo can only run a released
+# version. It pushes linux/amd64 to GHCR under two tags, `<version>` and the full commit SHA, then deploys the
+# `<version>` tag through CapRover's app-token API (the same captainDefinitionContent upload `caprover deploy
+# --imageName` sends). The deploy job holds no checkout, no GitHub token permission and no repository write; its only
+# credentials are the two CapRover secrets.
 #
 # Required repository secrets: CAPROVER_URL, CAPROVER_TOKEN_MERIDIAN.
 # Every action is pinned to a commit, not a tag that can move.
@@ -35,16 +37,34 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Name the image from the package version and the short commit
+      - name: Name the image from the package version
         id: meta
         run: |
           set -euo pipefail
           VERSION="$(node -p "require('./package.json').version")"
-          SHORT="${GITHUB_SHA:0:7}"
-          RELEASE="${VERSION}-${SHORT}"
-          echo "image=ghcr.io/zhixuan312/zz-meridian:${RELEASE}" >> "$GITHUB_OUTPUT"
-          echo "release=${RELEASE}" >> "$GITHUB_OUTPUT"
-          echo "Building ghcr.io/zhixuan312/zz-meridian:${RELEASE}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/zhixuan312/zz-meridian:${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Building ghcr.io/zhixuan312/zz-meridian:${VERSION} and :${GITHUB_SHA}"
+
+      - name: Require the v<version> tag on this commit
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          TAG="v${VERSION}"
+          LINES="$(git ls-remote --tags origin "refs/tags/${TAG}" "refs/tags/${TAG}^{}")"
+          COMMIT="$(printf '%s\n' "$LINES" | awk -v tag="refs/tags/${TAG}" '
+            $2 == tag "^{}" { peeled = $1 }
+            $2 == tag { direct = $1 }
+            END { print (peeled != "" ? peeled : direct) }
+          ')"
+          if [ -z "$COMMIT" ]; then
+            echo "Version ${VERSION}: tag ${TAG} does not exist in this repository, so it has no commit to match the building commit ${GITHUB_SHA}" >&2
+            exit 1
+          fi
+          if [ "$COMMIT" != "$GITHUB_SHA" ]; then
+            echo "Version ${VERSION}: tag ${TAG} points to ${COMMIT}, not the building commit ${GITHUB_SHA}" >&2
+            exit 1
+          fi
 
       - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
 
@@ -59,8 +79,9 @@ jobs:
           context: .
           platforms: linux/amd64
           push: true
-          tags: ${{ steps.meta.outputs.image }}
-          build-args: APP_RELEASE=${{ steps.meta.outputs.release }}
+          tags: |
+            ghcr.io/zhixuan312/zz-meridian:${{ steps.meta.outputs.version }}
+            ghcr.io/zhixuan312/zz-meridian:${{ github.sha }}
           provenance: false
 
   deploy:

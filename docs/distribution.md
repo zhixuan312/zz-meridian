@@ -269,6 +269,7 @@ Modelled on the release pipeline of the owner's earlier packages, one package in
    with the release before (it compares the running package with the registry's only once that one exists). A failure here is an unsuccessful release, not a rollback: the version stays published and untagged
    until a fix is released.
 7. **Tag `v<version>` last**, then the GitHub Release with the version's `CHANGELOG.md` section as its body.
+8. **The public demo** is then deployed from that tag at https://meridian.zz.place; `.claude/commands/release.md` says how the demo moves to the tag and is checked, and `.github/workflows/demo.yml` builds and deploys the image, refusing a commit the tag does not point to.
 
 `dry_run` stops after step 4. After the tag, `tier2-attach` puts `perf-record.json`, `perf-history.json` and the Tier 2 table on the Release.
 
@@ -282,8 +283,8 @@ one before it. Each job keeps its log as an artifact. A failure notifies;
 nothing waits on it. `docs/testing.md` says when each check runs, and that a red here does not of itself hold
 a release.
 
-A `/release` runbook (`.claude/commands/release.md`) holds the judgement before dispatch: the version, the changelog
-section and the docs sweep. A `cli/scripts/set-version.ts`
+A `/release` runbook (`.claude/commands/release.md`) holds the judgement before dispatch — the version, the changelog
+section and the docs sweep — and moves the public demo to the tag afterwards. A `cli/scripts/set-version.ts`
 writes the version into `cli/package.json` and the root `package.json`, and refuses a version with no section in
 `CHANGELOG.md`.
 
@@ -300,9 +301,9 @@ version carries provenance. The placeholder can be deprecated.
 
 ## Versioning
 
-The design system and the package share one version, under the rules at the top of `CHANGELOG.md`: a removed or renamed
-token, prop or card is major; a new card, token or variant is minor; a corrected value is a patch. The current
-`[Unreleased]` section becomes the next release.
+The design system and the package share one version, under the rule at the top of `CHANGELOG.md`: a fix is a patch; a
+feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very
+large feature release, is a major. The current `[Unreleased]` section becomes the next release.
 
 ## Phases
 

@@ -87,11 +87,12 @@ describe('the demo image mark', () => {
     expect(runtime).toMatch(/^COPY --from=build\b[^\n]*\/app\/public\s+\.\/public\s*$/m);
   });
 
-  it('demo.yml names only the two CapRover secrets and feeds one release string to the tag and APP_RELEASE', () => {
+  it('demo.yml names only the two CapRover secrets, tags the version and the commit, and deploys the version tag', () => {
     const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/demo.yml'), 'utf8');
     const caprover = [...workflow.matchAll(/secrets\.(CAPROVER_[A-Z0-9_]+)/g)].map((m) => m[1]);
     expect([...new Set(caprover)].sort()).toEqual(['CAPROVER_TOKEN_MERIDIAN', 'CAPROVER_URL']);
     expect(workflow).not.toMatch(/CAPROVER_SERVER|CAPROVER_APP_TOKEN|CAPROVER_APP\b/);
+    expect(workflow).not.toMatch(/APP_RELEASE/);
 
     const metaStep = workflow.match(/id: meta\n\s+run: \|\n((?: {10}[^\n]*\n)+)/);
     expect(metaStep).toBeTruthy();
@@ -100,18 +101,101 @@ describe('the demo image mark', () => {
     temps.push(dir);
     const out = path.join(dir, 'github-output');
     fs.writeFileSync(out, '');
-    const meta = spawnSync('sh', ['-c', script], {
+    const meta = spawnSync('bash', ['-ec', script], {
       cwd: ROOT,
       env: { ...process.env, GITHUB_SHA: '0123456789abcdef0123456789abcdef01234567', GITHUB_OUTPUT: out },
       encoding: 'utf8',
     });
     expect(meta.status, meta.stderr).toBe(0);
     const version = (JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { version: string }).version;
-    const release = `${version}-0123456`;
     const lines = fs.readFileSync(out, 'utf8').trim().split('\n');
-    expect(lines).toContain(`image=ghcr.io/zhixuan312/zz-meridian:${release}`);
-    expect(lines).toContain(`release=${release}`);
-    expect(workflow).toMatch(/tags: \$\{\{ steps\.meta\.outputs\.image \}\}/);
-    expect(workflow).toMatch(/build-args: APP_RELEASE=\$\{\{ steps\.meta\.outputs\.release \}\}/);
+    expect(lines).toContain(`version=${version}`);
+    expect(lines).toContain(`image=ghcr.io/zhixuan312/zz-meridian:${version}`);
+    expect(workflow).toMatch(/tags: \|\n\s+ghcr\.io\/zhixuan312\/zz-meridian:\$\{\{ steps\.meta\.outputs\.version \}\}\n\s+ghcr\.io\/zhixuan312\/zz-meridian:\$\{\{ github\.sha \}\}/);
+    expect(workflow).toMatch(/image: \$\{\{ steps\.meta\.outputs\.image \}\}/);
+    expect(workflow).toMatch(/IMAGE: \$\{\{ needs\.build\.outputs\.image \}\}/);
+  });
+
+  describe('demo.yml tag check', () => {
+    const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/demo.yml'), 'utf8');
+    const step = workflow.match(/- name: Require the v<version> tag on this commit\n\s+run: \|\n((?: {10}[^\n]*\n)+)/);
+    const script = step![1]!.split('\n').map((l) => l.slice(10)).join('\n');
+
+    function repo(): { repo: string; commit: (message: string) => string } {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'meridian-demo-tag-'));
+      temps.push(dir);
+      const remote = path.join(dir, 'remote.git');
+      const work = path.join(dir, 'repo');
+      fs.mkdirSync(work);
+      const git = (cwd: string, ...args: string[]) => {
+        const r = spawnSync('git', ['-c', 'user.email=test@example.com', '-c', 'user.name=Test', '-c', 'commit.gpgsign=false', ...args], {
+          cwd,
+          encoding: 'utf8',
+          env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' },
+        });
+        expect(r.status, r.stderr).toBe(0);
+        return r.stdout.trim();
+      };
+      git(dir, 'init', '-q', '--bare', remote);
+      git(work, 'init', '-q');
+      fs.writeFileSync(path.join(work, 'package.json'), `${JSON.stringify({ version: '1.2.3' }, null, 2)}\n`);
+      git(work, 'add', 'package.json');
+      git(work, 'commit', '-qm', 'one');
+      git(work, 'remote', 'add', 'origin', remote);
+      git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/main');
+      return {
+        repo: work,
+        commit: (message: string) => {
+          fs.writeFileSync(path.join(work, 'file.txt'), `${message}\n`);
+          git(work, 'add', 'file.txt');
+          git(work, 'commit', '-qm', message);
+          return git(work, 'rev-parse', 'HEAD');
+        },
+      };
+    }
+
+    const run = (cwd: string, sha: string) => spawnSync('bash', ['-ec', script], {
+      cwd,
+      env: { ...process.env, GITHUB_SHA: sha },
+      encoding: 'utf8',
+    });
+
+    it('stops when the tag does not exist', () => {
+      const r = repo();
+      const sha = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: r.repo, encoding: 'utf8' }).stdout.trim();
+      const out = run(r.repo, sha);
+      expect(out.status).not.toBe(0);
+      expect(out.stderr).toContain('1.2.3');
+      expect(out.stderr).toContain('v1.2.3');
+      expect(out.stderr).toContain(sha);
+    });
+
+    it('stops when the tag points to another commit', () => {
+      const r = repo();
+      const old = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: r.repo, encoding: 'utf8' }).stdout.trim();
+      const built = r.commit('two');
+      const tag = spawnSync('git', ['-c', 'user.email=test@example.com', '-c', 'user.name=Test', 'tag', 'v1.2.3', old], { cwd: r.repo, encoding: 'utf8' });
+      expect(tag.status, tag.stderr).toBe(0);
+      const push = spawnSync('git', ['push', '-q', 'origin', 'refs/tags/v1.2.3'], { cwd: r.repo, encoding: 'utf8' });
+      expect(push.status, push.stderr).toBe(0);
+      const out = run(r.repo, built);
+      expect(out.status).not.toBe(0);
+      expect(out.stderr).toContain('1.2.3');
+      expect(out.stderr).toContain(old);
+      expect(out.stderr).toContain(built);
+    });
+
+    for (const kind of ['lightweight', 'annotated'] as const) {
+      it(`passes when a ${kind} tag points to the building commit`, () => {
+        const r = repo();
+        const sha = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: r.repo, encoding: 'utf8' }).stdout.trim();
+        const tag = spawnSync('git', ['-c', 'user.email=test@example.com', '-c', 'user.name=Test', 'tag', ...(kind === 'annotated' ? ['-a', '-m', 'release'] : []), 'v1.2.3', sha], { cwd: r.repo, encoding: 'utf8' });
+        expect(tag.status, tag.stderr).toBe(0);
+        const push = spawnSync('git', ['push', '-q', 'origin', 'refs/tags/v1.2.3'], { cwd: r.repo, encoding: 'utf8' });
+        expect(push.status, push.stderr).toBe(0);
+        const out = run(r.repo, sha);
+        expect(out.status, out.stderr).toBe(0);
+      });
+    }
   });
 });

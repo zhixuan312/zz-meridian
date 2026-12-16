@@ -1,13 +1,13 @@
 # Changelog
 
-Every release of ZZ Meridian, newest first. Versions follow semver: a removed or renamed token, prop or card is major; a new card, token or variant is minor; a corrected value is a patch. Each entry says what breaks and what to do instead.
+Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very large feature release, is a major. Whatever the number, an entry says under Breaking what breaks and what to do instead.
 
 ## [Unreleased]
 
 ### Added
 
 - **`DEMO_READ_ONLY=1` opens a deployment to the public without letting anyone write.** Every collection bound in `src/data/access.ts` refuses `create`, `update` and `remove`, and each form answers "This is a public demo, so changes are not saved." where it shows its errors. Reads, filters, the CSV export and View as work as before. `/api/assistant` answers 404 and the assistant is not drawn, whatever `ASSISTANT_*` says. Unset, nothing changes.
-- **`GET /health` answers the running release.** It answers JSON with `ok` and `release` — `release` is `APP_RELEASE` when set, otherwise the package version — open in every mode, the password gate included, and never cached.
+- **`GET /health` answers JSON with `ok` and `release`, the package version.** It is open in every mode, the password gate included, and never cached.
 
 ### Changed
 
@@ -15,7 +15,7 @@ Every release of ZZ Meridian, newest first. Versions follow semver: a removed or
 
 ### Breaking
 
-- **The template now owns the `/health` route, and it is open without the password.** A product with its own page or route at `/health` keeps only one of the two: its own, or the template's `app/health/route.ts`.
+- **The template now has a `/health` route, and its password gate (`proxy.ts`) leaves `/health` open.** A project that takes these files over by hand and has its own page at `/health` keeps one of the two, and takes the opening in `proxy.ts` only if what it answers there may be public.
 
 ## [0.39.9] · 2026-11-16
 
