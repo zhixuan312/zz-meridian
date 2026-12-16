@@ -27,6 +27,7 @@ import { chooseViewAs } from '@/data/view-as';
 import type { Member } from '@/data/sample';
 import type { AnyCollection, ChromeAccess, Grant, Need } from '@/lib/collection';
 import { VIEW_AS_COOKIE } from '@/lib/demo-gate';
+import { readOnly, readOnlyCollection } from '@/lib/demo-read-only';
 
 export type AccessScope = Readonly<{
   tenantId: string;
@@ -140,12 +141,14 @@ export const { resolveAccess, collectionFor, can, nameOf } = accessFrom({
     const member = await currentMember();
     return member ? { tenantId: TENANT, subjectId: member.id, authorizationKey: authorizationKeyOf(member) } : null;
   },
-  // Members and tickets are bound through their boundaries (`member-mutations.ts`, `ticket-mutations.ts`), so no write reaches the raw collection.
+  // Members and tickets are bound through their boundaries (`member-mutations.ts`, `ticket-mutations.ts`), so no write
+  // reaches the raw collection. In the read-only public demo every bound collection has its writes refused here, the
+  // one place every write passes; reads, subscriptions and revisions are the bound collection's own.
   bind: (scope, name) => {
     if (scope.tenantId !== TENANT) return undefined;
-    if (name === 'members') return membersFor(scope);
-    if (name === 'tickets') return ticketsFor(scope);
-    return DEMO_COLLECTIONS[name]?.collection;
+    const bound = name === 'members' ? membersFor(scope) : name === 'tickets' ? ticketsFor(scope) : DEMO_COLLECTIONS[name]?.collection;
+    if (!bound) return undefined;
+    return readOnly() ? readOnlyCollection(bound) : bound;
   },
   allows: async (scope, name, op, ids) => {
     const member = await memberById(scope.subjectId);

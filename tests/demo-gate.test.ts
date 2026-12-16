@@ -70,8 +70,8 @@ describe('the demo gate, with DEMO_PASSWORD', () => {
 describe('the paths the gate leaves open', () => {
   beforeEach(() => { process.env.DEMO_PASSWORD = 'pw'; });
   const open = (path: string) => !proxy(request(path)).headers.get('location');
-  it("are the app's icon and the browser's own icon files, never a route whose name begins like one", () => {
-    for (const path of ['/icon', '/favicon.ico', '/apple-icon']) expect(open(path), path).toBe(true);
-    for (const path of ['/icons', '/iconography/marks', '/favicons', '/apple-icons/x', '/']) expect(open(path), path).toBe(false);
+  it("are the app's icon, the browser's own icon files and /health, never a route whose name begins like one", () => {
+    for (const path of ['/icon', '/favicon.ico', '/apple-icon', '/health']) expect(open(path), path).toBe(true);
+    for (const path of ['/icons', '/iconography/marks', '/favicons', '/apple-icons/x', '/healthz', '/']) expect(open(path), path).toBe(false);
   });
 });

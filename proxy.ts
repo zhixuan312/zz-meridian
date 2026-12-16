@@ -3,13 +3,13 @@ import { COOKIE, MAX_AGE, VIEW_AS_COOKIE, expiresOf, gated, token } from '@/lib/
 
 /**
  * The demo's password gate (`src/lib/demo-gate.ts`), open unless `DEMO_PASSWORD` is set. Every route needs a live
- * session except the sign-in page and the files a browser fetches for it; an API answers 401 instead of redirecting.
+ * session except the sign-in page, `/health` and the files a browser fetches for it; an API answers 401 instead of redirecting.
  * Opening the sign-in page signs the demo out, which is what the rail's Sign out does. A visit past half the session's
  * life renews it, and the persona it is signed in as with it.
  */
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  if (!gated() || ICONS.has(pathname)) return NextResponse.next();
+  if (!gated() || ICONS.has(pathname) || pathname === '/health') return NextResponse.next();
   const value = req.cookies.get(COOKIE)?.value;
   if (pathname === '/sign-in') {
     const res = NextResponse.next();

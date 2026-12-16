@@ -8,12 +8,15 @@ import { dayOf } from '@/lib/format-date';
 import { STATUSES, TEAMS, type Member } from '@/data/sample';
 import { MAIN_ROLES, type AddOn, type MainRole } from '@/data/roles';
 import type { ActionResult } from '@/lib/collection';
+import { READ_ONLY_MESSAGE, ReadOnlyError } from '@/lib/demo-read-only';
 
 // A refusal the boundary wrote for the person is shown as it is; anything else that threw — a collection that rejected a
 // shape, a connection that dropped — is not theirs to read, and says only that it did not go through.
 const fail = (e: unknown): ActionResult => ({
   ok: false,
-  error: e instanceof Unauthenticated ? REFUSALS.signIn : e instanceof MemberRefusal && e.message ? e.message : 'The change did not go through.',
+  error: e instanceof ReadOnlyError ? READ_ONLY_MESSAGE
+    : e instanceof Unauthenticated ? REFUSALS.signIn
+    : e instanceof MemberRefusal && e.message ? e.message : 'The change did not go through.',
 });
 
 /**

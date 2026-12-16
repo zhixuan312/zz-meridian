@@ -16,6 +16,7 @@ import { inWords } from '@/lib/format';
 import { dayOf } from '@/lib/format-date';
 import { viewAt } from '@/lib/shared-context';
 import { viewTools } from '@/logic/tools';
+import { readOnly } from '@/lib/demo-read-only';
 
 /** The panel sends at most the last 100 messages; a body larger than 2 MB is refused before the rest of it is read. */
 const MAX_MESSAGES = 100;
@@ -40,10 +41,12 @@ async function bodyWithin(request: Request, max: number): Promise<string | null>
 }
 
 /**
- * `POST /api/assistant`: answers about the page the person is on. 401 without a session, 404 until the `ASSISTANT_*`
- * variables are set, 409 when the thread was started for another person or tenant.
+ * `POST /api/assistant`: answers about the page the person is on. 404 in the read-only public demo (whether or not the
+ * `ASSISTANT_*` variables are set) and until they are set, 401 without a session, 409 when the thread was started for
+ * another person or tenant.
  */
 export async function POST(request: Request): Promise<Response> {
+  if (readOnly()) return new Response(null, { status: 404 });
   const scope = await resolveAccess().catch((e: unknown) => { if (e instanceof Unauthenticated) return null; throw e; });
   if (!scope) return new Response(null, { status: 401 });
   const config = assistantConfig(process.env);

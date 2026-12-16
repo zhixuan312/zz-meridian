@@ -2,6 +2,17 @@
 
 Every release of ZZ Meridian, newest first. Versions follow semver: a removed or renamed token, prop or card is major; a new card, token or variant is minor; a corrected value is a patch. Each entry says what breaks and what to do instead.
 
+## [Unreleased]
+
+### Added
+
+- **`DEMO_READ_ONLY=1` opens a deployment to the public without letting anyone write.** Every collection bound in `src/data/access.ts` refuses `create`, `update` and `remove`, and each form answers "This is a public demo, so changes are not saved." where it shows its errors. Reads, filters, the CSV export and View as work as before. `/api/assistant` answers 404 and the assistant is not drawn, whatever `ASSISTANT_*` says. Unset, nothing changes.
+- **`GET /health` answers the running version.** It is open in every mode, the password gate included, and is never cached.
+
+### Changed
+
+- **Next.js 16.4.6.** 16.4.2 is inside seven published advisories, all of them fixed in 16.4.5. `pnpm-workspace.yaml` also pins fixed releases of `cross-spawn` and `undici`, so a product that keeps the template's lockfile keeps that file beside it.
+
 ## [0.39.9] · 2026-11-16
 
 ### Fixed

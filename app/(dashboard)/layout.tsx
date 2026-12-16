@@ -3,6 +3,7 @@ import { AppShell } from '@/components/base/shell';
 import { AssistantScope } from '@/components/patterns/assistant/scope';
 import { WorkspacePalette, WorkspaceRail } from '@/views/workspace-chrome';
 import { assistantConfig } from '@/lib/assistant/config';
+import { readOnly } from '@/lib/demo-read-only';
 import { readAlerts } from '@/logic/alerts';
 import { chromeAccess, resolveAccess } from '@/data/access';
 import { ConsoleLive } from '@/views/console-live';
@@ -13,7 +14,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // The assistant is on or off per request, from the environment at request time, never baked into the build. The layout
   // hands the shell a promise instead of awaiting it, so the request never blocks the frame: the shell streams in the
   // static chrome and the launcher resolves behind its own boundary.
-  const assistant = connection().then(() => assistantConfig(process.env) !== null);
+  const assistant = connection().then(() => !readOnly() && assistantConfig(process.env) !== null);
   // An unresolved ambient identity means no live/thread identity, not a frame error ahead of the page's own gate.
   const scope = resolveAccess().then((s) => `${s.tenantId}/${s.subjectId}`, () => '');
   // The rail's destinations, the signed-in person and the View as group, one promise for both pieces of chrome: not

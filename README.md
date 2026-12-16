@@ -81,7 +81,7 @@ Dark is the default, written on `:root`; the light theme follows the operating s
 | `cli/` | The `zz-meridian` npm package: `create`, `adopt`, `update`, `brand` and `skill`, its build, its smoke test and the fixture apps (`docs/distribution.md`) |
 | `.github/workflows/release.yml` | The release, each check once in its own job: the static stage, four browser sweeps, the deep tests a change reaches and the consumer path from the tarball (the release before updated; the last three weekly), with Tier 2 beside them and never blocking, then npm with provenance, the registry's bytes and provenance checked, then the tag (`.claude/commands/release.md`) |
 | `.github/workflows/weekly.yml` | Weekly: `pnpm test:release` on master's commit with the Postgres references, the consumer smoke's recovery and failure cases, and a created dashboard's whole `test:release`; nothing waits on it |
-| `Dockerfile`, `captain-definition` | The demo deployment: the template and the Atlas behind `DEMO_PASSWORD` (`proxy.ts`, `app/sign-in/README.md`), deployed to CapRover from this repository; never in the package |
+| `Dockerfile`, `captain-definition` | The demo deployment: the template and the Atlas, behind `DEMO_PASSWORD` (`proxy.ts`, `app/sign-in/README.md`) or open and read-only with `DEMO_READ_ONLY=1` (`src/lib/demo-read-only.ts`), deployed to CapRover from this repository; never in the package |
 
 ## Get a dashboard on Meridian, in one sentence
 

@@ -5,6 +5,7 @@ import { AccessDenied, Unauthenticated, collectionFor, requireNeed, resolveAcces
 import { ACTIONS } from '@/data/features';
 import { collectionTag } from '@/data/read';
 import type { ActionResult } from '@/lib/collection';
+import { READ_ONLY_MESSAGE, ReadOnlyError } from '@/lib/demo-read-only';
 
 /** The name a Settings save carries; the address is not editable here. */
 export type WorkspaceInput = { name: string };
@@ -13,7 +14,8 @@ export type WorkspaceInput = { name: string };
 // shape, a connection dropping — is not the person's to read, and says only that it did not go through.
 const fail = (e: unknown): ActionResult => ({
   ok: false,
-  error: e instanceof Unauthenticated ? 'Sign in again to make this change.'
+  error: e instanceof ReadOnlyError ? READ_ONLY_MESSAGE
+    : e instanceof Unauthenticated ? 'Sign in again to make this change.'
     : e instanceof AccessDenied ? 'You do not have permission to make this change.'
     : 'The change did not go through.',
 });

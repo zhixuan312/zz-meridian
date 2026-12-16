@@ -11,3 +11,6 @@ cli/.payload-stage
 .mma
 .env
 .env*.local
+.env.production
+.env.development
+.env.test

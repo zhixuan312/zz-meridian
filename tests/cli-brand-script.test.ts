@@ -184,7 +184,7 @@ async function everyRun(): Promise<Results> {
     made.push(p);
     for (const d of ['scripts', 'tokens']) await fsp.cp(path.join(ROOT, d), path.join(p, d), { recursive: true });
     for (const d of ['src/lib', 'src/styles', 'tests']) await fsp.mkdir(path.join(p, d), { recursive: true });
-    for (const f of ['src/app.config.ts', 'src/lib/color.ts', 'package.json', 'pnpm-lock.yaml', 'AGENTS.md', 'next.config.ts']) await fsp.copyFile(path.join(ROOT, f), path.join(p, f));
+    for (const f of ['src/app.config.ts', 'src/lib/color.ts', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'AGENTS.md', 'next.config.ts']) await fsp.copyFile(path.join(ROOT, f), path.join(p, f));
     await fsp.writeFile(path.join(p, 'tests/cards-contract.test.tsx'), "// Meridian's own card contract suite.\n");
     fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(p, 'node_modules'));
     const run = await brandIn(p, '--product');

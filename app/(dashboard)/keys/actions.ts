@@ -9,6 +9,7 @@ import { invalidate } from '@/data/write-boundary';
 import { projectKey, type PublicKey } from '@/data/projections';
 import { SCOPES } from '@/logic/key-scopes';
 import type { ActionResult } from '@/lib/collection';
+import { READ_ONLY_MESSAGE, ReadOnlyError } from '@/lib/demo-read-only';
 
 const draft = z.object({
   name: z.string().trim().min(1, 'Name the key.'),
@@ -17,7 +18,7 @@ const draft = z.object({
 });
 
 /** The sentence for a failure this action did not write itself: a store's own words are not the person's to read. */
-const said = (e: unknown, what: string) => (e instanceof Unauthenticated ? `Sign in again to ${what}.` : `Could not ${what}. Try again.`);
+const said = (e: unknown, what: string) => (e instanceof ReadOnlyError ? READ_ONLY_MESSAGE : e instanceof Unauthenticated ? `Sign in again to ${what}.` : `Could not ${what}. Try again.`);
 
 /**
  * The write has committed: cache failure is a warning, never a reason to lose a new secret or repeat the write.

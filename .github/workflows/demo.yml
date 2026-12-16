@@ -1,0 +1,108 @@
+# Build the public demo image on a push to `release-meridian` and ask CapRover to pull it. The server never builds.
+#
+# The repository is public, so this workflow runs on no pull_request: a fork's PR must never reach a credential. It
+# triggers only on the branch `release-meridian`, pushes linux/amd64 to GHCR as
+# ghcr.io/zhixuan312/zz-meridian:<version>-<short sha>, then deploys that exact tag through CapRover's app-token
+# API (the same captainDefinitionContent upload `caprover deploy --imageName` sends). The deploy job holds no checkout,
+# no GitHub token permission and no repository write; its only credentials are the three CapRover secrets.
+#
+# Required repository secrets: CAPROVER_SERVER, CAPROVER_APP, CAPROVER_APP_TOKEN.
+# Every action is pinned to a commit, not a tag that can move.
+
+name: demo
+
+on:
+  push:
+    branches: [release-meridian]
+
+permissions: {}
+
+concurrency:
+  group: demo-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Name the image from the package version and the short commit
+        id: meta
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          SHORT="${GITHUB_SHA:0:7}"
+          echo "image=ghcr.io/zhixuan312/zz-meridian:${VERSION}-${SHORT}" >> "$GITHUB_OUTPUT"
+          echo "Building ghcr.io/zhixuan312/zz-meridian:${VERSION}-${SHORT}"
+
+      - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
+
+      - uses: docker/login-action@74a5d142397b4f367a81961eba4e8cd7edddf772 # v3.4.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.image }}
+          provenance: false
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Ask CapRover to pull and run the image
+        env:
+          CAPROVER_SERVER: ${{ secrets.CAPROVER_SERVER }}
+          CAPROVER_APP: ${{ secrets.CAPROVER_APP }}
+          CAPROVER_APP_TOKEN: ${{ secrets.CAPROVER_APP_TOKEN }}
+          IMAGE: ${{ needs.build.outputs.image }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          const required = ['CAPROVER_SERVER', 'CAPROVER_APP', 'CAPROVER_APP_TOKEN', 'IMAGE'];
+          for (const name of required) {
+            if (!process.env[name]) {
+              console.error(`missing ${name}`);
+              process.exit(1);
+            }
+          }
+          const raw = process.env.CAPROVER_SERVER.replace(/\/+$/, '');
+          const server = /^https?:\/\//.test(raw) ? raw : `https://${raw}`;
+          const app = encodeURIComponent(process.env.CAPROVER_APP);
+          const res = await fetch(`${server}/api/v2/user/apps/appData/${app}?detached=1`, {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'x-captain-app-token': process.env.CAPROVER_APP_TOKEN,
+              'x-namespace': 'captain',
+            },
+            body: JSON.stringify({
+              captainDefinitionContent: JSON.stringify({ schemaVersion: 2, imageName: process.env.IMAGE }),
+              gitHash: '',
+            }),
+          });
+          const text = await res.text();
+          let answer;
+          try { answer = JSON.parse(text); } catch { answer = null; }
+          if (!res.ok || !answer || ![100, 101].includes(answer.status)) {
+            console.error(`CapRover refused the deploy: HTTP ${res.status} ${text.slice(0, 500)}`);
+            process.exit(1);
+          }
+          console.log(`CapRover accepted ${process.env.IMAGE}: ${answer.description ?? 'ok'}`);
+          NODE

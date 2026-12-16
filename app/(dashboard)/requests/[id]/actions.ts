@@ -7,6 +7,7 @@ import { collectionTag } from '@/data/read';
 import { writesTokens, type RequestRow } from '@/data/sample';
 import { retryable } from '@/logic/request-context';
 import type { ActionResult } from '@/lib/collection';
+import { READ_ONLY_MESSAGE, ReadOnlyError } from '@/lib/demo-read-only';
 
 /**
  * Sends a logged request again: the same method, route, customer, region and model, as a new request that names the one
@@ -40,6 +41,6 @@ export async function replayRequest(id: string): Promise<ActionResult<{ id: stri
   } catch (e) {
     // Only the answer written for the person: a collection that rejected the record says why in its own words, which are
     // not theirs to read, so anything but the missing session is a sentence this action chose.
-    return { ok: false, error: e instanceof Unauthenticated ? 'Sign in again to replay this request.' : 'The request was not replayed.' };
+    return { ok: false, error: e instanceof ReadOnlyError ? READ_ONLY_MESSAGE : e instanceof Unauthenticated ? 'Sign in again to replay this request.' : 'The request was not replayed.' };
   }
 }

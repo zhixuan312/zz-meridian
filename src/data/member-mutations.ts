@@ -19,6 +19,7 @@ import type { AnyCollection, Grant } from '@/lib/collection';
 import type { Member } from '@/data/sample';
 import type { AccessScope } from '@/data/access';
 import { invalidate, writeQueue } from '@/data/write-boundary';
+import { ReadOnlyError, readOnly } from '@/lib/demo-read-only';
 
 /** Every refusal the boundary produces, in the frozen order the spec checks. */
 export const REFUSALS = {
@@ -217,6 +218,9 @@ function sameAddOns(a: readonly AddOn[], b: readonly AddOn[]): boolean {
  * role and add-ons, compared as a set) changes nothing and writes no line.
  */
 export async function assignMemberRole(input: { id: string; role: MainRole; addOns: AddOn[] }): Promise<void> {
+  // This path writes the raw collections directly (the role change and its Activity line are one step), so it does not
+  // pass through `bind`; the read-only demo refuses it here as `bind` refuses every other write.
+  if (readOnly()) throw new ReadOnlyError();
   const scope = await currentScope();
   if (!scope) throw new MemberRefusal(REFUSALS.signIn);
   return enqueue(scope.tenantId, async () => {
