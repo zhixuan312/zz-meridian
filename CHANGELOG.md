@@ -4,6 +4,10 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 ## [Unreleased]
 
+### Changed
+
+- **The browser suites hold at most 4 browsers at once with more than 8 GB of memory available, and 2 with less.**
+
 ### Security
 
 - **Dependencies are on their newest in-major releases**: `next` and `eslint-config-next` 16.4.6 -> 16.5.2, `ai` 7.0.143 -> 7.1.5, `@ai-sdk/anthropic` 4.0.82 -> 4.0.120, `@ai-sdk/openai-compatible` 3.0.71 -> 3.0.105, `@ai-sdk/react` 4.0.147 -> 4.0.201, `radix-ui` 1.8.1 -> 1.8.4, `tailwind-merge` 3.7.0 -> 3.7.3, `lucide-react` 1.59.0 -> 1.92.0, `tailwindcss` and `@tailwindcss/postcss` 4.3.3 -> 4.3.5, `@types/react` 19.3.0 -> 19.3.4, `@vitejs/plugin-react` 6.1.2 -> 6.3.1, `vitest` 5.0.5 -> 5.1.2 and `axe-core` 4.13.0 -> 4.14.1. `react` and `react-dom` stay at 19.3.1, the newest 19.x.

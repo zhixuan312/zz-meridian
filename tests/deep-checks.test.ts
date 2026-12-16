@@ -4,12 +4,16 @@
 // silently drop a case. Each suite adds its own `describe` below by calling `casesFor(suite, command, timeout)`.
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // One rail for the server, the README and this runner: a route the rail leaves out is "not one of the rail routes".
 import { NAV_HOMES, NAV_RAIL } from '../scripts/fixtures/deep/pages.ts';
+import { browserGate, capacityFrom } from '../scripts/lib/pool.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
+/** Every child a case starts opens one browser; the gate keeps all cases together under the run's one ceiling. */
+const browserGateForRun = browserGate(capacityFrom(process.env.VERIFY_BROWSERS, os.availableParallelism()));
 
 type Entry = { page: string; suite: string; outcome: 'fail' | 'pass' | 'reported' | 'note' | 'measured' | 'clear'; line?: string; args?: string[] };
 const MANIFEST: Entry[] = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/fixtures/deep/expected.json'), 'utf8'));
@@ -44,8 +48,12 @@ function runSuite(args: string[], timeout: number) {
   });
 }
 
+/** One browser per child: hold a place under the run's ceiling while the child runs. */
+const runSuiteInCeiling = (args: string[], timeout: number) => browserGateForRun(() => runSuite(args, timeout));
+
 /**
- * One `it` per manifest entry of `suite` (run a few at a time); asserts the entry's outcome (exit code) and its line.
+ * One `it` per manifest entry of `suite` (Vitest runs up to its own concurrency, the gate holds the browsers to the
+ * run's ceiling); asserts the entry's outcome (exit code) and its line.
  *
  * `retriesReadiness` is for a suite whose subject is a measurement: a page that never readied inside `PATIENCE` is machine
  * speed, not the verdict the case is about, so a run whose only problem is `never-ready` is retried once. A fixture that
@@ -57,9 +65,9 @@ function casesFor(suite: string, command: (page: string, base: string) => string
   for (const e of entries) {
     it.concurrent(`${e.page}${e.args ? ` ${e.args.join(' ')}` : ''}: ${e.outcome}${e.line ? ` (${e.line})` : ''}`, async () => {
       const args = [...command(e.page, url), ...(e.args ?? [])];
-      let r = await runSuite(args, timeout);
+      let r = await runSuiteInCeiling(args, timeout);
       if (retriesReadiness && r.code === 1 && /never-ready/.test(r.out) && !/control-dead|did not answer|not-there/.test(r.out)) {
-        const again = await runSuite(args, timeout);
+        const again = await runSuiteInCeiling(args, timeout);
         console.log(`retried once: a page that never readied is the machine's speed, not this case's verdict\n${r.out}`);
         r = again;
       }
@@ -79,7 +87,7 @@ function casesFor(suite: string, command: (page: string, base: string) => string
         const taps = Number(r.out.match(/taps: (\d+)/)?.[1] ?? 0);
         expect(taps, `no control was tapped\n${r.out}`).toBeGreaterThan(0);
       }
-    }, timeout + 10_000);
+    }, timeout * 5 + 10_000);
   }
 }
 
@@ -136,7 +144,7 @@ describe('perf-live', () => {
       const passed = new Set<string>();
       const record: string[] = [];
       for (let run = 1; run <= ALLOWANCE && passed.size < COMBINATIONS.length; run++) {
-        const r = await runSuite(command(e.page), ATTEMPT_TIMEOUT);
+        const r = await runSuiteInCeiling(command(e.page), ATTEMPT_TIMEOUT);
         record.push(`--- run ${run}: exit ${r.code}${r.timedOut ? ', timed out' : ''}\n${r.out}`);
         if (r.timedOut) continue;
         // A run that is neither green nor red (not run, no Chrome) is not load, whatever else it printed.
@@ -148,11 +156,11 @@ describe('perf-live', () => {
       const failing = COMBINATIONS.filter((c) => !passed.has(c));
       expect(failing, `failed in all ${ALLOWANCE} runs\n${record.join('\n')}`).toEqual([]);
       if (e.line) expect(record.join('\n')).toContain(e.line);
-    }, ALLOWANCE * ATTEMPT_TIMEOUT + 10_000);
+    }, ALLOWANCE * ATTEMPT_TIMEOUT * 5 + 10_000);
   }
   for (const e of entries.filter((x) => x.outcome === 'fail')) {
     it.concurrent(`${e.page}: every combination fails with control-dead and says what the press saw`, async () => {
-      const r = await runSuite(command(e.page), ATTEMPT_TIMEOUT);
+      const r = await runSuiteInCeiling(command(e.page), ATTEMPT_TIMEOUT);
       expect(r.timedOut, `timed out after ${ATTEMPT_TIMEOUT} ms\n${r.out}`).toBe(false);
       expect(r.code, r.out).toBe(1);
       if (e.line) expect(r.out).toContain(e.line);
@@ -163,7 +171,7 @@ describe('perf-live', () => {
         // The diagnostic record of #147: the click reached the page, the readyState at the press, the element at the press point.
         expect(v.line, combination).toContain('click reached the page: yes; readyState at the press: complete; element at the press point: button#toggle');
       }
-    }, ATTEMPT_TIMEOUT + 10_000);
+    }, ATTEMPT_TIMEOUT * 5 + 10_000);
   }
 });
 

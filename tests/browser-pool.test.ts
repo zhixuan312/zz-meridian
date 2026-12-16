@@ -4,7 +4,11 @@
 // run, and Tier 1 rows went red on a product that was fine. The run therefore holds a ceiling of browsers, weighting
 // each job by what it opens; this is that scheduler, and it is pure so it can be judged without starting one.
 import { describe, expect, it } from 'vitest';
-import { capacityFrom, ceilingOf, pool } from '../scripts/lib/pool.ts';
+import { browserGate, capacityFrom, ceilingOf, pool } from '../scripts/lib/pool.ts';
+
+const GIB = 1024 ** 3;
+const PLENTY = 16 * GIB;
+const TIGHT = 4 * GIB;
 
 /** A job that holds `weight` browsers for `ms`, counting what the pool has open at its peak. */
 function tracked() {
@@ -27,21 +31,54 @@ function tracked() {
 }
 
 describe('the browser ceiling', () => {
-  it('holds one browser per two cores, and never fewer than one', () => {
-    expect(ceilingOf(8)).toBe(4);
-    expect(ceilingOf(4)).toBe(2);
-    expect(ceilingOf(2)).toBe(1);
-    expect(ceilingOf(1)).toBe(1);
+  it('holds one browser per two cores, at most 4 with more than 8 GB available and 2 at 8 GB or less', () => {
+    expect(ceilingOf(8, PLENTY)).toBe(4);
+    expect(ceilingOf(8, 9 * GIB)).toBe(4);
+    expect(ceilingOf(16, PLENTY)).toBe(4);
+    expect(ceilingOf(8, TIGHT)).toBe(2);
+    expect(ceilingOf(8, 8 * GIB)).toBe(2);
+    expect(ceilingOf(4, PLENTY)).toBe(2);
+    expect(ceilingOf(2, PLENTY)).toBe(1);
+    expect(ceilingOf(1, PLENTY)).toBe(1);
   });
 
-  it('takes an explicit count, and falls back to the machine when the value is not one', () => {
-    expect(capacityFrom('6', 8)).toBe(6);
-    expect(capacityFrom('16', 8)).toBe(16);
-    expect(capacityFrom(undefined, 8)).toBe(4);
-    expect(capacityFrom('0', 8)).toBe(1);
-    expect(capacityFrom('-2', 8)).toBe(1);
-    expect(capacityFrom('lots', 8)).toBe(4);
-    expect(capacityFrom('3.7', 8)).toBe(3);
+  it('takes an explicit count over the machine ceiling, and falls back to the machine ceiling when the value is not one', () => {
+    expect(capacityFrom('6', 8, TIGHT)).toBe(6);
+    expect(capacityFrom('16', 8, TIGHT)).toBe(16);
+    expect(capacityFrom('3', 2, TIGHT)).toBe(3);
+    expect(capacityFrom(undefined, 8, PLENTY)).toBe(4);
+    expect(capacityFrom(undefined, 8, TIGHT)).toBe(2);
+    expect(capacityFrom(undefined, 4, PLENTY)).toBe(2);
+    expect(capacityFrom('0', 8, PLENTY)).toBe(1);
+    expect(capacityFrom('-2', 8, PLENTY)).toBe(1);
+    expect(capacityFrom('lots', 8, PLENTY)).toBe(4);
+    expect(capacityFrom('3.7', 8, PLENTY)).toBe(3);
+  });
+});
+
+describe('the browser gate', () => {
+  it('holds at most its capacity of one-browser work at once, and runs every piece', async () => {
+    const gate = browserGate(2);
+    let open = 0;
+    let peak = 0;
+    const done: number[] = [];
+    await Promise.all([0, 1, 2, 3, 4].map((n) => gate(async () => {
+      open++;
+      peak = Math.max(peak, open);
+      await new Promise((r) => setTimeout(r, 5));
+      open--;
+      done.push(n);
+      return n;
+    })));
+    expect(peak).toBeLessThanOrEqual(2);
+    expect(peak).toBe(2);
+    expect(done.sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it('releases its place when the work throws', async () => {
+    const gate = browserGate(1);
+    await expect(gate(async () => { throw new Error('boom'); })).rejects.toThrow('boom');
+    await expect(gate(async () => 'after')).resolves.toBe('after');
   });
 });
 
@@ -64,11 +101,26 @@ describe('the pool', () => {
   });
 
   it('keeps the declaration order of its results however the jobs interleave', async () => {
-    const t = tracked();
-    // Two at a time, so they finish in the order 5 ms, 15 ms, 30 ms — the reverse of how they were declared.
-    const out = await pool([t.job('slow', 1, 30), t.job('fast', 1, 5), t.job('middle', 1, 15)], 2);
-    expect(t.order.filter((l) => l.startsWith('end'))).toEqual(['end fast', 'end middle', 'end slow']);
-    expect(out).toEqual(['slow', 'fast', 'middle']);
+    const ends: string[] = [];
+    const started: string[] = [];
+    const release: Record<string, () => void> = {};
+    const job = (name: string) => ({
+      weight: 1,
+      start: () => new Promise<string>((resolve) => {
+        started.push(name);
+        release[name] = () => { ends.push(`end ${name}`); resolve(name); };
+      }),
+    });
+    const run = pool([job('slow'), job('fast'), job('middle')], 2);
+    // Two at a time: fast and slow start; middle starts when fast ends, and finishes before slow to reverse completion.
+    expect(started).toEqual(['slow', 'fast']);
+    release.fast!();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(started).toEqual(['slow', 'fast', 'middle']);
+    release.middle!();
+    release.slow!();
+    expect(await run).toEqual(['slow', 'fast', 'middle']);
+    expect(ends).toEqual(['end fast', 'end middle', 'end slow']);
   });
 
   it('runs every job when one fails, and fails after them rather than at the first', async () => {

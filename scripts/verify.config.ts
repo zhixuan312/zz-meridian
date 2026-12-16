@@ -188,9 +188,9 @@ const config: VerifyConfig = {
     '/customers/missing', // no customer has this id: the not-found screen in the shell
   ],
   smokeRoutes: ['/', '/requests', '/settings'],
-  // The sample's own journeys across its three workspaces, run beside the audit, the presses and the keyboard walk; three
-  // people at once, so three browsers.
-  browserChecks: [{ script: 'journeys/workspaces.ts', browsers: 3 }],
+  // The sample's own journeys across its three workspaces, run beside the audit, the presses and the keyboard walk; two
+  // browsers at most at once (the second browser and the held navigation each run beside the first, then close).
+  browserChecks: [{ script: 'journeys/workspaces.ts', browsers: 2 }],
   navigationChecks: [
     { path: '/', title: 'Home', readySelector: 'main table tbody tr', probe: 'toggle', controlSelector: 'main [role="radio"][aria-checked="false"]', resultSelector: 'main [role="radio"]' },
     { path: '/members', title: 'Members', readySelector: 'main table tbody tr', probe: 'toggle', controlSelector: 'main button[aria-haspopup="menu"]', resultSelector: '[role="menu"]' },

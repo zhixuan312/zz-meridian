@@ -530,18 +530,23 @@ if (import.meta.main) {
     }, () => [a]);
 
     await step('a second, independent browser on another workspace is unaffected', null, async () => {
+      // Only a and b are open: the check holds at most two browsers, the ceiling at 8 GB or less.
       const b = await browser();
-      await go(a, 'member', W.engineering.homeHref);
-      await go(b, 'member', W.business.homeHref);
-      await settle(a, 'member', W.engineering.homeHref, 'engineering');
-      await settle(b, 'member', W.business.homeHref, 'business');
-      await choose(a, 'main');
-      await settle(a, 'member', HOME, 'main');
-      await settle(b, 'member', W.business.homeHref, 'business');
-      await choose(b, 'engineering');
-      await settle(b, 'member', W.engineering.homeHref, 'engineering');
-      await settle(a, 'member', HOME, 'main');
-      quiet(b, 'the second browser');
+      try {
+        await go(a, 'member', W.engineering.homeHref);
+        await go(b, 'member', W.business.homeHref);
+        await settle(a, 'member', W.engineering.homeHref, 'engineering');
+        await settle(b, 'member', W.business.homeHref, 'business');
+        await choose(a, 'main');
+        await settle(a, 'member', HOME, 'main');
+        await settle(b, 'member', W.business.homeHref, 'business');
+        await choose(b, 'engineering');
+        await settle(b, 'member', W.engineering.homeHref, 'engineering');
+        await settle(a, 'member', HOME, 'main');
+        quiet(b, 'the second browser');
+      } finally {
+        b.close();
+      }
     }, () => [a]);
 
     await step("a request's address opened directly lands in Business", requestDetail ? missing(REQUESTS) : 'verify.config.ts names no request detail route', async () => {
@@ -621,30 +626,34 @@ if (import.meta.main) {
 
     await step('a navigation that cannot complete leaves the rail where the address is', null, async () => {
       const c = await browser();
-      const target = W.engineering.homeHref;
-      // Every request for the destination is held, none is answered: the browser is put in the state of a navigation that
-      // has not arrived. The hold is set before the first page opens so that nothing for the destination is already cached.
-      await c.send('Fetch.enable', { patterns: [{ urlPattern: `*${target}*`, requestStage: 'Request' }] });
-      await go(c, 'member', HOME);
-      await settle(c, 'member', HOME, 'main');
-      await choose(c, 'engineering');
-      await until('the menu to close', () => ask<boolean>(c, `return !document.querySelector('[role="menu"]');`));
-      for (const end = Date.now() + 2500; Date.now() < end; await sleep(200)) {
-        const r = await railOf(c);
-        if (r.path !== HOME || railWorkspace(r) !== W.main.label) {
-          throw new Error(`expected the address ${HOME} and the rail on ${W.main.label} while ${target} has not arrived; found ${r.path} with the rail on ${railWorkspace(r)}`);
+      try {
+        const target = W.engineering.homeHref;
+        // Every request for the destination is held, none is answered: the browser is put in the state of a navigation that
+        // has not arrived. The hold is set before the first page opens so that nothing for the destination is already cached.
+        await c.send('Fetch.enable', { patterns: [{ urlPattern: `*${target}*`, requestStage: 'Request' }] });
+        await go(c, 'member', HOME);
+        await settle(c, 'member', HOME, 'main');
+        await choose(c, 'engineering');
+        await until('the menu to close', () => ask<boolean>(c, `return !document.querySelector('[role="menu"]');`));
+        for (const end = Date.now() + 2500; Date.now() < end; await sleep(200)) {
+          const r = await railOf(c);
+          if (r.path !== HOME || railWorkspace(r) !== W.main.label) {
+            throw new Error(`expected the address ${HOME} and the rail on ${W.main.label} while ${target} has not arrived; found ${r.path} with the rail on ${railWorkspace(r)}`);
+          }
         }
+        await settle(c, 'member', HOME, 'main');
+        quiet(c, 'the held navigation');
+        // Let it through: the destination arrives, and address and rail agree on it.
+        await c.send('Fetch.disable');
+        const arrived = await until('the held navigation to arrive', async () => (await railOf(c)).path === target).then(() => true, () => false);
+        if (arrived) {
+          await settle(c, 'member', target, 'engineering');
+          return '(held, then released: arrived and the rail followed)';
+        }
+        return '(held; the release did not resume it, so only the held half was observed)';
+      } finally {
+        c.close();
       }
-      await settle(c, 'member', HOME, 'main');
-      quiet(c, 'the held navigation');
-      // Let it through: the destination arrives, and address and rail agree on it.
-      await c.send('Fetch.disable');
-      const arrived = await until('the held navigation to arrive', async () => (await railOf(c)).path === target).then(() => true, () => false);
-      if (arrived) {
-        await settle(c, 'member', target, 'engineering');
-        return '(held, then released: arrived and the rail followed)';
-      }
-      return '(held; the release did not resume it, so only the held half was observed)';
     });
 
     await step('a Viewer is offered all three workspaces and enters each', null, async () => {
