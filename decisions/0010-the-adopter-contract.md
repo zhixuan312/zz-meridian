@@ -99,7 +99,7 @@ this is the reason they agree.
 - Every page's HTML is held to its own figure in the baseline. No route carries an absolute cap today: the template's
   `budgets.htmlKb` is empty, so each page is held to growth over the baseline it was recorded at. A product that wants
   one pins it there. (This replaces an earlier line that named a `/requests` 150 KiB cap and a `/health` 100 KiB one:
-  `/health` is no longer a route, and neither cap was ever declared in the configuration.)
+  `/health` is a route again, with another meaning (the version that is running), and neither cap was ever declared in the configuration.)
 - Weekly is weekly, release is release, and nothing runs twice. The release gates, each once, on the default verify
   from a clean `.next` on the GitHub-hosted ubuntu-24.04 4-CPU runner (at most 120 s, raised to 180 s in 0.6.0 because the runner's CPU varies, with its browser smoke; the gate
   and its unit tests run inside it) and on the consumer smoke from the tarball: adopt, create with its default verify,
