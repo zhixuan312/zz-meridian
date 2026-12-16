@@ -140,6 +140,9 @@ describe('after-release.yml runs the checks a patch can take back, and never tou
     expect(on.schedule).toBeUndefined();
     expect(on.workflow_dispatch.inputs.ref.required).toBe(true);
     expect(on.workflow_dispatch.inputs.ref.type).toBe('string');
+    expect(on.workflow_dispatch.inputs.baseline.required).toBe(false);
+    expect(on.workflow_dispatch.inputs.baseline.default).toBe('');
+    expect(on.workflow_dispatch.inputs.baseline.type).toBe('string');
   });
 
   it('has the four sweeps, deep, created, postgres, Tier 2 and the summary', () => {
@@ -153,10 +156,10 @@ describe('after-release.yml runs the checks a patch can take back, and never tou
     }
   });
 
-  it('checks out the ref and holds no publishing credentials anywhere', () => {
+  it('checks out the ref for every job except tier2, which checks out the workflow commit as its harness, and holds no publishing credentials anywhere', () => {
     for (const [name, job] of Object.entries(after)) {
       for (const step of (job.steps ?? []).filter((s) => s.uses?.startsWith('actions/checkout@'))) {
-        expect(step.with?.ref, name).toBe('${{ inputs.ref }}');
+        expect(step.with?.ref, name).toBe(name === 'tier2' ? '${{ github.sha }}' : '${{ inputs.ref }}');
       }
       expect(JSON.stringify(job), name).not.toContain('id-token');
       expect(JSON.stringify(job), name).not.toContain('NPM_TOKEN');
@@ -205,38 +208,71 @@ describe('after-release.yml runs the checks a patch can take back, and never tou
     expect(fixture?.if).toContain("steps.ready.outputs.not-run == ''");
   });
 
-  it('tier2 reports and never fails; tier2-attach adds the record and table to the Release without touching the tag', () => {
+  it('tier2 builds and measures baseline and ref on one runner, three alternating passes with the workflow commit\'s scripts, and reports without failing', () => {
     const tier2 = after.tier2!;
     expect(tier2['continue-on-error']).toBe(true);
-    expect(runs(tier2)).toContain('stage tier2');
-    expect(runs(tier2)).not.toContain('stage perf');
-    expect(runs(tier2)).toContain('perf-history.json');
+    const run = runs(tier2);
+    expect(run).toContain('tier2-pair.ts resolve');
+    expect(run).toContain('tier2-pair.ts build');
+    expect(run).toContain('tier2-pair.ts measure');
+    expect(run).toContain('tier2-pair.ts report');
+    expect(run).toContain('for pass in 1 2 3; do');
+    expect(run).toMatch(/for pass in 1 2 3; do[\s\S]*baseline-\$pass\.json[\s\S]*ref-\$pass\.json/);
+    expect(run).toContain('git worktree add --detach');
+    expect(run).toContain('cp -R "$GITHUB_WORKSPACE/scripts"');
+    expect(run).toContain('--same-commit');
+    expect(run).not.toContain('stage tier2');
+    expect(run).not.toContain('stage perf');
+    expect(run).not.toContain('perf-history');
+    expect(JSON.stringify(tier2)).not.toContain('perf-history');
+    expect(run).not.toContain('nextHistory');
+    const checkout = (tier2.steps ?? []).find((s) => s.uses?.startsWith('actions/checkout@'));
+    expect(checkout?.with?.ref).toBe('${{ github.sha }}');
+    expect(checkout?.with?.['fetch-depth']).toBe(0);
+    expect(checkout?.with?.['fetch-tags']).toBe(true);
     const attach = after['tier2-attach']!;
     expect(needs(attach)).toEqual(['tier2']);
     expect(attach.permissions).toMatchObject({ contents: 'write' });
-    const run = runs(attach);
-    expect(run).toContain('perf-record.json');
-    expect(run).toContain('perf-history.json');
-    expect(run).toContain('gh release upload');
-    expect(run).toContain('gh release edit');
-    expect(run).toContain('record.table');
-    expect(run).not.toContain('merged.values');
-    expect(run).toContain('nextHistory');
+    expect(attach.outputs).toMatchObject({
+      record: '${{ steps.history.outputs.record }}',
+      release: '${{ steps.history.outputs.release }}',
+      skip: '${{ steps.history.outputs.skip }}',
+    });
+    const runAttach = runs(attach);
+    expect(runAttach).toContain('perf-record.json');
+    expect(runAttach).toContain('gh release upload');
+    expect(runAttach).toContain('gh release edit');
+    expect(runAttach).toContain('record.table');
+    expect(runAttach).not.toContain('perf-history');
+    expect(runAttach).not.toContain('nextHistory');
+    expect(runAttach).not.toContain('merged.values');
+    expect(runAttach).toContain('given-baseline');
+    expect(runAttach).toContain('a comparison run with a given baseline attaches nothing');
+    const upload = (attach.steps ?? []).map((s) => s.run ?? '').find((r) => r.includes('gh release upload')) ?? '';
+    expect(upload).toContain('perf-record.json');
+    expect(upload).not.toContain('perf-history');
   });
 
   it('tier2-attach attaches only when the checked-out commit is the commit tag v<version> points to; otherwise it says no Release and stays green', () => {
     const historyStep = (after['tier2-attach']!.steps ?? []).find((s) => s.id === 'history')!;
     expect(historyStep).toBeDefined();
     expect(historyStep.env?.REF).toBe('${{ inputs.ref }}');
-    expect(after['tier2-attach']!.outputs).toMatchObject({ record: "${{ steps.history.outputs.record }}", release: "${{ steps.history.outputs.release }}" });
+    expect(historyStep.env?.BASELINE).toBe('${{ inputs.baseline }}');
+    expect(after['tier2-attach']!.outputs).toMatchObject({ record: "${{ steps.history.outputs.record }}", release: "${{ steps.history.outputs.release }}", skip: "${{ steps.history.outputs.skip }}" });
     const script = historyStep.run!;
     expect(script).toContain('TAG_REF="refs/tags/v$V"');
     expect(script).toContain('git rev-parse -q --verify "$TAG_REF^{commit}"');
     expect(script).toContain('git rev-parse HEAD');
     expect(script).toContain('there is no Release for this ref');
     expect(script).toContain('release=no');
+    expect(script).toContain('given-baseline');
+    expect(script).toContain('a comparison run with a given baseline attaches nothing');
+    expect(script).toContain('skip=no-release');
     expect(script).toContain('exit 0');
     expect(script).not.toContain('${{ inputs.ref }}');
+    expect(script).not.toContain('${{ inputs.baseline }}');
+    expect(script).not.toContain('perf-history');
+    expect(script).not.toContain('nextHistory');
     const base = fs.mkdtempSync(path.join(os.tmpdir(), 'meridian-attach-'));
     const repo = path.join(base, 'repo');
     const tmpTier = path.join(base, 'tier2');
@@ -263,35 +299,50 @@ describe('after-release.yml runs the checks a patch can take back, and never tou
       const tagCommit = git('rev-parse', 'HEAD');
       git('commit', '-q', '--allow-empty', '-m', 'after release');
       const laterCommit = git('rev-parse', 'HEAD');
-      const runStep = (ref: string) => {
-        const envFile = path.join(base, `env-${ref.replace(/\W/g, '')}`);
-        const outFile = path.join(base, `out-${ref.replace(/\W/g, '')}`);
+      const runStep = (ref: string, baseline = '') => {
+        const envFile = path.join(base, `env-${ref.replace(/\W/g, '')}-${baseline.replace(/\W/g, '')}`);
+        const outFile = path.join(base, `out-${ref.replace(/\W/g, '')}-${baseline.replace(/\W/g, '')}`);
         fs.writeFileSync(envFile, '');
         fs.writeFileSync(outFile, '');
         const r = spawnSync('bash', ['-c', script.replaceAll('/tmp/tier2', tmpTier)], {
           cwd: repo,
           encoding: 'utf8',
-          env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, REF: ref, GITHUB_ENV: envFile, GITHUB_OUTPUT: outFile, GH_TOKEN: 'test' },
+          env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, REF: ref, BASELINE: baseline, GITHUB_ENV: envFile, GITHUB_OUTPUT: outFile, GH_TOKEN: 'test' },
         });
         return { r, outputs: fs.readFileSync(outFile, 'utf8'), env: fs.readFileSync(envFile, 'utf8') };
       };
-      // The tag's own commit: the tag points at HEAD, so the record and history are prepared.
+      // The tag's own commit: the tag points at HEAD, so the record is ready to attach.
       git('checkout', '-q', tagCommit);
       const matched = runStep(tagCommit);
       expect(matched.r.status, matched.r.stderr).toBe(0);
       expect(matched.outputs).toContain('record=yes');
       expect(matched.outputs).toContain('release=yes');
       expect(matched.outputs).not.toContain('release=no');
-      expect(fs.existsSync(path.join(tmpTier, 'perf-history.json'))).toBe(true);
+      expect(matched.outputs).not.toContain('skip=given-baseline');
+      expect(fs.existsSync(path.join(tmpTier, 'perf-history.json'))).toBe(false);
+      // A comparison run with a given baseline attaches nothing, even when the tag points at this commit.
+      const given = runStep(tagCommit, 'v0.41.0');
+      expect(given.r.status, given.r.stderr).toBe(0);
+      expect(given.outputs).toContain('record=yes');
+      expect(given.outputs).toContain('release=no');
+      expect(given.outputs).toContain('skip=given-baseline');
+      expect(given.r.stdout).toContain('a comparison run with a given baseline attaches nothing');
+      expect(fs.existsSync(path.join(tmpTier, 'perf-history.json'))).toBe(false);
       // A later commit with the same package version still resolves to v0.41.0, but v0.41.0 points at another commit.
-      fs.rmSync(path.join(tmpTier, 'perf-history.json'), { force: true });
       git('checkout', '-q', laterCommit);
       const mismatched = runStep(laterCommit);
       expect(mismatched.r.status, mismatched.r.stderr).toBe(0);
       expect(mismatched.outputs).toContain('record=yes');
       expect(mismatched.outputs).toContain('release=no');
+      expect(mismatched.outputs).toContain('skip=no-release');
       expect(mismatched.r.stdout).toContain('there is no Release for this ref');
       expect(fs.existsSync(path.join(tmpTier, 'perf-history.json'))).toBe(false);
+      // No record at all: the Release is left as it is.
+      fs.rmSync(path.join(tmpTier, 'perf-record.json'));
+      const missing = runStep(laterCommit);
+      expect(missing.r.status, missing.r.stderr).toBe(0);
+      expect(missing.outputs).toContain('record=no');
+      expect(missing.outputs).toContain('skip=no-record');
     } finally {
       fs.rmSync(base, { recursive: true, force: true });
     }
@@ -302,18 +353,22 @@ describe('after-release.yml runs the checks a patch can take back, and never tou
     expect(summary.if).toBe('always()');
     expect(needs(summary)).toEqual(expect.arrayContaining([...AFTER_CHECKS, 'tier2', 'tier2-attach']));
     const run = runs(summary);
-    expect(run).toContain('is released. Every check after release passed.');
+    expect(run).toContain('is released.');
+    expect(run).toContain('is not a release.');
+    expect(run).toContain('Every check after release passed.');
     expect(run).toContain('failed after release:');
     expect(run).toContain('Fix it in the next patch.');
-    expect(run).toContain('is released. Not run:');
+    expect(run).toContain('Not run:');
     expect(run).toContain('GITHUB_STEP_SUMMARY');
     expect(run).toContain('DEEP_NOT_RUN');
     expect(run).toContain('POSTGRES_NOT_RUN');
     expect(run).toContain('TIER2_RECORD');
     expect(run).toContain('TIER2_ATTACH');
+    expect(run).toContain('TIER2_SKIP');
     expect((summary.steps ?? []).some((s) => JSON.stringify(s.env ?? {}).includes('needs.deep.outputs.not-run'))).toBe(true);
     expect((summary.steps ?? []).some((s) => JSON.stringify(s.env ?? {}).includes('needs.postgres.outputs.not-run'))).toBe(true);
     expect((summary.steps ?? []).some((s) => JSON.stringify(s.env ?? {}).includes('needs.tier2-attach.outputs.record'))).toBe(true);
+    expect((summary.steps ?? []).some((s) => JSON.stringify(s.env ?? {}).includes('needs.tier2-attach.outputs.skip'))).toBe(true);
   });
 
   it('reads TIER2 and TIER2_ATTACH: a failed tier2-attach is named and no record says Tier 2 was not run', () => {
@@ -330,7 +385,7 @@ describe('after-release.yml runs the checks a patch can take back, and never tou
           AUDIT: 'success', INTERACTIONS: 'success', KEYBOARD: 'success', REST: 'success',
           DEEP: 'success', CREATED: 'success', POSTGRES: 'success',
           TIER2: 'success', TIER2_ATTACH: 'success',
-          TIER2_RECORD: 'yes', TIER2_RELEASE: 'yes',
+          TIER2_RECORD: 'yes', TIER2_RELEASE: 'yes', TIER2_SKIP: '',
           ...overrides,
         };
         const r = spawnSync('bash', ['-c', step.run!], { env, encoding: 'utf8' });
@@ -350,18 +405,39 @@ describe('after-release.yml runs the checks a patch can take back, and never tou
     expect(noRecord).not.toContain('Every check after release passed.');
     const skippedTier2 = run({ TIER2: 'skipped' });
     expect(skippedTier2).toContain('Not run: tier2 (the job was skipped).');
+    const givenBaseline = run({ TIER2_SKIP: 'given-baseline', TIER2_RELEASE: 'no' });
+    expect(givenBaseline).toContain('v0.41.0 is released. Every check after release passed.');
+    expect(givenBaseline).toContain('Not run: tier2-attach (a comparison run with a given baseline attaches nothing).');
+    expect(givenBaseline).not.toContain('there is no Release for this ref');
+    const noRelease = run({ TIER2_SKIP: 'no-release', TIER2_RELEASE: 'no' });
+    expect(noRelease).toContain('Not run: tier2-attach (there is no Release for this ref).');
+    // A commit ref is not a release: the same opening on every form, never the package version.
+    const commitPassed = run({ REF: 'abc1234' });
+    expect(commitPassed).toBe('Commit abc1234 is not a release. Every check after release passed.\n');
+    expect(commitPassed).not.toContain('is released');
+    const commitFailed = run({ REF: 'abc1234', TIER2_ATTACH: 'failure' });
+    expect(commitFailed).toContain('Commit abc1234 is not a release. 1 check failed after release: tier2-attach. Fix it in the next patch.');
+    const commitNotRun = run({ REF: 'abc1234', TIER2: 'skipped' });
+    expect(commitNotRun).toContain('Commit abc1234 is not a release. Not run: tier2 (the job was skipped).');
+    const commitNoRecord = run({ REF: 'abc1234', TIER2_RECORD: 'no' });
+    expect(commitNoRecord).toContain('Commit abc1234 is not a release. Not run: Tier 2 was not run (no Tier 2 record was produced).');
+    const fullSha = run({ REF: '0123456789abcdef0123456789abcdef01234567' });
+    expect(fullSha).toBe('Commit 0123456 is not a release. Every check after release passed.\n');
   });
 
-  it('passes inputs.ref to every after-release script through env, never inside a run script', () => {
+  it('passes inputs.ref and inputs.baseline to every after-release script through env, never inside a run script', () => {
     for (const [name, job] of Object.entries(after)) {
       for (const step of job.steps ?? []) {
         if (!step.run) continue;
         expect(step.run, `${name}: ${step.name}`).not.toMatch(/\$\{\{\s*inputs\.ref\s*\}\}/);
+        expect(step.run, `${name}: ${step.name}`).not.toMatch(/\$\{\{\s*inputs\.baseline\s*\}\}/);
       }
     }
     for (const name of ['deep', 'tier2', 'tier2-attach', 'summary']) {
       expect((after[name]!.steps ?? []).some((s) => s.env?.REF === '${{ inputs.ref }}'), name).toBe(true);
     }
+    expect((after.tier2!.steps ?? []).some((s) => s.env?.BASELINE === '${{ inputs.baseline }}')).toBe(true);
+    expect((after['tier2-attach']!.steps ?? []).some((s) => s.env?.BASELINE === '${{ inputs.baseline }}')).toBe(true);
     expect((after.summary!.steps ?? []).some((s) => (s.run ?? '').includes('REF') && s.env?.REF === '${{ inputs.ref }}')).toBe(true);
   });
 });

@@ -1,67 +1,78 @@
 // @vitest-environment node
-// Tier 2 is reported, never a gate: a value is judged against the previous release (and the spread of the last releases,
-// once three exist), the flag names the line, and nothing here fails anything — the exit is test:release's, and always 0
-// for Tier 2.
+// Tier 2 is reported, never a gate: a value is judged against its measured baseline (the same-runner comparison after a
+// release, or the last run locally) else the seed, the flag names the line, and nothing here fails anything — the exit is
+// test:release's, and always 0 for Tier 2.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { summaryLine } from '../scripts/lib/summary.ts';
-import { changeText, clearParts, compare, HISTORY_FILE, readHistory, readParts, recordPart, RECORD_FILE, reportOrWarn, reportRun, staleBaseline, table, writeRecord, type History, type Value } from '../scripts/lib/tier2.ts';
+import { changeText, clearParts, compare, medianValues, noiseFloor, readParts, recordPart, RECORD_FILE, reportOrWarn, reportRun, table, writeRecord, type Value } from '../scripts/lib/tier2.ts';
 
-const release = (version: string, values: Value[]): History['releases'][number] => ({ version, commit: 'abc', date: '2026-11-09', host: 'runner', rate: 3.6, values });
 const seed = { 'vitals.frames': 50, 'vitals.lcp': 2.5, 'sizes.first-load': 830 };
 const lcp = (s: number): Value => ({ check: 'vitals.lcp', page: '/', unit: 's', value: s });
+const nav = (check: string, page: string, ms: number): Value => ({ check, page, unit: 'ms', value: ms });
 
 describe('a Tier 2 value against its baseline', () => {
-  it('flags a move past the provisional line before three releases exist, and does not flag one under it', () => {
-    const history: History = { releases: [release('0.38.0', [lcp(1.0)])] };
-    const flagged = compare(history, [lcp(1.4)], seed).rows[0]!;
+  it('flags a move past the provisional line and does not flag one under it', () => {
+    const flagged = compare([lcp(1.0)], [lcp(1.4)], seed).rows[0]!;
     expect(flagged.flagged).toBe(true);
     expect(flagged.line).toContain('provisional');
     expect(changeText(flagged)).toBe('+40.0%');
-    const under = compare(history, [lcp(1.1)], seed).rows[0]!;
+    const under = compare([lcp(1.0)], [lcp(1.1)], seed).rows[0]!;
     expect(under.flagged).toBe(false);
     expect(under.improved).toBe(false);
   });
 
-  it('uses the measured spread once three releases exist, with the spread floored so a steady value cannot flag', () => {
-    const steady = { releases: [release('0.38.0', [lcp(1.0)]), release('0.37.0', [lcp(1.0)]), release('0.36.0', [lcp(1.0)])] };
-    // sd is 0: the floor (5% of the mean) is what decides, so 1.03 is inside and 1.2 is outside.
-    expect(compare(steady, [lcp(1.03)], seed).rows[0]!.flagged).toBe(false);
-    const moved = compare(steady, [lcp(1.2)], seed).rows[0]!;
-    expect(moved.flagged).toBe(true);
-    expect(moved.line).toContain('outside mean ±');
-  });
-
   it('lists a CLS that fell as better, never as a flag, though it moved past the absolute line', () => {
-    const history: History = { releases: [release('0.38.0', [{ check: 'vitals.cls', page: '/', unit: 'score', value: 0.1 }])] };
-    const row = compare(history, [{ check: 'vitals.cls', page: '/', unit: 'score', value: 0 }], seed).rows[0]!;
+    const row = compare([{ check: 'vitals.cls', page: '/', unit: 'score', value: 0.1 }], [{ check: 'vitals.cls', page: '/', unit: 'score', value: 0 }], seed).rows[0]!;
     expect(row.flagged).toBe(false);
     expect(row.improved).toBe(true);
   });
 
   it('lists an improvement, and marks a value whose baseline came from the seed', () => {
-    const history: History = { releases: [release('0.38.0', [lcp(1.0)])] };
-    expect(compare(history, [lcp(0.6)], seed).rows[0]!.improved).toBe(true);
+    expect(compare([lcp(1.0)], [lcp(0.6)], seed).rows[0]!.improved).toBe(true);
     const seeded = compare(null, [{ check: 'vitals.frames', page: '/', unit: 'ms', value: 30 }], seed);
     expect(seeded.seeded).toBe(true);
     expect(seeded.rows[0]!.previous).toBe(50);
-    expect(table(seeded.rows, seeded.baselineVersion, seeded.seeded)[0]).toContain("Meridian's seed values, not this project's measurement");
+    expect(table(seeded.rows, null, seeded.seeded)[0]).toContain("Meridian's seed values, not this project's measurement");
   });
 
-  it('sorts the table by change, largest rise first', () => {
-    const history: History = { releases: [release('0.38.0', [lcp(1.0), { check: 'vitals.inp', page: '/', unit: 'ms', value: 100 }])] };
-    const { rows, baselineVersion, seeded } = compare(history, [lcp(1.01), { check: 'vitals.inp', page: '/', unit: 'ms', value: 300 }], seed);
-    const lines = table(rows, baselineVersion, seeded);
+  it('names a measured baseline in the header and sorts by change, largest rise first', () => {
+    const { rows, seeded } = compare([lcp(1.0), { check: 'vitals.inp', page: '/', unit: 'ms', value: 100 }], [lcp(1.01), { check: 'vitals.inp', page: '/', unit: 'ms', value: 300 }], seed);
+    expect(seeded).toBe(false);
+    const lines = table(rows, 'release 0.40.1', seeded);
+    expect(lines[0]).toBe('tier 2 (reported, never a gate) — baseline: release 0.40.1');
     expect(lines[1]).toContain('vitals.inp');
   });
 
-  it('warns when the baseline is an older release than the previous tag', () => {
-    const history: History = { releases: [release('0.37.0', [])] };
-    expect(staleBaseline(history, 'v0.38.0')).toBe('baseline is 0.37.0, the previous release is v0.38.0; the comparison is against an older release');
-    expect(staleBaseline(history, 'v0.37.0')).toBeUndefined();
+  it('takes the median of each check and page across the passes that measured it', () => {
+    const values = medianValues([
+      [...[lcp(1.0)], nav('nav.shell', '/', 100), { check: 'sizes.first-load', page: '/', unit: 'KiB' as const, value: 800 }],
+      [...[lcp(1.4)], nav('nav.shell', '/', 300), { check: 'sizes.first-load', page: '/', unit: 'KiB' as const, value: 900 }],
+      [...[lcp(1.2)], nav('nav.shell', '/', 200), { check: 'sizes.first-load', page: '/', unit: 'KiB' as const, value: 1000 }],
+    ]);
+    expect(values.map((v) => [v.check, v.value])).toEqual([
+      ['vitals.lcp', 1.2],
+      ['nav.shell', 200],
+      ['sizes.first-load', 900],
+    ]);
+  });
+
+  it('closes a same-commit table with how many navigation values were flagged slower, and whether that is more than 3', () => {
+    const baseline = [nav('nav.shell', '/a', 100), nav('nav.shell', '/b', 100), nav('nav.data', '/a', 100), nav('nav.data', '/b', 100)];
+    const three = compare(baseline, [nav('nav.shell', '/a', 200), nav('nav.shell', '/b', 200), nav('nav.data', '/a', 200), nav('nav.data', '/b', 100)], seed);
+    const ok = noiseFloor(three.rows, 'abc1234');
+    expect(ok.count).toBe(3);
+    expect(ok.over).toBe(false);
+    expect(ok.line).toContain('3 navigation values flagged slower when baseline and ref are the same commit (abc1234)');
+    expect(table(three.rows, 'release 0.41.0', false, 'abc1234').at(-1)).toBe(ok.line);
+    const four = compare(baseline, [nav('nav.shell', '/a', 200), nav('nav.shell', '/b', 200), nav('nav.data', '/a', 200), nav('nav.data', '/b', 200)], seed);
+    const over = noiseFloor(four.rows, 'abc1234');
+    expect(over.count).toBe(4);
+    expect(over.over).toBe(true);
+    expect(over.line).toContain('more than 3');
   });
 });
 
@@ -129,14 +140,11 @@ describe('the table after a deep-fixture run', () => {
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
-    // And the command clears them before it starts the browser, where the fixtures' own runs stop mattering. That is the
-    // behaviour the round-trip above proves; where in the file it is called is not a guarantee anyone can depend on, and
-    // reading the source to check it is the pin `docs/testing.md` ("Behavior, not pins") asks for the removal of.
   });
 });
 
 describe('reporting inside a project, where there is no cli/', () => {
-  it('writes the table and the record from a project-shaped directory, version from the manifest', async () => {
+  it('writes the table and the record from a project-shaped directory, version from the manifest, seed on a first run', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tier2-project-'));
     try {
       fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: 'acme', version: '0.1.0' }));
@@ -156,12 +164,47 @@ describe('reporting inside a project, where there is no cli/', () => {
     }
   });
 
+  it('compares locally with the last run\'s record, and writes that comparison into the next record', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tier2-project-'));
+    try {
+      fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ version: '0.1.0' }));
+      await reportRun({ root, values: [lcp(1.0)], seed });
+      const second = await reportRun({ root, values: [lcp(1.4)], seed });
+      expect(second.lines[0]).toBe('tier 2 (reported, never a gate) — baseline: last run');
+      expect(second.flagged).toEqual(['vitals.lcp /']);
+      const record = JSON.parse(fs.readFileSync(path.join(root, RECORD_FILE), 'utf8'));
+      expect(record.values[0].value).toBe(1.4);
+      expect(record.table[0]).toContain('baseline: last run');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('reports against a measured baseline and closes a same-commit table with the noise-floor line', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tier2-project-'));
+    try {
+      fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ version: '0.41.0' }));
+      const { lines } = await reportRun({
+        root,
+        values: [nav('nav.shell', '/', 140), lcp(1.0)],
+        seed,
+        baseline: { values: [nav('nav.shell', '/', 100), lcp(1.0)], label: 'release 0.41.0', commit: 'abc1234' },
+        sameCommit: 'abc1234',
+      });
+      expect(lines[0]).toBe('tier 2 (reported, never a gate) — baseline: release 0.41.0');
+      expect(lines.at(-1)).toContain('noise floor: 1 navigation value flagged slower when baseline and ref are the same commit (abc1234)');
+      const record = JSON.parse(fs.readFileSync(path.join(root, RECORD_FILE), 'utf8'));
+      expect(record.table.at(-1)).toContain('noise floor: 1 navigation value');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('turns a reporting error into a warn line, never a thrown failure', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tier2-project-'));
     try {
       fs.writeFileSync(path.join(root, 'package.json'), '{}');
-      fs.mkdirSync(path.join(root, 'scripts'), { recursive: true });
-      fs.writeFileSync(path.join(root, HISTORY_FILE), '{ not json');
+      fs.writeFileSync(path.join(root, 'out'), 'not a directory');
       const { lines, flagged } = await reportOrWarn({ root, values: [{ check: 'vitals.lcp', page: '/', unit: 's', value: 1 }], seed });
       expect(flagged).toEqual([]);
       expect(lines[0]).toMatch(/^warn tier2: could not report: /);
@@ -172,14 +215,9 @@ describe('reporting inside a project, where there is no cli/', () => {
 });
 
 describe('the record and its parts', () => {
-  it('round-trips the history file and writes the record with its shape', () => {
+  it('writes the record with its shape and reads the parts back in a stable order', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tier2-'));
     try {
-      fs.mkdirSync(path.join(root, 'scripts'), { recursive: true });
-      const history: History = { releases: [release('0.38.0', [lcp(1.0)])] };
-      fs.writeFileSync(path.join(root, HISTORY_FILE), JSON.stringify(history));
-      expect(readHistory(root)).toEqual(history);
-
       recordPart(root, 'vitals', [lcp(1.0)]);
       recordPart(root, 'sizes', [{ check: 'sizes.first-load', page: '/', unit: 'KiB', value: 700 }]);
       expect(readParts(root).map((p) => p.suite)).toEqual(['sizes', 'vitals']);

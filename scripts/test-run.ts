@@ -212,15 +212,15 @@ function typecheck(into: { failed: string[]; reported: string[] }): void {
 }
 
 /**
- * The run's Tier 2 report: every value this run recorded against the previous release (and the spread of the last five,
- * once three exist), sorted by change, then the commits since the baseline that reached each page. It is a report — no
- * branch of it fails the run — and it writes `out/perf-record.json` for the next release's baseline.
+ * The run's Tier 2 report: every value this run recorded against the last run's record, else the seed, sorted by change,
+ * then the commits since the baseline that reached each page. It is a report — no branch of it fails the run — and it
+ * writes `out/perf-record.json` for the next run's baseline.
  */
 async function reportTier2(values: Value[]): Promise<string[]> {
   const seed = await seedValues(ROOT);
   // Reporting is not a check: the values and the table are printed, and nothing it meets can fail the run (no project has
   // `cli/`, not every project is a git repository).
-  const { lines, flagged } = await reportOrWarn({ root: ROOT, values, seed, previousTag: process.env.PREVIOUS_TAG });
+  const { lines, flagged } = await reportOrWarn({ root: ROOT, values, seed });
   for (const line of lines) console.log(line);
   return flagged;
 }

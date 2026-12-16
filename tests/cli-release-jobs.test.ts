@@ -72,7 +72,7 @@ describe('the after-release workflow', () => {
       if (name !== 'tier2-attach') expect(job.permissions?.contents, name).not.toBe('write');
       for (const step of (job.steps ?? []).filter((s) => s.uses?.startsWith('actions/checkout@'))) {
         expect(step.with?.['persist-credentials'], name).toBe(false);
-        expect(step.with?.ref, name).toBe('${{ inputs.ref }}');
+        expect(step.with?.ref, name).toBe(name === 'tier2' ? '${{ github.sha }}' : '${{ inputs.ref }}');
       }
     }
     expect(after['tier2-attach']!.permissions).toMatchObject({ contents: 'write' });

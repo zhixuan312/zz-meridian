@@ -1,10 +1,9 @@
 /**
- * Tier 2 is measured and reported, never a gate (`docs/testing.md`): a suite records what it measured here, and the run
- * ends with one table of each value against the previous release's, flagging what moved beyond the line. The record is
- * `out/perf-record.json`; the history, `scripts/perf-history.json`, holds the last five releases and is what a run compares
- * against. It is not committed or shipped: it travels as a release asset. The release workflow downloads the previous
- * release's `perf-history.json` and uploads the next one, built with `nextHistory`. Without it (a project, or this
- * repository before its first release) the seed is today's budgets.
+ * Tier 2 is measured and reported, never a gate (`docs/testing.md`): a run records what it measured here, and the run
+ * ends with one table of each value against its baseline, flagging what moved beyond the line. The record is
+ * `out/perf-record.json`. Locally the baseline is the last run's record, else the seed (today's budgets as values); after
+ * a release the `tier2` job measures the ref and the release before it on the same runner and passes both medians. There
+ * is no cross-release history file.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -18,13 +17,13 @@ export type Kind = 'timing' | 'second' | 'cls' | 'size';
 export type Unit = 'ms' | 's' | 'score' | 'KiB';
 export type Value = { check: string; page: string; unit: Unit; value: number; samples?: number[] };
 export type ReleaseRecord = { version: string; commit: string; date: string; host: string; rate?: number; values: Value[]; /** The run's own table and by-change section, as printed. */ table?: string[]; byChange?: unknown };
-export type History = { releases: ReleaseRecord[] };
+/** A measured baseline: its values, the label the table names, and the commit the by-change section starts from. */
+export type Baseline = { values: Value[]; label: string; commit?: string };
 
-export const HISTORY_FILE = 'scripts/perf-history.json';
 export const RECORD_FILE = 'out/perf-record.json';
 const PARTS_DIR = 'out/tier2';
 
-/** The provisional line, used until three releases have been recorded: a real move, not run-to-run noise. */
+/** The provisional line: a real move, not run-to-run noise. */
 export const PROVISIONAL = {
   timing: { pct: 0.25, min: 10 },
   second: { pct: 0.25, min: 0.1 },
@@ -32,8 +31,8 @@ export const PROVISIONAL = {
   size: { pct: 0.05 },
 } as const;
 
-/** The measured line once three releases exist: outside mean ± 2 sd, with the spread floored so a steady value cannot flag. */
-export const SPREAD = { sd: 2, floor: 0.05, minReleases: 3 } as const;
+/** More navigation values than this flagged slower between the same commit twice is the noise floor. */
+export const NOISE_LIMIT = 3;
 
 export const kindOf = (check: string): Kind =>
   check === 'vitals.lcp' ? 'second'
@@ -41,7 +40,7 @@ export const kindOf = (check: string): Kind =>
   : check.startsWith('sizes.') ? 'size'
   : 'timing';
 
-/** This repository's budgets as values: the baseline until a release has recorded its own. Never a fixed limit afterwards. */
+/** This repository's budgets as values: the baseline when there is no measured one. */
 export type Seed = Record<string, number>;
 
 /** A part one suite recorded this run, before the run merges them into the record. */
@@ -63,15 +62,13 @@ export function readParts(root: string): { suite: string; values: Value[] }[] {
   return fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) as { suite: string; values: Value[] });
 }
 
-export function readHistory(root: string): History | null {
-  const file = path.join(root, HISTORY_FILE);
-  if (!fs.existsSync(file)) return null;
-  return JSON.parse(fs.readFileSync(file, 'utf8')) as History;
-}
-
-/** The history after a release: this release's record first, then the earlier ones, at most five kept. */
-export function nextHistory(previous: History | null, record: ReleaseRecord): History {
-  return { releases: [record, ...(previous?.releases ?? [])].slice(0, 5) };
+/** The last run's record, when this project has one that is readable and carries values. */
+function readLastRecord(root: string): { values: Value[]; commit?: string } | null {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(path.join(root, RECORD_FILE), 'utf8')) as { values?: Value[]; commit?: string };
+    if (!Array.isArray(parsed.values)) return null;
+    return typeof parsed.commit === 'string' && parsed.commit ? { values: parsed.values, commit: parsed.commit } : { values: parsed.values };
+  } catch { return null; }
 }
 
 export function writeRecord(root: string, record: ReleaseRecord): void {
@@ -90,7 +87,6 @@ export function seedFor(seed: Seed, check: string, page: string): number | null 
 export type Row = {
   check: string; page: string; unit: Unit; kind: Kind;
   previous: number | null; now: number;
-  mean?: number; spread?: number;
   changePct: number | null;
   flagged: boolean;
   improved: boolean;
@@ -102,39 +98,43 @@ export type Row = {
 /** The minimum absolute move a flag needs, for a kind. */
 const minMove = (kind: Kind): number => (kind === 'second' ? PROVISIONAL.second.min : kind === 'cls' ? PROVISIONAL.cls.min : PROVISIONAL.timing.min);
 
-/** Every value judged against the previous release and against the spread of the last releases, or the seed. */
-export function compare(history: History | null, now: Value[], seed: Seed): { rows: Row[]; baselineVersion: string | null; seeded: boolean } {
-  const releases = history?.releases ?? [];
-  const latest = releases[0] ?? null;
-  const spreadN = Math.min(releases.length, 5);
+/** Every value judged against the measured baseline, or the seed. */
+export function compare(baseline: Value[] | null, now: Value[], seed: Seed): { rows: Row[]; seeded: boolean } {
+  const base = baseline && baseline.length ? baseline : null;
+  const measured = new Map(base?.map((v) => [`${v.check}\0${v.page}`, v.value]) ?? []);
   const rows: Row[] = now.map((v) => {
     const kind = kindOf(v.check);
-    const previous = latest ? latest.values.find((b) => b.check === v.check && b.page === v.page)?.value ?? null : seedFor(seed, v.check, v.page);
-    const historyValues = releases.slice(0, spreadN)
-      .map((r) => r.values.find((b) => b.check === v.check && b.page === v.page)?.value)
-      .filter((x): x is number => x !== undefined);
-    const mean = historyValues.length ? historyValues.reduce((a, b) => a + b, 0) / historyValues.length : undefined;
-    const sd = historyValues.length > 1 ? Math.sqrt(historyValues.reduce((a, b) => a + (b - mean!) ** 2, 0) / (historyValues.length - 1)) : undefined;
-    const from = previous ?? mean ?? null;
-    const changePct = from === null || from === 0 ? null : (v.value - from) / from * 100;
-    const delta = from === null ? v.value : v.value - from;
-    const judgedSpread = releases.length >= SPREAD.minReleases && mean !== undefined && sd !== undefined;
-    const floor = judgedSpread ? Math.max(sd!, SPREAD.floor * mean!) : 0;
-    const overSpread = judgedSpread && Math.abs(v.value - mean!) > SPREAD.sd * floor;
-    const abs = kind === 'size' ? Math.abs(delta) / (from || 1) : Math.abs(delta);
-    const flagged = judgedSpread
-      ? overSpread && (kind === 'size' ? abs >= PROVISIONAL.size.pct : abs >= minMove(kind))
-      : changePct !== null && changePct > 0 && (kind === 'cls' ? abs >= PROVISIONAL.cls.min : kind === 'size' ? changePct >= PROVISIONAL.size.pct * 100 : changePct >= PROVISIONAL.timing.pct * 100 && abs >= minMove(kind));
+    const previous = measured.get(`${v.check}\0${v.page}`) ?? seedFor(seed, v.check, v.page);
+    const changePct = previous === null || previous === 0 ? null : (v.value - previous) / previous * 100;
+    const delta = previous === null ? v.value : v.value - previous;
+    const abs = kind === 'size' ? Math.abs(delta) / (previous || 1) : Math.abs(delta);
+    const flagged = changePct !== null && changePct > 0 && (kind === 'cls' ? abs >= PROVISIONAL.cls.min : kind === 'size' ? changePct >= PROVISIONAL.size.pct * 100 : changePct >= PROVISIONAL.timing.pct * 100 && abs >= minMove(kind));
     const improved = !flagged && changePct !== null
       && (kind === 'cls' ? changePct < 0 && abs >= PROVISIONAL.cls.min
         : kind === 'size' ? changePct <= -PROVISIONAL.size.pct * 100
         : changePct <= -PROVISIONAL.timing.pct * 100 && abs >= minMove(kind));
-    const line = judgedSpread
-      ? `outside mean ± ${SPREAD.sd} sd of ${historyValues.length} (mean ${round(mean!)} ${v.unit}, spread ${round(floor)}${kind === 'size' ? '' : `; at least ${kind === 'second' ? PROVISIONAL.second.min : kind === 'cls' ? PROVISIONAL.cls.min : PROVISIONAL.timing.min} ${v.unit}`})`
-      : `provisional: ${kind === 'size' ? `${PROVISIONAL.size.pct * 100}%` : kind === 'cls' ? `${PROVISIONAL.cls.min}` : `${PROVISIONAL[kind].pct * 100}% and at least ${kind === 'second' ? PROVISIONAL.second.min : PROVISIONAL.timing.min} ${v.unit}`}`;
-    return { check: v.check, page: v.page, unit: v.unit, kind, previous, now: v.value, mean, spread: judgedSpread ? floor : undefined, changePct, flagged, improved, seeded: latest === null, line };
+    const pct = kind === 'second' ? PROVISIONAL.second.pct : kind === 'timing' ? PROVISIONAL.timing.pct : 0;
+    const line = `provisional: ${kind === 'size' ? `${PROVISIONAL.size.pct * 100}%` : kind === 'cls' ? `${PROVISIONAL.cls.min}` : `${pct * 100}% and at least ${minMove(kind)} ${v.unit}`}`;
+    return { check: v.check, page: v.page, unit: v.unit, kind, previous, now: v.value, changePct, flagged, improved, seeded: !measured.has(`${v.check}\0${v.page}`), line };
   });
-  return { rows, baselineVersion: latest?.version ?? null, seeded: latest === null };
+  return { rows, seeded: base === null };
+}
+
+/** The median value of each check and page across the passes that measured it. */
+export function medianValues(passes: Value[][]): Value[] {
+  const groups = new Map<string, { first: Value; numbers: number[] }>();
+  for (const pass of passes) for (const v of pass) {
+    const key = `${v.check}\0${v.page}`;
+    const group = groups.get(key);
+    if (group) group.numbers.push(v.value);
+    else groups.set(key, { first: v, numbers: [v.value] });
+  }
+  return [...groups.values()].map(({ first, numbers }) => {
+    const sorted = [...numbers].sort((a, b) => a - b);
+    const middle = Math.floor(sorted.length / 2);
+    const value = sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+    return { check: first.check, page: first.page, unit: first.unit, value, samples: numbers };
+  });
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -142,20 +142,21 @@ const round = (n: number) => Math.round(n * 100) / 100;
 /** The change as a signed percentage, or `new` when there is nothing to compare with. */
 export const changeText = (row: Row): string => (row.changePct === null ? 'new' : `${row.changePct >= 0 ? '+' : ''}${row.changePct.toFixed(1)}%`);
 
-/** The table, sorted by change: what moved most, up or down, first. */
-export function table(rows: Row[], baselineVersion: string | null, seeded: boolean): string[] {
-  const sorted = [...rows].sort((a, b) => (b.changePct ?? 0) - (a.changePct ?? 0));
-  const header = `tier 2 (reported, never a gate) — baseline: ${seeded ? "Meridian's seed values, not this project's measurement" : `release ${baselineVersion}`}`;
-  return [header, ...sorted.map((r) => `${r.flagged ? 'FLAG' : r.improved ? 'better' : 'ok  '} ${r.check} ${r.page} ${round(r.previous ?? r.now)} → ${round(r.now)} ${r.unit} ${changeText(r)}${r.flagged ? ` — ${r.line}` : ''}`)];
+/** The noise guard: how many navigation values were flagged slower when baseline and ref are the same commit. */
+export function noiseFloor(rows: Row[], commit: string): { count: number; over: boolean; line: string } {
+  const count = rows.filter((r) => r.flagged && r.check.startsWith('nav.')).length;
+  const over = count > NOISE_LIMIT;
+  const line = `noise floor: ${count} navigation value${count === 1 ? '' : 's'} flagged slower when baseline and ref are the same commit (${commit}); ${over ? `more than ${NOISE_LIMIT}, so the navigation values are noise` : `${NOISE_LIMIT} or fewer, navigation stays in the table`}`;
+  return { count, over, line };
 }
 
-/** A baseline older than the release before this one says so, and still reports. */
-export function staleBaseline(history: History | null, previousTag: string | undefined): string | undefined {
-  if (!history || !previousTag) return undefined;
-  const latest = history.releases[0]?.version;
-  if (!latest) return undefined;
-  const tag = previousTag.replace(/^v/, '');
-  return latest === tag ? undefined : `baseline is ${latest}, the previous release is ${previousTag}; the comparison is against an older release`;
+/** The table, sorted by change: what moved most, up or down, first; the noise guard closes a same-commit run. */
+export function table(rows: Row[], baselineLabel: string | null, seeded: boolean, sameCommit?: string): string[] {
+  const sorted = [...rows].sort((a, b) => (b.changePct ?? 0) - (a.changePct ?? 0));
+  const header = `tier 2 (reported, never a gate) — baseline: ${seeded ? "Meridian's seed values, not this project's measurement" : baselineLabel ?? 'unknown'}`;
+  const lines = [header, ...sorted.map((r) => `${r.flagged ? 'FLAG' : r.improved ? 'better' : 'ok  '} ${r.check} ${r.page} ${round(r.previous ?? r.now)} → ${round(r.now)} ${r.unit} ${changeText(r)}${r.flagged ? ` — ${r.line}` : ''}`)];
+  if (sameCommit) lines.push(noiseFloor(rows, sameCommit).line);
+  return lines;
 }
 
 /** The Meridian version a project runs: the manifest's, else the project's own package.json. Never `cli/`, which a project does not have. */
@@ -172,20 +173,21 @@ export function projectVersion(root: string): string {
 
 /**
  * Writes the run's record (out/perf-record.json) and returns the table and by-change lines. It is reporting, not a check:
- * the caller wraps it so nothing it meets — a project that is not a git repository, a missing app folder, an unreadable
- * history — can fail the run.
+ * the caller wraps it so nothing it meets — a project that is not a git repository, a missing app folder — can fail the run.
+ * When `baseline` is omitted the table compares with the last run's record in this project, else the seed.
  */
-export async function reportRun({ root, values, seed, previousTag }: { root: string; values: Value[]; seed: Seed; previousTag?: string }): Promise<{ lines: string[]; flagged: string[] }> {
+export async function reportRun({ root, values, seed, baseline, sameCommit }: { root: string; values: Value[]; seed: Seed; baseline?: Baseline | null; sameCommit?: string }): Promise<{ lines: string[]; flagged: string[] }> {
   if (!values.length) return { lines: [], flagged: [] };
-  const history = readHistory(root);
-  const { rows, baselineVersion, seeded } = compare(history, values, seed);
-  const lines = table(rows, baselineVersion, seeded);
-  const stale = staleBaseline(history, previousTag);
-  if (stale) lines.push(`warn tier2: ${stale}`);
+  const previous = readLastRecord(root);
+  const chosen: Baseline | null = baseline === undefined
+    ? (previous ? { values: previous.values, label: 'last run', ...(previous.commit ? { commit: previous.commit } : {}) } : null)
+    : (baseline && baseline.values.length ? baseline : null);
+  const { rows, seeded } = compare(chosen?.values ?? null, values, seed);
+  const lines = table(rows, chosen?.label ?? null, seeded);
   let section: unknown[] = [];
   try {
     const graph = pageGraph(root);
-    const since = history?.releases[0]?.commit;
+    const since = chosen?.commit;
     const deltas = rows.filter((r) => r.changePct !== null).map((r) => ({ page: r.page.split(' ')[0]!, check: r.check, unit: r.unit, delta: Math.round((r.now - (r.previous ?? r.now)) * 100) / 100 }));
     const commits = since ? commitsTouching(root, since, [...new Set(graph.pages.flatMap((p) => graph.modules.get(p) ?? []))]) : [];
     section = byChange(graph, commits, deltas);
@@ -194,7 +196,10 @@ export async function reportRun({ root, values, seed, previousTag }: { root: str
       for (const c of section as { sha: string; subject: string; pages: { page: string; shared: boolean }[] }[]) lines.push(`  ${c.sha} ${c.subject}: ${c.pages.map((p) => `${p.page}${p.shared ? ' (shared attribution)' : ''}`).join(', ')}`);
     }
   } catch { /* a project that is not a git repository has no commits to attribute; the table still stands */ }
-  writeRecord(root, { version: projectVersion(root), commit: commitOf(root), date: new Date().toISOString(), host: host(), values, table: table(rows, baselineVersion, seeded), byChange: section });
+  // The noise-floor line closes the run's table, in the log and in the record.
+  const noise = sameCommit ? noiseFloor(rows, sameCommit).line : undefined;
+  if (noise) lines.push(noise);
+  writeRecord(root, { version: projectVersion(root), commit: commitOf(root), date: new Date().toISOString(), host: host(), values, table: noise ? [...table(rows, chosen?.label ?? null, seeded), noise] : table(rows, chosen?.label ?? null, seeded), byChange: section });
   return { lines, flagged: rows.filter((r) => r.flagged).map((r) => `${r.check} ${r.page}`) };
 }
 

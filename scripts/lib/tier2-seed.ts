@@ -1,7 +1,7 @@
 /**
- * The values a Tier 2 table compares against before this project has a release of its own to compare with: the budgets in
- * `scripts/verify.config.ts`, plus the floors this repository's own suites hold. A project that never recorded a release
- * reads `Meridian's seed values, not this project's measurement` beside its table (`scripts/lib/tier2.ts`).
+ * The values a Tier 2 table compares against when there is no measured baseline (a project's first run, or a release with
+ * no release before it): the budgets in `scripts/verify.config.ts`, plus the floors this repository's own suites hold.
+ * The table reads `Meridian's seed values, not this project's measurement` beside those values (`scripts/lib/tier2.ts`).
  */
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
