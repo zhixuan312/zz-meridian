@@ -7,6 +7,11 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 ### Changed
 
 - The Tier 2 table on a Release compares each value with the release before it, measured on the same runner in the same run; perf-history.json is no longer attached.
+- `pnpm test:t2` and `pnpm test:release` compare their Tier 2 table with the last run's `out/perf-record.json`, or the seed when there is none.
+
+### Breaking
+
+- **`scripts/lib/tier2.ts` no longer exports `History`, `HISTORY_FILE`, `SPREAD`, `readHistory`, `nextHistory` or `staleBaseline`; `compare` and `table` take a measured baseline's values and label rather than a history, `reportRun` no longer takes `previousTag`, and `node scripts/test-run.ts stage tier2` is removed.** Delete code that reads, merges or uploads `scripts/perf-history.json`; `reportRun` and `reportOrWarn` now compare locally with the last `out/perf-record.json` (or the seed), or take `baseline: { values, label, commit }` for a measured baseline. Use `pnpm test:t2` locally and the after-release `tier2` job in CI.
 
 ## [0.41.0] · 2026-12-16
 

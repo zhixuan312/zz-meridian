@@ -253,6 +253,110 @@ describe('after-release.yml runs the checks a patch can take back, and never tou
     expect(upload).not.toContain('perf-history');
   });
 
+  it('runs each tier2 run step in its own shell and passes on only what GITHUB_ENV carries', () => {
+    const tier2 = after.tier2!;
+    const runSteps = (tier2.steps ?? []).filter((s) => typeof s.run === 'string');
+    expect(runSteps.length).toBeGreaterThan(3);
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'meridian-tier2-steps-'));
+    try {
+      const bin = path.join(base, 'bin');
+      const workspace = path.join(base, 'workspace');
+      const runnerTemp = path.join(base, 'runner');
+      const log = path.join(base, 'calls.log');
+      fs.mkdirSync(bin, { recursive: true });
+      fs.mkdirSync(path.join(workspace, 'scripts'), { recursive: true });
+      fs.mkdirSync(runnerTemp, { recursive: true });
+      fs.writeFileSync(path.join(workspace, 'package.json'), '{}\n');
+      fs.writeFileSync(path.join(workspace, 'scripts', 'contrast.ts'), '// stub\n');
+      fs.writeFileSync(path.join(workspace, 'scripts', 'other.ts'), '// stub\n');
+      fs.writeFileSync(path.join(bin, 'node'), `#!/usr/bin/env bash
+set -euo pipefail
+echo "node $*" >> "${log}"
+case "$*" in
+  *"tier2-pair.ts resolve"*)
+    cat >> "$GITHUB_ENV" <<'ENV'
+REF_COMMIT=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+REF_SHA7=aaaaaaa
+BASELINE_COMMIT=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+BASELINE_SHA7=bbbbbbb
+BASELINE_LABEL=release 0.40.0
+BASELINE_TAG=v0.40.0
+BASELINE_GIVEN=no
+HAVE_BASELINE=yes
+SAME_COMMIT=no
+ENV
+    ;;
+  *"tier2-pair.ts measure"*)
+    out=""
+    prev=""
+    for arg in "$@"; do
+      if [ "$prev" = "--out" ]; then out="$arg"; fi
+      prev="$arg"
+    done
+    mkdir -p "$(dirname "$out")"
+    printf '[]' > "$out"
+    ;;
+  *"tier2-pair.ts report"*)
+    mkdir -p out
+    printf '{"values":[],"table":[]}' > out/perf-record.json
+    ;;
+esac
+exit 0
+`, { mode: 0o755 });
+      fs.writeFileSync(path.join(bin, 'git'), `#!/usr/bin/env bash
+set -euo pipefail
+echo "git $*" >> "${log}"
+if [ "\${1:-}" = "worktree" ] && [ "\${2:-}" = "add" ]; then
+  if [ "\${3:-}" = "--detach" ]; then dest="\${4:-}"; else dest="\${3:-}"; fi
+  mkdir -p "$dest"
+fi
+exit 0
+`, { mode: 0o755 });
+      fs.writeFileSync(path.join(bin, 'pnpm'), `#!/usr/bin/env bash
+set -euo pipefail
+echo "pnpm $*" >> "${log}"
+exit 0
+`, { mode: 0o755 });
+      const substitute = (value: unknown) => String(value).replaceAll('${{ inputs.ref }}', 'v0.41.0').replaceAll('${{ inputs.baseline }}', '');
+      const baseEnv: Record<string, string> = {};
+      for (const [k, v] of Object.entries(process.env)) if (typeof v === 'string') baseEnv[k] = v;
+      delete baseEnv.GITHUB_ENV;
+      delete baseEnv.GITHUB_OUTPUT;
+      baseEnv.PATH = `${bin}:${baseEnv.PATH ?? ''}`;
+      baseEnv.RUNNER_TEMP = runnerTemp;
+      baseEnv.GITHUB_WORKSPACE = workspace;
+      const jobEnv = Object.fromEntries(Object.entries((tier2.env as Record<string, unknown> | undefined) ?? {}).map(([k, v]) => [k, substitute(v)]));
+      const carried: Record<string, string> = {};
+      for (const [i, step] of runSteps.entries()) {
+        const envFile = path.join(base, `env-${i}`);
+        const outFile = path.join(base, `out-${i}`);
+        fs.writeFileSync(envFile, '');
+        fs.writeFileSync(outFile, '');
+        const stepEnv = Object.fromEntries(Object.entries(step.env ?? {}).map(([k, v]) => [k, substitute(v)]));
+        const r = spawnSync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', step.run!], {
+          cwd: workspace,
+          encoding: 'utf8',
+          env: { ...baseEnv, ...jobEnv, ...stepEnv, ...carried, NODE_ENV: 'test', GITHUB_ENV: envFile, GITHUB_OUTPUT: outFile },
+        });
+        expect(r.status, `${step.name ?? 'run'} failed:\n${r.stdout}\n${r.stderr}`).toBe(0);
+        for (const line of fs.readFileSync(envFile, 'utf8').split('\n')) {
+          const at = line.indexOf('=');
+          if (at > 0) carried[line.slice(0, at)] = line.slice(at + 1);
+        }
+      }
+      const calls = fs.readFileSync(log, 'utf8');
+      const passes = path.join(runnerTemp, 'tier2-pair', 'passes');
+      expect(carried).toMatchObject({ REF_COMMIT: 'a'.repeat(40), BASELINE_COMMIT: 'b'.repeat(40), HAVE_BASELINE: 'yes' });
+      expect(calls).toContain('git worktree add --detach');
+      expect(calls.match(/tier2-pair\.ts measure/g)).toHaveLength(6);
+      expect(calls).toContain(`tier2-pair.ts report --passes ${passes}`);
+      expect(fs.readdirSync(passes).sort()).toEqual(['baseline-1.json', 'baseline-2.json', 'baseline-3.json', 'ref-1.json', 'ref-2.json', 'ref-3.json']);
+      expect(fs.existsSync(path.join(workspace, 'out', 'perf-record.json'))).toBe(true);
+    } finally {
+      fs.rmSync(base, { recursive: true, force: true });
+    }
+  });
+
   it('tier2-attach attaches only when the checked-out commit is the commit tag v<version> points to; otherwise it says no Release and stays green', () => {
     const historyStep = (after['tier2-attach']!.steps ?? []).find((s) => s.id === 'history')!;
     expect(historyStep).toBeDefined();

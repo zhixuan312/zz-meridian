@@ -104,7 +104,7 @@ export function compare(baseline: Value[] | null, now: Value[], seed: Seed): { r
   const measured = new Map(base?.map((v) => [`${v.check}\0${v.page}`, v.value]) ?? []);
   const rows: Row[] = now.map((v) => {
     const kind = kindOf(v.check);
-    const previous = measured.get(`${v.check}\0${v.page}`) ?? seedFor(seed, v.check, v.page);
+    const previous = base === null ? seedFor(seed, v.check, v.page) : measured.get(`${v.check}\0${v.page}`) ?? null;
     const changePct = previous === null || previous === 0 ? null : (v.value - previous) / previous * 100;
     const delta = previous === null ? v.value : v.value - previous;
     const abs = kind === 'size' ? Math.abs(delta) / (previous || 1) : Math.abs(delta);
@@ -115,7 +115,7 @@ export function compare(baseline: Value[] | null, now: Value[], seed: Seed): { r
         : changePct <= -PROVISIONAL.timing.pct * 100 && abs >= minMove(kind));
     const pct = kind === 'second' ? PROVISIONAL.second.pct : kind === 'timing' ? PROVISIONAL.timing.pct : 0;
     const line = `provisional: ${kind === 'size' ? `${PROVISIONAL.size.pct * 100}%` : kind === 'cls' ? `${PROVISIONAL.cls.min}` : `${pct * 100}% and at least ${minMove(kind)} ${v.unit}`}`;
-    return { check: v.check, page: v.page, unit: v.unit, kind, previous, now: v.value, changePct, flagged, improved, seeded: !measured.has(`${v.check}\0${v.page}`), line };
+    return { check: v.check, page: v.page, unit: v.unit, kind, previous, now: v.value, changePct, flagged, improved, seeded: base === null, line };
   });
   return { rows, seeded: base === null };
 }

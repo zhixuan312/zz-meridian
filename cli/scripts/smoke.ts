@@ -933,7 +933,7 @@ if (args.includes('--create')) {
   // release — in about a second rather than the created dashboard's whole suite.
   if (args.includes('--created-report')) {
     const t = Date.now();
-    const report = sh(process.execPath, ['--experimental-strip-types', '-e', `import('./scripts/lib/tier2.ts').then(async (m) => { const r = await m.reportOrWarn({ root: process.cwd(), values: [{ check: 'vitals.lcp', page: '/', unit: 's', value: 1 }], seed: { 'vitals.lcp': 2.5 }, previousTag: process.env.PREVIOUS_TAG }); console.log(r.lines.join('\\n')); if (r.lines.some((l) => l.startsWith('warn tier2: could not report'))) process.exit(1); })`], dir);
+    const report = sh(process.execPath, ['--experimental-strip-types', '-e', `import('./scripts/lib/tier2.ts').then(async (m) => { const r = await m.reportOrWarn({ root: process.cwd(), values: [{ check: 'vitals.lcp', page: '/', unit: 's', value: 1 }], seed: { 'vitals.lcp': 2.5 } }); console.log(r.lines.join('\\n')); if (r.lines.some((l) => l.startsWith('warn tier2: could not report'))) process.exit(1); })`], dir);
     console.log(`     report (created, ${secs(Date.now() - t)}s)`);
     const record = (() => { try { return JSON.parse(read(dir, 'out/perf-record.json')); } catch { return null; } })();
     check(report.status === 0, 'the created project\'s shipped reporting writes its table and record', report.stdout + report.stderr);

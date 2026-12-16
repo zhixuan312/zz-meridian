@@ -16,9 +16,14 @@ content nobody can see or reach at all, a control that does nothing, an element 
 awkward findings are Tier 2 and reported; sweeps need a build and Chrome, so they run in `test:release` and the
 after-release sweep jobs, never in `test:t1` or `test:t2`. `tests/deep-*`, the browser-fixture tests of the checks, are
 Tier 1 and run as their own stage, kept out of the main run by their size. `test:t1` never runs a Tier 2 check;
-`test:t2` never runs a Tier 1 check. The repository's testing guide is the full standard: markers (`out/last-green`, `out/last-run.json`),
-when each command runs, and the rules for reds and limits. Follow "When a red is fixed, and when a limit may move" below
-for what a red and a limit mean.
+`test:t2` never runs a Tier 1 check.
+
+A command writes `out/last-green` after a passing run and reads it before the next; a missing marker falls back to the
+diff against master, and a checkout with neither runs the whole tier. A run that ends red leaves `out/last-run.json` —
+the tree it proved and the test files that failed — and the next run starts from that tree: a fix runs its failures and
+the tests its change reaches, not everything since the last green run. The same bytes may be retried once, and that run
+never advances the marker, because a pass with no cause named is flaky. Follow "When a red is fixed, and when a limit
+may move" below for what a red and a limit mean.
 
 **Only Tier 1 turns a run red.** Lint and the type check are Tier 3 and contrast is Tier 2: the run prints what they
 found as `reported, not failed` in its last line and exits 0. Read those lines — they are the work to do next, not a red
@@ -159,9 +164,10 @@ sorted by change (check, page, baseline → now, change), and a flagged change b
 with the last run; in Meridian's after-release workflow baseline and ref are built and measured on the same runner in
 the same run, three alternating passes each with the median taken, with baseline defaulting to the release before ref
 (or the newest release tag for a commit with no release). There is no cross-release history, and a comparison run with
-an explicit `baseline` attaches nothing to the Release. A functional bound is not a budget: a control that never
-answers, a page that never readies or a link that never responds is a red under a fixed, generous bound, never a timing
-budget. The full flags and noise rules are in the repository's testing guide.
+an explicit `baseline` attaches nothing to the Release. When baseline and ref are the same commit, the closing line
+states how many navigation values were flagged slower; more than 3 is the noise floor. A functional bound is not a
+budget: a control that never answers, a page that never readies or a link that never responds is a red under a fixed,
+generous bound, never a timing budget.
 
 ## Gate failures
 

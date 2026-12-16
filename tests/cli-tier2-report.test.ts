@@ -39,6 +39,21 @@ describe('a Tier 2 value against its baseline', () => {
     expect(table(seeded.rows, null, seeded.seeded)[0]).toContain("Meridian's seed values, not this project's measurement");
   });
 
+  it('reads a row missing from a measured baseline as new, not as a comparison with the seed', () => {
+    const baseline: Value[] = [lcp(1.0)];
+    const now: Value[] = [lcp(1.0), { check: 'vitals.frames', page: '/', unit: 'ms', value: 30 }];
+    const { rows, seeded } = compare(baseline, now, seed);
+    expect(seeded).toBe(false);
+    const added = rows.find((r) => r.check === 'vitals.frames')!;
+    expect(added.previous).toBeNull();
+    expect(added.seeded).toBe(false);
+    expect(added.flagged).toBe(false);
+    expect(changeText(added)).toBe('new');
+    const lines = table(rows, 'release 0.40.1', seeded);
+    expect(lines[0]).toBe('tier 2 (reported, never a gate) — baseline: release 0.40.1');
+    expect(lines.find((line) => line.includes('vitals.frames'))).toContain(' new');
+  });
+
   it('names a measured baseline in the header and sorts by change, largest rise first', () => {
     const { rows, seeded } = compare([lcp(1.0), { check: 'vitals.inp', page: '/', unit: 'ms', value: 100 }], [lcp(1.01), { check: 'vitals.inp', page: '/', unit: 'ms', value: 300 }], seed);
     expect(seeded).toBe(false);

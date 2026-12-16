@@ -51,12 +51,12 @@ describe('the payload exclusion', () => {
       // Written after the add, so git does not track them: a change under review, not a committed release.
       put('scripts/lib/untracked-probe.ts', 'export const probe = true;\n');
       put('.nvmrc', '22\n');
-      put('scripts/perf-history.json', '{ "releases": [] }\n');
+      put('scripts/lib/tier2-pair.ts', 'export const pair = true;\n');
       execFileSync(process.execPath, ['cli/scripts/build-payload.ts', '--worktree'], { cwd: root });
       expect(fs.existsSync(path.join(root, 'cli/payload/scripts/lib/untracked-probe.ts'))).toBe(true);
       expect(fs.readFileSync(path.join(root, 'cli/payload/scripts/navigate.ts'), 'utf8')).toBe('export const shipped = true;\n');
       expect(fs.existsSync(path.join(root, 'cli/payload/.nvmrc'))).toBe(false);
-      expect(fs.existsSync(path.join(root, 'cli/payload/scripts/perf-history.json'))).toBe(false);
+      expect(fs.existsSync(path.join(root, 'cli/payload/scripts/lib/tier2-pair.ts'))).toBe(false);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }

@@ -6,7 +6,7 @@
  *   pnpm test:t2        every Tier 2 measurement (size, contrast, the timed suites, `*.perf.test`), reported and never failing
  *   pnpm test:release   every Tier 1 test, including the browser sweeps, then every Tier 2 measurement
  *
- * `node scripts/test-run.ts stage <static|sweep <name>|deep --since <ref> [--part i/n]|tier2>` runs one part of test:release,
+ * `node scripts/test-run.ts stage <static|sweep <name>|deep --since <ref> [--part i/n]>` runs one part of test:release,
  * for a CI job; it shares test:release's step functions. It is not a fourth test command.
  *
  * "Since the last green run" is the marker in out/last-green, which a command writes after a passing run; out/ is
@@ -540,7 +540,7 @@ async function affected(): Promise<number> {
 }
 
 /** The stages of `test:release`, one CI job each. */
-const STAGES = ['static', 'sweep', 'deep', 'tier2'] as const;
+const STAGES = ['static', 'sweep', 'deep'] as const;
 const SWEEPS = ['audit', 'interactions', 'keyboard', 'rest'] as const;
 
 /** A stage's last line and exit: 1 for a failed check, 2 for a check the environment could not run, else 0. */
@@ -603,36 +603,15 @@ function stageDeep(since: string, part: { i: number; n: number } | null): number
   return stageExit('stage deep', deep.status !== 0 ? ['the browser-fixture tests'] : [], deep.ran ? [] : ['browser-fixture tests (tests/deep-*) (no Chrome)'], [], []);
 }
 
-/** Contrast, the performance tests, a build, then the timed suites and the size values, recorded. Reports; never fails. */
-async function stageTier2(): Promise<number> {
-  const failed: string[] = [];
-  const reported: string[] = [];
-  const into = { failed, reported };
-  if (fs.existsSync(path.join(ROOT, 'scripts', 'contrast.ts'))) {
-    const label = 'contrast holds in every theme and accent';
-    record(run(label, process.execPath, ['scripts/contrast.ts'], process.env, 2), label, 2, into);
-  }
-  if (productionBuild() !== 0) console.log('warn test:stage tier2: the production build failed, so no value was measured');
-  clearParts(ROOT);
-  const perf = runPerfTests(into);
-  const r = await browser(STAGE_DEPTHS.tier2, true);
-  const values = r.tier2.length ? r.tier2 : perf.length ? perfPartValues() : [];
-  const overBudget = [...(await reportTier2(values)), ...r.reported.map((s) => `browser suites (${s})`)];
-  const findings = [...into.reported, ...r.findings.map((s) => `audit (${s})`), ...r.notes.map((s) => `browser suites (${s})`)];
-  // The whole stage is Tier 2: what it finds is reported, never a red, so the job holding it can never fail the release.
-  stageExit('stage tier2', [], r.notRun.map((s) => `browser suites (${s})`), r.declared.map((s) => `browser suites (${s})`), overBudget, [...reported, ...findings]);
-  return 0;
-}
-
 function stageMain(argv: string[]): Promise<number> | number {
   const [name, ...rest] = argv;
   if (!STAGES.includes(name as (typeof STAGES)[number])) {
     console.error(`test-run: unknown stage "${name ?? ''}"; the stages are ${STAGES.join(', ')}`);
     return 1;
   }
-  if (name === 'static' || name === 'tier2') {
+  if (name === 'static') {
     if (rest.length) { console.error(`test-run: stage ${name} takes no arguments`); return 1; }
-    return name === 'static' ? stageStatic() : stageTier2();
+    return stageStatic();
   }
   if (name === 'sweep') {
     if (rest.length !== 1 || !SWEEPS.includes(rest[0] as (typeof SWEEPS)[number])) {

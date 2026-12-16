@@ -413,6 +413,7 @@ jobs:
         run: |
           set -euo pipefail
           PAIR="$RUNNER_TEMP/tier2-pair"
+          PASSES="$PAIR/passes"
           SAME=""
           if [ "$SAME_COMMIT" = yes ]; then SAME="$REF_SHA7"; fi
           (cd "$PAIR/ref" && node scripts/lib/tier2-pair.ts report \
