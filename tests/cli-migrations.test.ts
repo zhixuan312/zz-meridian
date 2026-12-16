@@ -476,8 +476,7 @@ describe("the consumer smoke's record of the release migrations", () => {
     const smoke = fs.readFileSync(path.resolve(import.meta.dirname, '../cli/scripts/smoke.ts'), 'utf8');
     const listed = /^const RELEASE_IDS = \[([^\]]*)\];$/m.exec(smoke)?.[1] ?? '';
     const ids = new Set([...listed.matchAll(/'([^']+)'/g)].map((m) => m[1]));
-    // `verify-modes` alone is left out: its edit is a flag in a script, and no origin the smoke updates passes one.
-    expect(RELEASE_MIGRATIONS.filter((m) => m.id !== 'verify-modes' && !ids.has(m.id)).map((m) => m.id)).toEqual([]);
+    expect(RELEASE_MIGRATIONS.filter((m) => !ids.has(m.id)).map((m) => m.id)).toEqual([]);
   });
 });
 
@@ -635,6 +634,20 @@ describe('the verify-modes migration', () => {
       '.meridian/manifest.json': JSON.stringify({ version: '0.4.0', route: 'create', brand: {}, files: { 'scripts/meridian.sh': 'sha256-x' } }),
     });
     expect(byId('verify-modes').applies(root, '0.35.0')).toEqual(['package.json', 'scripts/ci.sh']);
+  });
+  it("reads the team's verify config and app config even when an older manifest recorded them", () => {
+    // Adopt before 0.5.0 recorded scripts/verify.config.ts and src/app.config.ts in the manifest as Meridian's, though
+    // update has never managed either: an adopted 0.3.0 project kept the 0.3.0 comments naming `pnpm verify`.
+    const root = project({
+      '.meridian/manifest.json': JSON.stringify({
+        version: '0.3.0', route: 'adopt', brand: {},
+        files: { 'scripts/verify.config.ts': 'sha256-x', 'src/app.config.ts': 'sha256-y', 'scripts/meridian.ts': 'sha256-z' },
+      }),
+      'scripts/verify.config.ts': '/**\n * What `pnpm verify` needs to know about this project.\n */\nexport default {};\n',
+      'src/app.config.ts': '// Run `pnpm gate` before you push.\nexport default {};\n',
+      'scripts/meridian.ts': '// the release script: pnpm verify\nexport const x = 1;\n',
+    });
+    expect(byId('verify-modes').applies(root, '0.35.0')).toEqual(['scripts/verify.config.ts', 'src/app.config.ts']);
   });
   it('applies to a plain verify call too, since the command itself is gone', () => {
     const root = project({

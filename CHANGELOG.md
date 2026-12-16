@@ -17,6 +17,10 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 - **The release's static stage now runs an audit gate over `pnpm audit --json`.** A high or critical advisory with a patched version upstream fails the release; a high or critical advisory with no patch yet, and moderate and low advisories, are printed and reported, not failed, each named with its package and advisory id.
 - **Existing projects: run the update, then `pnpm install`.** The update brings the new `package.json`, lockfile and overrides.
 
+### Fixed
+
+- **An update from a project adopted with 0.3.0 or 0.4.0 reports `scripts/verify.config.ts` when its comments still name `pnpm verify` or `pnpm gate`.** Those releases recorded `scripts/verify.config.ts` and `src/app.config.ts` in `.meridian/manifest.json` as Meridian's, though update has never managed either, so the `verify-modes` migration read them as Meridian's and never named them. The checks shipped since 0.39.3 then fail on `scripts/verify.config.ts:2: names pnpm verify or pnpm gate`, so `update --finalize` fails while no migration names the file. Migrations now always read a path update never manages as the team's, even when an older manifest recorded it, so the update reports `scripts/verify.config.ts` and the team replaces the comments as the migration's instructions say.
+
 ## [0.40.0] · 2026-12-16
 
 ### Added
