@@ -11,7 +11,11 @@ Every release of ZZ Meridian, newest first. Versions follow semver: a removed or
 
 ### Changed
 
-- **Next.js 16.4.6.** 16.4.2 is inside seven published advisories, all of them fixed in 16.4.5. `pnpm-workspace.yaml` also pins fixed releases of `cross-spawn` and `undici`, so a product that keeps the template's lockfile keeps that file beside it.
+- **Next.js 16.4.6.** 16.4.2 is inside seven published advisories, all of them fixed in 16.4.5. `pnpm-workspace.yaml` also pins fixed releases of `cross-spawn@^7` and `undici@^7`, so a product that keeps the template's lockfile keeps that file beside it.
+
+### Breaking
+
+- **The template now owns the `/health` route, and it is open without the password.** A product with its own page or route at `/health` keeps only one of the two: its own, or the template's `app/health/route.ts`.
 
 ## [0.39.9] · 2026-11-16
 

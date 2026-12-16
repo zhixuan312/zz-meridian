@@ -80,6 +80,9 @@ describe('the demo image mark', () => {
     const buildAt = build.indexOf('pnpm build');
     expect(applyAt).toBeGreaterThan(-1);
     expect(buildAt).toBeGreaterThan(applyAt);
+    const cacheAt = build.indexOf('rm -rf .next/cache');
+    expect(cacheAt).toBeGreaterThan(buildAt);
+    expect(cacheAt).toBeLessThan(build.indexOf('mkdir -p /runtime'));
     const runtime = dockerfile.slice(runtimeStart);
     expect(runtime).toMatch(/^COPY --from=build\b[^\n]*\/app\/public\s+\.\/public\s*$/m);
   });
