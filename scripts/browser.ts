@@ -24,8 +24,9 @@
  * (scripts/vitals.ts). It runs last, alone. It is Tier 2: a suite that prints FAIL is listed under `reported` and leaves
  * the run green; a suite that could not run is `not run`, never ok.
  *
- * `--no-navigation` leaves the timed navigation out of the run; the other timed suites still run. The after-release
- * Tier 2 comparison asks for the timed depth this way because navigation timings are not in its table.
+ * `--no-navigation` leaves the timed navigation out of the run; the other timed suites, the function navigation and the
+ * persona checks still run. The after-release Tier 2 comparison asks for the timed depth this way because navigation
+ * timings are not in its table.
  *
  * `--built` reuses the production build the caller already made (test:release builds once).
  *
@@ -51,7 +52,7 @@ import { CHROME, launch } from './lib/chrome.ts';
 import { fakeModelArgs, fakeModelProblems, type FakeModelStep } from './lib/config-hooks.ts';
 import { declaredNotRun, selectSmokeRoutes } from './lib/coverage.ts';
 import { browserGone } from './lib/stall.ts';
-import { afterSetupStep, FN_SWEEPS, navigationPlan, sweepsFor, TIMED_SUITES, timedOutcome, timedSuites, type FnSweep, type TimedSuite } from './lib/browser-plan.ts';
+import { afterSetupStep, FN_SWEEPS, navigationPlan, navigationRuns, sweepsFor, TIMED_SUITES, timedOutcome, timedSuites, type FnSweep, type TimedSuite } from './lib/browser-plan.ts';
 import { auditFindings } from './lib/audit-findings.ts';
 import { capacityFrom, pool } from './lib/pool.ts';
 import { clearParts, readParts } from './lib/tier2.ts';
@@ -83,7 +84,7 @@ holdArgs('browser', args, ['--depth', '--only', '--built', '--browsers', '--no-n
 const opt = (k: string, d: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] ?? d : d; };
 const depth = new Set(opt('--depth', 'fn').split(',').map((s) => s.trim()).filter(Boolean));
 const built = args.includes('--built');
-/** Whether this run includes navigation: `--no-navigation` leaves it out (the after-release comparison asks for that). */
+/** Whether the timed depth includes navigation: `--no-navigation` leaves it out (the after-release comparison asks for that). */
 const navigation = !args.includes('--no-navigation');
 const timed = new Set(timedSuites(TIMED_SUITES, { navigation }));
 const timedSuite = (s: TimedSuite) => timed.has(s);
@@ -103,6 +104,8 @@ try { sweeps = sweepsFor(onlyAt >= 0 ? (args[onlyAt + 1]?.startsWith('--') ? '' 
 catch (e) { console.error(`browser: ${(e as Error).message}`); process.exit(1); }
 /** Whether this run executes a function sweep: `fn` is asked for, and `--only` (when given) names it. */
 const sweep = (s: FnSweep) => want('fn') && sweeps.has(s);
+/** What the navigation block runs: `--no-navigation` leaves out the timed navigation only. */
+const navRuns = navigationRuns({ rest: sweep('rest'), timed: want('timed'), navigation });
 
 type Status = 'ok' | 'warn' | 'FAIL' | 'not run' | 'n/a';
 type Ran = { status: number | null; out: string; err: string; took: number };
@@ -398,7 +401,7 @@ if ((!want('fn') && timedSuite('sizes')) || sweep('rest')) {
 // reported not configured. A product mid-adoption has no mappings yet; the smoke is what its own run can prove. The
 // function run is read here; the timed one runs last, in the timed block below, so what judges a time runs alone.
 let navPlan: { label: string; args: (timing: 'on' | 'off') => string[] } | null = null;
-if ((sweep('rest') && navigation) || (want('timed') && timedSuite('navigation'))) {
+if (navRuns.fn || navRuns.timed) {
   let rail: { routes: string[]; landing: string };
   try { rail = await railRoutes(); } catch (e) { phase('FAIL', 'the rail routes could not be read', null, (e as Error).message); failed = true; finish(); }
   const mapped = new Set((config.navigationChecks ?? []).map((c) => c.path));
@@ -412,7 +415,7 @@ if ((sweep('rest') && navigation) || (want('timed') && timedSuite('navigation'))
     label: full ? 'every rail route' : `the smoke routes ${navRoutes.join(', ')}`,
     args: (timing) => ['--base', `http://127.0.0.1:${server.port}`, '--mode', full ? 'full' : 'default', '--timing', timing, '--routes', navRoutes.join(',')],
   };
-  if (sweep('rest') && navigation) {
+  if (navRuns.fn) {
     const nav = await run('scripts/navigate.ts', navPlan.args(navigationPlan('fn').judged ? 'on' : 'off'), app);
     report(`navigation: ${navPlan.label}, its budgets unjudged`, nav);
   }
@@ -420,7 +423,7 @@ if ((sweep('rest') && navigation) || (want('timed') && timedSuite('navigation'))
   // The personas run whatever the navigation found: they read a different thing, and a red in one must not hide the other.
 
   // --as the personas, each against a fresh server: a persona's presses change the sample's state.
-  if (sweep('rest') && config.personas && Object.keys(config.personas).length) {
+  if (navRuns.personas && config.personas && Object.keys(config.personas).length) {
     let personaPage = await launch();
     // One browser serves every persona. Its connection can die between two of them — on 2026-11-16 a dashboard's release
     // run had this browser sit idle through the whole interactions suite and then answer `Chrome closed the connection` on
@@ -563,7 +566,7 @@ if (want('fn')) {
 // The timed set, last and alone: what judges a time must not share the machine with anything else.
 if (want('timed')) {
   const here = `http://127.0.0.1:${server.port}`;
-  if (timedSuite('navigation') && navPlan) {
+  if (navRuns.timed && navPlan) {
     reportTimed(`navigation: ${navPlan.label}, its budgets judged`, await run('scripts/navigate.ts', navPlan.args(navigationPlan('timed').judged ? 'on' : 'off'), app));
   }
   if (timedSuite('live')) {

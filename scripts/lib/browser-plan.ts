@@ -50,6 +50,14 @@ export function timedSuites<S extends string>(suites: readonly S[], { navigation
   return suites.filter((suite) => navigation || suite !== 'navigation');
 }
 
+/**
+ * What runs in a browser run's navigation block. `--no-navigation` leaves out the timed navigation only: the function
+ * navigation and the persona checks stay in the rest sweep whenever it is asked for.
+ */
+export function navigationRuns({ rest, timed, navigation = true }: { rest: boolean; timed: boolean; navigation?: boolean }): { fn: boolean; timed: boolean; personas: boolean } {
+  return { fn: rest, timed: timed && navigation, personas: rest };
+}
+
 /** The depths each release stage asks the browser for. */
 export const STAGE_DEPTHS = { tier2: 'timed' } as const;
 
