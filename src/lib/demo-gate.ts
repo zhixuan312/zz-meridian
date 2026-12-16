@@ -6,6 +6,7 @@
  * finds it past half its life. Server only.
  */
 import crypto from 'node:crypto';
+import { logoSource } from '@/lib/logo';
 
 export const COOKIE = 'zz_meridian_demo';
 /**
@@ -34,6 +35,20 @@ export function expiresOf(value: string | undefined): number {
   const a = Buffer.from(m[2]!, 'hex');
   const b = Buffer.from(sign(m[1]!), 'hex');
   return a.length === b.length && crypto.timingSafeEqual(a, b) ? Number(m[1]) : 0;
+}
+
+const ICON_EXTS = ['', '.svg', '.png', '.ico', '.jpg', '.jpeg'];
+const ICON_PATHS = new Set(['/favicon.ico', ...['/icon', '/apple-icon'].flatMap((p) => ICON_EXTS.map((ext) => p + ext))]);
+
+/**
+ * Whether the gate leaves `pathname` open beside the sign-in page and `/health`: the icon files Next serves from
+ * `app/` and the browser's `/favicon.ico`, and the product's mark (`app.logo`) when it is a local SVG path. Exact
+ * paths only: a prefix would also leave open `/icons` or `/logo.svg.map`, which are not these files.
+ */
+export function openPath(pathname: string, logo: unknown): boolean {
+  if (ICON_PATHS.has(pathname)) return true;
+  const mark = logoSource(logo);
+  return mark !== null && pathname === mark;
 }
 
 /** Compares with the configured password in constant time, whatever the lengths. */

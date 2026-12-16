@@ -1,7 +1,10 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { COOKIE, MAX_AGE, VIEW_AS_COOKIE, expiresOf, gated, samePassword, token } from '@/lib/demo-gate';
+import { COOKIE, MAX_AGE, VIEW_AS_COOKIE, expiresOf, gated, openPath, samePassword, token } from '@/lib/demo-gate';
+
+vi.mock('@/app.config', () => ({ app: { logo: '/logo.svg' } }));
+
 import { proxy } from '../proxy';
 
 const request = (path: string, { cookie, method = 'GET' }: { cookie?: string; method?: string } = {}) =>
@@ -70,8 +73,21 @@ describe('the demo gate, with DEMO_PASSWORD', () => {
 describe('the paths the gate leaves open', () => {
   beforeEach(() => { process.env.DEMO_PASSWORD = 'pw'; });
   const open = (path: string) => !proxy(request(path)).headers.get('location');
-  it("are the app's icon, the browser's own icon files and /health, never a route whose name begins like one", () => {
-    for (const path of ['/icon', '/favicon.ico', '/apple-icon', '/health']) expect(open(path), path).toBe(true);
-    for (const path of ['/icons', '/iconography/marks', '/favicons', '/apple-icons/x', '/healthz', '/']) expect(open(path), path).toBe(false);
+  it("are the app's icon and apple-icon in each file form, /favicon.ico and /health, never a route whose name begins like one", () => {
+    const icon = ['/icon', '/apple-icon'].flatMap((p) => [p, `${p}.svg`, `${p}.png`, `${p}.ico`, `${p}.jpg`, `${p}.jpeg`]);
+    for (const path of [...icon, '/favicon.ico', '/health']) expect(open(path), path).toBe(true);
+    for (const path of ['/icons', '/icon.svg/x', '/icon.png.map', '/iconography/marks', '/favicons', '/apple-icons/x', '/apple-icon.jpeg/x', '/healthz', '/']) expect(open(path), path).toBe(false);
+  });
+
+  it("include the product's mark (app.logo) by its exact path when it is local, leaving /logos and /logo.svg.map closed", () => {
+    expect(open('/logo.svg')).toBe(true);
+    for (const path of ['/logos', '/logo.svg.map', '/logo.svg/x', '/brand/logo.svg']) expect(open(path), path).toBe(false);
+  });
+
+  it('leaves open a local app.logo in any form logoSource accepts, and never a URL or a prefix', () => {
+    for (const logo of ['/logo.svg', '/brand/mark-2.svg']) expect(openPath(logo, logo), logo).toBe(true);
+    for (const [path, logo] of [['/logo.svg', undefined], ['/logo.svg', 'https://x.dev/logo.svg'], ['/logo.svg', 'logo.svg'], ['/logo.svg', '/../logo.svg'], ['/logo.png', '/logo.png'], ['/logo.svg?x=1', '/logo.svg?x=1'], ['/logo.svg.map', '/logo.svg'], ['/icons', '/logo.svg'], ['/brand/mark-2.svg', '/logo.svg']] as const) {
+      expect(openPath(path, logo), `${path} for ${String(logo)}`).toBe(false);
+    }
   });
 });
