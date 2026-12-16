@@ -53,7 +53,22 @@ export function Article({ e, stage }: { e: Entry; stage?: ReactNode }) {
 
       {spec ? (
         <div className="mt-14 grid gap-12 xl:grid-cols-[minmax(0,1fr)_13rem]">
-          <Doc md={spec.body} />
+          <Doc md={spec.body}>
+            {spec.earlier?.length ? (
+              <section>
+                <h2 id="earlier-releases" className="group mt-14 mb-4 scroll-mt-24 border-t border-line pt-8 text-xl font-semibold tracking-[-0.02em] text-ink">
+                  <a href="#earlier-releases" className="no-underline">Earlier releases<span className="ml-2 text-ink-3 opacity-0 transition-opacity group-hover:opacity-100">#</span></a>
+                </h2>
+                <ul className="my-3.5 max-w-[72ch] list-disc space-y-1.5 pl-5 marker:text-ink-3">
+                  {spec.earlier.map((r) => (
+                    <li key={r.version} id={r.id} className="scroll-mt-24">
+                      <a href={r.href} className="link">{r.version}</a>{r.date ? ` · ${r.date}` : ''}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+          </Doc>
           {toc.length > 2 ? (
             <nav aria-label="On this page" className="sticky top-8 hidden self-start xl:block">
               <p className="t-eyebrow mb-3">On this page</p>

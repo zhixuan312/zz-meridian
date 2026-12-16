@@ -2,8 +2,7 @@ import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-
-const slug = (s: string) => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/[`*_]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+import { slug } from '@/system/slug';
 const text = (n: ReactNode): string => (typeof n === 'string' ? n : Array.isArray(n) ? n.map(text).join('') : n && typeof n === 'object' && 'props' in n ? text((n as { props: { children?: ReactNode } }).props.children) : '');
 
 /** The h2 headings of a document, for "On this page". */
@@ -12,7 +11,7 @@ export function headings(md: string) {
 }
 
 /** A specification or guide, set for reading: a 72-character measure, quiet tables, anchored headings. */
-export function Doc({ md, className }: { md: string; className?: string }) {
+export function Doc({ md, className, children }: { md: string; className?: string; children?: ReactNode }) {
   return (
     <div className={cn('doc min-w-0 text-base leading-[1.75] text-ink-2', className)}>
       <Markdown
@@ -50,6 +49,7 @@ export function Doc({ md, className }: { md: string; className?: string }) {
       >
         {md}
       </Markdown>
+      {children}
     </div>
   );
 }

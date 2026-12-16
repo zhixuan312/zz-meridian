@@ -1,10 +1,12 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowLeft, Search } from 'lucide-react';
 import { app } from '@/app.config';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { openCommand } from '@/components/patterns/command-palette/open';
 import { cn } from '@/lib/cn';
 import { nearestOf, readable, homeLabel } from '@/views/not-found';
@@ -40,6 +42,39 @@ export function MissingAddress({ size = 'display', withheld }: { size?: 'display
         )}
       </p>
     </div>
+  );
+}
+
+/** What stands in for the root missing screen's address and ways back until the browser knows the address: the same boxes at the same sizes, so nothing moves. */
+export function AddressPlace() {
+  return (
+    <>
+      <div aria-hidden className="mt-8 flex max-w-[46ch] flex-col gap-2.5 rounded-md border border-line bg-surface-sunk px-4 py-3.5">
+        <Skeleton className="h-4 w-48" />
+        <Skeleton className="h-3 w-64 max-w-full" />
+      </div>
+      <div aria-hidden className="mt-9 flex flex-wrap gap-3 max-sm:[&>*]:w-full">
+        <Skeleton className="h-12 w-44 rounded-md" />
+        <Skeleton className="h-12 w-36 rounded-md" />
+      </div>
+    </>
+  );
+}
+
+/**
+ * The standalone missing screen's address and ways back, resolved in the browser from the address the page was opened
+ * at. Until the screen mounts it draws `AddressPlace`, so a prerendered response never names `/_not-found`, not even
+ * for a moment. The in-shell `MissingPage` keeps rendering `MissingAddress` and `WayBack` directly.
+ */
+export function RootMissing() {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted) return <AddressPlace />;
+  return (
+    <>
+      <div className="mt-8 max-w-[46ch] rounded-md border border-line bg-surface-sunk px-4 py-3.5"><MissingAddress size="quiet" /></div>
+      <div className="mt-9 flex flex-wrap gap-3 max-sm:[&>*]:w-full"><WayBack /></div>
+    </>
   );
 }
 

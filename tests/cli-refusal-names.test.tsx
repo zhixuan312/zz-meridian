@@ -1,15 +1,17 @@
 // Named cli-* so the payload leaves it out: it renders the sample's own loading states and missing page, which a product replaces.
 import type { ReactElement } from 'react';
+import { render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const jar = vi.hoisted(() => ({ value: undefined as string | undefined }));
 const at = vi.hoisted(() => ({ path: '/' }));
 const policy = vi.hoisted(() => ({ refusal: 'explain' as 'explain' | 'absent' }));
+const connection = vi.hoisted(() => ({ calls: 0 }));
 vi.mock('next/headers', () => ({
   cookies: async () => ({ get: (n: string) => (n === 'zz_meridian_view_as' && jar.value !== undefined ? { name: n, value: jar.value } : undefined), set: () => {} }),
   headers: async () => new Headers(),
 }));
-vi.mock('next/server', () => ({ connection: async () => {} }));
+vi.mock('next/server', () => ({ connection: async () => { connection.calls++; } }));
 vi.mock('next/navigation', () => ({
   usePathname: () => at.path,
   useSearchParams: () => new URLSearchParams(),
@@ -40,7 +42,8 @@ import SettingsLoading from '../app/(dashboard)/settings/loading';
 import TestsLoading from '../app/(dashboard)/tests/loading';
 import UsageLoading from '../app/(dashboard)/usage/loading';
 import RootNotFound from '../app/not-found';
-import { servedDocument, textOf } from './served';
+import { RootMissing } from '@/views/not-found-address';
+import { served, servedDocument, textOf } from './served';
 
 const OWNER = 'members_1';
 const VIEWER = 'members_12';
@@ -77,7 +80,7 @@ const LOADING: [string, () => ReactElement, FeatureId, string[]][] = [
   ['/usage', UsageLoading, 'usage', []],
 ];
 
-beforeEach(() => { jar.value = VIEWER; at.path = '/'; policy.refusal = 'explain'; });
+beforeEach(() => { jar.value = VIEWER; at.path = '/'; policy.refusal = 'explain'; connection.calls = 0; });
 
 describe('a loading state, which is drawn before the gate has answered and so for anyone', () => {
   it('under explain, names its page as today', async () => {
@@ -94,9 +97,33 @@ describe('a loading state, which is drawn before the gate has answered and so fo
 });
 
 describe('an address below a page the person may not open, which no route matches', () => {
-  it('under explain, walks back to the page as today', async () => {
+  it('under explain, walks back to the page in the browser, and the server HTML reads nothing at request time', async () => {
     at.path = '/keys/anything';
-    expect(said(await servedDocument(RootNotFound())).text).toContain(`${FEATURES.keys.title} is still here`);
+    const markup = await served(RootNotFound());
+    // The response is the same for every address: it holds the placeholder, never /_not-found, and reads no request.
+    expect(markup).not.toContain('/_not-found');
+    expect(markup).not.toContain(`${FEATURES.keys.title} is still here`);
+    expect(markup).toContain('shimmer');
+    expect(markup).not.toContain('All services operational');
+    expect(connection.calls).toBe(0);
+    // Once the browser runs, the address and the ways back are resolved from the address that was opened.
+    const { container } = render(<RootMissing />);
+    await waitFor(() => expect(container.textContent).toContain(`${FEATURES.keys.title} is still here`));
+    expect(container.querySelector('a[href="/keys"]')).not.toBeNull();
+    expect(container.textContent).not.toContain('_not-found');
+  });
+
+  it('under explain, an address naming nothing (keys-x is not keys) shows that address and the way back home once loaded', async () => {
+    at.path = '/keys-x/anything';
+    const markup = await served(RootNotFound());
+    expect(markup).not.toContain('keys-x/anything');
+    expect(markup).not.toContain('/_not-found');
+    const { container } = render(<RootMissing />);
+    await waitFor(() => expect(container.textContent).toContain('keys-x/anything'));
+    expect(container.textContent).toContain('No page in');
+    expect(container.textContent).not.toContain('/_not-found');
+    expect(container.querySelector('a[href="/"]')).not.toBeNull();
+    expect(container.textContent).toContain('Go to');
   });
 
   it('under absent, walks back past it for a Viewer, and names it to an Owner, who may open it', async () => {
@@ -106,7 +133,9 @@ describe('an address below a page the person may not open, which no route matche
     expect(viewer.text).not.toContain(FEATURES.keys.title);
     expect(viewer.labels).not.toContain(FEATURES.keys.title);
     expect(viewer.text).toContain('No page in');
+    expect(connection.calls).toBe(1);
     jar.value = OWNER;
     expect(said(await servedDocument(RootNotFound())).text).toContain(`${FEATURES.keys.title} is still here`);
+    expect(connection.calls).toBe(2);
   });
 });

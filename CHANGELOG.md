@@ -17,6 +17,10 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 - **The template now has a `/health` route, and its password gate (`proxy.ts`) leaves `/health` open.** A project that takes these files over by hand and has its own page at `/health` keeps one of the two, and takes the opening in `proxy.ts` only if what it answers there may be public.
 
+### Fixed
+
+- **Atlas reading pages are prerendered, so the changelog and decisions answer from stored HTML instead of rendering on every request.** The root missing screen (`app/not-found.tsx`) read the request path behind `connection()` and read the services for its footer, and every route under the root inherited that request-time render: `/system/system/changelog` answered with all 534 KB of `CHANGELOG.md` rendered as 3.36 MB of HTML on each request, delayed `/health` behind it, and `/system/system/decisions` paid the same cost. Under the template's `refusal: 'explain'` the root missing screen now resolves the address in the browser after a same-size placeholder and its footer drops the services' state, so every route that reads nothing from the request is built once and served static; under `refusal: 'absent'` the server read stays, and such a product keeps partial Atlas pages. `CHANGELOG.md` is not shortened or split: the changelog page shows `[Unreleased]` when it has content and the ten newest releases in full, with "On this page" naming those, then an "Earlier releases" heading listing every older release newest first as one line with its version and date, linking to its GitHub Release (or to `CHANGELOG.md` for `0.1.0` and `0.6.0`, which have none). Each line keeps the id its release heading had, so every older `#<id>` link still lands on that release. An existing project keeps its own `app/not-found.tsx`, because an update does not write `app/`: it has to take the template's new file to get the static Atlas.
+
 ## [0.39.9] · 2026-11-16
 
 ### Fixed

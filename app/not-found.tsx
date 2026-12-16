@@ -1,22 +1,21 @@
 import { Suspense } from 'react';
 import { connection } from 'next/server';
-import { Skeleton } from '@/components/ui/skeleton';
+import { refusal } from '@/app.config';
 import { SampleFooter } from '@/views/sample-footer';
 import { Standalone } from '@/views/standalone';
-import { MissingAddress, WayBack } from '@/views/not-found-address';
+import { AddressPlace, MissingAddress, RootMissing, WayBack } from '@/views/not-found-address';
 import { NOT_FOUND } from '@/views/not-found';
 import { withheldEntries } from '@/data/access';
-import { readServices } from '@/data/metrics';
 
 export const metadata = { title: NOT_FOUND.title };
 
 /**
- * The address and the ways back, which depend on the path that was asked for: resolved at request time, never
- * prerendered. Under the product's `refusal: 'absent'` the walk-back also steps past every page the person may not open,
- * so `/keys/anything` names API keys only to someone who may open it.
+ * The address and the ways back under `refusal: 'absent'`: the server read stays request-time, because the walk-back
+ * steps past every page the person may not open and that list must not be sent to the browser for it to filter. The
+ * address is read only once the request is known, so a prerendered screen never names /_not-found instead of the
+ * address asked for.
  */
 async function Address() {
-  // A prerendered screen would name /_not-found instead of the address asked for, so the path is read only once the request is known.
   await connection();
   const withheld = await withheldEntries();
   return (
@@ -27,29 +26,23 @@ async function Address() {
   );
 }
 
-/** What stands in for them while the request resolves: the same boxes at the same sizes, so the sentence above never moves. */
-function AddressPlace() {
-  return (
-    <>
-      <div aria-hidden className="mt-8 flex max-w-[46ch] flex-col gap-2.5 rounded-md border border-line bg-surface-sunk px-4 py-3.5">
-        <Skeleton className="h-4 w-48" />
-        <Skeleton className="h-3 w-64 max-w-full" />
-      </div>
-      <div aria-hidden className="mt-9 flex flex-wrap gap-3 max-sm:[&>*]:w-full">
-        <Skeleton className="h-12 w-44 rounded-md" />
-        <Skeleton className="h-12 w-36 rounded-md" />
-      </div>
-    </>
-  );
-}
-
-/** Any address that leads nowhere outside the console: say so plainly, show the address, offer the nearest way back. */
+/**
+ * Any address that leads nowhere outside the console: say so plainly, show the address, offer the nearest way back.
+ *
+ * Under `refusal: 'explain'` the address is resolved in the browser behind `RootMissing`, so this screen reads nothing
+ * from the request and every route stays prerenderable. Under `refusal: 'absent'` it streams the server read as before.
+ * The root footer drops the services' state: that read would keep every route renderable only at request time.
+ */
 export default function NotFound() {
   return (
-    <Standalone missing kicker={NOT_FOUND.kicker} sentence={NOT_FOUND.sentence} lead={NOT_FOUND.lead} footer={<SampleFooter services={() => readServices().catch(() => null)} />}>
-      <Suspense fallback={<AddressPlace />}>
-        <Address />
-      </Suspense>
+    <Standalone missing kicker={NOT_FOUND.kicker} sentence={NOT_FOUND.sentence} lead={NOT_FOUND.lead} footer={<SampleFooter services={async () => null} />}>
+      {refusal === 'absent' ? (
+        <Suspense fallback={<AddressPlace />}>
+          <Address />
+        </Suspense>
+      ) : (
+        <RootMissing />
+      )}
     </Standalone>
   );
 }

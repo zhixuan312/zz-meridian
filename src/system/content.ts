@@ -6,6 +6,7 @@ import 'server-only';
 import fs from 'node:fs';
 import path from 'node:path';
 import { cache } from 'react';
+import { slug } from './slug.ts';
 
 const ROOT = process.cwd();
 const read = (p: string) => (fs.existsSync(path.join(/*turbopackIgnore: true*/ ROOT, p)) ? fs.readFileSync(path.join(/*turbopackIgnore: true*/ ROOT, p), 'utf8') : '');
@@ -44,7 +45,7 @@ export const SECTIONS: { id: SectionId; num?: string; title: string; line: strin
  * the page. Taken as the lead it was shown raw, `[![npm: zz-meridian](https://img.shields.io/…)`, in the Atlas, because
  * that is where the summary comes from.
  */
-function parseSpec(md: string) {
+function parseSpec(md: string): { title: string; lead: string; status: string | undefined; body: string; earlier?: EarlierRelease[] } {
   const title = md.match(/^#\s+(.+)$/m)?.[1].trim() ?? '';
   let body = md.replace(/^#\s+.+\n+/, '');
   const banner = (p: string) => /^\s*(\[!\[|!\[|<img)/.test(p);
@@ -162,9 +163,51 @@ export function entry(section: string, id: string) {
   return entries().find((e) => e.section === section && e.id === id) ?? null;
 }
 
+const GITHUB = 'https://github.com/zhixuan312/zz-meridian';
+/** The versions that predate this repository's GitHub Releases; the release workflow writes a Release for every release since. */
+const NO_GITHUB_RELEASE = new Set(['0.1.0', '0.6.0']);
+
+/** The link for one release: its GitHub Release, or CHANGELOG.md on GitHub when the version has none. */
+export function releaseHref(version: string): string {
+  return NO_GITHUB_RELEASE.has(version) ? `${GITHUB}/blob/master/CHANGELOG.md` : `${GITHUB}/releases/tag/v${version}`;
+}
+
+export type EarlierRelease = { version: string; date: string; href: string; id: string };
+
+/**
+ * The changelog page's body: `[Unreleased]` when it has content and the `full` newest releases in full, kept as
+ * written so they render exactly as before. The older releases are returned as `earlier`, newest first, one line each
+ * from the section below, and each carries the anchor id its heading had so an old link still lands on it.
+ */
+export function changelogPage(body: string, full = 10): { body: string; earlier: EarlierRelease[] } {
+  const blocks = body.split(/^(?=## \[)/m).filter((b) => b.trim().length);
+  const preamble: string[] = [];
+  const kept: string[] = [];
+  const earlier: EarlierRelease[] = [];
+  let releases = 0;
+  for (const block of blocks) {
+    const heading = block.match(/^## \[([^\]]+)\](?: · ([^\n]+))?/);
+    if (!heading) { preamble.push(block.trim()); continue; }
+    const version = heading[1]!;
+    const date = heading[2]?.trim() ?? '';
+    if (version === 'Unreleased') {
+      if (block.slice(heading[0].length).trim()) kept.push(block.trimEnd());
+      continue;
+    }
+    if (releases < full) { releases++; kept.push(block.trimEnd()); }
+    else earlier.push({ version, date, href: releaseHref(version), id: slug(`[${version}]${date ? ` · ${date}` : ''}`) });
+  }
+  return { body: [...preamble, ...kept].join('\n\n') + '\n', earlier };
+}
+
 export function specOf(e: Entry) {
   if (e.kind === 'card' || e.kind === 'template') return parseSpec(read(`${e.source}/README.md`));
   if (e.kind === 'page') return parseSpec(read(e.source));
+  if (e.id === 'changelog') {
+    const s = parseSpec(read(e.source));
+    const page = changelogPage(s.body);
+    return { ...s, body: page.body, earlier: page.earlier };
+  }
   if (e.id === 'decisions') {
     const dir = path.join(/*turbopackIgnore: true*/ ROOT, 'decisions');
     const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.md')).sort() : [];
