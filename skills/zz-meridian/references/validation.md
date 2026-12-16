@@ -164,8 +164,8 @@ sorted by change (check, page, baseline → now, change), and a flagged change b
 with the last run; in Meridian's after-release workflow baseline and ref are built and measured on the same runner in
 the same run, three alternating passes each with the median taken, with baseline defaulting to the release before ref
 (or the newest release tag for a commit with no release). There is no cross-release history, and a comparison run with
-an explicit `baseline` attaches nothing to the Release. When baseline and ref are the same commit, the closing line
-states how many navigation values were flagged slower; more than 3 is the noise floor. A functional bound is not a
+an explicit `baseline` attaches nothing to the Release. Navigation timings are no longer in the Release's Tier 2
+table: measured on identical code they moved by more than the table's threshold. A functional bound is not a
 budget: a control that never answers, a page that never readies or a link that never responds is a red under a fixed,
 generous bound, never a timing budget.
 

@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { summaryLine } from '../scripts/lib/summary.ts';
-import { changeText, clearParts, compare, medianValues, noiseFloor, readParts, recordPart, RECORD_FILE, reportOrWarn, reportRun, table, writeRecord, type Value } from '../scripts/lib/tier2.ts';
+import { changeText, clearParts, compare, medianValues, readParts, recordPart, RECORD_FILE, reportOrWarn, reportRun, table, writeRecord, type Value } from '../scripts/lib/tier2.ts';
 
 const seed = { 'vitals.frames': 50, 'vitals.lcp': 2.5, 'sizes.first-load': 830 };
 const lcp = (s: number): Value => ({ check: 'vitals.lcp', page: '/', unit: 's', value: s });
@@ -75,20 +75,6 @@ describe('a Tier 2 value against its baseline', () => {
     ]);
   });
 
-  it('closes a same-commit table with how many navigation values were flagged slower, and whether that is more than 3', () => {
-    const baseline = [nav('nav.shell', '/a', 100), nav('nav.shell', '/b', 100), nav('nav.data', '/a', 100), nav('nav.data', '/b', 100)];
-    const three = compare(baseline, [nav('nav.shell', '/a', 200), nav('nav.shell', '/b', 200), nav('nav.data', '/a', 200), nav('nav.data', '/b', 100)], seed);
-    const ok = noiseFloor(three.rows, 'abc1234');
-    expect(ok.count).toBe(3);
-    expect(ok.over).toBe(false);
-    expect(ok.line).toContain('3 navigation values flagged slower when baseline and ref are the same commit (abc1234)');
-    expect(table(three.rows, 'release 0.41.0', false, 'abc1234').at(-1)).toBe(ok.line);
-    const four = compare(baseline, [nav('nav.shell', '/a', 200), nav('nav.shell', '/b', 200), nav('nav.data', '/a', 200), nav('nav.data', '/b', 200)], seed);
-    const over = noiseFloor(four.rows, 'abc1234');
-    expect(over.count).toBe(4);
-    expect(over.over).toBe(true);
-    expect(over.line).toContain('more than 3');
-  });
 });
 
 describe('the last line and the exit', () => {
@@ -195,7 +181,7 @@ describe('reporting inside a project, where there is no cli/', () => {
     }
   });
 
-  it('reports against a measured baseline and closes a same-commit table with the noise-floor line', async () => {
+  it('reports against a measured baseline', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tier2-project-'));
     try {
       fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ version: '0.41.0' }));
@@ -204,12 +190,11 @@ describe('reporting inside a project, where there is no cli/', () => {
         values: [nav('nav.shell', '/', 140), lcp(1.0)],
         seed,
         baseline: { values: [nav('nav.shell', '/', 100), lcp(1.0)], label: 'release 0.41.0', commit: 'abc1234' },
-        sameCommit: 'abc1234',
       });
       expect(lines[0]).toBe('tier 2 (reported, never a gate) — baseline: release 0.41.0');
-      expect(lines.at(-1)).toContain('noise floor: 1 navigation value flagged slower when baseline and ref are the same commit (abc1234)');
+      expect(lines.some((l) => l.includes('nav.shell'))).toBe(true);
       const record = JSON.parse(fs.readFileSync(path.join(root, RECORD_FILE), 'utf8'));
-      expect(record.table.at(-1)).toContain('noise floor: 1 navigation value');
+      expect(record.table[0]).toContain('baseline: release 0.41.0');
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }

@@ -31,9 +31,6 @@ export const PROVISIONAL = {
   size: { pct: 0.05 },
 } as const;
 
-/** More navigation values than this flagged slower between the same commit twice is the noise floor. */
-export const NOISE_LIMIT = 3;
-
 export const kindOf = (check: string): Kind =>
   check === 'vitals.lcp' ? 'second'
   : check === 'vitals.cls' ? 'cls'
@@ -142,21 +139,11 @@ const round = (n: number) => Math.round(n * 100) / 100;
 /** The change as a signed percentage, or `new` when there is nothing to compare with. */
 export const changeText = (row: Row): string => (row.changePct === null ? 'new' : `${row.changePct >= 0 ? '+' : ''}${row.changePct.toFixed(1)}%`);
 
-/** The noise guard: how many navigation values were flagged slower when baseline and ref are the same commit. */
-export function noiseFloor(rows: Row[], commit: string): { count: number; over: boolean; line: string } {
-  const count = rows.filter((r) => r.flagged && r.check.startsWith('nav.')).length;
-  const over = count > NOISE_LIMIT;
-  const line = `noise floor: ${count} navigation value${count === 1 ? '' : 's'} flagged slower when baseline and ref are the same commit (${commit}); ${over ? `more than ${NOISE_LIMIT}, so the navigation values are noise` : `${NOISE_LIMIT} or fewer, navigation stays in the table`}`;
-  return { count, over, line };
-}
-
-/** The table, sorted by change: what moved most, up or down, first; the noise guard closes a same-commit run. */
-export function table(rows: Row[], baselineLabel: string | null, seeded: boolean, sameCommit?: string): string[] {
+/** The table, sorted by change: what moved most, up or down, first. */
+export function table(rows: Row[], baselineLabel: string | null, seeded: boolean): string[] {
   const sorted = [...rows].sort((a, b) => (b.changePct ?? 0) - (a.changePct ?? 0));
   const header = `tier 2 (reported, never a gate) — baseline: ${seeded ? "Meridian's seed values, not this project's measurement" : baselineLabel ?? 'unknown'}`;
-  const lines = [header, ...sorted.map((r) => `${r.flagged ? 'FLAG' : r.improved ? 'better' : 'ok  '} ${r.check} ${r.page} ${round(r.previous ?? r.now)} → ${round(r.now)} ${r.unit} ${changeText(r)}${r.flagged ? ` — ${r.line}` : ''}`)];
-  if (sameCommit) lines.push(noiseFloor(rows, sameCommit).line);
-  return lines;
+  return [header, ...sorted.map((r) => `${r.flagged ? 'FLAG' : r.improved ? 'better' : 'ok  '} ${r.check} ${r.page} ${round(r.previous ?? r.now)} → ${round(r.now)} ${r.unit} ${changeText(r)}${r.flagged ? ` — ${r.line}` : ''}`)];
 }
 
 /** The Meridian version a project runs: the manifest's, else the project's own package.json. Never `cli/`, which a project does not have. */
@@ -176,7 +163,7 @@ export function projectVersion(root: string): string {
  * the caller wraps it so nothing it meets — a project that is not a git repository, a missing app folder — can fail the run.
  * When `baseline` is omitted the table compares with the last run's record in this project, else the seed.
  */
-export async function reportRun({ root, values, seed, baseline, sameCommit }: { root: string; values: Value[]; seed: Seed; baseline?: Baseline | null; sameCommit?: string }): Promise<{ lines: string[]; flagged: string[] }> {
+export async function reportRun({ root, values, seed, baseline }: { root: string; values: Value[]; seed: Seed; baseline?: Baseline | null }): Promise<{ lines: string[]; flagged: string[] }> {
   if (!values.length) return { lines: [], flagged: [] };
   const previous = readLastRecord(root);
   const chosen: Baseline | null = baseline === undefined
@@ -196,10 +183,7 @@ export async function reportRun({ root, values, seed, baseline, sameCommit }: { 
       for (const c of section as { sha: string; subject: string; pages: { page: string; shared: boolean }[] }[]) lines.push(`  ${c.sha} ${c.subject}: ${c.pages.map((p) => `${p.page}${p.shared ? ' (shared attribution)' : ''}`).join(', ')}`);
     }
   } catch { /* a project that is not a git repository has no commits to attribute; the table still stands */ }
-  // The noise-floor line closes the run's table, in the log and in the record.
-  const noise = sameCommit ? noiseFloor(rows, sameCommit).line : undefined;
-  if (noise) lines.push(noise);
-  writeRecord(root, { version: projectVersion(root), commit: commitOf(root), date: new Date().toISOString(), host: host(), values, table: noise ? [...table(rows, chosen?.label ?? null, seeded), noise] : table(rows, chosen?.label ?? null, seeded), byChange: section });
+  writeRecord(root, { version: projectVersion(root), commit: commitOf(root), date: new Date().toISOString(), host: host(), values, table: table(rows, chosen?.label ?? null, seeded), byChange: section });
   return { lines, flagged: rows.filter((r) => r.flagged).map((r) => `${r.check} ${r.page}`) };
 }
 

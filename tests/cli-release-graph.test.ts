@@ -220,7 +220,7 @@ describe('after-release.yml runs the checks a patch can take back, and never tou
     expect(run).toMatch(/for pass in 1 2 3; do[\s\S]*baseline-\$pass\.json[\s\S]*ref-\$pass\.json/);
     expect(run).toContain('git worktree add --detach');
     expect(run).toContain('cp -R "$GITHUB_WORKSPACE/scripts"');
-    expect(run).toContain('--same-commit');
+    expect(run).not.toContain('--same-commit');
     expect(run).not.toContain('stage tier2');
     expect(run).not.toContain('stage perf');
     expect(run).not.toContain('perf-history');
@@ -283,7 +283,6 @@ BASELINE_LABEL=release 0.40.0
 BASELINE_TAG=v0.40.0
 BASELINE_GIVEN=no
 HAVE_BASELINE=yes
-SAME_COMMIT=no
 ENV
     ;;
   *"tier2-pair.ts measure"*)

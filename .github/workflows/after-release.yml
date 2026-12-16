@@ -331,8 +331,8 @@ jobs:
           pnpm exec vitest run --config scripts/fixtures/postgres/vitest.config.ts
 
   # Tier 2 after release: the baseline and the ref are built and measured on the same runner, one after the other,
-  # with this workflow's own measuring scripts; navigation and every other value are measured in three alternating
-  # passes each and the median is taken. Reported, never failing. Its record travels to `tier2-attach`.
+  # with this workflow's own measuring scripts; sizes, live data and the other values, not navigation, are measured in
+  # three alternating passes each and the median is taken. Reported, never failing. Its record travels to `tier2-attach`.
   tier2:
     runs-on: ubuntu-24.04
     timeout-minutes: 150
@@ -414,13 +414,10 @@ jobs:
           set -euo pipefail
           PAIR="$RUNNER_TEMP/tier2-pair"
           PASSES="$PAIR/passes"
-          SAME=""
-          if [ "$SAME_COMMIT" = yes ]; then SAME="$REF_SHA7"; fi
           (cd "$PAIR/ref" && node scripts/lib/tier2-pair.ts report \
             --passes "$PASSES" \
             --baseline-label "$BASELINE_LABEL" \
-            --baseline-commit "$BASELINE_COMMIT" \
-            --same-commit "$SAME")
+            --baseline-commit "$BASELINE_COMMIT")
           if [ -f "$PAIR/ref/out/perf-record.json" ]; then
             mkdir -p out
             cp "$PAIR/ref/out/perf-record.json" out/perf-record.json

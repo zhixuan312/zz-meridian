@@ -7,6 +7,7 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 ### Changed
 
 - The Tier 2 table on a Release compares each value with the release before it, measured on the same runner in the same run; perf-history.json is no longer attached.
+- Navigation timings are no longer in the Release's Tier 2 table: measured on identical code they moved by more than the table's threshold.
 - `pnpm test:t2` and `pnpm test:release` compare their Tier 2 table with the last run's `out/perf-record.json`, or the seed when there is none.
 
 ### Breaking

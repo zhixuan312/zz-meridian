@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { defaultBaselineTag, resolvePair } from '../scripts/lib/tier2-pair.ts';
+import { compare, table, type Value } from '../scripts/lib/tier2.ts';
+import { defaultBaselineTag, RELEASE_TIMED_SUITES, releaseMedian, releaseValues, resolvePair } from '../scripts/lib/tier2-pair.ts';
 
 describe('the default baseline tag', () => {
   it('is the release before the ref for a ref that is a release', () => {
@@ -66,5 +67,33 @@ describe('resolving a ref and its baseline in a repository', () => {
     } finally {
       fs.rmSync(base, { recursive: true, force: true });
     }
+  });
+});
+
+describe('the after-release measurement leaves navigation out', () => {
+  const nav = (check: string, ms: number): Value => ({ check, page: '/', unit: 'ms', value: ms });
+  const other = (check: string, page: string, unit: Value['unit'], value: number): Value => ({ check, page, unit, value });
+
+  it('measures sizes, live data and vitals, not navigation', () => {
+    expect(RELEASE_TIMED_SUITES).toEqual(['sizes', 'live', 'vitals']);
+    expect(RELEASE_TIMED_SUITES).not.toContain('navigation');
+  });
+
+  it('drops every navigation timing before the medians and the table', () => {
+    const pass = (factor: number): Value[] => [
+      nav('nav.shell', 100 * factor), nav('nav.data', 200 * factor), nav('nav.interactive', 300 * factor),
+      other('sizes.first-load', '/', 'KiB', 800), other('live.two-tabs', '/members', 'ms', 100 * factor), other('vitals.lcp', '/', 's', 1),
+    ];
+    expect(releaseValues(pass(1)).map((v) => v.check)).toEqual(['sizes.first-load', 'live.two-tabs', 'vitals.lcp']);
+    const baseline = releaseMedian([pass(1), pass(1), pass(1)]);
+    const ref = releaseMedian([pass(2), pass(2), pass(2)]);
+    expect(ref.map((v) => v.check)).toEqual(['sizes.first-load', 'live.two-tabs', 'vitals.lcp']);
+    const { rows, seeded } = compare(baseline, ref, {});
+    const lines = table(rows, 'release 0.40.0', seeded).join('\n');
+    expect(lines).not.toContain('nav.');
+    expect(lines).not.toContain('navigation');
+    expect(lines).toContain('sizes.first-load');
+    expect(lines).toContain('live.two-tabs');
+    expect(lines).toContain('vitals.lcp');
   });
 });
