@@ -51,7 +51,7 @@ import { deepBrowserNotRun } from './lib/report-lines.ts';
 import { clearParts, reportOrWarn, type Value } from './lib/tier2.ts';
 import { seedValues } from './lib/tier2-seed.ts';
 import { record, summaryLine } from './lib/summary.ts';
-
+import { runAuditGate } from './lib/audit-gate.ts';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const MARKER = path.join(ROOT, 'out', 'last-green');
 const REPORT = path.join(ROOT, 'out', 'test-run.json');
@@ -588,10 +588,10 @@ function stageExit(name: string, failed: string[], notRun: string[], declared: s
   return exit === 0 && notRun.length ? 2 : exit;
 }
 
-/** The static checks, the type check, lint and every Vitest file but the deep tests. The first two report, the rest block. */
+/** The static checks, the dependency audit, the type check, lint and every Vitest file but the deep tests. Type check and lint report; the rest block. */
 function stageStatic(): number {
   const into = { failed: [] as string[], reported: [] as string[] };
-  staticChecks(into);
+  staticChecks(into); runAuditGate(into);
   for (const [label, step, tier] of typeSteps()) record(step(), label, tier, into);
   const t1 = everyTestFile();
   if (t1.status !== 0) into.failed.push('the test suite');

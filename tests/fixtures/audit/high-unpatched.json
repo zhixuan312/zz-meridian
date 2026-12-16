@@ -1,0 +1,39 @@
+{
+  "advisories": {
+    "9999999": {
+      "findings": [
+        {
+          "version": "1.0.0",
+          "paths": [
+            ".>example-pkg"
+          ],
+          "dev": false,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 9999999,
+      "title": "Example: high advisory with no patched version yet",
+      "module_name": "example-pkg",
+      "vulnerable_versions": ">=8.3.0 <=8.3.2",
+      "patched_versions": "<0.0.0",
+      "severity": "high",
+      "cwe": "CWE-77",
+      "github_advisory_id": "GHSA-0000-0000-0000",
+      "url": "https://github.com/advisories/GHSA-0000-0000-0000"
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 1,
+      "critical": 0
+    },
+    "dependencies": 1,
+    "devDependencies": 0,
+    "optionalDependencies": 0,
+    "totalDependencies": 1
+  }
+}

@@ -2,6 +2,17 @@
 
 Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very large feature release, is a major. Whatever the number, an entry says under Breaking what breaks and what to do instead.
 
+## [Unreleased]
+
+### Security
+
+- **Dependencies are on their newest in-major releases**: `next` and `eslint-config-next` 16.4.6 -> 16.5.2, `ai` 7.0.143 -> 7.1.5, `@ai-sdk/anthropic` 4.0.82 -> 4.0.120, `@ai-sdk/openai-compatible` 3.0.71 -> 3.0.105, `@ai-sdk/react` 4.0.147 -> 4.0.201, `radix-ui` 1.8.1 -> 1.8.4, `tailwind-merge` 3.7.0 -> 3.7.3, `lucide-react` 1.59.0 -> 1.92.0, `tailwindcss` and `@tailwindcss/postcss` 4.3.3 -> 4.3.5, `@types/react` 19.3.0 -> 19.3.4, `@vitejs/plugin-react` 6.1.2 -> 6.3.1, `vitest` 5.0.5 -> 5.1.2 and `axe-core` 4.13.0 -> 4.14.1. `react` and `react-dom` stay at 19.3.1, the newest 19.x.
+- **`vite` 8.3.2 -> 8.4.4** fixes six advisories: GHSA-587h-7wmj-h5pm (high), GHSA-698v-4r3x-3vcv, GHSA-r825-w8mm-5pxw, GHSA-rq7h-c2jc-7f22 and GHSA-vfpm-58rq-9qcg (moderate) and GHSA-9jrq-w75r-8gcw (low). `pnpm-workspace.yaml` pins `vite` 8.4.4.
+- **`minimatch` 10.2.6 -> 11.0.13** fixes GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 (moderate). `pnpm-workspace.yaml` pins `'minimatch@>=7'` 11.0.13.
+- **`semver` 6.3.1 -> 6.3.2 and 7.8.5 -> 7.8.6** fixes GHSA-rfgr-cjwv-66j6 (moderate) in both major lines. `pnpm-workspace.yaml` pins `'semver@<6.3.2'` 6.3.2 and the lockfile resolves the 7.x line to 7.8.6.
+- **The release's static stage now runs an audit gate over `pnpm audit --json`.** A high or critical advisory with a patched version upstream fails the release; a high or critical advisory with no patch yet, and moderate and low advisories, are printed and reported, not failed, each named with its package and advisory id.
+- **Existing projects: run the update, then `pnpm install`.** The update brings the new `package.json`, lockfile and overrides.
+
 ## [0.40.0] · 2026-12-16
 
 ### Added
