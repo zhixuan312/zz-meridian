@@ -2,7 +2,7 @@
 
 Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very large feature release, is a major. Whatever the number, an entry says under Breaking what breaks and what to do instead.
 
-## [0.40.1] · 2026-12-16
+## [Unreleased]
 
 ### Changed
 
@@ -16,6 +16,8 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 - **`semver` 6.3.1 -> 6.3.2 and 7.8.5 -> 7.8.6** fixes GHSA-rfgr-cjwv-66j6 (moderate) in both major lines. `pnpm-workspace.yaml` pins `'semver@<6.3.2'` 6.3.2 and the lockfile resolves the 7.x line to 7.8.6.
 - **The release's static stage now runs an audit gate over `pnpm audit --json`.** A high or critical advisory with a patched version upstream fails the release; a high or critical advisory with no patch yet, and moderate and low advisories, are printed and reported, not failed, each named with its package and advisory id.
 - **Existing projects: run the update, then `pnpm install`.** The update brings the new `package.json`, lockfile and overrides.
+
+## [0.40.1] · 2026-12-16
 
 ### Fixed
 
