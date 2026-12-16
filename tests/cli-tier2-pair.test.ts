@@ -6,7 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { compare, table, type Value } from '../scripts/lib/tier2.ts';
-import { defaultBaselineTag, RELEASE_TIMED_SUITES, releaseMedian, releaseValues, resolvePair } from '../scripts/lib/tier2-pair.ts';
+import { TIMED_SUITES, timedSuites } from '../scripts/lib/browser-plan.ts';
+import { defaultBaselineTag, releaseMedian, releaseValues, resolvePair } from '../scripts/lib/tier2-pair.ts';
 
 describe('the default baseline tag', () => {
   it('is the release before the ref for a ref that is a release', () => {
@@ -74,9 +75,27 @@ describe('the after-release measurement leaves navigation out', () => {
   const nav = (check: string, ms: number): Value => ({ check, page: '/', unit: 'ms', value: ms });
   const other = (check: string, page: string, unit: Value['unit'], value: number): Value => ({ check, page, unit, value });
 
-  it('measures sizes, live data and vitals, not navigation', () => {
-    expect(RELEASE_TIMED_SUITES).toEqual(['sizes', 'live', 'vitals']);
-    expect(RELEASE_TIMED_SUITES).not.toContain('navigation');
+  it('runs every timed suite except navigation through scripts/browser.ts', () => {
+    expect(TIMED_SUITES).toContain('navigation');
+    expect(timedSuites(TIMED_SUITES, { navigation: false })).toEqual(['sizes', 'live', 'checks', 'vitals']);
+    expect(timedSuites(TIMED_SUITES)).toEqual([...TIMED_SUITES]);
+    const pair = fs.readFileSync('scripts/lib/tier2-pair.ts', 'utf8');
+    expect(pair).toContain("'scripts/browser.ts'");
+    expect(pair).toContain("'--depth', 'timed'");
+    expect(pair).toContain("'--no-navigation'");
+    expect(pair).not.toMatch(/scripts\/(sizes|live|vitals)\.ts|LIVE_DROP_HINTS|timedChecks/);
+  });
+
+  it('includes a timed suite added to the plan without touching tier2-pair', () => {
+    const added = [...TIMED_SUITES, 'added-suite'] as const;
+    expect(timedSuites(added, { navigation: false })).toEqual(['sizes', 'live', 'checks', 'vitals', 'added-suite']);
+    const browser = fs.readFileSync('scripts/browser.ts', 'utf8');
+    expect(browser).toContain("'--no-navigation'");
+    expect(browser).toContain('timedSuites(TIMED_SUITES, { navigation })');
+    expect(browser).toContain("timedSuite('navigation')");
+    for (const suite of timedSuites(added, { navigation: false }).filter((s) => s !== 'added-suite')) {
+      expect(browser, suite).toContain(`timedSuite('${suite}')`);
+    }
   });
 
   it('drops every navigation timing before the medians and the table', () => {

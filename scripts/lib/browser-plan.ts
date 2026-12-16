@@ -37,6 +37,19 @@ export function navigationPlan(depth: BrowserDepth): { judged: boolean; runs: nu
   return { judged: depth !== 'fn', runs: 1 };
 }
 
+/** The timed suites a run measures, in the order they run: sizes against the built app, then the timed set. */
+export const TIMED_SUITES = ['sizes', 'navigation', 'live', 'checks', 'vitals'] as const;
+export type TimedSuite = (typeof TIMED_SUITES)[number];
+
+/**
+ * The timed suites a run executes. Navigation is left out when asked, as the after-release comparison does: measured on
+ * identical code its timings moved by more than the table's threshold. A suite added to the plan is picked up by every
+ * caller that runs the timed depth, with no list of its own.
+ */
+export function timedSuites<S extends string>(suites: readonly S[], { navigation = true }: { navigation?: boolean } = {}): S[] {
+  return suites.filter((suite) => navigation || suite !== 'navigation');
+}
+
 /** The depths each release stage asks the browser for. */
 export const STAGE_DEPTHS = { tier2: 'timed' } as const;
 

@@ -2,7 +2,7 @@
  * The browser suites: a production build walked by a real browser, run by `test:t2`, `test:release` and the
  * after-release sweeps.
  *
- *   node scripts/browser.ts --depth fn[,timed] [--only audit|interactions|keyboard|rest] [--built] [--browsers <n>]
+ *   node scripts/browser.ts --depth fn[,timed] [--only audit|interactions|keyboard|rest] [--built] [--browsers <n>] [--no-navigation]
  *
  * `fn` is the function-only set, run by `test:release` and the after-release sweeps:
  * scripts/navigate.ts with its budgets unjudged, the audit of every page at every width in both themes
@@ -23,6 +23,9 @@
  * judged, the live-data checks (scripts/live.ts), the product's own `timedChecks` and the Web Vitals floors
  * (scripts/vitals.ts). It runs last, alone. It is Tier 2: a suite that prints FAIL is listed under `reported` and leaves
  * the run green; a suite that could not run is `not run`, never ok.
+ *
+ * `--no-navigation` leaves the timed navigation out of the run; the other timed suites still run. The after-release
+ * Tier 2 comparison asks for the timed depth this way because navigation timings are not in its table.
  *
  * `--built` reuses the production build the caller already made (test:release builds once).
  *
@@ -48,7 +51,7 @@ import { CHROME, launch } from './lib/chrome.ts';
 import { fakeModelArgs, fakeModelProblems, type FakeModelStep } from './lib/config-hooks.ts';
 import { declaredNotRun, selectSmokeRoutes } from './lib/coverage.ts';
 import { browserGone } from './lib/stall.ts';
-import { afterSetupStep, FN_SWEEPS, navigationPlan, sweepsFor, timedOutcome, type FnSweep } from './lib/browser-plan.ts';
+import { afterSetupStep, FN_SWEEPS, navigationPlan, sweepsFor, TIMED_SUITES, timedOutcome, timedSuites, type FnSweep, type TimedSuite } from './lib/browser-plan.ts';
 import { auditFindings } from './lib/audit-findings.ts';
 import { capacityFrom, pool } from './lib/pool.ts';
 import { clearParts, readParts } from './lib/tier2.ts';
@@ -76,10 +79,14 @@ const config = verifyConfig as BrowserConfig;
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
-holdArgs('browser', args, ['--depth', '--only', '--built', '--browsers']);
+holdArgs('browser', args, ['--depth', '--only', '--built', '--browsers', '--no-navigation']);
 const opt = (k: string, d: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] ?? d : d; };
 const depth = new Set(opt('--depth', 'fn').split(',').map((s) => s.trim()).filter(Boolean));
 const built = args.includes('--built');
+/** Whether this run includes navigation: `--no-navigation` leaves it out (the after-release comparison asks for that). */
+const navigation = !args.includes('--no-navigation');
+const timed = new Set(timedSuites(TIMED_SUITES, { navigation }));
+const timedSuite = (s: TimedSuite) => timed.has(s);
 /**
  * How many browsers the function sweeps may hold open between them. Each job is weighted by the `browsers` it opens, so
  * the ones that judge a wall-clock window are not competing with browsers this run started.
@@ -359,7 +366,7 @@ if (!up.carryOn) { notRun.push(...up.notRun); finish(); }
 // phase, as the check prints it: a FAIL fails the run, and a warning ("growth not configured") is never reported as a
 // pass — an adopted project has no HTML baseline until it records one.
 // The sizes are part of the `rest` sweep: a run that asks for another sweep alone leaves them out.
-if (!want('fn') || sweeps.has('rest')) {
+if ((!want('fn') && timedSuite('sizes')) || sweep('rest')) {
   const sized = await run('scripts/sizes.ts', ['--base', `http://127.0.0.1:${server.port}`]);
   const verdicts = sized.out.split('\n').flatMap((l) => {
     const m = /^(ok|warn|FAIL|not run)\s+(first-load|html)\s+(.*)$/.exec(l);
@@ -391,7 +398,7 @@ if (!want('fn') || sweeps.has('rest')) {
 // reported not configured. A product mid-adoption has no mappings yet; the smoke is what its own run can prove. The
 // function run is read here; the timed one runs last, in the timed block below, so what judges a time runs alone.
 let navPlan: { label: string; args: (timing: 'on' | 'off') => string[] } | null = null;
-if (sweep('rest') || want('timed')) {
+if ((sweep('rest') && navigation) || (want('timed') && timedSuite('navigation'))) {
   let rail: { routes: string[]; landing: string };
   try { rail = await railRoutes(); } catch (e) { phase('FAIL', 'the rail routes could not be read', null, (e as Error).message); failed = true; finish(); }
   const mapped = new Set((config.navigationChecks ?? []).map((c) => c.path));
@@ -405,7 +412,7 @@ if (sweep('rest') || want('timed')) {
     label: full ? 'every rail route' : `the smoke routes ${navRoutes.join(', ')}`,
     args: (timing) => ['--base', `http://127.0.0.1:${server.port}`, '--mode', full ? 'full' : 'default', '--timing', timing, '--routes', navRoutes.join(',')],
   };
-  if (sweep('rest')) {
+  if (sweep('rest') && navigation) {
     const nav = await run('scripts/navigate.ts', navPlan.args(navigationPlan('fn').judged ? 'on' : 'off'), app);
     report(`navigation: ${navPlan.label}, its budgets unjudged`, nav);
   }
@@ -556,26 +563,32 @@ if (want('fn')) {
 // The timed set, last and alone: what judges a time must not share the machine with anything else.
 if (want('timed')) {
   const here = `http://127.0.0.1:${server.port}`;
-  if (navPlan) {
+  if (timedSuite('navigation') && navPlan) {
     reportTimed(`navigation: ${navPlan.label}, its budgets judged`, await run('scripts/navigate.ts', navPlan.args(navigationPlan('timed').judged ? 'on' : 'off'), app));
   }
-  if (hasLiveSample) {
-    // A drop server that does not start leaves the live checks unrun: Tier 2, so not run, never a failure of the run —
-    // and never a reason to forget a failure another suite already recorded.
-    const dropped = await start({ ...app, LIVE_DROP_HINTS: '1' }, false);
-    if (!dropped.ok) {
-      stop(dropped.server);
-      notRun.push('live data (the server for the dropped-hint case did not start)');
+  if (timedSuite('live')) {
+    if (hasLiveSample) {
+      // A drop server that does not start leaves the live checks unrun: Tier 2, so not run, never a failure of the run —
+      // and never a reason to forget a failure another suite already recorded.
+      const dropped = await start({ ...app, LIVE_DROP_HINTS: '1' }, false);
+      if (!dropped.ok) {
+        stop(dropped.server);
+        notRun.push('live data (the server for the dropped-hint case did not start)');
+      } else {
+        const live = await run('scripts/live.ts', ['--base', here, '--drop-base', `http://127.0.0.1:${dropped.port}`], app);
+        stop(dropped.server);
+        reportTimed('live data: two tabs, a silent stream, a restart, a hidden and an offline tab, a burst', live);
+      }
     } else {
-      const live = await run('scripts/live.ts', ['--base', here, '--drop-base', `http://127.0.0.1:${dropped.port}`], app);
-      stop(dropped.server);
-      reportTimed('live data: two tabs, a silent stream, a restart, a hidden and an offline tab, a burst', live);
+      phase('n/a', 'live data', null, '(the sample Members page the live checks drive is not in this product)');
     }
-  } else {
-    phase('n/a', 'live data', null, '(the sample Members page the live checks drive is not in this product)');
   }
-  for (const script of ownTimed) reportTimed(`the product's timed check ${script}`, await run(script, ['--base', here]));
-  reportTimed('LCP, INP, CLS and dropped frames on a mid-range phone', await run('scripts/vitals.ts', ['--base', here]));
+  if (timedSuite('checks')) {
+    for (const script of ownTimed) reportTimed(`the product's timed check ${script}`, await run(script, ['--base', here]));
+  }
+  if (timedSuite('vitals')) {
+    reportTimed('LCP, INP, CLS and dropped frames on a mid-range phone', await run('scripts/vitals.ts', ['--base', here]));
+  }
 }
 
 finish();

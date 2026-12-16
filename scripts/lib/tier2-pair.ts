@@ -2,28 +2,19 @@
  * The same-runner Tier 2 comparison for `.github/workflows/after-release.yml`: resolve the ref and its baseline, build
  * each tree with this workflow commit's measuring scripts, measure each tree in alternating passes, take the medians and
  * write the ref's record. `resolve`, `build`, `measure` and `report` are the workflow's subcommands; `defaultBaselineTag`,
- * `RELEASE_TIMED_SUITES`, `releaseValues` and `releaseMedian` are the rules they keep. Navigation is not measured.
+ * `releaseValues` and `releaseMedian` are the rules they keep. The timed depth runs through `scripts/browser.ts` without
+ * navigation, so navigation is neither measured nor in the table.
  */
-import { spawnSync, type ChildProcess } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { answers, bin, freePort, spawnNext } from './bin.ts';
-import { APP_DIR } from './routes.ts';
-import { sampleSurfaces } from './sample.ts';
+import { bin } from './bin.ts';
 import { clearParts, medianValues, readParts, reportOrWarn, type Value } from './tier2.ts';
 import { perfTestFiles } from './tier2-compare.ts';
 import { seedValues } from './tier2-seed.ts';
-import verifyConfig from '../verify.config.ts';
-
-/** The fields of the team's config the after-release measurement reads. */
-type PairConfig = { timedChecks?: string[] };
-const config = verifyConfig as PairConfig;
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const VERSION_TAG = /^v(\d+)\.(\d+)\.(\d+)$/;
-
-/** Timed suites the after-release comparison measures, in order; navigation is not one of them. */
-export const RELEASE_TIMED_SUITES = ['sizes', 'live', 'vitals'] as const;
 
 /** The after-release table leaves out navigation timings: measured on identical code they moved by more than its threshold. */
 export function releaseValues(values: Value[]): Value[] {
@@ -163,75 +154,39 @@ function buildTree(): void {
   if (status !== 0) console.log('warn tier2: the production build failed, so no value was measured');
 }
 
-function stopGroup(c: ChildProcess, signal: NodeJS.Signals = 'SIGTERM'): void {
-  try { process.kill(-c.pid!, signal); } catch { /* already gone */ }
-}
-
-async function startServer(env: NodeJS.ProcessEnv, started: ChildProcess[]): Promise<{ port: number; server: ChildProcess } | null> {
-  const port = await freePort();
-  const server = spawnNext(port, env);
-  started.push(server);
-  if (await answers(port)) return { port, server };
-  stopGroup(server);
-  return null;
-}
-
-/** The timed measurements after release: sizes, live data, the product's timed checks and Web Vitals, never navigation. */
-async function measureTimedSuites(): Promise<void> {
-  const clean: NodeJS.ProcessEnv = { ...process.env };
-  for (const k of ['ASSISTANT_PROVIDER', 'ASSISTANT_API_KEY', 'ASSISTANT_MODEL', 'ASSISTANT_BASE_URL', ...Object.keys(clean).filter((k) => k.startsWith('ASSISTANT_'))]) clean[k] = '';
-  const started: ChildProcess[] = [];
-  const stopAll = (signal: NodeJS.Signals) => { for (const c of started) stopGroup(c, signal); };
-  const onExit = () => stopAll('SIGKILL');
-  const onInt = () => process.exit(130);
-  const onTerm = () => process.exit(143);
-  process.on('exit', onExit);
-  process.on('SIGINT', onInt);
-  process.on('SIGTERM', onTerm);
+/**
+ * The timed depth through `scripts/browser.ts`, without navigation: every timed suite the browser's plan holds. The
+ * browser prints its recorded values on the closing `browser: {...}` line and clears the parts; a run that left no line
+ * falls back to the parts.
+ */
+function measureTimedSuites(): Value[] {
+  const r = spawnSync(process.execPath, ['scripts/browser.ts', '--depth', 'timed', '--built', '--no-navigation'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (r.stdout) process.stdout.write(r.stdout);
+  if (r.stderr) process.stderr.write(r.stderr);
+  const line = /^browser: (.*)$/m.exec(r.stdout ?? '');
   try {
-    const app = await startServer(clean, started);
-    if (!app) {
-      console.log('warn tier2-pass: the built app did not start, so the timed suites did not run');
-      return;
-    }
-    const base = `http://127.0.0.1:${app.port}`;
-    for (const suite of RELEASE_TIMED_SUITES) {
-      if (suite === 'sizes') runInTree(process.execPath, ['scripts/sizes.ts', '--base', base]);
-      else if (suite === 'live') {
-        if (sampleSurfaces(ROOT, APP_DIR).members) {
-          const dropped = await startServer({ ...clean, LIVE_DROP_HINTS: '1' }, started);
-          if (!dropped) console.log('warn tier2-pass: the server for the dropped-hint case did not start, so the live data check did not run');
-          else {
-            try {
-              runInTree(process.execPath, ['scripts/live.ts', '--base', base, '--drop-base', `http://127.0.0.1:${dropped.port}`], clean);
-            } finally {
-              stopGroup(dropped.server);
-            }
-          }
-        } else console.log('tier 2: live data not measured (the sample Members page is not in this product)');
-        for (const script of config.timedChecks ?? []) runInTree(process.execPath, [script, '--base', base], process.env);
-      } else if (suite === 'vitals') runInTree(process.execPath, ['scripts/vitals.ts', '--base', base]);
-    }
-  } finally {
-    stopAll('SIGTERM');
-    stopAll('SIGKILL');
-    process.off('exit', onExit);
-    process.off('SIGINT', onInt);
-    process.off('SIGTERM', onTerm);
-  }
+    const state = line ? JSON.parse(line[1]) as { tier2?: Value[] } : null;
+    if (state?.tier2) return state.tier2;
+  } catch { /* the line was not JSON: read what the parts hold */ }
+  return readParts(ROOT).flatMap((p) => p.values);
 }
 
-/** One measured pass of this tree: performance tests, then the timed suites against the build, recorded values. */
-async function measurePass(outFile: string): Promise<void> {
+/** One measured pass of this tree: performance tests, then the timed depth without navigation, recorded values. */
+function measurePass(outFile: string): void {
+  let values: Value[] = [];
   try {
     clearParts(ROOT);
     const perf = perfTestFiles(ROOT);
     if (perf.length) runInTree(bin('vitest'), ['run', ...perf, '--passWithNoTests', '--reporter=default']);
-    await measureTimedSuites();
+    values = releaseValues(measureTimedSuites());
   } catch (e) {
     console.log(`warn tier2-pass: ${(e as Error).message}`);
+    values = releaseValues(readParts(ROOT).flatMap((p) => p.values));
   }
-  const values = releaseValues(readParts(ROOT).flatMap((p) => p.values));
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
   fs.writeFileSync(outFile, `${JSON.stringify(values, null, 1)}\n`);
   console.log(`tier 2 pass: ${values.length} values`);
@@ -278,7 +233,7 @@ async function main(argv: string[]): Promise<number> {
   if (command === 'measure') {
     const out = opt('--out');
     if (!out) { console.error('tier2-pair: measure takes --out <file>'); return 1; }
-    await measurePass(path.resolve(out));
+    measurePass(path.resolve(out));
     return 0;
   }
   if (command === 'report') {

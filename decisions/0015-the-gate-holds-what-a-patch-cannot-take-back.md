@@ -38,10 +38,11 @@ machine and the history as much as the code.
   Release; a normal tagged run attaches the record and table, and nothing else. Locally `pnpm test:t2` still compares
   with the last run. *Why:* stored history mixed machines and releases, and a comparison run must not overwrite or
   append to a Release that is already published.
-- **The noise floor is measured, not assumed.** When baseline and ref are the same commit, the table's closing line
-  states how many navigation values were flagged slower; more than three is the noise floor. Navigation stays in the
-  table until an owner decides otherwise from that self-comparison. *Why:* a threshold is only honest once its own
-  false-positive rate is seen on a real runner.
+- **Navigation is not in the after-release Tier 2 table.** The v0.41.0 self-comparison — the same code on both sides —
+  flagged 4 navigation values against the agreed limit of 3; two were bimodal: `/usage` phone `nav.interactive` at 511
+  or 1394 ms, and `/business` desktop `nav.data` at 106-131 or 329-381 ms. Navigation left the table on 2026-12-17;
+  the size, live-data and other values stay, compared the same way. *Why:* measured on identical code, navigation moved
+  by more than the table's threshold, so a difference in it cannot be attributed to the code.
 
 **Rejected.** Keeping the browser sweeps or Tier 2 in the publish gate: they block a publish on findings a patch can fix,
 and the sweeps need a build and Chrome that make the gate slow and brittle. Comparing with stored history across
@@ -52,8 +53,8 @@ would be a red for a quality, not a broken result.
 
 - A failed after-release check is a known issue for the next patch, not a reason to withhold the tag; the release
   summary says which checks passed, failed or did not run.
-- The Tier 2 table on a Release compares each value with the release before it from one run on one runner; a dispatch
-  with `baseline` equal to `ref` reports the noise floor.
+- The Tier 2 table on a Release compares sizes, live data and the other non-navigation values with the release before
+  it from one run on one runner; navigation timings are not in it.
 - The release workflow gets shorter before the tag; the after-release workflow carries the long browser work and the
   Tier 2 record and table attach only on a tagged release.
 - `perf-history.json` disappears from the workflow and the repository; nothing in an adopter's project depended on it.
