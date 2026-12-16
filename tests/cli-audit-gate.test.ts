@@ -29,4 +29,30 @@ describe('the dependency audit gate', () => {
     expect(r.reported[0]).toContain('high');
     expect(r.reported[0]).toContain('no patched version');
   });
+
+  it('fails when pnpm audit answered an error instead of a report', () => {
+    const r = auditGate('{"error":{"code":"pnpm","message":"fetch failed"}}');
+    expect(r.failed).toHaveLength(1);
+    expect(r.failed[0]).toContain('audit did not run');
+    expect(r.failed[0]).toContain('fetch failed');
+    expect(r.reported).toEqual([]);
+    expect(r.advisories).toEqual([]);
+  });
+
+  it('fails on an empty object, an answer without an advisories object, or no answer at all', () => {
+    for (const answer of ['{}', '{"metadata":{}}', '{"advisories":[]}', '[]', 'null', '', 'not json']) {
+      const r = auditGate(answer);
+      expect(r.failed, answer).toHaveLength(1);
+      expect(r.failed[0], answer).toContain('audit did not run');
+      expect(r.reported, answer).toEqual([]);
+      expect(r.advisories, answer).toEqual([]);
+    }
+  });
+
+  it('passes a clean report with an empty advisories object', () => {
+    const r = auditGate('{"advisories":{},"metadata":{"vulnerabilities":{"high":0}}}');
+    expect(r.failed).toEqual([]);
+    expect(r.reported).toEqual([]);
+    expect(r.advisories).toEqual([]);
+  });
 });

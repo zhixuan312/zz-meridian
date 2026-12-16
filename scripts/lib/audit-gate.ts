@@ -24,16 +24,42 @@ const RANK: Record<string, number> = { critical: 0, high: 1, moderate: 2, low: 3
  * moderate and low advisories are reported. Each advisory is named by severity, package and advisory id.
  */
 export function auditGate(json: string): AuditSummary {
-  let report: { advisories?: Record<string, Record<string, unknown>> };
+  const notRun = (why: string): AuditSummary => ({
+    failed: [`the dependency audit did not run: ${why}`],
+    reported: [],
+    advisories: [],
+  });
+  const text = json.trim();
+  if (text === '') return notRun('pnpm audit answered nothing');
+  let report: unknown;
   try {
-    report = JSON.parse(json) as { advisories?: Record<string, Record<string, unknown>> };
+    report = JSON.parse(text);
   } catch {
-    return { failed: ['the dependency audit: pnpm audit did not answer JSON'], reported: [], advisories: [] };
+    return notRun('pnpm audit did not answer JSON');
+  }
+  if (report === null || typeof report !== 'object' || Array.isArray(report)) {
+    return notRun('pnpm audit did not answer an audit report');
+  }
+  const fields = report as Record<string, unknown>;
+  if (fields.error !== undefined) {
+    const err = fields.error;
+    const detail =
+      err !== null && typeof err === 'object' && !Array.isArray(err)
+        ? [(err as Record<string, unknown>).code, (err as Record<string, unknown>).message]
+            .filter((part) => part !== undefined && part !== null && String(part) !== '')
+            .map(String)
+            .join(': ')
+        : String(err);
+    return notRun(detail ? `pnpm audit answered an error (${detail})` : 'pnpm audit answered an error');
+  }
+  const rawAdvisories = fields.advisories;
+  if (rawAdvisories === null || typeof rawAdvisories !== 'object' || Array.isArray(rawAdvisories)) {
+    return notRun('pnpm audit answered no advisories object');
   }
   const failed: string[] = [];
   const reported: string[] = [];
   const advisories: AuditAdvisory[] = [];
-  for (const [key, a] of Object.entries(report.advisories ?? {})) {
+  for (const [key, a] of Object.entries(rawAdvisories as Record<string, Record<string, unknown>>)) {
     const severity = String(a.severity ?? '').toLowerCase();
     const pkg = String(a.module_name ?? '');
     const id = String(a.github_advisory_id ?? a.id ?? key);
@@ -58,6 +84,7 @@ export function runAuditGate(into: { failed: string[]; reported: string[] }): vo
     const patch = a.fixable ? `patched ${a.patched}` : 'no patched version';
     console.log(`  ${a.severity.padEnd(8)} ${a.pkg} ${a.id} (${patch}): ${a.title}${a.action === 'reported' ? ' — reported, not failed' : ''}`);
   }
+  if (!summary.advisories.length) for (const line of summary.failed) console.log(`  ${line}`);
   const status = summary.failed.length ? 'FAIL    ' : 'ok      ';
   console.log(`${status}audit: pnpm audit --json (${((Date.now() - started) / 1000).toFixed(1)}s)`);
   into.failed.push(...summary.failed);
