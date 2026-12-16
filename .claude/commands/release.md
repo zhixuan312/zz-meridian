@@ -23,7 +23,7 @@ node -p "require('./cli/package.json').version + ' / ' + require('./package.json
 npm view zz-meridian version          # what consumers get today
 git tag -l 'v*' | tail -3
 gh run list --workflow=release.yml -L 3
-gh run list --workflow=after-release.yml -L 1   # the sweeps, deep tests, created rest sweep, Postgres and Tier 2 after the last release
+gh run list --workflow=after-release.yml -L 1   # sweeps, deep tests, created rest sweep, Postgres and the same-runner Tier 2 comparison after the last release
 curl -s https://meridian.zz.place/health # what the public demo answers today
 ```
 
@@ -74,7 +74,12 @@ the deep tests, `next build` and the route policy. `consumer` runs the consumer 
 runs the update's recovery and failure cases (`--update-all`). The four browser sweeps, the deep tests a change since
 the previous tag reaches, the created dashboard's rest sweep, the Postgres fixture and the Tier 2 measurements run
 after the release, in `after-release.yml`, which the release job dispatches with the tag as its ref; its summary names
-every check that failed or did not run, and it never touches the tag or npm.
+every check that failed or did not run, and it never touches the tag or npm. `tier2` builds the baseline and ref on the
+same runner and measures three alternating passes of each, taking the median; `baseline` defaults to the release before
+ref (or the newest release tag for a commit with no release), and an explicit `baseline` runs a comparison that attaches
+nothing to the Release. There is no `perf-history.json`; for a tagged release `tier2-attach` adds only `perf-record.json`
+and the table. The summary opens `v<version> is released.` for a tag or `Commit <sha7> is not a release.` for another
+ref. The full testing rules are in `docs/testing.md`.
 `publish` installs nothing, checks that tarball's hash, publishes it with `npm` (pnpm does not do the OIDC exchange) and
 `--provenance`, and waits for the registry. `release` runs `npx zz-meridian@<v> --version`, checks the registry serves
 the tested tarball (equal sha256) with provenance, creates a project from the registry (it must have a `.gitignore`) and
@@ -121,7 +126,7 @@ gh release view v<v>
 curl -s https://meridian.zz.place/health
 ```
 
-Say: the version, the run URL, the Tier 2 table on the Release, whether provenance is attached
+Say: the version, the run URL, the Tier 2 table on the Release, the after-release summary (its opening line and any check that failed or did not run), whether provenance is attached
 (https://www.npmjs.com/package/zz-meridian/v/<v>), and what the demo's `/health` answered.
 
 ## Rules

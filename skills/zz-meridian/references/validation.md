@@ -8,18 +8,17 @@ The test commands are the only test entry points, and none takes an argument. Th
 | `pnpm test:t2` | Tier 2 only: the size values, contrast, the timed browser suites and `*.perf.test.ts(x)`, compared with the last run and always exiting 0. |
 | `pnpm test:release` | Every Tier 1 test once, including the browser function sweeps and the deep browser-fixture tests, then every Tier 2 measurement, plus lint, the type check and a production build with its route policy. Lint and the type check report. |
 
-Tier 2 is the file convention `*.perf.test.ts(x)` and the timed browser suites; every other test under `tests/` is
-Tier 1. The browser function sweeps are Tier 1 and fail the run — a page that answered an error, content nobody can see
-or reach at all, a control that does nothing, an element a person cannot use — and what the audit finds that is only
-awkward is Tier 2 and is reported; they need a build and Chrome, so they run in
-`test:release` and the after-release sweep jobs, never in `test:t1` or `test:t2`. `tests/deep-*`, the browser-fixture tests of the checks, are Tier 1
-and run as their own stage, kept out of the main run by their size. `test:t1` never runs a Tier 2 check. A command
-writes `out/last-green` after a passing run and reads it before the next; a missing marker falls back to the diff
-against master, and a checkout with neither runs the whole tier. A run that ends red leaves `out/last-run.json` — the
-tree it proved and the test files that failed — and the next run starts from that tree: a fix runs its failures and the
-tests its change reaches, not everything since the last green run. The same bytes may be retried once, and that run
-never advances the marker, because a pass with no cause named is flaky. Follow "When a red is fixed, and when a limit
-may move" below for what a red and a limit mean, rather than deciding per change.
+## The tiers
+
+Tier 2 is the file convention `*.perf.test.ts(x)` and the timed browser suites, sizes and contrast; every other test
+under `tests/` is Tier 1. The browser function sweeps are Tier 1 and fail the run — a page that answered an error,
+content nobody can see or reach at all, a control that does nothing, an element a person cannot use — while the audit's
+awkward findings are Tier 2 and reported; sweeps need a build and Chrome, so they run in `test:release` and the
+after-release sweep jobs, never in `test:t1` or `test:t2`. `tests/deep-*`, the browser-fixture tests of the checks, are
+Tier 1 and run as their own stage, kept out of the main run by their size. `test:t1` never runs a Tier 2 check;
+`test:t2` never runs a Tier 1 check. The repository's testing guide is the full standard: markers (`out/last-green`, `out/last-run.json`),
+when each command runs, and the rules for reds and limits. Follow "When a red is fixed, and when a limit may move" below
+for what a red and a limit mean.
 
 **Only Tier 1 turns a run red.** Lint and the type check are Tier 3 and contrast is Tier 2: the run prints what they
 found as `reported, not failed` in its last line and exits 0. Read those lines — they are the work to do next, not a red
@@ -154,11 +153,15 @@ more faithful, never looser.
   the person with what was measured, before any limit is touched.
 - **A flaky Tier 1 check is a red**, fixed like any other; a retry that passes does not clear it.
 
-A limit is a value, changed by the person's decision, never what is measured. A Tier 2 value is judged against the
-release before and reported, never a failure: every run records each value (per tap, per sample) in
-`out/perf-record.json` and ends with one table sorted by change (check, page, baseline → now, change), and a flagged
-change is a report that blocks nothing. A functional bound is not a budget: a control that never answers, a page that
-never readies or a link that never responds is a red under a fixed, generous bound, never a timing budget.
+A limit is a value, changed by the person's decision, never what is measured. A Tier 2 value is judged against a
+baseline and reported, never a failure: every run records each value in `out/perf-record.json` and ends with one table
+sorted by change (check, page, baseline → now, change), and a flagged change blocks nothing. Locally `test:t2` compares
+with the last run; in Meridian's after-release workflow baseline and ref are built and measured on the same runner in
+the same run, three alternating passes each with the median taken, with baseline defaulting to the release before ref
+(or the newest release tag for a commit with no release). There is no cross-release history, and a comparison run with
+an explicit `baseline` attaches nothing to the Release. A functional bound is not a budget: a control that never
+answers, a page that never readies or a link that never responds is a red under a fixed, generous bound, never a timing
+budget. The full flags and noise rules are in the repository's testing guide.
 
 ## Gate failures
 

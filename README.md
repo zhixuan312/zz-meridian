@@ -80,7 +80,7 @@ Dark is the default, written on `:root`; the light theme follows the operating s
 | `skills/zz-meridian/` | The agent skill (Claude Code, Codex) that builds dashboards on this template or brings it into yours, to the standard in `references/standard.md`; how it is evaluated is `docs/skill-evals.md` |
 | `cli/` | The `zz-meridian` npm package: `create`, `adopt`, `update`, `brand` and `skill`, its build, its smoke test and the fixture apps (`docs/distribution.md`) |
 | `.github/workflows/release.yml` | The release gates: `build`, `static` (the static checks, type check, lint, every Tier 1 test except the deep tests, `next build` and the route policy), `consumer` (adopt, create, and update from each of the last three releases) and `recovery` (the update recovery and failure cases, `--update-all`); then npm with provenance, the registry's bytes and provenance checked, then the tag, then it dispatches `after-release.yml` with the tag as its ref (`.claude/commands/release.md`) |
-| `.github/workflows/after-release.yml` | After the release, dispatched with any tag or commit: the four browser sweeps, the deep tests a change reaches, the created dashboard's rest sweep, the Postgres fixture and the Tier 2 measurements, never touching the tag or npm; its summary names every check that failed or did not run |
+| `.github/workflows/after-release.yml` | After the release, dispatched with any tag or commit (and an optional `baseline`): the four browser sweeps, the deep tests a change reaches, the created dashboard's rest sweep, the Postgres fixture and the Tier 2 measurements compared with the baseline on the same runner, never touching the tag or npm; its summary names every check that failed or did not run |
 | `Dockerfile`, `captain-definition` | The demo deployment: the template and the Atlas, behind `DEMO_PASSWORD` (`proxy.ts`, `app/sign-in/README.md`) or open and read-only with `DEMO_READ_ONLY=1` (`src/lib/demo-read-only.ts`), deployed to CapRover from this repository; never in the package |
 
 ## Get a dashboard on Meridian, in one sentence
@@ -114,7 +114,7 @@ The journey from that command to the standard — the order of the steps and wha
 your `AGENTS.md` (your own text there is kept byte for byte) and an empty `docs/brief.md` for your product's own
 context, and installs the skill into the project. `create` writes a new, branded project with the same skill. The agent
 then does the judgement: building each page on Meridian, and running `pnpm test:t1` after each change and
-`pnpm test:t2` after a change to shared components, the shell or data, and `pnpm test:release` before shipping, until the project meets the standard. It needs
+`pnpm test:t2` after a change to shared components, the shell or data, and `pnpm test:release` before shipping, until the project meets the standard (`docs/testing.md`). It needs
 Node 22.18+, and Google Chrome for the browser suites. If your pages call a live API, say so in the sentence: the
 sweeps press every control, Delete included, so the agent builds a fake API first. The package (`cli/`, decision 0009) copies files and nothing depends on it afterwards; its commands are
 in `cli/README.md`.
@@ -174,9 +174,9 @@ files nothing unless you say yes.
 ```sh
 pnpm install
 pnpm dev                 # the template at /, the Design Atlas at /system
-pnpm test:t1             # the Tier 1 tests affected by the changes since the last green run
-pnpm test:t2             # Tier 2 measurements only, compared with the last run and never failing
-pnpm test:release        # every Tier 1 test including the browser sweeps, then every Tier 2 measurement
+pnpm test:t1             # Tier 1 tests affected since the last green run
+pnpm test:t2             # Tier 2 measurements only, compared with the last run; never fails
+pnpm test:release        # every Tier 1 test including browser sweeps, then every Tier 2 measurement
 pnpm brand --name "Acme" --hue 25 --chroma 0.16   # rename and rebrand in place
 ```
 

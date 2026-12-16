@@ -2,6 +2,12 @@
 
 Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very large feature release, is a major. Whatever the number, an entry says under Breaking what breaks and what to do instead.
 
+## [Unreleased]
+
+### Changed
+
+- The Tier 2 table on a Release compares each value with the release before it, measured on the same runner in the same run; perf-history.json is no longer attached.
+
 ## [0.41.0] · 2026-12-16
 
 ### Changed

@@ -82,13 +82,13 @@ Write the status on the line under the title: `Status: beta`.
 
 ## Tools
 
-`docs/testing.md` is the testing standard: the kinds of test, the tiers that combine them, when each runs, the rules a red, a limit and a release follow, and each check's size, type, tier and cost. The When column below uses its moments.
+`docs/testing.md` is the testing standard: the tiers, the commands, when each runs, and the rules for reds, limits and releases. The When column below uses its moments.
 
 | Command | What it does | When |
 |---|---|---|
 | `pnpm test:t1` | The static checks, then the Tier 1 tests the import graph reaches from the changes since the last green run | After each change |
-| `pnpm test:t2` | Tier 2 only: the size values, contrast, the timed browser suites and `*.perf.test.ts(x)`, compared with the last run and always exiting 0 | After a change to shared components, the shell or data; after a Tier 2 phase |
-| `pnpm test:release` | Every Tier 1 test once, including the browser sweeps and the deep browser-fixture tests, then every Tier 2 measurement with lint, the type check and a production build | By hand before shipping; a release workflow does not run it locally |
+| `pnpm test:t2` | Tier 2 only: sizes, contrast, timed browser suites and `*.perf.test.ts(x)`, compared with the last run and always exiting 0 | After a change to shared components, the shell or data; after a Tier 2 phase |
+| `pnpm test:release` | Every Tier 1 test once, including browser sweeps and deep browser-fixture tests, then every Tier 2 measurement with lint, the type check and a production build | By hand before shipping; a release workflow does not run it locally |
 | `pnpm tokens` | Generates the token CSS and the Tailwind bridge from `tokens/` (`--check` only compares) | After any token change |
 | `node scripts/contrast.ts [--all]` | Every specified foreground on its background, in every theme and accent, and the chart palette's colour-vision checks | Every test command |
 | `node scripts/registry.ts` | Regenerates the Atlas registry from the card folders (`--check` only compares) | After adding or renaming a card |
@@ -114,7 +114,7 @@ A check is code, and it is wrong in the ways code is. Before a new check, or a c
 
 1. Add an entry to `CHANGELOG.md` under a new version, following the rule at its top: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very large feature release, is a major. Say under Breaking what breaks and what to do instead.
 2. `node cli/scripts/set-version.ts <v>`, then `node scripts/check.ts`. A release that changes the checks themselves (a check script, a tier, a budget) first meets the `Releases` rule in `docs/testing.md`.
-3. Commit and push to `master`, then dispatch once: `gh workflow run release.yml -f version=<v>`. The workflow's jobs are the proof: `build`, `static` (with `next build` and the route policy), `consumer` and `recovery`. It then publishes with provenance, checks the registry's tarball is the tested one, tags last, and dispatches `after-release.yml` with the tag as its ref. That workflow runs the four browser sweeps, the deep tests a change reaches, the created dashboard's rest sweep, the Postgres fixture and the Tier 2 measurements, and its summary names every check that failed or did not run.
+3. Commit and push to `master`, then dispatch once: `gh workflow run release.yml -f version=<v>`. The workflow's jobs are the proof: `build`, `static` (with `next build` and the route policy), `consumer` and `recovery`. It then publishes with provenance, checks the registry's tarball is the tested one, tags last, and dispatches `after-release.yml` with the tag as its ref. That workflow runs the four browser sweeps, the deep tests a change reaches, the created dashboard's rest sweep, the Postgres fixture and the Tier 2 measurements compared on the same runner with the baseline release (or a `baseline` input); it attaches only `perf-record.json` and the table for a tagged release, keeps no `perf-history.json`, and its summary opens `v<version> is released.` for a tag or `Commit <sha7> is not a release.` for any other ref, then names every check that failed or did not run. The rules are in `docs/testing.md`.
 
 The `/release` command (`.claude/commands/release.md`) is this procedure as a runbook.
 
