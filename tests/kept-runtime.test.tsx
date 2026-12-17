@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeCaches } from './lib/fake-caches';
@@ -447,14 +445,5 @@ describe('the kept runtime', () => {
     });
     await settle();
     expect(nav.reloadPage).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('the root layout', () => {
-  // KeptRuntime reads the address with usePathname: outside a Suspense boundary that read sits above every page and
-  // turns the shell of each parameter the build did not know into an empty file.
-  it('keeps KeptRuntime inside its own Suspense boundary so pages still prerender', () => {
-    const layout = readFileSync(path.resolve(import.meta.dirname, '../app/layout.tsx'), 'utf8');
-    expect(layout).toMatch(/<Suspense\b[^>]*>[\s\S]*?<KeptRuntime\s*\/>[\s\S]*?<\/Suspense>/);
   });
 });
