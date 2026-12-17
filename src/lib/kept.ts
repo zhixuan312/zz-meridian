@@ -478,7 +478,8 @@ export function KeptRuntime() {
 export function useConnection(): { online: boolean; showing: Date | null; updateReady: boolean; update: () => void } {
   const nextOffline = useOffline();
   const path = usePathname();
-  const offline = nextOffline || useSyncExternalStore(subscribeOffline, isOffline, () => false);
+  const storeOffline = useSyncExternalStore(subscribeOffline, isOffline, () => false);
+  const offline = nextOffline || storeOffline;
   const updateReady = useSyncExternalStore(subscribeUpdate, () => updateReadyFlag, () => false);
   const [showing, setShowing] = useState<Date | null>(null);
   useEffect(() => {

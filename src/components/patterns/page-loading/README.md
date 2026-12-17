@@ -33,6 +33,7 @@ Page frame, Card and Skeleton. It knows nothing of the product: each route compo
 |---|---|
 | Route loading | each route's `loading.tsx`, in `LoadingPage` |
 | Streaming body | a page's Suspense fallback, in `Busy` |
+| Opening offline | a body in `Busy` while the connection is down: "This page needs a connection" and "It opens here by itself when you are back online." |
 | Sentence on its way | a page's fallback for the sentence under its title, in an empty `LeadRoom`; the sentence arrives in a full one |
 
 The whole route inside the shell is held still at [/system/states/loading](/system/states/loading).

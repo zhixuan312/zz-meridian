@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { PageFrame, Row, Stack, type PageWidth } from '@/components/base/shell';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { WhileOffline } from './while-offline';
 
 /**
  * The frame every console route's loading state shares: one masthead skeleton, then the page's own body, announced once
@@ -93,7 +94,9 @@ export function LeadRoom({ children }: { children?: ReactNode }) {
 export function Busy({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div role="status" aria-busy="true" aria-label={`Loading ${name}`} className="contents">
-      <Stack>{children}</Stack>
+      <WhileOffline>
+        <Stack>{children}</Stack>
+      </WhileOffline>
     </div>
   );
 }
