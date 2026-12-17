@@ -59,6 +59,7 @@ export const PREVIEW_KEYS: string[] = [
   'patterns/form-section',
   'patterns/freshness',
   'patterns/incident-card',
+  'patterns/install-row',
   'patterns/metric-tile',
   'patterns/page-loading',
   'patterns/period-select',

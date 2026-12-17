@@ -63,6 +63,7 @@ export const CARDS: Card[] = [
   { id: 'form-section', layer: 3, section: 'patterns', dir: 'src/components/patterns/form-section', Preview: dynamic(() => import('@/components/patterns/form-section/preview')) },
   { id: 'freshness', layer: 3, section: 'patterns', dir: 'src/components/patterns/freshness', Preview: dynamic(() => import('@/components/patterns/freshness/preview')) },
   { id: 'incident-card', layer: 3, section: 'patterns', dir: 'src/components/patterns/incident-card', Preview: dynamic(() => import('@/components/patterns/incident-card/preview')) },
+  { id: 'install-row', layer: 3, section: 'patterns', dir: 'src/components/patterns/install-row', Preview: dynamic(() => import('@/components/patterns/install-row/preview')) },
   { id: 'metric-tile', layer: 3, section: 'patterns', dir: 'src/components/patterns/metric-tile', Preview: dynamic(() => import('@/components/patterns/metric-tile/preview')) },
   { id: 'page-loading', layer: 3, section: 'patterns', dir: 'src/components/patterns/page-loading', Preview: dynamic(() => import('@/components/patterns/page-loading/preview')) },
   { id: 'period-select', layer: 3, section: 'patterns', dir: 'src/components/patterns/period-select', Preview: dynamic(() => import('@/components/patterns/period-select/preview')) },
