@@ -2,7 +2,8 @@
 
 import { cookies, headers } from 'next/headers';
 import { refresh } from 'next/cache';
-import { memberById, PERSONAS } from '@/data/access';
+import { authorizationKeyOf, memberById, PERSONAS } from '@/data/access';
+import { markKeptClear } from '@/lib/kept-server';
 import { MAX_AGE, VIEW_AS_COOKIE } from '@/lib/demo-gate';
 
 /** What `chooseViewAs` tells the person when the id it was handed cannot be chosen. */
@@ -19,5 +20,7 @@ export async function chooseViewAs(id: string): Promise<void> {
   if (!member || member.status !== 'Active') throw new Error(REFUSED);
   const secure = (await headers()).get('x-forwarded-proto') === 'https';
   (await cookies()).set(VIEW_AS_COOKIE, id, { httpOnly: true, path: '/', sameSite: 'lax', maxAge: MAX_AGE, secure });
+  // Switching who is signed in clears every page the previous person kept on this device.
+  await markKeptClear(authorizationKeyOf(member));
   refresh();
 }

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { app } from '@/app.config';
 import { COOKIE, MAX_AGE, VIEW_AS_COOKIE, expiresOf, gated, openPath, token } from '@/lib/demo-gate';
+import { KEPT_COOKIE, KEPT_MAX_AGE, KEPT_SIGNED_OUT } from '@/lib/kept-cookie';
 
 const cfg: { name: string; logo?: string } = app;
 
@@ -13,21 +14,31 @@ const cfg: { name: string; logo?: string } = app;
  */
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  if (!gated() || pathname === '/health' || openPath(pathname, cfg.logo)) return NextResponse.next();
+  if (pathname === '/health' || openPath(pathname, cfg.logo)) return NextResponse.next();
   const value = req.cookies.get(COOKIE)?.value;
+  const kept = { httpOnly: false, path: '/', sameSite: 'lax' as const, maxAge: KEPT_MAX_AGE, secure: req.headers.get('x-forwarded-proto') === 'https' };
+  const clearKept = (res: NextResponse) => {
+    // The sign-out marker is constant: visiting sign-in again is the same marker, never a second change.
+    if (req.cookies.has(KEPT_COOKIE)) res.cookies.set(KEPT_COOKIE, KEPT_SIGNED_OUT, kept);
+    return res;
+  };
   if (pathname === '/sign-in') {
     const res = NextResponse.next();
-    // A POST here is the sign-in itself, which sets the session; only a visit clears it.
-    if (req.method === 'GET' && value) res.cookies.set(COOKIE, '', { path: '/', maxAge: 0 });
+    // A POST here is the sign-in itself, which sets the session; only a visit clears it and the kept pages.
+    if (req.method === 'GET') {
+      if (gated() && value) res.cookies.set(COOKIE, '', { path: '/', maxAge: 0 });
+      clearKept(res);
+    }
     return res;
   }
+  if (!gated()) return NextResponse.next();
   const expires = expiresOf(value);
   if (!expires) {
-    if (pathname.startsWith('/api/')) return NextResponse.json({ error: 'Sign in to the demo first.' }, { status: 401 });
+    if (pathname.startsWith('/api/')) return clearKept(NextResponse.json({ error: 'Sign in to the demo first.' }, { status: 401 }));
     const to = req.nextUrl.clone();
     to.pathname = '/sign-in';
     to.search = '';
-    return NextResponse.redirect(to, 303);
+    return clearKept(NextResponse.redirect(to, 303));
   }
   const res = NextResponse.next();
   if (expires - Date.now() / 1000 < MAX_AGE / 2) {

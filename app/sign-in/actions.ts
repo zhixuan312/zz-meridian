@@ -3,7 +3,8 @@
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { COOKIE, MAX_AGE, VIEW_AS_COOKIE, samePassword, token } from '@/lib/demo-gate';
-import { PERSONAS } from '@/data/access';
+import { authorizationKeyOf, PERSONAS } from '@/data/access';
+import { markKeptClear } from '@/lib/kept-server';
 import { members } from '@/data/collections';
 import { chooseViewAs } from '@/data/view-as';
 
@@ -33,11 +34,13 @@ export async function demoSignIn(_: DemoSignInState, form: FormData): Promise<De
     await new Promise((r) => setTimeout(r, 600));
     return { error: 'password', persona: id };
   }
-  if (!(await personaOf(id))) return { error: 'persona', persona: id };
+  const member = await personaOf(id);
+  if (!member) return { error: 'persona', persona: id };
   const secure = (await headers()).get('x-forwarded-proto') === 'https';
   const jar = await cookies();
   jar.set(COOKIE, token(), { httpOnly: true, path: '/', sameSite: 'lax', maxAge: MAX_AGE, secure });
   jar.set(VIEW_AS_COOKIE, id, { httpOnly: true, path: '/', sameSite: 'lax', maxAge: MAX_AGE, secure });
+  await markKeptClear(authorizationKeyOf(member));
   redirect('/');
 }
 

@@ -277,6 +277,11 @@ export function KeptRuntime() {
     const check = () => {
       const now = readMarker();
       if (now === seen) return;
+      // The first marker a browser receives (from its first live connection) starts the watch; it is not a change.
+      if (seen === '' && now !== '') {
+        seen = now;
+        return;
+      }
       seen = now;
       clear();
     };

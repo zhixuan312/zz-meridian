@@ -20,6 +20,7 @@ import type { Member } from '@/data/sample';
 import type { AccessScope } from '@/data/access';
 import { invalidate, writeQueue } from '@/data/write-boundary';
 import { ReadOnlyError, readOnly } from '@/lib/demo-read-only';
+import { markKeptClear } from '@/lib/kept-server';
 
 /** Every refusal the boundary produces, in the frozen order the spec checks. */
 export const REFUSALS = {
@@ -142,6 +143,8 @@ async function updateStep(scope: AccessScope, ids: string[], patch: Record<strin
   const after = patch.status === undefined ? rows : rows.map((m) => (ids.includes(m.id) ? { ...m, status: patch.status as Member['status'] } : m));
   if (!after.some((m) => m.role === 'Owner' && m.status === 'Active')) throw new MemberRefusal(REFUSALS.lastOwner);
   const out = await members.update!(ids, patch);
+  // A status change changes who may read what: clear kept pages on this device and stamp the new session.
+  if (patch.status !== undefined) await markKeptClear(scope.authorizationKey);
   invalidate(await tag(scope.tenantId, 'members'));
   return out;
 }
@@ -156,6 +159,7 @@ async function removeStep(scope: AccessScope, ids: string[]): Promise<number> {
   const after = rows.filter((m) => !ids.includes(m.id));
   if (!after.some((m) => m.role === 'Owner' && m.status === 'Active')) throw new MemberRefusal(REFUSALS.lastOwner);
   const removed = await members.remove!(ids);
+  if (removed > 0) await markKeptClear(scope.authorizationKey);
   invalidate(await tag(scope.tenantId, 'members'));
   return removed;
 }
@@ -241,6 +245,8 @@ export async function assignMemberRole(input: { id: string; role: MainRole; addO
     const after = rows.map((m) => (m.id === input.id ? { ...m, role: input.role, addOns } : m));
     if (!after.some((m) => m.role === 'Owner' && m.status === 'Active')) throw new MemberRefusal(REFUSALS.lastOwner);
     await members.update!([input.id], { role: input.role, addOns });
+    // A role or add-on change changes what that person may see: clear kept pages on this device and stamp the change.
+    await markKeptClear(scope.authorizationKey);
     // The members' cached reads retire first: a failure in the Activity line must not leave the page showing the role
     // it just changed.
     invalidate(await tag(scope.tenantId, 'members'));

@@ -72,7 +72,7 @@ const DEFAULT_MEMBER = 'members_1';
 export const PERSONAS = ['members_1', 'members_2', 'members_4', 'members_5', 'members_12'] as const;
 
 /** The one place the scope key is built: the tenant, the member, their role and their add-ons deduped and sorted. */
-function authorizationKeyOf(member: { id: string; role: MainRole; addOns: readonly AddOn[] }): string {
+export function authorizationKeyOf(member: { id: string; role: MainRole; addOns: readonly AddOn[] }): string {
   return `${TENANT}:${member.id}:${member.role}:${[...new Set(member.addOns)].sort().join('+')}`;
 }
 
