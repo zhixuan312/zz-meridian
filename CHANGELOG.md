@@ -29,6 +29,7 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 - **A desktop page without a freshness stamp shows offline and update-ready.** PageFrame now draws the top-line status whenever the connection is down or an update is waiting, even when the page passes no `meta`. The folded phone summary keeps links and controls inside it pressable above the fold button, and a filter bar under 24rem (336px) of its own width makes Filters icon-only so Ask stays on the row (measured at 1024-1400px with the assistant open). The data table measures its phone-card facts only while its container is under 640px and again when the rows, loading state or fact columns change.
 - **A release no longer reloads an open page under a person.** The live layer stops refreshing when the server is on another build and the person moves to the new build only at the next page press, or when the app is hidden with nothing unsaved.
+- **Offline navigation no longer shows the browser's error page.** An address that was not read before draws the app's own `/offline` page with what is still here, and the page opens by itself when the connection returns.
 - The Tier 2 Web Vitals (LCP, INP, CLS and frames) now keep every page measured; since 0.39.0 only the last page measured was kept.
 
 ## [0.41.0] · 2026-12-16
