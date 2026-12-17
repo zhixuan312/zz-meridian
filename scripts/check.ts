@@ -26,7 +26,7 @@
  * - Every nav item's `needs` has the shape the rail can read: 'public', a grant `object:read|create|update|remove`, or an
  *   `{ allOf: [...] }` of them.
  * - Every nav item's `under` names an item of its own group that is not itself under another, in the same workspace, and
- *   no item has more than seven sub pages: the rail draws three levels and nothing it cannot draw.
+ *   no item has more than seven sub pages: the rail draws three levels and nothing it cannot draw. A managed file (and the template's offline and install app files) never imports by name an app.config export the template marks optional; a project without it deletes the export, so it is read through a namespace import.
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -34,7 +34,7 @@ import path from 'node:path';
 import { importTarget, projectAliases } from './lib/aliases.ts';
 import { checkBrief, scanReferences, SKILL_TREES, STALE_SURFACES, staleClaims } from './lib/context-check.ts';
 import { navTrailProblems, navUnderProblems } from './lib/nav-under.ts';
-import { blankedText, dayCutFiles, dayCutProblems, noDirectQuery, presentationDoesNotRead, resolveSpec as resolveProjectSpec, valueImports, walk as walkIn } from './lib/layer-rules.ts';
+import { blankedText, dayCutFiles, dayCutProblems, noDirectQuery, optionalConfigImports, presentationDoesNotRead, resolveSpec as resolveProjectSpec, valueImports, walk as walkIn } from './lib/layer-rules.ts';
 import { APP_DIR, agentPageSpec, agentSection, specRoute, viewToolPages } from './lib/routes.ts';
 import { keepProblems, unresolved, parseJournal, parseKeep, parseResolutions, verifiedRetirements, type Hash, type Retirement } from './lib/update-session.ts';
 import { cards } from './registry.ts';
@@ -427,14 +427,14 @@ let drift: string[] = [];
     try { kept = new Set(parseKeep(read('.meridian/keep.json')).map((k) => k.path)); } catch { /* no register, or one reported above */ }
     drift = Object.entries(effective.files).filter(([p, h]) => !kept.has(p) && sha256(p) !== h).map(([p]) => (sha256(p) === null ? `${p} (missing)` : p)).sort();
   }
-  const logo = (app as { logo?: unknown }).logo;
-  if (logo !== undefined) {
-    const source = logoSource(logo);
-    if (!source) problems.push(`src/app.config.ts: app.logo ${JSON.stringify(logo)} is not a root-relative SVG path such as "/logo.svg"`);
+  const logo = (app as { logo?: unknown }).logo; if (logo !== undefined) {
+    const source = logoSource(logo); if (!source) problems.push(`src/app.config.ts: app.logo ${JSON.stringify(logo)} is not a root-relative SVG path such as "/logo.svg"`);
     else if (!fs.existsSync(path.join(ROOT, 'public', source))) problems.push(`src/app.config.ts: app.logo is ${source}, but public${source} does not exist`);
   }
 }
 
+const optional = optionalConfigImports({ root: ROOT, aliases: ALIASES }, effective?.files ?? null); judged.push(['managed files reading app.config', optional.judged]);
+for (const { file, line, name } of optional.problems) problems.push(`${file}:${line}: imports app.config export ${name} by name; it is optional and a project without it has no such export (read app.config through a namespace import and treat ${name} as optional)`);
 // ── The template's request boundaries ────────────────────────────────────────────────────────────────
 // Three places read the request: the console layout, which hands the shell a promise, the not-found page, which streams
 // the address in, and the sign-in page's panel, which streams in as the demo's password or the product's sign-in, set by

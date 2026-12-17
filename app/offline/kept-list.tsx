@@ -2,16 +2,19 @@
 
 import { useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { app, nav, workspaces } from '@/app.config';
+import * as appConfig from '@/app.config';
 import { formatShowing, keptPaths } from '@/lib/kept';
 
 type Row = { href: string; label: string; at: number };
+/** A project without workspaces deletes the export: read it as optional, as the shell does. */
+type NamedWorkspaces = Record<string, { label: string; homeHref: string }>;
 
 /** Pages kept on this device, the tabs in the app's own order first, each with the time it was read. */
 function rowsFrom(kept: Map<string, number>): Row[] {
   const labels = new Map<string, string>();
-  for (const group of nav) for (const item of group.items) labels.set(item.href, item.label);
-  for (const workspace of Object.values(workspaces)) if (!labels.has(workspace.homeHref)) labels.set(workspace.homeHref, workspace.label);
+  for (const group of appConfig.nav) for (const item of group.items) labels.set(item.href, item.label);
+  const spaces = (appConfig as { workspaces?: NamedWorkspaces }).workspaces;
+  for (const workspace of Object.values(spaces ?? {})) if (!labels.has(workspace.homeHref)) labels.set(workspace.homeHref, workspace.label);
   const labelFor = (href: string) => {
     const url = new URL(href, 'http://local');
     const exact = labels.get(url.pathname);
@@ -22,7 +25,7 @@ function rowsFrom(kept: Map<string, number>): Row[] {
         return rest ? `${label} · ${rest}` : label;
       }
     }
-    return url.pathname === '/' ? app.name : url.pathname.replace(/^\//, '').split('/').join(' · ');
+    return url.pathname === '/' ? appConfig.app.name : url.pathname.replace(/^\//, '').split('/').join(' · ');
   };
   const order = [...labels.keys()];
   const known = order.flatMap((href) => {

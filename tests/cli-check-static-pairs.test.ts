@@ -71,6 +71,7 @@ const RULES: Rule[] = [
   { id: 'a nav item needs a shape the rail can read', source: 'nav item ${item.href}', pairedIn: { file: RULE_TESTS, needle: 'nav item \\/' } },
   { id: 'a sub page is under an item the rail can draw it under', source: 'navUnderProblems(nav)', batch: 'T', fails: ['src/app.config.ts: nav item /requests is under /nowhere, which is no item of its group'] },
   { id: "a page's trail is its own route's", source: 'navTrailProblems(walk(APP_DIR', batch: 'T', fails: ["app/(dashboard)/requests/page.tsx: navTrail('/usage') is another page's trail; this file's route is /requests"] },
+  { id: 'managed code reads an optional app.config export optionally', source: 'imports app.config export ${name} by name', pairedIn: { file: 'tests/cli-check-managed-config-import.test.ts', needle: 'imports app.config export workspaces by name' } },
   // The update session, the keep register and the logo (an adopted project).
   { id: 'a completed history journal reads back', source: '${file}: ${(e as Error)', batch: 'M1', fails: [/\.meridian\/history\/0\.1\.0\/a\/state\.json: state\.json: not valid JSON/] },
   { id: 'one update session at most', source: 'update sessions (', batch: 'M1', fails: ['.meridian/update: 2 update sessions (0.2.0, 0.3.0); finish or abort all but one'] },

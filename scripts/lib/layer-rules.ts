@@ -157,3 +157,38 @@ export function noDirectQuery(tree: LayerTree): RuleProblem[] {
   }
   return problems;
 }
+
+// ── managed code reads an optional app.config export optionally ──────────────────────────────────────
+/** Exports `src/app.config.ts` documents as optional: a project without them deletes the declaration. */
+const OPTIONAL_CONFIG_EXPORTS = new Set(['workspaces', 'WorkspaceId']);
+const TEMPLATE_MANAGED = /^(?:(?:tokens|src\/styles|src\/components|scripts|src\/lib|\.agents|\.claude)\/|(?:src\/views\/console-chrome\.tsx|tests\/setup\.ts|public\/sw\.js|src\/logic\/(?:after-start|derivations|summarise)\.ts))$/;
+const TEMPLATE_TEAM_OWNED = /^(?:scripts\/verify\.config\.ts|scripts\/verify\.baseline\.json|scripts\/check\.local\.ts)$/;
+const OFFLINE_INSTALL_APP = /^app\/(?:manifest\.ts|icons\/\[icon\]\/route\.tsx|offline\/(?:page|kept-list|try-again)\.tsx)$/;
+
+/**
+ * Named imports of an optional `src/app.config.ts` export from the project's managed files — in the template, its
+ * shipped files plus the offline and install app files the release brings. A project without the export deletes it,
+ * so such a file cannot load there; the configuration is read through a namespace import and the export treated as
+ * optional. Files the template does not ship, previews and the team's own config are not judged.
+ */
+export function optionalConfigImports(tree: LayerTree, manifest: Record<string, string> | null): { problems: { file: string; line: number; name: string }[]; judged: number } {
+  const template = [...['src', 'scripts', 'app', '.agents', '.claude'].flatMap((dir) => walk(tree.root, dir, /\.tsx?$/)), ...['tests/setup.ts', 'public/sw.js'].filter((f) => fs.existsSync(path.join(tree.root, f)))];
+  const files = (manifest
+    ? Object.keys(manifest)
+    : template.map((f) => f.split(path.sep).join('/')).filter((f) => (TEMPLATE_MANAGED.test(f) || OFFLINE_INSTALL_APP.test(f)) && !TEMPLATE_TEAM_OWNED.test(f)))
+    .filter((f) => /\.(?:[cm]?tsx?|jsx?)$/.test(f) && fs.existsSync(path.join(tree.root, f)) && !/(^|\/)preview\.tsx$/.test(f));
+  const problems: { file: string; line: number; name: string }[] = [];
+  for (const file of files) {
+    const src = sourceOf(tree, file);
+    for (const m of src.matchAll(/\bimport\s+(?:type\s+)?([^'";]*?)\s*from\s*['"]([^'"]+)['"]/g)) {
+      if (resolveSpec(file, m[2], tree.aliases, tree.root) !== 'src/app.config.ts') continue;
+      const named = m[1].match(/\{([\s\S]*?)\}/);
+      if (!named) continue;
+      for (const part of named[1].split(',').map((x) => x.trim()).filter(Boolean)) {
+        const name = part.replace(/^type\s+/, '').split(/\s+as\s+/)[0]!.trim();
+        if (OPTIONAL_CONFIG_EXPORTS.has(name)) problems.push({ file, line: lineOf(src, m.index!), name });
+      }
+    }
+  }
+  return { problems, judged: files.length };
+}
