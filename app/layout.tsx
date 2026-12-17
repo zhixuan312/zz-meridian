@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { Suspense } from 'react';
 import localFont from 'next/font/local';
 import { app } from '@/app.config';
 import { PREPAINT } from '@/lib/preferences';
@@ -54,7 +55,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Providers>
           {children}
-          <KeptRuntime />
+          {/* KeptRuntime reads the address (usePathname) and the offline API: behind its own boundary, that read stays
+              out of the page's shell, so a parameter the build did not know still prerenders the page around it. */}
+          <Suspense fallback={null}>
+            <KeptRuntime />
+          </Suspense>
         </Providers>
       </body>
     </html>
