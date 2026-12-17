@@ -4,6 +4,8 @@ Bring [ZZ Meridian](https://github.com/zhixuan312/zz-meridian), a dashboard desi
 project, or start a new dashboard on it. The package copies the files in and installs the agent skill; nothing in your
 dashboard depends on it afterwards.
 
+See what it builds at [meridian.zz.place](https://meridian.zz.place), the open, read-only demo of the template and its Design Atlas.
+
 ## The one sentence
 
 Give your coding agent (Codex, Claude Code, or any agent that can run a shell) this, with what you want in your own

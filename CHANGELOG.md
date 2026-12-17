@@ -2,6 +2,12 @@
 
 Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very large feature release, is a major. Whatever the number, an entry says under Breaking what breaks and what to do instead.
 
+## [Unreleased]
+
+### Changed
+
+- The READMEs and the npm page link to the open demo at meridian.zz.place.
+
 ## [0.42.0] · 2026-12-17
 
 ### Added

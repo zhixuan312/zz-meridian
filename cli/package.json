@@ -19,7 +19,7 @@
     "url": "git+https://github.com/zhixuan312/zz-meridian.git",
     "directory": "cli"
   },
-  "homepage": "https://github.com/zhixuan312/zz-meridian#readme",
+  "homepage": "https://meridian.zz.place",
   "bugs": "https://github.com/zhixuan312/zz-meridian/issues",
   "keywords": [
     "dashboard",
