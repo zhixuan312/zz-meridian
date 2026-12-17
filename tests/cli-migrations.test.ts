@@ -909,3 +909,87 @@ describe('the 0.39.5 migrations about a CI workflow', () => {
     expect(ids).not.toContain('reported-not-blocking');
   });
 });
+
+// 0.42.0: offline reading and install. One migration lists the app files an existing project adds, the two Next
+// switches, the phone bar in the layout, the auth proxy exceptions, and the shell changes (`AppShell bar`,
+// `PageFrame primary`, `NavTrigger` and the phone drawer removed).
+describe('the 0.42.0 offline and install migration', () => {
+  const id = 'offline-install';
+  const APP_FILES = ['manifest.ts', 'icons/[icon]/route.tsx', 'offline/page.tsx', 'offline/kept-list.tsx', 'offline/try-again.tsx'];
+  const oldFiles = (app: string) => ({
+    [`${app}/(dashboard)/layout.tsx`]: "import { AppShell } from '@/components/base/shell';\nexport default function L({ children }) { return <AppShell rail={<Rail />} assistant={a}>{children}</AppShell>; }\n",
+    [`${app}/(dashboard)/keys/page.tsx`]: "import { PageFrame } from '@/components/base/shell';\n<PageFrame title=\"Keys\" actions={can ? <Button variant=\"primary\">Create key</Button> : undefined}><Body /></PageFrame>\n",
+    'src/views/tickets.tsx': "import { PageFrame } from '@/components/base/shell';\n<PageFrame title=\"Tickets\" actions={<NewTicket />}><Body /></PageFrame>\n",
+    'tests/shell.test.tsx': "import { AppShell, NavTrigger } from '@/components/base/shell';\n<NavTrigger />\n",
+    'src/views/help.tsx': "import { useNavDrawer } from '@/components/base/use-nav-drawer';\n",
+    'next.config.ts': "export default { cacheComponents: true, partialPrefetching: true, experimental: { turbopackChunking: {} } };\n",
+    'proxy.ts': "import { NextResponse } from 'next/server';\nexport function proxy(req) { if (!req.cookies.get('session')) return NextResponse.redirect(new URL('/sign-in', req.url)); return NextResponse.next(); }\n",
+  });
+  const newFiles = (app: string) => ({
+    [`${app}/(dashboard)/layout.tsx`]: "import { AppShell } from '@/components/base/shell';\nexport default function L({ children }) { return <AppShell rail={<Rail />} bar={<WorkspaceBar />} assistant={a}>{children}</AppShell>; }\n",
+    [`${app}/(dashboard)/keys/page.tsx`]: "import { PageFrame } from '@/components/base/shell';\n<PageFrame title=\"Keys\" primary={can ? <Button variant=\"primary\">Create key</Button> : undefined}><Body /></PageFrame>\n",
+    'src/views/tickets.tsx': "import { PageFrame } from '@/components/base/shell';\n<PageFrame title=\"Tickets\" actions={<Filters />} primary={<NewTicket />}><Body /></PageFrame>\n",
+    'src/views/help.tsx': "export const help = 'No drawer here.';\n",
+    'tests/shell.test.tsx': "import { AppShell } from '@/components/base/shell';\nexport const ok = true;\n",
+    'next.config.ts': "export default { cacheComponents: true, partialPrefetching: true, experimental: { useOffline: true, staleTimes: { dynamic: 300, static: 300 } } };\n",
+    'proxy.ts': "import { NextResponse } from 'next/server';\nconst PUBLIC = ['/manifest.webmanifest', '/icons', '/sw.js', '/offline'];\nexport function proxy(req) { if (!PUBLIC.some((p) => req.nextUrl.pathname.startsWith(p)) && !req.cookies.get('session')) return NextResponse.redirect(new URL('/sign-in', req.url)); return NextResponse.next(); }\n",
+    [`${app}/manifest.ts`]: 'export default function manifest() { return {}; }\n',
+    [`${app}/icons/[icon]/route.tsx`]: 'export function GET() { return new Response(); }\n',
+    [`${app}/offline/page.tsx`]: 'export default function Offline() { return null; }\n',
+    [`${app}/offline/kept-list.tsx`]: 'export function KeptList() { return null; }\n',
+    [`${app}/offline/try-again.tsx`]: 'export function TryAgain() { return null; }\n',
+  });
+
+  it('is declared for 0.42.0 and keeps reporting while a project still lacks the release\'s files or shapes', () => {
+    expect(byId(id).since).toBe('0.42.0');
+    expect(releaseMigrations(project({ 'next.config.ts': 'export default {};\n', 'app/offline/page.tsx': 'x', 'app/offline/kept-list.tsx': 'x', 'app/offline/try-again.tsx': 'x', 'app/manifest.ts': 'x', 'app/icons/[icon]/route.tsx': 'x' }), '0.41.0', '0.42.0').map((m) => m.id)).toContain(id);
+    const root = project({ 'next.config.ts': 'export default {};\n' });
+    expect(releaseMigrations(root, '0.42.0', '0.42.1').map((m) => m.id)).toContain(id);
+  });
+
+  it.each(['app', 'src/app'])('names the files to add and the old shapes under %s, and clears them once migrated', (app) => {
+    const old = byId(id).applies(project(oldFiles(app)), '0.41.0');
+    expect(old).toEqual([
+      `${app}/(dashboard)/keys/page.tsx`,
+      `${app}/(dashboard)/layout.tsx`,
+      ...APP_FILES.map((f) => `${app}/${f}`).sort(),
+      'next.config.ts',
+      'proxy.ts',
+      'src/views/help.tsx',
+      'tests/shell.test.tsx',
+    ].sort());
+    expect(byId(id).applies(project(newFiles(app)), '0.41.0')).toBeNull();
+  });
+
+  it('reads nested JSX in AppShell props and does not mistake a value naming "bar" for the prop', () => {
+    const layout = (props: string) => project({ 'app/(dashboard)/layout.tsx': `export default () => <AppShell ${props} />;\n` });
+    expect(byId(id).applies(layout('rail={<Rail title="bar" />} assistant={a}'), '0.41.0')).toEqual(['app/(dashboard)/layout.tsx', 'app/icons/[icon]/route.tsx', 'app/manifest.ts', 'app/offline/kept-list.tsx', 'app/offline/page.tsx', 'app/offline/try-again.tsx'].sort());
+  });
+
+  it('finds a PageFrame main button still in actions and the removed NavTrigger or drawer import in any team file', () => {
+    const old = project({
+      'src/views/keys.tsx': "export const v = <PageFrame actions={<Suspense><Button variant='primary'>Create</Button></Suspense>} />;\n",
+      'src/views/tickets.tsx': 'export const v = <PageFrame actions={<Button variant={"primary"}>New</Button>} />;\n',
+      'src/views/members.tsx': 'export const v = <PageFrame actions={<Button>Cancel</Button>} primary={<Button variant="primary">Invite</Button>} />;\n',
+      'src/views/help.tsx': 'export const v = <AppShell rail={null} />;\n',
+      'tests/drawer.test.tsx': "import { useNavDrawer } from '@/components/base/use-nav-drawer';\n",
+    });
+    expect(byId(id).applies(old, '0.41.0')).toEqual(['src/views/keys.tsx', 'src/views/tickets.tsx', 'tests/drawer.test.tsx']);
+  });
+
+  it('finds a Next config missing either offline switch, and an auth proxy that does not let the install files through', () => {
+    const flags = (src: string) => byId(id).applies(project({ 'next.config.ts': src }), '0.41.0');
+    for (const src of [
+      'export default {};\n',
+      'export default { experimental: { useOffline: true } };\n',
+      'export default { experimental: { staleTimes: { dynamic: 300, static: 300 } } };\n',
+      'export default { experimental: { useOffline: true, staleTimes: { dynamic: 0, static: 300 } } };\n',
+    ]) expect(flags(src)).toEqual(['next.config.ts']);
+    expect(flags('export default { experimental: { staleTimes: { static: 300, dynamic: 300 }, useOffline: true } };\n')).toBeNull();
+    const proxy = (src: string) => byId(id).applies(project({ 'proxy.ts': src }), '0.41.0');
+    expect(proxy("if (!ok) return NextResponse.redirect('/sign-in');\n")).toEqual(['proxy.ts']);
+    expect(proxy("const open = ['/manifest.webmanifest', '/icons', '/sw.js'];\nif (!ok) return NextResponse.redirect('/sign-in');\n")).toEqual(['proxy.ts']);
+    expect(proxy("import { openPath } from '@/lib/demo-gate';\nif (!openPath(p) && !ok) return NextResponse.redirect('/sign-in');\n")).toBeNull();
+    expect(proxy("if (!ok) return NextResponse.redirect('/login');\n// /manifest.webmanifest /icons /sw.js /offline\n")).toBeNull();
+  });
+});

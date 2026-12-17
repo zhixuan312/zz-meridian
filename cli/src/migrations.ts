@@ -188,6 +188,137 @@ function removedCommandMentions(root: string, markdown: boolean): string[] | nul
   return hits.size > 0 ? [...hits].sort() : null;
 }
 
+
+/** The attributes of one JSX opening tag, by top-level name, each value as written (`{…}`, a string or a bare word). Nested tags inside a prop value are skipped by brace depth. */
+function tagAttributes(tag: string): Map<string, string> {
+  const out = new Map<string, string>();
+  let i = 0;
+  while (i < tag.length) {
+    while (i < tag.length && /\s/.test(tag[i]!)) i++;
+    if (i >= tag.length) break;
+    if (tag[i] === '/' && tag[i + 1] === '>') break;
+    if (tag.startsWith('{...', i)) {
+      let depth = 0;
+      let quote: string | null = null;
+      for (; i < tag.length; i++) {
+        const ch = tag[i]!;
+        if (quote) { if (ch === '\\') i++; else if (ch === quote) quote = null; continue; }
+        if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+        else if (ch === '{') depth++;
+        else if (ch === '}' && --depth === 0) { i++; break; }
+      }
+      continue;
+    }
+    const start = i;
+    while (i < tag.length && /[\w$-]/.test(tag[i]!)) i++;
+    const name = tag.slice(start, i);
+    if (!name) { i++; continue; }
+    while (i < tag.length && /\s/.test(tag[i]!)) i++;
+    if (tag[i] !== '=') { out.set(name, ''); continue; }
+    i++;
+    while (i < tag.length && /\s/.test(tag[i]!)) i++;
+    const vstart = i;
+    if (tag[i] === '{') {
+      let depth = 0;
+      let quote: string | null = null;
+      for (; i < tag.length; i++) {
+        const ch = tag[i]!;
+        if (quote) { if (ch === '\\') i++; else if (ch === quote) quote = null; continue; }
+        if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+        else if (ch === '{') depth++;
+        else if (ch === '}' && --depth === 0) { i++; break; }
+      }
+    } else if (tag[i] === '"' || tag[i] === "'") {
+      const quote = tag[i++]!;
+      while (i < tag.length && tag[i] !== quote) {
+        if (tag[i] === '\\') i++;
+        i++;
+      }
+      i++;
+    } else {
+      while (i < tag.length && !/\s/.test(tag[i]!)) i++;
+      if (tag[i - 1] === '/' && tag[i] === '>') i--;
+    }
+    out.set(name, tag.slice(vstart, i));
+  }
+  return out;
+}
+
+/** Every opening tag `<name …>` in a source file, as its top-level attributes. */
+function jsxTagAttrs(src: string, name: string): Map<string, string>[] {
+  const out: Map<string, string>[] = [];
+  const re = new RegExp(`<${name}\\b`, 'g');
+  for (const m of src.matchAll(re)) {
+    let i = m.index! + m[0].length;
+    let depth = 0;
+    let quote: string | null = null;
+    for (; i < src.length; i++) {
+      const ch = src[i]!;
+      if (quote) { if (ch === '\\') i++; else if (ch === quote) quote = null; continue; }
+      if (ch === '"' || ch === "'" || ch === '`') { quote = ch; continue; }
+      if (ch === '{') depth++;
+      else if (ch === '}') depth--;
+      else if (ch === '>' && depth === 0) { out.push(tagAttributes(src.slice(m.index! + m[0].length, i))); break; }
+    }
+  }
+  return out;
+}
+
+/** Whether the project's Next config sets both offline switches: `useOffline` and five-minute `staleTimes`. */
+function setsOfflineFlags(src: string): boolean {
+  const stale = /\bstaleTimes\s*:\s*\{[^}]*\bdynamic\s*:\s*300\b[^}]*\bstatic\s*:\s*300\b[^}]*\}/.test(src)
+    || /\bstaleTimes\s*:\s*\{[^}]*\bstatic\s*:\s*300\b[^}]*\bdynamic\s*:\s*300\b[^}]*\}/.test(src);
+  return /\buseOffline\s*:\s*true\b/.test(src) && stale;
+}
+
+/** The auth proxy or middleware files a Next project can keep, under the app folder or `src/`. */
+const PROXY_FILES = ['proxy', 'middleware'].flatMap((n) => ['ts', 'tsx', 'js', 'jsx'].flatMap((ext) => [`${n}.${ext}`, `src/${n}.${ext}`]));
+
+/** The app folder the project builds from, for files a migration adds: `app/` or `src/app/`. */
+function appDirOf(root: string): string | null {
+  for (const dir of APP_DIRS) {
+    try { if (fs.statSync(path.join(root, dir)).isDirectory()) return dir; } catch { /* absent */ }
+  }
+  return null;
+}
+
+/** The files the 0.42.0 release adds to a project's app folder: the manifest, the install icons and the offline page. */
+const OFFLINE_APP_FILES = ['manifest.ts', 'icons/[icon]/route.tsx', 'offline/page.tsx', 'offline/kept-list.tsx', 'offline/try-again.tsx'];
+
+/** A migration's `applies` for release 0.42.0: the install and offline files a project still has to add, and the shapes the release changed. */
+function offlineInstallApplies(root: string): string[] | null {
+  const hits = new Set<string>();
+  const app = appDirOf(root);
+  if (app !== null) {
+    for (const rel of OFFLINE_APP_FILES) {
+      if (text(root, `${app}/${rel}`) === null) hits.add(`${app}/${rel}`);
+    }
+  }
+  for (const rel of nextConfigFiles(root)) {
+    if (!setsOfflineFlags(text(root, rel) ?? '')) hits.add(rel);
+  }
+  // The dashboard layout passes the phone bar to AppShell; the old drawer and its trigger are gone.
+  for (const { rel, src } of teamSources(root)) {
+    if (appPath(rel) !== null && /^layout\.tsx?$/.test(base(rel))) {
+      if (jsxTagAttrs(src, 'AppShell').some((attrs) => !attrs.has('bar'))) hits.add(rel);
+    }
+    if (!rel.startsWith('tests/')) {
+      if (jsxTagAttrs(src, 'PageFrame').some((attrs) => /\bvariant\s*=\s*(?:"primary"|'primary'|\{\s*["']primary["']\s*\})/.test(attrs.get('actions') ?? ''))) hits.add(rel);
+    }
+    if (/\bNavTrigger\b|\buseNavDrawer\b|\buse-nav-drawer\b/.test(src)) hits.add(rel);
+  }
+  for (const rel of PROXY_FILES) {
+    const src = text(root, rel);
+    if (src === null) continue;
+    const gates = /\b(?:NextResponse|Response)\.redirect\s*\(|\bredirect\s*\(/.test(src) && /sign-?in|login|unauthori[sz]ed|session|cookie/i.test(src);
+    if (!gates) continue;
+    const covers = /\bopenPath\b/.test(src)
+      || (/manifest\.webmanifest/.test(src) && /sw\.js/.test(src) && /\/icons\b|icons\//.test(src) && /\/offline\b/.test(src));
+    if (!covers) hits.add(rel);
+  }
+  return hits.size > 0 ? [...hits].sort() : null;
+}
+
 const APP_DIRS = ['app', 'src/app'];
 /** The route's path within either supported App Router folder, or null outside one. */
 const appPath = (rel: string): string | null => rel.startsWith('app/') ? rel.slice(4) : rel.startsWith('src/app/') ? rel.slice(8) : null;
@@ -432,6 +563,15 @@ const importsAMovedModule = (root: string): string[] | null =>
     || REMOVED_CARD_EXPORTS.some(([module, symbol]) => readsRemovedExport(rel, src, module, [symbol])));
 
 export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
+  {
+    id: 'offline-install',
+    since: '0.42.0',
+    recurring: true,
+    applies: offlineInstallApplies,
+    summary: 'Offline reading and install: manifest, icons and offline page, two Next switches, the phone bar on AppShell, the auth proxy exceptions, and the shell changes (`AppShell bar`, `PageFrame primary`, `NavTrigger` and the phone drawer removed).',
+    instructions: 'Read "Offline" in `docs/data-layers.md` and the phone guidance in `src/components/base/shell/README.md`. Add the release\'s `app/manifest.ts`, `app/icons/[icon]/route.tsx` and `app/offline/` files (bring `src/lib/kept.ts`, `src/lib/kept-nav.ts`, `src/lib/kept-cookie.ts`, `src/lib/kept-server.ts` and `public/sw.js` with it; the update writes those managed files, and `npx zz-meridian@<target> create <scratch> --no-install` gives the rest): adjust the `@/` imports to your aliases and the relative `tokens/` imports for your app folder (`src/app` is one level deeper). In `next.config.ts` set `experimental: { useOffline: true, staleTimes: { dynamic: 300, static: 300 } }` (both are needed for a kept page to open offline and for a release not to reload an open page). In `app/layout.tsx` add `metadata.manifest = \'/manifest.webmanifest\'`, the `appleWebApp` and `viewportFit: \'cover\'` settings, the `/icons/any-180` apple-touch-icon link, the four `--safe-*` styles and `KeptRuntime` (mount it inside the providers); in `app/(dashboard)/layout.tsx` pass `bar={<WorkspaceBar access={access} />}` to `AppShell` and bring the `phone-bar` pattern and `WorkspaceBar` from the release. The shell no longer exports `NavTrigger` and no longer draws the phone drawer: remove `NavTrigger` and `use-nav-drawer` imports and uses (the phone-bar pattern takes their place). On `PageFrame`, move the page\'s main button from `actions` to `primary`; secondary controls stay in `actions`. In your own auth proxy or middleware, let `/manifest.webmanifest`, `/icons/*`, `/sw.js` and `/offline` through before the sign-in redirect, and keep its sign-out, person-switch and grant-change paths calling `markKeptClear` from `@/lib/kept-server` so kept pages are cleared there too.',
+    checks: TEST_AND_BUILD,
+  },
   {
     id: 'test-t2-gate',
     since: '0.41.0',

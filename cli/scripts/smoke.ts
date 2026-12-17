@@ -213,7 +213,7 @@ const said = (r: Ran) => [r.out, r.err, r.log].join('\n');
  * The migrations `cli/src/migrations.ts` declares since 0.5.0: changes in the team's own files, resolved by editing them.
  * A release that adds a migration adds it here and to `bringReleaseOver`, or the origins before it fail at finalize.
  */
-const RELEASE_IDS = ['verify-modes', 'shell-assistant-promise', 'assistant-available-promise', 'clock-now-required', 'cache-components-config', 'connection-boundaries', 'authorized-read', 'scoped-invalidation', 'live-provider', 'authorized-endpoints', 'share-view-context', 'agent-reads-section', 'assistant-view-tools', 'nav-needs', 'agent-reads-own-group', 'refusal-declared', 'managed-exports-removed', 'view-tool-page-explore', 'agent-does-here-section', 'sample-pages-renamed', 'marker-measured-on-observe', 'view-page-matched-as-next', 'journey-moved', 'today-in-timezone', 'no-data-mark', 'table-grid', 'four-layers', 'direct-query-escape', 'app-description', 'live-stream-shutdown', 'missing-routes', 'use-size-callback-ref', 'self-hosted-fonts', 'nav-item-fields', 'workspace-homes-moved', 'env-reset-before-each', 'computed-series-slot', 'proposal-approve-required', 'open-command-moved', 'kept-file-lacks-export', 'explore-filter-type', 'reported-not-blocking', 'test-t2-gate', 'stage-perf-removed'];
+const RELEASE_IDS = ['verify-modes', 'shell-assistant-promise', 'assistant-available-promise', 'clock-now-required', 'cache-components-config', 'connection-boundaries', 'authorized-read', 'scoped-invalidation', 'live-provider', 'authorized-endpoints', 'share-view-context', 'agent-reads-section', 'assistant-view-tools', 'nav-needs', 'agent-reads-own-group', 'refusal-declared', 'managed-exports-removed', 'view-tool-page-explore', 'agent-does-here-section', 'sample-pages-renamed', 'marker-measured-on-observe', 'view-page-matched-as-next', 'journey-moved', 'today-in-timezone', 'no-data-mark', 'table-grid', 'four-layers', 'direct-query-escape', 'app-description', 'live-stream-shutdown', 'missing-routes', 'use-size-callback-ref', 'self-hosted-fonts', 'nav-item-fields', 'workspace-homes-moved', 'env-reset-before-each', 'computed-series-slot', 'proposal-approve-required', 'open-command-moved', 'kept-file-lacks-export', 'explore-filter-type', 'reported-not-blocking', 'test-t2-gate', 'stage-perf-removed', 'offline-install'];
 
 const filesUnder = (dir: string, rel = ''): string[] => {
   if (!fs.existsSync(path.join(dir, rel))) return [];
@@ -222,6 +222,24 @@ const filesUnder = (dir: string, rel = ''): string[] => {
     return e.isDirectory() ? filesUnder(dir, p) : [p];
   });
 };
+
+/** The two offline switches 0.42.0 adds to the Next config, beside whatever else experimental holds. */
+function addOfflineFlags(t: string): string {
+  const hasUse = /\buseOffline\s*:\s*true\b/.test(t);
+  const hasStale = /\bstaleTimes\s*:\s*\{[^}]*\bdynamic\s*:\s*300\b[^}]*\bstatic\s*:\s*300\b[^}]*\}/.test(t)
+    || /\bstaleTimes\s*:\s*\{[^}]*\bstatic\s*:\s*300\b[^}]*\bdynamic\s*:\s*300\b[^}]*\}/.test(t);
+  if (hasUse && hasStale) return t;
+  if (!/\bexperimental\s*:\s*\{/.test(t)) {
+    const line = `  experimental: {${hasUse ? '' : ' useOffline: true,'}${hasStale ? '' : ' staleTimes: { dynamic: 300, static: 300 }'}},\n`;
+    return t.replace(/(\n\s*)\};/, `$1${line}};`);
+  }
+  let out = t;
+  if (!hasUse) out = out.replace(/(\bexperimental\s*:\s*\{)/, '$1\n    useOffline: true,');
+  if (!hasStale) out = /\buseOffline\s*:\s*true,/.test(out)
+    ? out.replace(/(\buseOffline\s*:\s*true,)/, '$1\n    staleTimes: { dynamic: 300, static: 300 },')
+    : out.replace(/(\bexperimental\s*:\s*\{)/, '$1\n    staleTimes: { dynamic: 300, static: 300 },');
+  return out;
+}
 
 /**
  * What `references/update.md` tells an agent to do for this release's migrations, on a project whose files are the
@@ -306,6 +324,13 @@ function bringReleaseOver(proj: string, route: string, reported: string[] = [], 
   // route policy `not run` for it (the origin cases below exercise that; the walking skeleton makes the edit).
   if (route === 'adopt') {
     if (!keepConfig) edit(proj, 'next.config.ts', (t) => t.replace(/\/\* config options here \*\//, 'cacheComponents: true,\n  partialPrefetching: true,'));
+    if (reported.includes('offline-install')) {
+      const created = createdRelease();
+      for (const rel of ['app/manifest.ts', 'app/icons/[icon]/route.tsx', 'app/offline/page.tsx', 'app/offline/kept-list.tsx', 'app/offline/try-again.tsx']) {
+        if (!fs.existsSync(path.join(proj, rel))) write(proj, rel, read(created, rel).replace(/(['"])@\//g, '$1@meridian/'));
+      }
+      if (!keepConfig) edit(proj, 'next.config.ts', addOfflineFlags);
+    }
     return;
   }
   // Each file as a project created with this release holds it: the template after `create`'s product pass, which has no
@@ -348,6 +373,7 @@ function bringReleaseOver(proj: string, route: string, reported: string[] = [], 
   write(proj, 'scripts/verify.config.ts', read(created, 'scripts/verify.config.ts'));
   // The 0.5.0 flags, added only to a config that lacks them: a project created since already has them.
   edit(proj, 'next.config.ts', (t) => (/\bcacheComponents\s*:/.test(t) ? t : t.replace('reactStrictMode: true,', 'reactStrictMode: true,\n  cacheComponents: true,\n  partialPrefetching: true,')));
+  if (reported.includes('offline-install')) edit(proj, 'next.config.ts', addOfflineFlags);
 }
 
 /** A project created with the release under test, made once with the origins' name: what this release's `create` writes. */
