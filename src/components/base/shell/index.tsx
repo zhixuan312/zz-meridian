@@ -5,6 +5,7 @@ import { ChevronDown, ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import * as appConfig from '@/app.config';
+import type { NavGroup } from '@/lib/app-contract';
 import { cn } from '@/lib/cn';
 import { usePreferences } from '@/components/base/providers';
 import { ConsoleSurface } from '@/components/base/surface';
@@ -552,7 +553,9 @@ function workspaceLabel(path: string): string | undefined {
   if (!spaces) return undefined;
   if (Object.keys(spaces).length === 1) return appConfig.app.workspace;
   const clean = path.length > 1 ? path.replace(/\/+$/, '') : path;
-  const owned = (appConfig.nav ?? []).flatMap((g) => g.items).filter((i) => i.workspace);
+  // A project's own config types `nav` by its own NavItem, which may omit contract fields such as `workspace?`:
+  // read it through the contract type so this compiles against any project's app.config.
+  const owned = ((appConfig.nav ?? []) as readonly NavGroup[]).flatMap((g) => g.items).filter((i) => i.workspace);
   let best: (typeof owned)[number] | undefined;
   for (const it of owned) {
     const under = it.href === '/' ? clean === '/' : clean === it.href || clean.startsWith(`${it.href}/`);

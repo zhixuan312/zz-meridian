@@ -31,4 +31,18 @@ describe('managed code reads an optional app.config export optionally', () => {
     expect(restored.status).toBe(0);
     expect(restored.stdout).not.toContain(`${FILE}:5:`);
   }, 120_000);
+
+  it('judges managed components and libraries, not only the offline app files', () => {
+    const dir = templateCopy('zz-check-optional-config-component-');
+    const shell = 'src/components/base/shell/index.tsx';
+    const fixed = fs.readFileSync(path.join(dir, shell), 'utf8');
+    fs.writeFileSync(path.join(dir, shell), fixed.replace("import * as appConfig from '@/app.config';", "import { app, nav, workspaces } from '@/app.config';"));
+    const red = spawnSync(process.execPath, ['scripts/check.ts'], { cwd: dir, encoding: 'utf8' });
+    expect(red.status).toBe(1);
+    expect(red.stdout).toContain(`${shell}:7: imports app.config export workspaces by name`);
+
+    fs.writeFileSync(path.join(dir, shell), fixed);
+    const restored = spawnSync(process.execPath, ['scripts/check.ts'], { cwd: dir, encoding: 'utf8' });
+    expect(restored.status).toBe(0);
+  }, 120_000);
 });

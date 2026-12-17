@@ -1,0 +1,65 @@
+import type { Need } from './lib/collection.ts';
+import {
+  Activity, BarChart3, Boxes, FileText, Gauge, KeyRound, LayoutGrid, Settings, UserRound, Users, type LucideIcon,
+} from 'lucide-react';
+
+/**
+ * Everything that makes this dashboard yours, in one file. Rename the product, rewrite the navigation, pick an accent.
+ * Adding a page is a route file plus a line in `nav`; the rail holds no route knowledge of its own.
+ */
+export const app = {
+  /** The product name: the rail, the document title, the sign-in screen. */
+  name: 'ZZ Meridian',
+  /** The line a search engine and a link preview show under the name. */
+  description: 'Traffic, latency, revenue and health for every endpoint.',
+  /** One line under the name in the rail: the workspace or environment. */
+  workspace: 'Production',
+  /** The accent preset the product ships with; a person can still change it in Settings. */
+  accent: 'indigo' as const,
+  /** Every date is shown in this zone, and every daily bucket is cut on its midnight. */
+  timezone: 'UTC',
+  /** ISO 4217 code for every money figure: tiles, tables, chart axes. */
+  currency: 'USD',
+  /** The signed-in person the rail shows until your auth supplies one. */
+  user: { name: 'Maya Chen', role: 'Owner' },
+} as const;
+
+export type NavItem = { href: string; label: string; icon: LucideIcon; badge?: string; needs: Need; prefetch?: true; under?: string };
+export type NavGroup = { label?: string; items: NavItem[] };
+
+export const nav: NavGroup[] = [
+  {
+    items: [
+      { href: '/', label: 'Overview', icon: LayoutGrid, needs: 'public' },
+      { href: '/requests', label: 'Requests', icon: Activity, needs: 'public' },
+      { href: '/analytics', label: 'Analytics', icon: BarChart3, needs: 'public' },
+    ],
+  },
+  {
+    label: 'Operate',
+    items: [
+      { href: '/health', label: 'Health', icon: Gauge, badge: '1', needs: 'public' },
+      { href: '/customers', label: 'Customers', icon: Users, needs: 'public' },
+      { href: '/keys', label: 'API keys', icon: KeyRound, needs: 'public' },
+    ],
+  },
+  {
+    label: 'Workspace',
+    items: [
+      { href: '/members', label: 'Members', icon: UserRound, needs: 'public' },
+      { href: '/settings', label: 'Settings', icon: Settings, needs: 'public' },
+      { href: '/system', label: 'Design system', icon: Boxes, needs: 'public' },
+      { href: '/system/start/start-a-dashboard', label: 'Docs', icon: FileText, needs: 'public' },
+    ],
+  },
+];
+
+const toSlug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/** The name as identifiers, for the sample's addresses, URLs and MCP tool names. They follow `app.name`. */
+export const slug = toSlug(app.name);
+export const workspaceSlug = `${slug}-${toSlug(app.workspace)}`;
+/** `.example` is reserved for documentation, so sample addresses never point at someone's real domain. */
+export const domain = `${slug}.example`;
+export const toolPrefix = slug.replace(/-/g, '_');
+
+export const refusal: 'explain' | 'absent' = 'explain';

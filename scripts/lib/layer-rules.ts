@@ -161,9 +161,9 @@ export function noDirectQuery(tree: LayerTree): RuleProblem[] {
 // ── managed code reads an optional app.config export optionally ──────────────────────────────────────
 /** Exports `src/app.config.ts` documents as optional: a project without them deletes the declaration. */
 const OPTIONAL_CONFIG_EXPORTS = new Set(['workspaces', 'WorkspaceId']);
-const TEMPLATE_MANAGED = /^(?:(?:tokens|src\/styles|src\/components|scripts|src\/lib|\.agents|\.claude)\/|(?:src\/views\/console-chrome\.tsx|tests\/setup\.ts|public\/sw\.js|src\/logic\/(?:after-start|derivations|summarise)\.ts))$/;
-const TEMPLATE_TEAM_OWNED = /^(?:scripts\/verify\.config\.ts|scripts\/verify\.baseline\.json|scripts\/check\.local\.ts)$/;
-const OFFLINE_INSTALL_APP = /^app\/(?:manifest\.ts|icons\/\[icon\]\/route\.tsx|offline\/(?:page|kept-list|try-again)\.tsx)$/;
+export const TEMPLATE_MANAGED = /^(?:(?:tokens|src\/styles|src\/components|scripts|src\/lib|\.agents|\.claude)\/.+|(?:src\/views\/console-chrome\.tsx|tests\/setup\.ts|public\/sw\.js|src\/logic\/(?:after-start|derivations|summarise)\.ts))$/;
+export const TEMPLATE_TEAM_OWNED = /^(?:scripts\/verify\.config\.ts|scripts\/verify\.baseline\.json|scripts\/check\.local\.ts)$/;
+export const OFFLINE_INSTALL_APP = /^app\/(?:manifest\.ts|icons\/\[icon\]\/route\.tsx|offline\/(?:page|kept-list|try-again)\.tsx)$/;
 
 /**
  * Named imports of an optional `src/app.config.ts` export from the project's managed files — in the template, its
