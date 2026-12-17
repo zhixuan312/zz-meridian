@@ -1,7 +1,7 @@
 'use client';
 
 import { CheckCircle2, Info, X, XCircle } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { cn } from '@/lib/cn';
 import { keepHyphenated } from '@/components/base/text-roles';
 
@@ -15,10 +15,19 @@ type ToastItem = {
   /** Called once when the toast leaves, whichever way: its time ran out, Undo or Dismiss was pressed, or newer toasts pushed it out. */
   onClose?: () => void;
 };
-let listeners: ((t: ToastItem[]) => void)[] = [];
+let listeners: (() => void)[] = [];
 let items: ToastItem[] = [];
 let seq = 0;
-const emit = () => listeners.forEach((l) => l(items));
+const emit = () => listeners.forEach((l) => l());
+const EMPTY: ToastItem[] = [];
+const getSnapshot = () => items;
+const getServerSnapshot = () => EMPTY;
+const subscribe = (listener: () => void) => {
+  listeners.push(listener);
+  return () => {
+    listeners = listeners.filter((l) => l !== listener);
+  };
+};
 
 /** How long a toast with an action stays: the window an Undo has. A change held for an Undo commits when it ends. */
 export const UNDO_MS = 8000;
@@ -118,14 +127,11 @@ export function ToastView({
  * live region: each toast's own role announces it, once.
  */
 export function Toaster() {
-  // What is already raised: a toast sent before the Toaster mounted (the first thing a page does after hydration) used to
-  // wait for the next emit and was never shown.
-  const [list, setList] = useState<ToastItem[]>(() => items);
+  // The store is external: a toast can be raised before this mounts or between its render and subscription (a sibling
+  // effect, such as KeptRuntime's mount). Reading it through useSyncExternalStore shows what was raised before mount and
+  // syncs once subscribed, so such a toast is not emitted to no one.
+  const list = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const stack = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    listeners.push(setList);
-    return () => void (listeners = listeners.filter((l) => l !== setList));
-  }, []);
   // The focused toast left with its button, which sends no blur: focus is no longer in the stack.
   useEffect(() => { if (!stack.current?.contains(document.activeElement)) hold('focus', false); }, [list]);
   return (
