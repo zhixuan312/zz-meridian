@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { app } from '@/app.config';
 import { PREPAINT } from '@/lib/preferences';
+import { KeptRuntime } from '@/lib/kept';
 import { Providers } from '@/components/base/providers';
 import './globals.css';
 
@@ -16,11 +17,14 @@ const mono = localFont({ src: '../src/styles/fonts/GeistMono-Variable.woff2', we
 
 export const metadata: Metadata = {
   title: { default: app.name, template: `%s · ${app.name}` },
-  description: `${app.name}: ${app.description}`
+  description: `${app.name}: ${app.description}`,
+  manifest: '/manifest.webmanifest',
+  appleWebApp: { capable: true, title: app.name, statusBarStyle: 'default' }
 };
 
 /* The browser chrome's colour is a meta tag, which cannot read a CSS variable: these are the two grounds, by hand. */
 export const viewport: Viewport = {
+  viewportFit: 'cover',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#EDF0F8' }, // allow-literal-colour: ground, light
     { media: '(prefers-color-scheme: dark)', color: '#090A0F' }, // allow-literal-colour: ground, dark
@@ -29,12 +33,29 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-accent={app.accent} className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      data-accent={app.accent}
+      className={`${sans.variable} ${mono.variable}`}
+      suppressHydrationWarning
+      style={
+        {
+          '--safe-top': 'env(safe-area-inset-top, 0px)',
+          '--safe-right': 'env(safe-area-inset-right, 0px)',
+          '--safe-bottom': 'env(safe-area-inset-bottom, 0px)',
+          '--safe-left': 'env(safe-area-inset-left, 0px)',
+        } as React.CSSProperties
+      }
+    >
       <head>
+        <link rel="apple-touch-icon" sizes="180x180" href="/icons/any-180" />
         <script dangerouslySetInnerHTML={{ __html: PREPAINT }} />
       </head>
       <body>
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <KeptRuntime />
+        </Providers>
       </body>
     </html>
   );

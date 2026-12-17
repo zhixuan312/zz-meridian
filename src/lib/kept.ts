@@ -1,0 +1,489 @@
+'use client';
+
+/**
+ * Pages kept on this device for reading offline, and the connection state around them. The service worker
+ * (`public/sw.js`) owns the caches and the fetch rules; this module registers it, asks it to keep the page a person
+ * read, refuses offline presses and saves with a toast, and exposes `useConnection` and `formatShowing` to the chrome.
+ *
+ * `useConnection()` is the one contract the console's top line reads: `online`, `showing` (the kept copy's time when
+ * this page came from it), `updateReady` (a new server build was seen) and `update()` (move to it now).
+ * `formatShowing(date, now)` prints `showing 09:00`, `showing yesterday 09:00` or `showing 14 Dec, 09:00` in the app's
+ * timezone. Safe-area variables `--safe-top`, `--safe-right`, `--safe-bottom`, `--safe-left` are set on `:root` by
+ * `app/layout.tsx`.
+ */
+import { usePathname } from 'next/navigation';
+import { useOffline } from 'next/offline';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { app, nav } from '@/app.config';
+import type { AppIdentity } from '@/lib/app-contract';
+import { toast } from '@/components/ui/toast';
+import { KEPT_COOKIE } from '@/lib/kept-cookie';
+import { dayOf } from '@/lib/format-date';
+
+/** The pages cache: `public/sw.js` writes the same name. */
+const PAGES = 'meridian-pages-v1';
+const BUILD_EVENT = 'meridian:build-changed';
+const identity: AppIdentity = app;
+
+/** How many days a page a person read stays on this device; `app.offlineDays`, 7 when unset, 0 keeps nothing. */
+const keepDays = (() => {
+  const n = identity.offlineDays;
+  return typeof n === 'number' && Number.isFinite(n) ? Math.max(0, n) : 7;
+})();
+
+/* Connection state shared through the root runtime and every `useConnection` reader. */
+let nextOfflineFlag = false;
+let browserOfflineFlag = false;
+let networkDownFlag = false;
+let updateReadyFlag = false;
+const offlineListeners = new Set<() => void>();
+const updateListeners = new Set<() => void>();
+const notify = (listeners: Set<() => void>) => listeners.forEach((l) => l());
+
+function setNextOffline(value: boolean) {
+  if (nextOfflineFlag === value) return;
+  nextOfflineFlag = value;
+  notify(offlineListeners);
+}
+function setBrowserOffline(value: boolean) {
+  if (browserOfflineFlag === value) return;
+  browserOfflineFlag = value;
+  notify(offlineListeners);
+}
+function setNetworkDownFlag(value: boolean) {
+  if (networkDownFlag === value) return;
+  networkDownFlag = value;
+  notify(offlineListeners);
+}
+function setUpdateReady(value: boolean) {
+  if (updateReadyFlag === value) return;
+  updateReadyFlag = value;
+  notify(updateListeners);
+}
+const isOffline = () =>
+  nextOfflineFlag || browserOfflineFlag || networkDownFlag || (typeof navigator !== 'undefined' && navigator.onLine === false);
+const subscribeOffline = (l: () => void) => {
+  offlineListeners.add(l);
+  return () => offlineListeners.delete(l);
+};
+const subscribeUpdate = (l: () => void) => {
+  updateListeners.add(l);
+  return () => updateListeners.delete(l);
+};
+
+/** When the navigation in view came from a kept copy, the time the worker kept it (from `server-timing: kept;dur=`). */
+function servedAt(): number | undefined {
+  if (typeof performance === 'undefined') return undefined;
+  const timing = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  const kept = timing?.serverTiming?.find((s) => s.name === 'kept');
+  const at = kept ? Number(kept.duration) : NaN;
+  return Number.isFinite(at) && at > 0 ? at : undefined;
+}
+
+const hm = new Intl.DateTimeFormat('en-GB', { timeZone: identity.timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const dm = new Intl.DateTimeFormat('en-GB', { timeZone: identity.timezone, day: 'numeric', month: 'short' });
+
+function clock(date: Date | number, now: Date | number): string {
+  const at = date instanceof Date ? date : new Date(date);
+  const ref = now instanceof Date ? now : new Date(now);
+  if (Number.isNaN(at.getTime()) || Number.isNaN(ref.getTime())) return '';
+  const time = hm.format(at);
+  const gap = Math.round((Date.parse(dayOf(ref)) - Date.parse(dayOf(at))) / 86_400_000);
+  if (gap <= 0) return time;
+  if (gap === 1) return `yesterday ${time}`;
+  const { day, month } = Object.fromEntries(dm.formatToParts(at).map((p) => [p.type, p.value]));
+  return `${day} ${month}, ${time}`;
+}
+
+/** `showing 09:00`, `showing yesterday 09:00` or `showing 14 Dec, 09:00`, in `app.timezone`. */
+export function formatShowing(date: Date | number, now: Date | number = Date.now()): string {
+  const text = clock(date, now);
+  return text ? `showing ${text}` : '';
+}
+
+/** The kept pages on this device, `pathname + search` to the time it was kept, within `offlineDays`. */
+export async function keptPaths(): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (keepDays <= 0 || typeof caches === 'undefined') return out;
+  try {
+    const cache = await caches.open(PAGES);
+    for (const key of await cache.keys()) {
+      const hit = await cache.match(key, { ignoreVary: true });
+      const at = Number(hit?.headers.get('x-kept'));
+      if (!at || Date.now() - at > keepDays * 86_400_000) continue;
+      const url = new URL(key.url);
+      if (url.pathname === '/offline' || url.pathname === '/sign-in') continue;
+      out.set(url.pathname + url.search, at);
+    }
+  } catch {
+    // No cache storage (a private window, a preview): nothing is kept.
+  }
+  return out;
+}
+
+const worker = async (): Promise<ServiceWorker | null> => {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return null;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration?.();
+    return navigator.serviceWorker.controller ?? reg?.active ?? null;
+  } catch {
+    return null;
+  }
+};
+const tell = async (type: string, value?: string) => {
+  const w = await worker();
+  w?.postMessage({ type, value });
+};
+const forgetEverywhere = () => {
+  void tell('forget');
+  if (typeof caches !== 'undefined') void caches.delete(PAGES).catch(() => {});
+};
+
+function readMarker(): string {
+  if (typeof document === 'undefined') return '';
+  for (const part of document.cookie.split(';')) {
+    const [name, ...rest] = part.trim().split('=');
+    if (name === KEPT_COOKIE) return decodeURIComponent(rest.join('='));
+  }
+  return '';
+}
+
+const pageLabel = (pathname: string): string => {
+  for (const group of nav) for (const item of group.items) if (item.href === pathname) return item.label;
+  return '';
+};
+
+function unsaved(): boolean {
+  if (typeof window === 'undefined') return false;
+  const event = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+function updateApp() {
+  if (typeof window === 'undefined') return;
+  window.location.reload();
+}
+
+function plainLink(event: MouseEvent): HTMLAnchorElement | null {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
+  const target = event.target instanceof Element ? event.target : null;
+  const a = target?.closest('a[href]');
+  if (!(a instanceof HTMLAnchorElement) || a.hasAttribute('download') || (a.target && a.target !== '_self')) return null;
+  const url = new URL(a.href, location.href);
+  if (url.origin !== location.origin) return null;
+  return a;
+}
+
+const dismissOverlays = () => {
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+};
+const offlineSave = { tone: 'neutral' as const, title: 'You are offline', description: 'Nothing was saved. Try again when you are back online.' };
+const lostSave = { tone: 'critical' as const, title: 'The connection was lost', description: 'Check whether it was saved before you try again.' };
+
+/** Wraps a request the app makes on its own (the live refresh) so a connection drop shows no save toast. */
+let quiet = 0;
+export async function quietWrites<T>(run: () => Promise<T>): Promise<T> {
+  quiet += 1;
+  try {
+    return await run();
+  } finally {
+    quiet -= 1;
+  }
+}
+
+/** One per root layout: registers the worker, keeps each page once read, refuses offline links and saves, and moves to a new build only when it is safe. */
+export function KeptRuntime() {
+  const nextOffline = useOffline();
+  const path = usePathname();
+  const [netOffline, setNetOffline] = useState(false);
+  const [networkDown, setDown] = useState(false);
+  const [updateReady, setUpdateReadyState] = useState(false);
+  const offline = nextOffline || netOffline || networkDown;
+
+  useEffect(() => setNextOffline(nextOffline), [nextOffline]);
+  useEffect(() => {
+    const sync = () => {
+      const down = typeof navigator !== 'undefined' && navigator.onLine === false;
+      setNetOffline(down);
+      setBrowserOffline(down);
+    };
+    sync();
+    addEventListener('offline', sync);
+    addEventListener('online', sync);
+    return () => {
+      removeEventListener('offline', sync);
+      removeEventListener('online', sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onBuild = () => {
+      setUpdateReady(true);
+      setUpdateReadyState(true);
+    };
+    addEventListener(BUILD_EVENT, onBuild);
+    return () => removeEventListener(BUILD_EVENT, onBuild);
+  }, []);
+
+  // A new worker waits until the page is hidden, and never reloads it.
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'production' || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    let waiting: ServiceWorker | null = null;
+    const takeOver = () => {
+      if (document.visibilityState !== 'hidden' || !waiting) return;
+      waiting.postMessage({ type: 'skip-waiting' });
+      waiting = null;
+    };
+    const watch = (reg: ServiceWorkerRegistration) => {
+      if (reg.waiting) {
+        waiting = reg.waiting;
+        takeOver();
+      }
+    };
+    navigator.serviceWorker
+      .register(`/sw.js?days=${keepDays}`)
+      .then((reg) => {
+        watch(reg);
+        reg.addEventListener('updatefound', () => {
+          const installing = reg.installing;
+          if (!installing) return;
+          installing.addEventListener('statechange', () => {
+            if (installing.state === 'installed' && reg.waiting) {
+              waiting = reg.waiting;
+              takeOver();
+            }
+          });
+        });
+      })
+      .catch(() => {});
+    document.addEventListener('visibilitychange', takeOver);
+    return () => document.removeEventListener('visibilitychange', takeOver);
+  }, []);
+
+  // A marker cookie changes on sign-out, person switch, session expiry and a change of grants.
+  useEffect(() => {
+    let seen = readMarker();
+    let reloadWhenOnline = false;
+    const clear = () => {
+      forgetEverywhere();
+      if (!isOffline()) {
+        reloadWhenOnline = false;
+        window.location.reload();
+      } else {
+        reloadWhenOnline = true;
+      }
+    };
+    const check = () => {
+      const now = readMarker();
+      if (now === seen) return;
+      seen = now;
+      clear();
+    };
+    const onOnline = () => {
+      if (reloadWhenOnline) clear();
+      else check();
+    };
+    const timer = setInterval(check, 1000);
+    document.addEventListener('visibilitychange', check);
+    addEventListener('focus', check);
+    addEventListener('online', onOnline);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+      removeEventListener('focus', check);
+      removeEventListener('online', onOnline);
+    };
+  }, []);
+
+  // Keep the page a person read, once it has stayed long enough to be read.
+  useEffect(() => {
+    if (offline || servedAt()) return;
+    const at = location.pathname + location.search;
+    if (location.pathname === '/offline' || location.pathname === '/sign-in') return;
+    const timer = setTimeout(() => void tell('keep', at), 1500);
+    return () => clearTimeout(timer);
+  }, [path, offline]);
+
+  // Connection drops while a new page is opening: the page-loading fallback reads `useConnection`.
+
+  // A Server Action that cannot be sent is refused and answered, so Next never holds it and sends it later.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const original = window.fetch.bind(window);
+    const failed = new Response('Nothing was saved. Try again when you are back online.', {
+      status: 503,
+      headers: { 'content-type': 'text/plain; charset=utf-8', 'x-meridian-offline': 'refused' },
+    });
+    const lost = () =>
+      new Response('The connection was lost. Check whether it was saved before you try again.', {
+        status: 503,
+        headers: { 'content-type': 'text/plain; charset=utf-8', 'x-meridian-offline': 'lost' },
+      });
+    window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+      const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+      if (method !== 'POST' || !headers.has('next-action')) return original(input, init);
+      const quietNow = quiet > 0;
+      if (isOffline()) {
+        if (!quietNow && location.pathname !== '/sign-in') toast(offlineSave);
+        return failed.clone();
+      }
+      let response: Response;
+      try {
+        response = await original(input, init);
+      } catch (e) {
+        if (e instanceof DOMException && e.name === 'AbortError') throw e;
+        setNetworkDownFlag(true);
+        setDown(true);
+        if (!quietNow && location.pathname !== '/sign-in') toast(lostSave);
+        return lost();
+      }
+      if (response.headers.get('x-meridian-offline') === 'lost') {
+        setNetworkDownFlag(true);
+        setDown(true);
+        if (!quietNow && location.pathname !== '/sign-in') toast(lostSave);
+      }
+      return response;
+    };
+    return () => {
+      window.fetch = original;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // A write form pressed offline: refuse at once, keep its text, and say the same sentence as any other save.
+  useEffect(() => {
+    if (!offline) return;
+    const submit = (event: SubmitEvent) => {
+      const form = event.target instanceof HTMLFormElement ? event.target : null;
+      if (!form || !form.querySelector('fieldset')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      toast(offlineSave);
+    };
+    document.addEventListener('submit', submit, true);
+    return () => document.removeEventListener('submit', submit, true);
+  }, [offline]);
+
+  // Links pressed offline: a kept page opens; one never read stays put and says why.
+  useEffect(() => {
+    if (!offline) return;
+    let paths: Map<string, number> = new Map();
+    let loaded = false;
+    void keptPaths().then((m) => {
+      paths = m;
+      loaded = true;
+    });
+    const fresh = async () => {
+      if (!loaded) {
+        paths = await keptPaths();
+        loaded = true;
+      }
+      return paths;
+    };
+    const press = (event: MouseEvent) => {
+      const a = plainLink(event);
+      if (!a) return;
+      const url = new URL(a.href, location.href);
+      const here = location.pathname + location.search;
+      const target = url.pathname + url.search;
+      if (url.hash && target === here) return;
+      if (target === here) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const go = () => {
+        dismissOverlays();
+        void fresh().then((kept) => {
+          if (kept.has(target)) {
+            location.assign(a.href);
+            return;
+          }
+          if (url.pathname === location.pathname) {
+            toast({ tone: 'neutral', title: 'This view needs a connection', description: 'It was not read on this device before.' });
+          } else {
+            const name = pageLabel(url.pathname) || a.getAttribute('aria-label') || a.textContent?.trim().split('\n')[0]?.trim() || 'This page';
+            toast({ tone: 'neutral', title: `${name} needs a connection`, description: 'It was not read on this device before.' });
+          }
+        });
+      };
+      go();
+    };
+    document.addEventListener('click', press, true);
+    return () => document.removeEventListener('click', press, true);
+  }, [offline]);
+
+  // A release that moves the server is taken at the next page press without unsaved work, or when hidden.
+  useEffect(() => {
+    if (!updateReady) return;
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden' && !unsaved()) {
+        setUpdateReady(false);
+        setUpdateReadyState(false);
+        window.location.reload();
+      }
+    };
+    const press = (event: MouseEvent) => {
+      const a = plainLink(event);
+      if (!a) return;
+      const url = new URL(a.href, location.href);
+      if (url.pathname + url.search === location.pathname + location.search) return;
+      if (unsaved()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      location.assign(a.href);
+    };
+    const build = () => {
+      if (document.visibilityState === 'hidden' && !unsaved()) window.location.reload();
+    };
+    document.addEventListener('visibilitychange', onHidden);
+    addEventListener(BUILD_EVENT, build);
+    document.addEventListener('click', press, true);
+    return () => {
+      document.removeEventListener('visibilitychange', onHidden);
+      removeEventListener(BUILD_EVENT, build);
+      document.removeEventListener('click', press, true);
+    };
+  }, [updateReady]);
+
+  // When the server is back, clear our own down flag.
+  useEffect(() => {
+    if (!networkDown) return;
+    let stopped = false;
+    const probe = async () => {
+      try {
+        await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' });
+        if (!stopped) {
+          setNetworkDownFlag(false);
+          setDown(false);
+        }
+      } catch {
+        // still down
+      }
+    };
+    const timer = setInterval(() => void probe(), 3000);
+    addEventListener('online', () => void probe());
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [networkDown]);
+
+  return null;
+}
+
+
+/** What the console chrome and the page-loading fallback read: `online`, the kept copy's time when this page came from it, whether a new server build is ready, and the way to move to it. */
+export function useConnection(): { online: boolean; showing: Date | null; updateReady: boolean; update: () => void } {
+  const nextOffline = useOffline();
+  const path = usePathname();
+  const offline = nextOffline || useSyncExternalStore(subscribeOffline, isOffline, () => false);
+  const updateReady = useSyncExternalStore(subscribeUpdate, () => updateReadyFlag, () => false);
+  const [showing, setShowing] = useState<Date | null>(null);
+  useEffect(() => {
+    const at = servedAt();
+    setShowing(at ? new Date(at) : null);
+  }, [offline, path]);
+  return { online: !offline, showing, updateReady, update: updateApp };
+}

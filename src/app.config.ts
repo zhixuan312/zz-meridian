@@ -20,7 +20,9 @@ export const app = {
   accent: 'indigo' as const,
   // Optional keys, left unset so the template stays on the system theme with the default mark:
   //   theme: 'dark' | 'light'  the theme a person gets until they choose one (`node scripts/brand.ts --theme dark|light`)
-  //   logo: '/logo.svg'        a root-relative local SVG served from public/; the rail, sign-in and embed frame show it
+  //   logo: '/logo.svg'        a root-relative local SVG served from public/; the rail, sign-in, embed frame and install icons show it
+  //   offlineDays: 7           days a page a person read stays on this device for offline reading; 0 keeps nothing
+  //   iconGround: '#10131c'    the colour behind the mark on the install icons; unset is the accent
   /** Every date is shown in this zone, and every daily bucket is cut on its midnight. */
   timezone: 'UTC',
   /** ISO 4217 code for every money figure: tiles, tables, chart axes. */

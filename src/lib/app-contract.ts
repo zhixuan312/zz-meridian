@@ -18,6 +18,10 @@ export type AppIdentity = {
   user: { name: string; role: string };
   theme?: string;
   logo?: string;
+  /** How many days a page a person read stays on this device for offline reading; unset is 7, and 0 keeps nothing. */
+  offlineDays?: number;
+  /** The colour behind the mark on the install icons, as any CSS colour; unset is the accent (or the mark's own ground). */
+  iconGround?: string;
 };
 
 /** A workspace, as the rail's menu and its home read it. */
