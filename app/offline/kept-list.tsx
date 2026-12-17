@@ -8,7 +8,7 @@ import { formatShowing, keptPaths } from '@/lib/kept';
 type Row = { href: string; label: string; at: number };
 
 /** Pages kept on this device, the tabs in the app's own order first, each with the time it was read. */
-function rowsFrom(kept: Map<string, number>, now: number): Row[] {
+function rowsFrom(kept: Map<string, number>): Row[] {
   const labels = new Map<string, string>();
   for (const group of nav) for (const item of group.items) labels.set(item.href, item.label);
   for (const workspace of Object.values(workspaces)) if (!labels.has(workspace.homeHref)) labels.set(workspace.homeHref, workspace.label);
@@ -33,13 +33,12 @@ function rowsFrom(kept: Map<string, number>, now: number): Row[] {
     .filter(([key]) => !known.some((row) => row.href === key))
     .sort((a, b) => b[1] - a[1])
     .map(([key, at]) => ({ href: key, label: labelFor(key), at }));
-  void now;
   return [...known, ...rest];
 }
 
 export function KeptList() {
   const [rows, setRows] = useState<Row[]>([]);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   useEffect(() => {
     let live = true;
     const load = () => {
@@ -47,7 +46,7 @@ export function KeptList() {
       void keptPaths().then((kept) => {
         if (!live) return;
         setNow(at);
-        setRows(rowsFrom(kept, at));
+        setRows(rowsFrom(kept));
       });
     };
     load();
