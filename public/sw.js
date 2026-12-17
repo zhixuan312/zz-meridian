@@ -104,7 +104,7 @@ async function trim() {
         if (!res) return;
         for (const file of filesOf(await res.text())) needed.add(new URL(file, origin).pathname);
       };
-      await addFiles(await cache.match(OFFLINE_PATH, OK));
+      await addFiles(await (await caches.open(OFFLINE)).match(offlineUrl, OK));
       const pages = await caches.open(PAGES);
       for (const key of await pages.keys()) await addFiles(await pages.match(key, OK));
       const removable = keys.filter((k) => !needed.has(new URL(k.url).pathname));
@@ -215,25 +215,45 @@ self.addEventListener('message', (event) => {
   if (run) event.waitUntil(run.then(() => { try { event.ports?.[0]?.postMessage('done'); } catch { /* no port */ } }));
 });
 
-async function navigate(event, request, url, marker) {
+async function navigate(request, url, marker, track) {
   await syncWho(marker);
   const mine = generation;
   if (url.pathname === '/sign-in') await forget();
   try {
     const res = await fetch(request);
-    if (!refreshed) event.waitUntil(keepOffline());
+    if (!refreshed) track(keepOffline());
     const final = new URL(res.url || request.url, origin);
     if (res.status === 401 || final.pathname === '/sign-in') {
       await forget();
       return res;
     }
     if (url.pathname !== '/sign-in' && url.pathname !== OFFLINE_PATH && res.status === 200 && !res.redirected) {
-      event.waitUntil(put(request.url, res.clone(), mine).catch(() => {}));
+      track(put(request.url, res.clone(), mine));
     }
     return res;
   } catch {
     return (await kept(request.url)) ?? (await offlinePage()) ?? Response.error();
   }
+}
+
+/**
+ * Answers a fetch event and keeps the worker alive for background work that starts while the answer is being made.
+ * `waitUntil` is called synchronously with the event; the work it covers may be added by `run` as it goes.
+ */
+function respondAndWait(event, run) {
+  const pending = [];
+  let finish;
+  const life = new Promise((resolve) => (finish = resolve));
+  event.waitUntil(life);
+  const track = (work) => {
+    pending.push(Promise.resolve(work).catch(() => {}));
+  };
+  const answer = Promise.resolve()
+    .then(() => run(track))
+    .finally(() => {
+      void Promise.all(pending).then(() => finish());
+    });
+  event.respondWith(answer);
 }
 
 self.addEventListener('fetch', (event) => {
@@ -258,18 +278,14 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname.startsWith('/_next/static/')) {
     if (marker) event.waitUntil(syncWho(marker));
-    event.respondWith(
-      (async () => {
-        const cache = await caches.open(STATIC);
-        const hit = await cache.match(request, OK);
-        if (hit) return hit;
-        const res = await fetch(request);
-        if (res.status === 200 && !res.redirected) {
-          event.waitUntil(cache.put(request, res.clone()).then(() => void trim()).catch(() => {}));
-        }
-        return res;
-      })(),
-    );
+    respondAndWait(event, async (track) => {
+      const cache = await caches.open(STATIC);
+      const hit = await cache.match(request, OK);
+      if (hit) return hit;
+      const res = await fetch(request);
+      if (res.status === 200 && !res.redirected) track(cache.put(request, res.clone()).then(() => trim()));
+      return res;
+    });
     return;
   }
 
@@ -279,8 +295,17 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (request.mode === 'navigate' && url.pathname !== OFFLINE_PATH) {
-    event.respondWith(navigate(event, request, url, marker));
+  if (request.mode === 'navigate') {
+    respondAndWait(event, async (track) => {
+      if (url.pathname === OFFLINE_PATH) {
+        try {
+          return await fetch(request);
+        } catch {
+          return (await offlinePage()) ?? Response.error();
+        }
+      }
+      return navigate(request, url, marker, track);
+    });
     return;
   }
 

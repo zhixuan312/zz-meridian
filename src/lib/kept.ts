@@ -18,10 +18,12 @@ import { app, nav } from '@/app.config';
 import type { AppIdentity } from '@/lib/app-contract';
 import { toast } from '@/components/ui/toast';
 import { KEPT_COOKIE } from '@/lib/kept-cookie';
+import { goTo, reloadPage } from '@/lib/kept-nav';
 import { dayOf } from '@/lib/format-date';
 
-/** The pages cache: `public/sw.js` writes the same name. */
+/** The pages cache: `public/sw.js` writes the same name, and the same cap of kept pages. */
 const PAGES = 'meridian-pages-v1';
+const KEEP_PAGES = 30;
 const BUILD_EVENT = 'meridian:build-changed';
 const identity: AppIdentity = app;
 
@@ -73,7 +75,7 @@ const subscribeUpdate = (l: () => void) => {
 
 /** When the navigation in view came from a kept copy, the time the worker kept it (from `server-timing: kept;dur=`). */
 function servedAt(): number | undefined {
-  if (typeof performance === 'undefined') return undefined;
+  if (typeof performance === 'undefined' || typeof performance.getEntriesByType !== 'function') return undefined;
   const timing = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
   const kept = timing?.serverTiming?.find((s) => s.name === 'kept');
   const at = kept ? Number(kept.duration) : NaN;
@@ -118,7 +120,8 @@ export async function keptPaths(): Promise<Map<string, number>> {
   } catch {
     // No cache storage (a private window, a preview): nothing is kept.
   }
-  return out;
+  if (out.size <= KEEP_PAGES) return out;
+  return new Map([...out].sort((a, b) => b[1] - a[1]).slice(0, KEEP_PAGES));
 }
 
 const worker = async (): Promise<ServiceWorker | null> => {
@@ -162,7 +165,7 @@ function unsaved(): boolean {
 
 function updateApp() {
   if (typeof window === 'undefined') return;
-  window.location.reload();
+  reloadPage();
 }
 
 function plainLink(event: MouseEvent): HTMLAnchorElement | null {
@@ -269,7 +272,7 @@ export function KeptRuntime() {
       forgetEverywhere();
       if (!isOffline()) {
         reloadWhenOnline = false;
-        window.location.reload();
+        reloadPage();
       } else {
         reloadWhenOnline = true;
       }
@@ -354,7 +357,6 @@ export function KeptRuntime() {
     return () => {
       window.fetch = original;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // A write form pressed offline: refuse at once, keep its text, and say the same sentence as any other save.
@@ -402,7 +404,7 @@ export function KeptRuntime() {
         dismissOverlays();
         void fresh().then((kept) => {
           if (kept.has(target)) {
-            location.assign(a.href);
+            goTo(a.href);
             return;
           }
           if (url.pathname === location.pathname) {
@@ -422,11 +424,11 @@ export function KeptRuntime() {
   // A release that moves the server is taken at the next page press without unsaved work, or when hidden.
   useEffect(() => {
     if (!updateReady) return;
-    const onHidden = () => {
+    const moveWhenHidden = () => {
       if (document.visibilityState === 'hidden' && !unsaved()) {
         setUpdateReady(false);
         setUpdateReadyState(false);
-        window.location.reload();
+        reloadPage();
       }
     };
     const press = (event: MouseEvent) => {
@@ -437,17 +439,16 @@ export function KeptRuntime() {
       if (unsaved()) return;
       event.preventDefault();
       event.stopPropagation();
-      location.assign(a.href);
+      goTo(a.href);
     };
-    const build = () => {
-      if (document.visibilityState === 'hidden' && !unsaved()) window.location.reload();
-    };
-    document.addEventListener('visibilitychange', onHidden);
-    addEventListener(BUILD_EVENT, build);
+    document.addEventListener('visibilitychange', moveWhenHidden);
+    addEventListener(BUILD_EVENT, moveWhenHidden);
     document.addEventListener('click', press, true);
+    // A release seen while the page is already hidden: no page press is coming, so move now if nothing is unsaved.
+    moveWhenHidden();
     return () => {
-      document.removeEventListener('visibilitychange', onHidden);
-      removeEventListener(BUILD_EVENT, build);
+      document.removeEventListener('visibilitychange', moveWhenHidden);
+      removeEventListener(BUILD_EVENT, moveWhenHidden);
       document.removeEventListener('click', press, true);
     };
   }, [updateReady]);
@@ -482,14 +483,11 @@ export function KeptRuntime() {
 /** What the console chrome and the page-loading fallback read: `online`, the kept copy's time when this page came from it, whether a new server build is ready, and the way to move to it. */
 export function useConnection(): { online: boolean; showing: Date | null; updateReady: boolean; update: () => void } {
   const nextOffline = useOffline();
-  const path = usePathname();
   const storeOffline = useSyncExternalStore(subscribeOffline, isOffline, () => false);
   const offline = nextOffline || storeOffline;
   const updateReady = useSyncExternalStore(subscribeUpdate, () => updateReadyFlag, () => false);
-  const [showing, setShowing] = useState<Date | null>(null);
-  useEffect(() => {
-    const at = servedAt();
-    setShowing(at ? new Date(at) : null);
-  }, [offline, path]);
+  // Read on each render of a new offline page: the navigation entry carries the time the worker kept it.
+  const at = offline ? servedAt() : undefined;
+  const showing = at ? new Date(at) : null;
   return { online: !offline, showing, updateReady, update: updateApp };
 }

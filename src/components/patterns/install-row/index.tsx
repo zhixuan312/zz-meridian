@@ -140,7 +140,7 @@ export function InstallRow({ className, label, preview }: InstallRowProps) {
         type="button"
         onClick={() => void press()}
         className={cn(
-          'press -mx-3 flex h-11 w-[calc(100%+1.5rem)] items-center gap-3 rounded-md px-3 text-left text-sm text-ink-2 transition-colors duration-(--dur-hover) hover:bg-fill-hover hover:text-ink [&_svg]:size-4 [&_svg]:text-ink-3',
+          'press -mx-3 flex h-11 w-[calc(100%+1.5rem)] items-center gap-3 rounded-md px-3 text-left text-sm text-ink-2 transition-[color,background-color,transform] duration-(--dur-hover) hover:bg-fill-hover hover:text-ink [&_svg]:size-4 [&_svg]:text-ink-3',
           className,
         )}
       >
