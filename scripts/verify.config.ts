@@ -195,8 +195,8 @@ const config: VerifyConfig = {
     { script: 'journeys/offline-reading.ts', browsers: 1 },
     { script: 'journeys/offline-writes.ts', browsers: 1 },
     { script: 'journeys/offline-clears.ts', browsers: 2 },
+    { script: 'journeys/offline-update.ts', browsers: 1 },
   ],
-  timedChecks: ['journeys/offline-update.ts'],
   navigationChecks: [
     { path: '/', title: 'Home', readySelector: 'main table tbody tr', probe: 'toggle', controlSelector: 'main [role="radio"][aria-checked="false"]', resultSelector: 'main [role="radio"]' },
     { path: '/members', title: 'Members', readySelector: 'main table tbody tr', probe: 'toggle', controlSelector: 'main button[aria-haspopup="menu"]', resultSelector: '[role="menu"]' },

@@ -221,6 +221,60 @@ export async function quietWrites<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
+/** The message a sign-out that could not reach the server carries to the page it leaves for, and the exact words of it. */
+const SIGNED_OUT_KEY = 'meridian:signed-out-on-device';
+const signedOutOnDevice = {
+  tone: 'neutral' as const,
+  title: 'Signed out on this device',
+  description: 'Pages kept here are cleared. You are still signed in on the server: sign out again when you are back online.',
+};
+/** How long a sign-out waits for the server to answer before leaving the page for /sign-in without it. */
+const SIGN_OUT_WAIT = 4000;
+
+/** Next rejects a server action that redirected with its redirect error; the action did reach the server. */
+const redirected = (error: unknown): boolean =>
+  typeof error === 'object' &&
+  error !== null &&
+  typeof (error as { digest?: unknown }).digest === 'string' &&
+  (error as { digest: string }).digest.startsWith('NEXT_REDIRECT;');
+
+/**
+ * Signing out from this device: forget every page kept here and drop the client router's cached pages first, then call
+ * the server. When the server answers, it goes on as before (to /sign-in). When it is offline or does not answer in
+ * time, leave the page for /sign-in through a hard navigation, so the worker answers with the now-empty offline page;
+ * one message carried in sessionStorage says the server is still signed in. The action's own refusal stays quiet.
+ */
+export async function signOutOnDevice(signOut: () => unknown, clearRouter: () => void): Promise<void> {
+  await forgetEverywhere();
+  try {
+    clearRouter();
+  } catch {
+    // A router that cannot refresh still signs out; leaving the page clears its cached pages too.
+  }
+  const outcome = await new Promise<'answered' | 'failed' | 'timeout'>((resolve) => {
+    let done = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const settle = (value: 'answered' | 'failed' | 'timeout') => {
+      if (done) return;
+      done = true;
+      if (timer !== null) clearTimeout(timer);
+      resolve(value);
+    };
+    timer = setTimeout(() => settle('timeout'), SIGN_OUT_WAIT);
+    Promise.resolve(quietWrites(async () => signOut())).then(
+      () => settle('answered'),
+      (e) => settle(redirected(e) ? 'answered' : 'failed'),
+    );
+  });
+  if (outcome === 'answered') return;
+  try {
+    sessionStorage.setItem(SIGNED_OUT_KEY, '1');
+  } catch {
+    // Storage unavailable (a private window): leaving the page still clears what was kept here.
+  }
+  goTo('/sign-in');
+}
+
 /** One per root layout: registers the worker, keeps each page once read, refuses offline links and saves, and moves to a new build only when it is safe. */
 export function KeptRuntime() {
   const nextOffline = useOffline();
@@ -231,6 +285,17 @@ export function KeptRuntime() {
   const offline = nextOffline || netOffline || networkDown;
 
   useEffect(() => setNextOffline(nextOffline), [nextOffline]);
+  // An offline sign-out left for /sign-in with one message for the page that arrives there, shown once.
+  useEffect(() => {
+    let pending = false;
+    try {
+      pending = sessionStorage.getItem(SIGNED_OUT_KEY) !== null;
+      if (pending) sessionStorage.removeItem(SIGNED_OUT_KEY);
+    } catch {
+      // Storage unavailable: nothing was carried across.
+    }
+    if (pending) toast(signedOutOnDevice);
+  }, []);
   useEffect(() => {
     const sync = () => {
       const down = typeof navigator !== 'undefined' && navigator.onLine === false;

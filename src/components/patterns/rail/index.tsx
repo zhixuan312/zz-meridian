@@ -8,7 +8,7 @@ import { Check, ChevronDown, ChevronsUpDown, LogOut, Settings } from 'lucide-rea
 import { app } from '@/app.config';
 import type { NavGroup } from '@/lib/app-contract';
 import { cn } from '@/lib/cn';
-import { offlineWrite } from '@/lib/kept';
+import { offlineWrite, signOutOnDevice } from '@/lib/kept';
 import { AppMark } from '@/components/base/app-mark';
 import { Avatar } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -80,7 +80,7 @@ export function Rail({
   /** The signed-in person; pass your session's. `null` while it is still being found out: a placeholder, not a name. Defaults to the sample user in app.config. */
   user?: { name: string; role: string } | null;
   /** Where Sign out goes (a route), what it does (a function, such as your auth's signOut), or null to hide it. */
-  signOut?: string | (() => void) | null;
+  signOut?: string | (() => unknown) | null;
   /** Who the console may be read as, shown as a "View as" group at the foot of the workspace menu. A product that has one session passes nothing. */
   viewAs?: ViewAs;
 }) {
@@ -231,7 +231,7 @@ export function Rail({
             <InstallPlaceholder label={`Install ${app.name}`} className="mx-0" />
             {hasSettings ? <MenuItem onSelect={() => leave(() => router.push('/settings'))}><Settings />Workspace settings</MenuItem> : null}
             {/* The assistant's conversation is the signed-in person's: it leaves the browser with them. */}
-            {signOut ? <MenuItem onSelect={() => leave(() => { clearThread(localStorage); if (typeof signOut === 'function') signOut(); else router.push(signOut); })}><LogOut />Sign out</MenuItem> : null}
+            {signOut ? <MenuItem onSelect={() => leave(() => { clearThread(localStorage); if (typeof signOut === 'function') void signOutOnDevice(signOut, () => router.refresh()).catch(() => {}); else router.push(signOut); })}><LogOut />Sign out</MenuItem> : null}
             {viewAs ? (
               <>
                 <MenuSeparator />

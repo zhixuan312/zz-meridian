@@ -251,10 +251,11 @@ export const clockOf = (at: number, timeZone: string) =>
 export const open = (page: Page, base: string, path: string, cookie?: { name: string; value: string }) =>
   page.open(base + path, { width: 1440, height: 900, theme: 'dark', wait: 300, ...(cookie ? { cookie } : {}) });
 
-export const heading = (page: Page) => until('the page heading', () => page.eval<string | null>(`
+export const heading = (page: Page) => until('the page heading', () => page.eval<string | null>(`(() => {
   if (document.querySelector('[role="status"][aria-busy="true"]')) return null;
   const h = document.querySelector('main h1, h1');
-  return h && (h.textContent || '').trim() ? (h.textContent || '').trim() : null;`));
+  return h && (h.textContent || '').trim() ? (h.textContent || '').trim() : null;
+})()`));
 
 export async function step(name: string, run: () => Promise<string | void>) {
   const t = Date.now();

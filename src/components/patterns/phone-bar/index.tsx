@@ -7,7 +7,7 @@ import { Check, ChevronRight, Ellipsis, LogOut } from 'lucide-react';
 import { app } from '@/app.config';
 import type { NavGroup } from '@/lib/app-contract';
 import { cn } from '@/lib/cn';
-import { offlineWrite } from '@/lib/kept';
+import { offlineWrite, signOutOnDevice } from '@/lib/kept';
 import { useLeave } from '@/components/base/shell';
 import { InstallPlaceholder } from '@/components/base/shell/install-placeholder';
 import { Avatar } from '@/components/ui/avatar';
@@ -52,7 +52,7 @@ export function PhoneBar({
   path: string;
   user: { name: string; role: string } | null;
   /** Where Sign out goes (a route), what it does (a function), or null to hide it. */
-  signOut?: string | (() => void) | null;
+  signOut?: string | (() => unknown) | null;
   /** Who the console may be read as; shown beside the account in More. */
   viewAs?: ViewAs;
 }) {
@@ -218,7 +218,7 @@ export function MorePanel({
   all: BarWorkspace[];
   path: string;
   user: { name: string; role: string } | null;
-  signOut?: string | (() => void) | null;
+  signOut?: string | (() => unknown) | null;
   viewAs?: ViewAs;
   onRemember?: (href: string) => void;
   onClose?: () => void;
@@ -325,7 +325,7 @@ export function MorePanel({
             <button
               type="button"
               aria-label="Sign out"
-              onClick={() => leave(() => { clearThread(localStorage); if (typeof signOut === 'function') signOut(); else router.push(signOut); })}
+              onClick={() => leave(() => { clearThread(localStorage); if (typeof signOut === 'function') void signOutOnDevice(signOut, () => router.refresh()).catch(() => {}); else router.push(signOut); })}
               className="grid size-11 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-fill-hover hover:text-ink"
             >
               <LogOut className="size-4" strokeWidth={1.75} />

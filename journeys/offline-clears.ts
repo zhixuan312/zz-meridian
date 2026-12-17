@@ -1,16 +1,17 @@
 /**
- * Clearing kept pages: signing out, switching person with View as, a marker changed while no page watched, and having a
- * grant removed clear every page kept on this device without reloading the page on screen.
+ * Clearing kept pages: signing out (online and offline), switching person with View as, a marker changed while no page
+ * watched, and having a grant removed clear every page kept on this device without reloading the page on screen.
  *
  *   node journeys/offline-clears.ts [--base http://localhost:3100]
  *
- * The grant-removal step suspends the Member persona from a second browser, keeps an Undo toast open on that admin's
- * page to prove no reload takes it away, and reactivates them again before it ends. Exits 0 when every step passed, 1
- * when one failed, 2 when no browser could be launched.
+ * The offline sign-out step starts its own server, goes offline, signs out, and checks the empty offline page, its one
+ * toast and that no earlier page opens from the cache. The grant-removal step suspends the Member persona from a second
+ * browser, keeps an Undo toast open on that admin's page to prove no reload takes it away, and reactivates them again
+ * before it ends. Exits 0 when every step passed, 1 when one failed, 2 when no browser could be launched.
  */
 import { launch, type Page } from '../scripts/lib/chrome.ts';
 import config from '../scripts/verify.config.ts';
-import { ask, bodyText, centre, finish, heading, keptKeys, markerCookie, open, parseBase, press, readyWorker, setKeptMarker, sleep, step, storedMarker, until, waitKept, waitMarker } from './offline-kit.ts';
+import { ask, bodyText, centre, finish, heading, keptKeys, markerCookie, open, parseBase, press, readyWorker, setKeptMarker, setOffline, sleep, startOwnServer, step, stopOwnServer, storedMarker, until, waitKept, waitMarker, type OwnServer } from './offline-kit.ts';
 
 const base = parseBase();
 const owner = config.personas?.owner;
@@ -69,6 +70,73 @@ if (import.meta.main) {
       return '(0 kept, no reload)';
     }));
 
+    results.push(await step('signing out offline clears kept pages, says the server is still signed in, and opens no earlier page', async () => {
+      const title = 'Signed out on this device';
+      const description = 'Pages kept here are cleared. You are still signed in on the server: sign out again when you are back online.';
+      let own: OwnServer | undefined;
+      let stopped = false;
+      try {
+        own = await startOwnServer();
+        await open(page, own.base, '/', owner.cookie);
+        await readyWorker(page);
+        await waitKept(page, '/');
+        await open(page, own.base, '/members', owner.cookie);
+        await until('the Members heading', async () => (await heading(page)) === 'Members');
+        await waitKept(page, '/members');
+        await waitMarker(page);
+
+        await setOffline(page, true);
+        // Stop the server too: offline emulation alone may not reach the worker's own fetch.
+        await stopOwnServer(own.server, own.port);
+        stopped = true;
+
+        await press(page, MENU);
+        await press(page, { role: 'menuitem', name: 'Sign out' });
+        const arrived = await until('the offline page at /sign-in after signing out', async () => {
+          const state = await page.eval<{ path: string; heading: string; body: string; statuses: string[] }>(`(() => {
+            const h = document.querySelector('main h1, h1');
+            return {
+              path: location.pathname,
+              heading: h ? (h.textContent || '').trim() : '',
+              body: document.body ? document.body.innerText : '',
+              statuses: [...document.querySelectorAll('[role="status"], [role="alert"]')].map((el) => el.textContent || ''),
+            };
+          })()`).catch(() => null);
+          if (!state || state.path !== '/sign-in' || state.heading !== 'You are offline') return null;
+          return state.statuses.some((text) => text.includes(title) && text.includes(description)) ? state : null;
+        });
+        if (arrived.statuses.length !== 1) throw new Error(`expected one toast after signing out offline; found ${JSON.stringify(arrived.statuses)}`);
+        if (!arrived.statuses[0]!.includes(title) || !arrived.statuses[0]!.includes(description)) {
+          throw new Error(`expected the toast "${title}" with "${description}"; found "${arrived.statuses[0]}"`);
+        }
+        if (arrived.body.includes('Nothing was saved')) throw new Error('expected no save refusal toast when signing out');
+        if (arrived.body.includes('Read before, still here')) throw new Error('expected the offline page to list nothing after signing out');
+        if (arrived.body.includes('Zoe Martin')) throw new Error('expected no member data on the offline page after signing out');
+        await until('the kept pages to be gone', async () => (await keptKeys(page)).length === 0 ? true : null);
+
+        // An earlier kept address must not open from the cache: the worker answers with the offline page instead.
+        await page.send('Page.navigate', { url: `${own.base}/members` });
+        const earlier = await until('the earlier address to draw the offline page, not its kept copy', async () => {
+          const state = await page.eval<{ path: string; heading: string; body: string }>(`(() => {
+            const h = document.querySelector('main h1, h1');
+            return {
+              path: location.pathname,
+              heading: h ? (h.textContent || '').trim() : '',
+              body: document.body ? document.body.innerText : '',
+            };
+          })()`).catch(() => null);
+          return state && state.path === '/members' && state.heading === 'You are offline' ? state : null;
+        });
+        if (earlier.body.includes('Zoe Martin') || earlier.body.includes('Read before, still here')) {
+          throw new Error('expected the earlier page not to reopen from the kept cache after signing out offline');
+        }
+        return '(empty offline page, one toast, no kept page)';
+      } finally {
+        await setOffline(page, false).catch(() => {});
+        if (own && !stopped) await stopOwnServer(own.server, own.port).catch(() => {});
+      }
+    }));
+
     results.push(await step('switching person with View as clears the previous person’s kept pages without reloading', async () => {
       await open(page, base, '/', owner.cookie);
       await readyWorker(page);
@@ -98,14 +166,14 @@ if (import.meta.main) {
     results.push(await step('a person switch drops the previous person’s pages from the client router cache', async () => {
       await open(page, base, '/', owner.cookie);
       await readyWorker(page);
-      await until('the Home heading', async () => (await heading(page)) === 'Home');
-      await press(page, { role: 'link', name: 'API keys' });
-      await until('the API keys heading and its data', async () => {
+      await until('the Home heading', async () => (await heading(page) ?? '').startsWith('Home'));
+      await press(page, { role: 'link', name: 'Members' });
+      await until('the Members heading and its data', async () => {
         const body = await bodyText(page);
-        return (await heading(page)) === 'API keys' && body.includes('Load test, October') ? body : null;
+        return (await heading(page)) === 'Members' && body.includes('Zoe Martin') ? body : null;
       });
       await press(page, { role: 'link', name: 'Home' });
-      await until('the Home heading after going back', async () => (await heading(page)) === 'Home');
+      await until('the Home heading after going back', async () => (await heading(page) ?? '').startsWith('Home'));
       await sleep(500);
       const before = await waitMarker(page);
       const token = await page.eval<string>(`(() => { const t = Math.random().toString(36); window.__clearsCache = t; return t; })()`);
@@ -114,7 +182,7 @@ if (import.meta.main) {
       await until(`${VIEWER} to be signed in and the rail to draw the viewer’s links`, async () => {
         const marker = await markerCookie(page);
         if (marker === '' || marker === before) return null;
-        return await ask<boolean>(page, `return !document.querySelector('nav[aria-label="Main"] a[href="/keys"]');`) ? marker : null;
+        return await ask<boolean>(page, `return !document.querySelector('nav[aria-label="Main"] a[href="/members"]');`) ? marker : null;
       }, 15_000);
       if ((await page.eval<string>('window.__clearsCache')) !== token) throw new Error('expected switching person not to reload the page');
       await page.eval('history.back()');
@@ -124,14 +192,14 @@ if (import.meta.main) {
           noAccess: !!document.querySelector('[data-no-access]'),
           text: document.body ? document.body.innerText : '',
         })`).catch(() => null);
-        if (!state || state.path !== '/keys') return null;
+        if (!state || state.path !== '/members') return null;
         if (state.noAccess || state.text.includes('You don’t have access')) return state;
         return null;
       }, 15_000);
       const seen = await page.eval<{ noAccess: boolean; text: string }>(`({ noAccess: !!document.querySelector('[data-no-access]'), text: document.body ? document.body.innerText : '' })`);
-      if (!seen.noAccess) throw new Error('expected the viewer’s no-access page at /keys');
-      if (seen.text.includes('Load test, October')) throw new Error('expected the previous person’s keys page not to return from the client router cache');
-      if ((await page.eval<string>('window.__clearsCache')) !== token) throw new Error('expected returning to /keys not to reload the page');
+      if (!seen.noAccess) throw new Error('expected the viewer’s no-access page at /members');
+      if (seen.text.includes('Zoe Martin')) throw new Error('expected the previous person’s members page not to return from the client router cache');
+      if ((await page.eval<string>('window.__clearsCache')) !== token) throw new Error('expected returning to /members not to reload the page');
       return '(no cached owner page)';
     }));
 
@@ -165,7 +233,7 @@ if (import.meta.main) {
     let held = false;
     const hoverRemovalToast = async () => {
       const at = await b!.eval<{ x: number; y: number } | null>(`(() => {
-        const toast = [...document.querySelectorAll('[role="status"]')].find((el) => (el.textContent || '').includes('Jonas Weber removed'));
+        const toast = [...document.querySelectorAll('[role="status"]')].find((el) => (el.textContent || '').includes('Lucas Meyer removed'));
         if (!toast) return null;
         const r = toast.getBoundingClientRect();
         return { x: r.left + Math.min(40, r.width / 2), y: r.top + r.height / 2 };
@@ -194,11 +262,11 @@ if (import.meta.main) {
       const adminToken = await b.eval<string>(`(() => { const t = Math.random().toString(36); window.__clearsAdmin = t; return t; })()`);
 
       // Hold one removal for its Undo, then change someone else's grant from the same page.
-      await press(b, { role: 'button', name: 'Actions for Jonas Weber' });
+      await press(b, { role: 'button', name: 'Actions for Lucas Meyer' });
       await press(b, { role: 'menuitem', name: 'Remove' });
       held = true;
-      await until('the removal toast with Undo', async () => (await bodyText(b!)).includes('Jonas Weber removed') ? bodyText(b!) : null);
-      if (await rowHas(b, 'Jonas Weber')) throw new Error('expected the removed row to hide while its Undo is open');
+      await until('the removal toast with Undo', async () => (await bodyText(b!)).includes('Lucas Meyer removed') ? bodyText(b!) : null);
+      if (await rowHas(b, 'Lucas Meyer')) throw new Error('expected the removed row to hide while its Undo is open');
       if (!(await hoverRemovalToast())) throw new Error('expected the removal toast to stay under the pointer');
 
       await press(b, { role: 'button', name: 'Actions for Priya Nair' });
@@ -224,11 +292,11 @@ if (import.meta.main) {
       const admin = await b.eval<{ path: string; token: string | undefined }>(`({ path: location.pathname, token: window.__clearsAdmin })`);
       if (admin.token !== adminToken || admin.path !== '/members') throw new Error(`expected the admin’s page not to reload on the marker change; found ${JSON.stringify(admin)}`);
       if (!(await centre(b, { role: 'button', name: 'Undo' }))) throw new Error('expected the admin’s Undo to stay after the marker change');
-      if (await rowHas(b, 'Jonas Weber')) throw new Error('expected the removed row to stay hidden while its Undo is still offered');
+      if (await rowHas(b, 'Lucas Meyer')) throw new Error('expected the removed row to stay hidden while its Undo is still offered');
 
       await press(b, { role: 'button', name: 'Undo' });
       held = false;
-      await until('the removed row to return after Undo', async () => (await rowHas(b!, 'Jonas Weber')) ? true : null);
+      await until('the removed row to return after Undo', async () => (await rowHas(b!, 'Lucas Meyer')) ? true : null);
       if ((await b.eval<string>('window.__clearsAdmin')) !== adminToken) throw new Error('expected Undo not to reload the admin’s page');
       return '(both devices cleared, no reload, Undo kept)';
     } finally {

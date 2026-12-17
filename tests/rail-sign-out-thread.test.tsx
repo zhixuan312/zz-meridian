@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const at = vi.hoisted(() => ({ pushed: [] as string[] }));
@@ -34,11 +34,11 @@ describe('Sign out', () => {
     expect(at.pushed).toEqual(['/sign-in']);
   });
 
-  it('removes it before a product sign-out function runs', () => {
+  it('removes it before a product sign-out function runs', async () => {
     localStorage.setItem(THREAD_KEY, '{"v":2,"scope":"t/a","messages":[]}');
     const seen: (string | null)[] = [];
     render(<Rail nav={NAV} current="/" user={{ name: 'Ada Park', role: 'Owner' }} signOut={() => seen.push(localStorage.getItem(THREAD_KEY))} />);
     signOut();
-    expect(seen).toEqual([null]);
+    await waitFor(() => expect(seen).toEqual([null]));
   });
 });

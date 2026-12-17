@@ -26,7 +26,7 @@ function useWorkspace(): WorkspaceId {
   return workspaceOf(usePathname()) ?? 'main';
 }
 
-export function WorkspaceRail({ access, signOut }: { access: Promise<ChromeAccess | null>; signOut?: () => void }) {
+export function WorkspaceRail({ access, signOut }: { access: Promise<ChromeAccess | null>; signOut?: () => unknown }) {
   return (
     <Suspense fallback={null}>
       <RailInView access={access} signOut={signOut} />
@@ -34,7 +34,7 @@ export function WorkspaceRail({ access, signOut }: { access: Promise<ChromeAcces
   );
 }
 
-function RailInView({ access, signOut }: { access: Promise<ChromeAccess | null>; signOut?: () => void }) {
+function RailInView({ access, signOut }: { access: Promise<ChromeAccess | null>; signOut?: () => unknown }) {
   const current = useWorkspace();
   return (
     <Suspense fallback={<RailPending />}>
@@ -49,7 +49,7 @@ function RailInView({ access, signOut }: { access: Promise<ChromeAccess | null>;
  * when the home is not one. A workspace still decides nothing about access; this only keeps the menu from offering what
  * the page would refuse. With one workspace left there is nothing to switch between, and the rail says so itself.
  */
-function RailFor({ access, current, signOut }: { access: Promise<ChromeAccess | null>; current: WorkspaceId; signOut?: () => void }) {
+function RailFor({ access, current, signOut }: { access: Promise<ChromeAccess | null>; current: WorkspaceId; signOut?: () => unknown }) {
   const chrome = use(access);
   const router = useRouter();
   const leave = useLeave();
@@ -90,7 +90,7 @@ function PaletteInView({ access }: { access: Promise<ChromeAccess | null> }) {
  * name in More opens the first page this person may open in it (its home when they may), and a workspace with no page
  * they may open is left out. A workspace still decides nothing about access.
  */
-export function WorkspaceBar({ access, signOut }: { access: Promise<ChromeAccess | null>; signOut?: () => void }) {
+export function WorkspaceBar({ access, signOut }: { access: Promise<ChromeAccess | null>; signOut?: () => unknown }) {
   return (
     <Suspense fallback={null}>
       <BarInView access={access} signOut={signOut} />
@@ -98,7 +98,7 @@ export function WorkspaceBar({ access, signOut }: { access: Promise<ChromeAccess
   );
 }
 
-function BarInView({ access, signOut }: { access: Promise<ChromeAccess | null>; signOut?: () => void }) {
+function BarInView({ access, signOut }: { access: Promise<ChromeAccess | null>; signOut?: () => unknown }) {
   return (
     <Suspense fallback={null}>
       <BarFor access={access} current={useWorkspace()} path={usePathname()} signOut={signOut} />
@@ -106,7 +106,7 @@ function BarInView({ access, signOut }: { access: Promise<ChromeAccess | null>; 
   );
 }
 
-function BarFor({ access, current, path, signOut }: { access: Promise<ChromeAccess | null>; current: WorkspaceId; path: string; signOut?: () => void }) {
+function BarFor({ access, current, path, signOut }: { access: Promise<ChromeAccess | null>; current: WorkspaceId; path: string; signOut?: () => unknown }) {
   const chrome = use(access);
   const groupsOf = (id: WorkspaceId) => (chrome ? visible(chrome.only, navOf(id)) : []);
   const all: BarWorkspace[] = WORKSPACE_IDS.flatMap((id) => {
