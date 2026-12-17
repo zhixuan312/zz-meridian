@@ -79,6 +79,11 @@ describe('the paths the gate leaves open', () => {
     for (const path of ['/icons', '/icon.svg/x', '/icon.png.map', '/iconography/marks', '/favicons', '/apple-icons/x', '/apple-icon.jpeg/x', '/healthz', '/']) expect(open(path), path).toBe(false);
   });
 
+  it('include the manifest, the six install icons, the worker and the offline page, each by its exact path', () => {
+    for (const path of ['/manifest.webmanifest', '/sw.js', '/offline', '/icons/any-32', '/icons/any-180', '/icons/any-192', '/icons/any-512', '/icons/maskable-192', '/icons/maskable-512']) expect(open(path), path).toBe(true);
+    for (const path of ['/manifest.webmanifest.map', '/manifest.json', '/sw.js.map', '/sw.js/x', '/offline/x', '/offline.html', '/icons/any-64', '/icons/any-192.png', '/icons/maskable-1024', '/icons/']) expect(open(path), path).toBe(false);
+  });
+
   it("include the product's mark (app.logo) by its exact path when it is local, leaving /logos and /logo.svg.map closed", () => {
     expect(open('/logo.svg')).toBe(true);
     for (const path of ['/logos', '/logo.svg.map', '/logo.svg/x', '/brand/logo.svg']) expect(open(path), path).toBe(false);

@@ -39,14 +39,22 @@ export function expiresOf(value: string | undefined): number {
 
 const ICON_EXTS = ['', '.svg', '.png', '.ico', '.jpg', '.jpeg'];
 const ICON_PATHS = new Set(['/favicon.ico', ...['/icon', '/apple-icon'].flatMap((p) => ICON_EXTS.map((ext) => p + ext))]);
+/** The install and offline files a browser fetches without a session: the manifest, its six icons, the worker and the offline page. */
+const INSTALL_PATHS = new Set([
+  '/manifest.webmanifest',
+  '/sw.js',
+  '/offline',
+  ...['any-32', 'any-180', 'any-192', 'any-512', 'maskable-192', 'maskable-512'].map((icon) => `/icons/${icon}`),
+]);
 
 /**
  * Whether the gate leaves `pathname` open beside the sign-in page and `/health`: the icon files Next serves from
- * `app/` and the browser's `/favicon.ico`, and the product's mark (`app.logo`) when it is a local SVG path. Exact
- * paths only: a prefix would also leave open `/icons` or `/logo.svg.map`, which are not these files.
+ * `app/` and the browser's `/favicon.ico`, the manifest, install icons, service worker and offline page, and the
+ * product's mark (`app.logo`) when it is a local SVG path. Exact paths only: a prefix would also leave open `/icons`
+ * or `/logo.svg.map`, which are not these files.
  */
 export function openPath(pathname: string, logo: unknown): boolean {
-  if (ICON_PATHS.has(pathname)) return true;
+  if (ICON_PATHS.has(pathname) || INSTALL_PATHS.has(pathname)) return true;
   const mark = logoSource(logo);
   return mark !== null && pathname === mark;
 }
