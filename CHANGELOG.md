@@ -8,6 +8,8 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 - **A floating phone bar replaces the drawer below 1024px.** Four page places and More while the workspace has four pages the person may open (fewer show the ones it has). Marks (`bar: true`) choose the starting places, not a closed pool: the first four marked pages the person may open, in navigation order, take places 1-4, unmarked top-level pages fill the rest in navigation order, and without a mark the first four top-level pages do. Places 1-3 never move; the fourth is the last top-level page opened from More in that workspace, marked or not (kept across visits). More opens a sheet with one workspace at a time, its pages, install, account with View as, appearance and Sign out. A child page lights its parent, a page not on the bar lights More, and a hidden page with a count marks More with a dot. The glass bar uses CSS only and honours Reduce Motion and Reduce Transparency.
 - **A page opens on its data on a phone.** The page name and freshness sit in the top line, the summary folds to one line, metric tiles run two per row with an odd last spanning the row, search and Filters share one row, and the table keeps one record per line without a leading separator after wrap. Detail pages get their own back link and the page's main action floats above the bar's right end. Safe areas keep content and focused fields clear of the notch, home bar and bar.
+- **Offline reading and install.** Every dashboard stays alive offline and opens the last 30 pages a person read (detail pages included) for 7 days, showing the time each was read; `app.offlineDays` sets the days and `0` keeps nothing. Writes are refused while offline, an `/offline` page lists what is still here and opens by itself when the connection returns, and the app installs from Chrome, Edge, Android and iPhone and Mac Safari with its own name, colours and icon (`app.iconGround` sets the colour behind the mark) — the manifest and build-time icons and the Install row in More and the workspace menu come with it.
+- **Kept pages are cleared on sign-out, person switch (View as included), session expiry and grant change.**
 
 ### Changed
 
@@ -24,6 +26,7 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 ### Fixed
 
+- **A release no longer reloads an open page under a person.** The live layer stops refreshing when the server is on another build and the person moves to the new build only at the next page press, or when the app is hidden with nothing unsaved.
 - The Tier 2 Web Vitals (LCP, INP, CLS and frames) now keep every page measured; since 0.39.0 only the last page measured was kept.
 
 ## [0.41.0] · 2026-12-16

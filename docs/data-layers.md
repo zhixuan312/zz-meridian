@@ -172,6 +172,25 @@ for a changed revision. A source check that overlaps a successfully published bu
 `app/(dashboard)/services/page.tsx` reads the answer's payload — its data and its `builtAt` — instead of computing an
 uptime at render, and a write to any other collection never re-stamps it.
 
+## Offline reading
+
+The last **30 pages a person read** — detail pages included — are kept in the browser's cache for **7 days**, so they
+open again without a connection, showing the time each was read. A page that was never read is not fetched ahead of
+time: offline it says it needs a connection, and the app's `/offline` page opens by itself once the connection is back.
+Writes are refused while offline and nothing is queued; a form keeps what was typed. A release never reloads the page
+under the person: the live layer stops refreshing on a new build and the person moves to it at the next page press, or
+when the app is hidden with nothing unsaved. `app.offlineDays` in `src/app.config.ts` sets how many days kept pages
+last; `0` keeps nothing. Kept pages are cleared on sign-out, on a person switch (View as included), when a session
+expires and when grants change.
+
+Two facts for the adopter:
+
+- **Kept pages live in that device's browser**, in the browser's cache, and are protected only by the device's own lock.
+  A person with the device unlocked can read what the last person who used that browser read.
+- **A person whose grants were removed can still read old kept pages for at most `offlineDays`** while the device stays
+  offline; they are cleared at the next connection. Grant changes, sign-out and person switches clear them as soon as
+  the app is online.
+
 ## Where this sits among the content layers
 
 Meridian's `README.md` numbers six content layers: 0 Tokens, 1 Base, 2 Components, 3 Patterns, 4 Pages and 5 Product
