@@ -4,8 +4,14 @@ import { Unauthenticated, can, collectionFor, resolveAccess } from '@/data/acces
 import { liveStream } from '@/data/live-stream';
 import { KEPT_SIGNED_OUT, keptCookieHeader, keptCookieOf, keptStamp, newKeptMarker } from '@/lib/kept-cookie';
 
-/** The build id the client was served with (`.next/BUILD_ID`); production only, so a dev server or a test has none. */
+/**
+ * The build id the client was served with: the deployment id when the host sets one, otherwise `.next/BUILD_ID` in
+ * production. Next names it the same way in the browser (`getNavigationBuildId` is the deployment id when set, else the
+ * build id in the RSC payload), so every tab agrees with the server on the first frame.
+ */
 function buildId(): string | undefined {
+  const deployment = process.env.NEXT_DEPLOYMENT_ID;
+  if (deployment) return deployment;
   if (process.env.NODE_ENV !== 'production') return undefined;
   try {
     return fs.readFileSync(path.join(process.cwd(), '.next', 'BUILD_ID'), 'utf8').trim() || undefined;

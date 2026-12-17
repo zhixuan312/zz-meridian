@@ -4,6 +4,7 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { COOKIE, MAX_AGE, VIEW_AS_COOKIE, samePassword, token } from '@/lib/demo-gate';
 import { authorizationKeyOf, PERSONAS } from '@/data/access';
+import { KEPT_COOKIE, KEPT_MAX_AGE, KEPT_SIGNED_OUT } from '@/lib/kept-cookie';
 import { markKeptClear } from '@/lib/kept-server';
 import { members } from '@/data/collections';
 import { chooseViewAs } from '@/data/view-as';
@@ -42,6 +43,21 @@ export async function demoSignIn(_: DemoSignInState, form: FormData): Promise<De
   jar.set(VIEW_AS_COOKIE, id, { httpOnly: true, path: '/', sameSite: 'lax', maxAge: MAX_AGE, secure });
   await markKeptClear(authorizationKeyOf(member));
   redirect('/');
+}
+
+/**
+ * Signs out: clears the demo session and the person in view, writes the signed-out kept marker, and goes to sign-in.
+ * Being a server action that changes cookies, its response drops every page the client router cached for the person
+ * who left, so the navigation itself forgets them.
+ */
+export async function signOut(): Promise<void> {
+  const secure = (await headers()).get('x-forwarded-proto') === 'https';
+  const jar = await cookies();
+  const gone = { httpOnly: true, path: '/', sameSite: 'lax' as const, maxAge: 0, secure };
+  jar.set(COOKIE, '', gone);
+  jar.set(VIEW_AS_COOKIE, '', gone);
+  jar.set(KEPT_COOKIE, KEPT_SIGNED_OUT, { httpOnly: false, path: '/', sameSite: 'lax', maxAge: KEPT_MAX_AGE, secure });
+  redirect('/sign-in');
 }
 
 /** The open demo, without a password: the list's choice signs the request in as that person and opens the console. */

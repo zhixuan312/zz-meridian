@@ -133,13 +133,18 @@ const worker = async (): Promise<ServiceWorker | null> => {
     return null;
   }
 };
-const tell = async (type: string, value?: string) => {
+const tell = async (type: string, value?: string): Promise<boolean> => {
   const w = await worker();
-  w?.postMessage({ type, value });
+  if (!w) return false;
+  w.postMessage({ type, value });
+  return true;
 };
-const forgetEverywhere = () => {
-  void tell('forget');
-  if (typeof caches !== 'undefined') void caches.delete(PAGES).catch(() => {});
+/** Forget the kept pages here and in the worker; a marker given is stored after the forgetting, in that order. */
+const forgetEverywhere = async (marker?: string) => {
+  const w = await worker();
+  w?.postMessage({ type: 'forget' });
+  if (marker !== undefined) w?.postMessage({ type: 'marker', value: marker });
+  if (typeof caches !== 'undefined') await caches.delete(PAGES).catch(() => {});
 };
 
 function readMarker(): string {
@@ -183,15 +188,36 @@ const dismissOverlays = () => {
 };
 const offlineSave = { tone: 'neutral' as const, title: 'You are offline', description: 'Nothing was saved. Try again when you are back online.' };
 const lostSave = { tone: 'critical' as const, title: 'The connection was lost', description: 'Check whether it was saved before you try again.' };
+/** The exact sentences the offline runtime answers a write with; Next turns the 503 body into the Error's message. */
+const OFFLINE_WRITE = offlineSave.description;
+const LOST_WRITE = `${lostSave.title}. ${lostSave.description}`;
 
+/**
+ * True when a write failed because the offline runtime answered it itself: the person already has the one message, so a
+ * page steps aside (no toast, no error beside the field, no refresh) and keeps the form as it was.
+ */
+export function offlineWrite(error: unknown): boolean {
+  return error instanceof Error && (error.message === OFFLINE_WRITE || error.message === LOST_WRITE);
+}
+
+/** One token per quiet request: only the fetch that the wrapped call starts is silent, never a person's save beside it. */
+type QuietToken = { used: boolean };
+const quietTokens: QuietToken[] = [];
+const takeQuiet = (): boolean => {
+  const token = quietTokens.shift();
+  if (!token) return false;
+  token.used = true;
+  return true;
+};
 /** Wraps a request the app makes on its own (the live refresh) so a connection drop shows no save toast. */
-let quiet = 0;
 export async function quietWrites<T>(run: () => Promise<T>): Promise<T> {
-  quiet += 1;
+  const token: QuietToken = { used: false };
+  quietTokens.push(token);
   try {
     return await run();
   } finally {
-    quiet -= 1;
+    const at = quietTokens.indexOf(token);
+    if (at >= 0) quietTokens.splice(at, 1);
   }
 }
 
@@ -229,10 +255,12 @@ export function KeptRuntime() {
     return () => removeEventListener(BUILD_EVENT, onBuild);
   }, []);
 
-  // A new worker waits until the page is hidden, and never reloads it.
+  // A new worker waits until the page is hidden, and never reloads it. The marker cookie is sent to the worker from
+  // the page, because a browser never exposes `Cookie` to a service worker.
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production' || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
     let waiting: ServiceWorker | null = null;
+    const postMarker = () => void tell('marker', readMarker());
     const takeOver = () => {
       if (document.visibilityState !== 'hidden' || !waiting) return;
       waiting.postMessage({ type: 'skip-waiting' });
@@ -248,6 +276,7 @@ export function KeptRuntime() {
       .register(`/sw.js?days=${keepDays}`)
       .then((reg) => {
         watch(reg);
+        postMarker();
         reg.addEventListener('updatefound', () => {
           const installing = reg.installing;
           if (!installing) return;
@@ -260,56 +289,53 @@ export function KeptRuntime() {
         });
       })
       .catch(() => {});
+    navigator.serviceWorker.addEventListener?.('controllerchange', postMarker);
+    if (navigator.serviceWorker.ready) void navigator.serviceWorker.ready.then(postMarker).catch(() => {});
     document.addEventListener('visibilitychange', takeOver);
-    return () => document.removeEventListener('visibilitychange', takeOver);
+    return () => {
+      document.removeEventListener('visibilitychange', takeOver);
+      navigator.serviceWorker.removeEventListener?.('controllerchange', postMarker);
+    };
   }, []);
 
-  // A marker cookie changes on sign-out, person switch, session expiry and a change of grants.
+  // A marker cookie changes on sign-out, person switch, session expiry and a change of grants. Every page clears its
+  // kept store at once and tells the worker; no marker change reloads the page under the person.
   useEffect(() => {
     let seen = readMarker();
-    let reloadWhenOnline = false;
-    const clear = () => {
-      forgetEverywhere();
-      if (!isOffline()) {
-        reloadWhenOnline = false;
-        reloadPage();
-      } else {
-        reloadWhenOnline = true;
-      }
-    };
+    void tell('marker', seen);
     const check = () => {
       const now = readMarker();
       if (now === seen) return;
       // The first marker a browser receives (from its first live connection) starts the watch; it is not a change.
       if (seen === '' && now !== '') {
         seen = now;
+        void tell('marker', now);
         return;
       }
       seen = now;
-      clear();
-    };
-    const onOnline = () => {
-      if (reloadWhenOnline) clear();
-      else check();
+      void forgetEverywhere(now);
     };
     const timer = setInterval(check, 1000);
     document.addEventListener('visibilitychange', check);
     addEventListener('focus', check);
-    addEventListener('online', onOnline);
+    addEventListener('online', check);
     return () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', check);
       removeEventListener('focus', check);
-      removeEventListener('online', onOnline);
+      removeEventListener('online', check);
     };
   }, []);
 
-  // Keep the page a person read, once it has stayed long enough to be read.
+  // Keep the page a person read, once it has stayed long enough to be read. The marker goes first, so the worker
+  // decides whose page this is before keeping it.
   useEffect(() => {
     if (offline || servedAt()) return;
     const at = location.pathname + location.search;
     if (location.pathname === '/offline' || location.pathname === '/sign-in') return;
-    const timer = setTimeout(() => void tell('keep', at), 1500);
+    const timer = setTimeout(() => {
+      void tell('marker', readMarker()).then(() => tell('keep', at));
+    }, 1500);
     return () => clearTimeout(timer);
   }, [path, offline]);
 
@@ -319,20 +345,20 @@ export function KeptRuntime() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const original = window.fetch.bind(window);
-    const failed = new Response('Nothing was saved. Try again when you are back online.', {
+    const failed = new Response(OFFLINE_WRITE, {
       status: 503,
-      headers: { 'content-type': 'text/plain; charset=utf-8', 'x-meridian-offline': 'refused' },
+      headers: { 'content-type': 'text/plain', 'x-meridian-offline': 'refused' },
     });
     const lost = () =>
-      new Response('The connection was lost. Check whether it was saved before you try again.', {
+      new Response(LOST_WRITE, {
         status: 503,
-        headers: { 'content-type': 'text/plain; charset=utf-8', 'x-meridian-offline': 'lost' },
+        headers: { 'content-type': 'text/plain', 'x-meridian-offline': 'lost' },
       });
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
       const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
       if (method !== 'POST' || !headers.has('next-action')) return original(input, init);
-      const quietNow = quiet > 0;
+      const quietNow = takeQuiet();
       if (isOffline()) {
         if (!quietNow && location.pathname !== '/sign-in') toast(offlineSave);
         return failed.clone();
@@ -469,10 +495,12 @@ export function KeptRuntime() {
       }
     };
     const timer = setInterval(() => void probe(), 3000);
-    addEventListener('online', () => void probe());
+    const onOnline = () => void probe();
+    addEventListener('online', onOnline);
     return () => {
       stopped = true;
       clearInterval(timer);
+      removeEventListener('online', onOnline);
     };
   }, [networkDown]);
 

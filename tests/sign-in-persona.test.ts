@@ -8,10 +8,10 @@ vi.mock('next/headers', () => ({
 }));
 vi.mock('next/navigation', async (orig) => ({ ...(await orig<object>()), redirect: (to: string) => { throw new Error(`redirect ${to}`); } }));
 
-import { demoSignIn, signInAs } from '../app/sign-in/actions';
+import { demoSignIn, signInAs, signOut } from '../app/sign-in/actions';
 import { authorizationKeyOf } from '@/data/access';
 import { MAX_AGE } from '@/lib/demo-gate';
-import { KEPT_COOKIE, KEPT_MAX_AGE, keptStamp } from '@/lib/kept-cookie';
+import { KEPT_COOKIE, KEPT_MAX_AGE, KEPT_SIGNED_OUT, keptStamp } from '@/lib/kept-cookie';
 import { members } from '@/data/collections';
 
 const form = (fields: Record<string, string>) => {
@@ -60,5 +60,16 @@ describe('the gated demo sign-in chooses who to be', () => {
   it('sets nothing for a persona outside the list', async () => {
     expect(await demoSignIn({ error: null }, form({ password: 'open-sesame', persona: 'members_3' }))).toMatchObject({ error: 'persona' });
     expect(jar.set).toEqual([]);
+  });
+});
+
+describe('signing out', () => {
+  it('clears the session and the person in view, writes the signed-out kept marker, and goes to sign-in', async () => {
+    await expect(signOut()).rejects.toThrow('redirect /sign-in');
+    expect(jar.set.map(([n, v, o]) => [n, v, o?.maxAge])).toEqual([
+      ['zz_meridian_demo', '', 0],
+      ['zz_meridian_view_as', '', 0],
+      [KEPT_COOKIE, KEPT_SIGNED_OUT, KEPT_MAX_AGE],
+    ]);
   });
 });

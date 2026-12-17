@@ -190,7 +190,13 @@ const config: VerifyConfig = {
   smokeRoutes: ['/', '/requests', '/settings'],
   // The sample's own journeys across its three workspaces, run beside the audit, the presses and the keyboard walk; two
   // browsers at most at once (the second browser and the held navigation each run beside the first, then close).
-  browserChecks: [{ script: 'journeys/workspaces.ts', browsers: 2 }],
+  browserChecks: [
+    { script: 'journeys/workspaces.ts', browsers: 2 },
+    { script: 'journeys/offline-reading.ts', browsers: 1 },
+    { script: 'journeys/offline-writes.ts', browsers: 1 },
+    { script: 'journeys/offline-clears.ts', browsers: 2 },
+  ],
+  timedChecks: ['journeys/offline-update.ts'],
   navigationChecks: [
     { path: '/', title: 'Home', readySelector: 'main table tbody tr', probe: 'toggle', controlSelector: 'main [role="radio"][aria-checked="false"]', resultSelector: 'main [role="radio"]' },
     { path: '/members', title: 'Members', readySelector: 'main table tbody tr', probe: 'toggle', controlSelector: 'main button[aria-haspopup="menu"]', resultSelector: '[role="menu"]' },

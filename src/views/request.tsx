@@ -20,6 +20,7 @@ import { type RequestRow, STATUS_TEXT, statusTone, usageOf, type Span } from '@/
 
 import { domain } from '@/app.config';
 import type { ActionResult } from '@/lib/collection';
+import { offlineWrite } from '@/lib/kept';
 
 /** One shell word: a captured method, address or body's quotes, `$(…)` and newlines stay literal and run nothing. */
 const shellWord = (s: string) => `'${s.replaceAll("'", "'\\''")}'`;
@@ -112,12 +113,15 @@ export function RequestView({ request: r, trace, payloads, routeP95, now, replay
   const [replaying, startReplay] = useTransition();
   const customer = customerHref ? <Link href={customerHref} className="row-link">{r.customer}</Link> : r.customer;
   const sendAgain = () => startReplay(async () => {
-    // A missing response can follow a committed replay; it is not proof that nothing ran.
+    // A missing response can follow a committed replay; it is not proof that nothing ran. The offline runtime answers
+    // its own refusal with the one message; the page stays silent.
     let unconfirmed = false;
-    const result = await replay(r.id).catch(() => {
+    const result = await replay(r.id).catch((e) => {
+      if (offlineWrite(e)) return null;
       unconfirmed = true;
       return { ok: false as const, error: 'The replay could not be confirmed. Check the request list before replaying again.' };
     });
+    if (result === null) return;
     if (!result.ok) return toast({ tone: 'critical', title: unconfirmed ? 'Replay unconfirmed' : 'Not replayed', description: result.error });
     router.refresh();
     toast({ tone: 'positive', title: `Replayed: ${result.status} ${STATUS_TEXT[result.status] ?? ''}`.trim(), description: `${r.method} ${r.route} ran again as ${result.id}.${result.warning ? ` ${result.warning}` : ''}`, action: { label: 'Open', onClick: () => router.push(requestAddress(result.id)) } });

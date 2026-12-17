@@ -52,6 +52,7 @@ describe('the offline service worker', () => {
     const offline = await worker.fetch(navigation('/offline'));
     expect(offline.response?.status).toBe(200);
     expect(offline.response?.headers.get('cache-control')).toBe('no-store');
+    expect(offline.response?.headers.get('server-timing')).toBe('offline;dur=1');
     expect(await offline.response?.text()).toContain('offline');
     const unkept = await worker.fetch(navigation('/never-read'));
     expect(unkept.response?.status).toBe(200);
@@ -222,6 +223,7 @@ describe('the offline service worker', () => {
     fetch.mockClear();
     const refused = await worker.fetch(action);
     expect(refused.response?.status).toBe(503);
+    expect(refused.response?.headers.get('content-type')).toBe('text/plain');
     expect(refused.response?.headers.get('x-meridian-offline')).toBe('lost');
     expect(await refused.response?.text()).toBe('The connection was lost. Check whether it was saved before you try again.');
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -290,25 +292,28 @@ describe('the offline service worker', () => {
     expect(await (await none.worker.fetch(navigation('/members'))).response?.text()).toContain('offline');
   });
 
-  it('clears kept pages when the marker cookie changes, including on a static request, and stores the first marker without clearing', async () => {
-    const cookie = (marker: string) => ({ cookie: `zz_meridian_kept=${encodeURIComponent(marker)}` });
+  it('clears kept pages when the marker message changes, stores the first marker without clearing, and keeps a later page under the new marker', async () => {
     const { worker, caches } = setup(async (input) => {
       if (urlOf(input).includes('/_next/static/')) return new Response('js', { status: 200 });
       return page(new URL(urlOf(input)).pathname);
     });
-    await worker.fetch(navigation('/members', cookie('a:one')));
-    await worker.fetch(navigation('/other', cookie('a:one')));
+    await worker.fetch(navigation('/members'));
+    await worker.fetch(navigation('/other'));
     expect(caches.store(PAGES).urls().sort()).toEqual([`${ORIGIN}/members`, `${ORIGIN}/other`]);
+    await worker.message({ type: 'marker', value: 'a:one' });
     expect(await caches.store(META).text('/__meridian_kept_when')).toBe('a:one');
+    expect(caches.store(PAGES).urls().sort()).toEqual([`${ORIGIN}/members`, `${ORIGIN}/other`]);
     // The same marker changes nothing.
-    await worker.fetch(navigation('/third', cookie('a:one')));
+    await worker.fetch(navigation('/third'));
+    await worker.message({ type: 'marker', value: 'a:one' });
     expect(caches.store(PAGES).urls()).toHaveLength(3);
-    // A new marker clears before the request keeps its own page.
-    await worker.fetch(navigation('/members', cookie('b:two')));
-    expect(caches.store(PAGES).urls()).toEqual([`${ORIGIN}/members`]);
+    // A new marker clears before the next page is kept under it.
+    await worker.message({ type: 'marker', value: 'b:two' });
+    expect(caches.store(PAGES).urls()).toEqual([]);
     expect(await caches.store(META).text('/__meridian_kept_when')).toBe('b:two');
-    // A static file request carries the same marker, so it clears pages too.
-    await worker.fetch(request('/_next/static/chunks/app.js', { headers: { cookie: `zz_meridian_kept=${encodeURIComponent('c:three')}` } }));
+    await worker.message({ type: 'keep', value: '/members' });
+    expect(caches.store(PAGES).urls()).toEqual([`${ORIGIN}/members`]);
+    await worker.message({ type: 'marker', value: 'c:three' });
     expect(caches.store(PAGES).urls()).toEqual([]);
     expect(await caches.store(META).text('/__meridian_kept_when')).toBe('c:three');
   });

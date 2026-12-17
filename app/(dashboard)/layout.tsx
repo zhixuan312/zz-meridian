@@ -1,6 +1,7 @@
 import { connection } from 'next/server';
 import { AppShell } from '@/components/base/shell';
 import { AssistantScope } from '@/components/patterns/assistant/scope';
+import { signOut } from '../sign-in/actions';
 import { WorkspaceBar, WorkspacePalette, WorkspaceRail } from '@/views/workspace-chrome';
 import { assistantConfig } from '@/lib/assistant/config';
 import { readOnly } from '@/lib/demo-read-only';
@@ -28,7 +29,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // can resolve keeps the thread of no one.
   return (
     <AssistantScope scope={scope}>
-      <AppShell rail={<WorkspaceRail access={access} />} bar={<WorkspaceBar access={access} />} tools={<ShellAlerts alerts={alerts} />} assistant={assistant}>
+      <AppShell rail={<WorkspaceRail access={access} signOut={signOut} />} bar={<WorkspaceBar access={access} signOut={signOut} />} tools={<ShellAlerts alerts={alerts} />} assistant={assistant}>
         <ConsoleLive scope={scope}>{children}</ConsoleLive>
         <WorkspacePalette access={access} />
       </AppShell>

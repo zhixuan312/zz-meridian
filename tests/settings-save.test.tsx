@@ -5,6 +5,8 @@ const toasts = vi.hoisted(() => [] as { tone: string; title: string }[]);
 vi.mock('@/components/ui/toast', () => ({ UNDO_MS: 8000, toast: (t: { tone: string; title: string }) => { toasts.push(t); } }));
 
 import { SettingsBody, type SaveWorkspace } from '@/views/settings';
+const OFFLINE_WRITE = 'Nothing was saved. Try again when you are back online.';
+const LOST_WRITE = 'The connection was lost. Check whether it was saved before you try again.';
 
 const may = { workspaceRead: true, workspaceUpdate: true };
 const record = { name: 'Acme Production', slug: 'acme' };
@@ -58,6 +60,18 @@ describe('saving the workspace in Settings', () => {
     type('Acme Staging');
     await press();
     expect(screen.getByRole('alert')).toBeVisible();
+    expect(name().value).toBe('Acme Staging');
+    expect(saveButton()).not.toBeNull();
+    expect((saveButton() as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it.each([OFFLINE_WRITE, LOST_WRITE])('stays silent when the offline runtime refused the save itself (%s)', async (message) => {
+    render(<SettingsBody may={may} workspace={record} save={async () => { throw new Error(message); }} />);
+    type('Acme Staging');
+    await press();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(/could not be confirmed/i)).toBeNull();
+    expect(toasts).toEqual([]);
     expect(name().value).toBe('Acme Staging');
     expect(saveButton()).not.toBeNull();
     expect((saveButton() as HTMLButtonElement).disabled).toBe(false);

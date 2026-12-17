@@ -7,6 +7,8 @@ const toasts = vi.hoisted(() => vi.fn());
 vi.mock('@/components/ui/toast', () => ({ toast: toasts }));
 
 import { RequestView } from '@/views/request';
+const OFFLINE_WRITE = 'Nothing was saved. Try again when you are back online.';
+const LOST_WRITE = 'The connection was lost. Check whether it was saved before you try again.';
 import { REQUESTS } from '@/system/fixtures/sample';
 import { payloadsOf, traceOf } from '@/data/sample';
 
@@ -43,6 +45,18 @@ describe('Replay on a failed request', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Replay' })).toHaveAttribute('aria-busy', 'true'));
     await act(async () => { work.reject(new Error('Failed to fetch')); });
     expect(screen.getByRole('button', { name: 'Replay' })).not.toHaveAttribute('aria-busy', 'true');
+  });
+});
+
+describe('Replay answered by the offline runtime', () => {
+  it.each([OFFLINE_WRITE, LOST_WRITE])('stays silent, changes nothing and leaves no toast when the refusal is the runtime’s own (%s)', async (message) => {
+    toasts.mockClear();
+    navigation.refresh.mockClear();
+    view(async () => { throw new Error(message); });
+    fireEvent.click(screen.getByRole('button', { name: 'Replay' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Replay' })).not.toHaveAttribute('aria-busy', 'true'));
+    expect(toasts).not.toHaveBeenCalled();
+    expect(navigation.refresh).not.toHaveBeenCalled();
   });
 });
 

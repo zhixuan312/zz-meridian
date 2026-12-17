@@ -20,7 +20,7 @@ const DAYS = Number.isFinite(parsedDays) ? Math.max(0, parsedDays) : 7;
 let refreshed = false;
 /** Bumped by every clear; a keep started before it is dropped however long its fetch took. */
 let generation = 0;
-/** Cookie marker compares run one at a time, so two requests cannot both decide the stored marker is old. */
+/** Marker messages run one at a time, so two pages cannot both decide the stored marker is old. */
 let whoChain = Promise.resolve();
 let trimChain = Promise.resolve();
 
@@ -30,16 +30,6 @@ const keyOf = (url) => {
   u.hash = '';
   u.searchParams.delete('_rsc');
   return u.href;
-};
-const cookieMarker = (request) => {
-  const raw = request.headers.get('cookie') ?? '';
-  const match = raw.match(/(?:^|;\s*)zz_meridian_kept=([^;]*)/);
-  if (!match) return null;
-  try {
-    return decodeURIComponent(match[1]);
-  } catch {
-    return match[1];
-  }
 };
 
 async function keepFiles(text) {
@@ -158,7 +148,10 @@ async function kept(url) {
 async function offlinePage() {
   const hit = await (await caches.open(OFFLINE)).match(offlineUrl, OK);
   if (!hit) return undefined;
-  return new Response(hit.body, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  return new Response(hit.body, {
+    status: 200,
+    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'server-timing': 'offline;dur=1' },
+  });
 }
 
 /** A page reached by a press or a soft navigation: read again online and kept; a soft navigation never fetches HTML, so the page asks for it. */
@@ -171,6 +164,7 @@ async function keepPage(url) {
     return;
   }
   if (target.origin !== origin || target.pathname === '/sign-in' || target.pathname === OFFLINE_PATH) return;
+  await whoChain;
   const key = keyOf(target.href);
   const cache = await caches.open(PAGES);
   const hit = await cache.match(key, OK);
@@ -211,12 +205,12 @@ self.addEventListener('message', (event) => {
     void self.skipWaiting();
     return;
   }
-  const run = type === 'forget' ? forget() : type === 'keep' ? keepPage(value).catch(() => {}) : undefined;
+  const run = type === 'forget' ? forget() : type === 'keep' ? keepPage(value).catch(() => {}) : type === 'marker' ? syncWho(value) : undefined;
   if (run) event.waitUntil(run.then(() => { try { event.ports?.[0]?.postMessage('done'); } catch { /* no port */ } }));
 });
 
-async function navigate(request, url, marker, track) {
-  await syncWho(marker);
+async function navigate(request, url, track) {
+  await whoChain;
   const mine = generation;
   if (url.pathname === '/sign-in') await forget();
   try {
@@ -265,7 +259,7 @@ self.addEventListener('fetch', (event) => {
         () =>
           new Response('The connection was lost. Check whether it was saved before you try again.', {
             status: 503,
-            headers: { 'content-type': 'text/plain; charset=utf-8', 'x-meridian-offline': 'lost' },
+            headers: { 'content-type': 'text/plain', 'x-meridian-offline': 'lost' },
           }),
       ),
     );
@@ -274,10 +268,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== origin) return;
-  const marker = cookieMarker(request);
 
   if (url.pathname.startsWith('/_next/static/')) {
-    if (marker) event.waitUntil(syncWho(marker));
     respondAndWait(event, async (track) => {
       const cache = await caches.open(STATIC);
       const hit = await cache.match(request, OK);
@@ -290,10 +282,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // RSC payloads, HTTP APIs and exports are never kept.
-  if (url.pathname.startsWith('/api/') || url.searchParams.has('_rsc') || request.headers.get('RSC') === '1') {
-    if (marker) event.waitUntil(syncWho(marker));
-    return;
-  }
+  if (url.pathname.startsWith('/api/') || url.searchParams.has('_rsc') || request.headers.get('RSC') === '1') return;
 
   if (request.mode === 'navigate') {
     respondAndWait(event, async (track) => {
@@ -304,10 +293,9 @@ self.addEventListener('fetch', (event) => {
           return (await offlinePage()) ?? Response.error();
         }
       }
-      return navigate(request, url, marker, track);
+      return navigate(request, url, track);
     });
     return;
   }
 
-  if (marker) event.waitUntil(syncWho(marker));
 });

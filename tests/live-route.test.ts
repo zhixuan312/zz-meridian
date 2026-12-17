@@ -68,6 +68,21 @@ describe('GET /api/live', () => {
     session.signedIn = false;
     try { expect((await open('?collections=members')).status).toBe(401); } finally { session.signedIn = true; }
   });
+  it('names the deployment id the client was served with when the host sets one', async () => {
+    const prev = process.env.NEXT_DEPLOYMENT_ID;
+    process.env.NEXT_DEPLOYMENT_ID = 'deploy-123';
+    try {
+      const ac = new AbortController();
+      const t = tap(await open('?collections=members', ac.signal));
+      await vi.waitFor(() => expect(t.state.text).toContain('event: resync'));
+      expect(t.state.text.startsWith('event: build\ndata: {"id":"deploy-123"}\n\n')).toBe(true);
+      ac.abort();
+      await t.cancel();
+    } finally {
+      if (prev === undefined) delete process.env.NEXT_DEPLOYMENT_ID;
+      else process.env.NEXT_DEPLOYMENT_ID = prev;
+    }
+  });
 });
 
 describe('liveStream', () => {

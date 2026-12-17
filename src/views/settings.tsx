@@ -18,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/toast';
 import type { ActionResult } from '@/lib/collection';
+import { offlineWrite } from '@/lib/kept';
 
 /** Settings, in sections that save on their own. Each section reports where it stands now, in a line, so the page's shared context holds what inputs and switches show (decision 0011). */
 const Report = createContext<(section: string, line: string) => void>(() => {});
@@ -125,8 +126,14 @@ function Workspace({ may, record, save }: { may: SettingsMay; record: WorkspaceV
         // What is saved is the name without the space around it, so that is what the field and the context then hold.
         const saved = { ...v, name: v.name.trim() };
         // A missing response cannot tell whether the save committed; keep the draft without encouraging a blind retry.
-        const result = await save({ name: saved.name }).catch((): ActionResult => ({ ok: false, error: 'The save could not be confirmed. Check the latest workspace before trying again.' }));
+        // The offline runtime answers its own refusal with the one message; the page stays silent and keeps the text.
+        let refused = false;
+        const result = await save({ name: saved.name }).catch((e): ActionResult => {
+          if (offlineWrite(e)) { refused = true; return { ok: false, error: '' }; }
+          return { ok: false, error: 'The save could not be confirmed. Check the latest workspace before trying again.' };
+        });
         setSaving(false);
+        if (refused) return;
         if (!result.ok) { setError(result.error); return; }
         setV(saved);
         setBase(saved);

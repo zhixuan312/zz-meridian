@@ -8,6 +8,7 @@ import { Check, ChevronDown, ChevronsUpDown, LogOut, Settings } from 'lucide-rea
 import { app } from '@/app.config';
 import type { NavGroup } from '@/lib/app-contract';
 import { cn } from '@/lib/cn';
+import { offlineWrite } from '@/lib/kept';
 import { AppMark } from '@/components/base/app-mark';
 import { Avatar } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -158,7 +159,10 @@ export function Rail({
   // changes nothing: the check stays on the person in view, which is still who is signed in.
   const choosePersona = (id: string) => {
     if (!viewAs || id === viewAs.current) return;
-    void viewAs.choose(id).catch((e) => toast({ tone: 'critical', title: 'Person not changed', description: e instanceof Error ? e.message : undefined }));
+    void viewAs.choose(id).catch((e) => {
+      if (offlineWrite(e)) return;
+      toast({ tone: 'critical', title: 'Person not changed', description: e instanceof Error ? e.message : undefined });
+    });
   };
 
   // The observer IS the measurement, the first one included. A rail mounts inside a tap in hosts that draw it late,

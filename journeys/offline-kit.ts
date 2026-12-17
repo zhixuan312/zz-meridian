@@ -3,7 +3,9 @@
  * They drive one real headless Chrome through `scripts/lib/chrome.ts`, find controls by role and accessible name, and
  * read the kept-page cache and the marker cookie the product itself writes.
  */
+import type { ChildProcess } from 'node:child_process';
 import type { Page } from '../scripts/lib/chrome.ts';
+import { answers, freePort, spawnNext, status } from '../scripts/lib/bin.ts';
 
 export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -92,8 +94,83 @@ export async function typeText(page: Page, s: string) {
 export const bodyText = (page: Page) => page.eval<string>(`document.body ? document.body.innerText : ''`);
 export const mainText = (page: Page) => page.eval<string>(`(() => { const m = document.querySelector('main'); return m ? (m.innerText || '') : ''; })()`);
 
-export const setOffline = (page: Page, offline: boolean) =>
-  page.send('Network.emulateNetworkConditions', { offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+/** Attached service-worker targets, so offline emulation reaches the worker's own fetches too. */
+const swSessions = new WeakMap<Page, Map<string, string>>();
+
+export async function setOffline(page: Page, offline: boolean) {
+  const conditions = { offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1 };
+  await page.send('Network.emulateNetworkConditions', conditions);
+  // Best effort: Chrome may hide the worker target from a page connection; a check that must prove the worker's own
+  // fetch is cut stops its server as well.
+  let sessions = swSessions.get(page);
+  if (!sessions) { sessions = new Map(); swSessions.set(page, sessions); }
+  try {
+    await page.send('Target.setDiscoverTargets', { discover: true });
+    const listed = await page.send('Target.getTargets');
+    const workers = (listed.result?.targetInfos ?? []).filter((t: { type?: string }) => t.type === 'service_worker') as { targetId: string }[];
+    for (const worker of workers) {
+      let session = sessions.get(worker.targetId);
+      try {
+        if (!session) {
+          const attached = await page.send('Target.attachToTarget', { targetId: worker.targetId, flatten: true });
+          session = attached.result?.sessionId as string | undefined;
+          if (!session) continue;
+          sessions.set(worker.targetId, session);
+          await page.send('Network.enable', {}, undefined, session);
+        }
+        await page.send('Network.emulateNetworkConditions', conditions, undefined, session);
+      } catch {
+        sessions.delete(worker.targetId);
+      }
+    }
+  } catch {
+    // The page's own emulation still carries offline state; the server stop covers the worker.
+  }
+}
+
+/** A server this check starts on its own free port, so it can stop it by PID without touching the shared one. */
+export type OwnServer = { port: number; base: string; server: ChildProcess };
+
+const started: ChildProcess[] = [];
+let hooked = false;
+const stopGroup = (server: ChildProcess, signal: NodeJS.Signals = 'SIGTERM') => {
+  try { process.kill(-server.pid!, signal); } catch { /* already gone */ }
+};
+const groupAlive = (pid: number | undefined) => {
+  if (!pid) return false;
+  try { process.kill(-pid, 0); return true; } catch { return false; }
+};
+function hook() {
+  if (hooked) return;
+  hooked = true;
+  process.on('exit', () => started.forEach((server) => stopGroup(server, 'SIGKILL')));
+  for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => process.exit(sig === 'SIGINT' ? 130 : 143));
+}
+
+export async function startOwnServer(port?: number): Promise<OwnServer> {
+  hook();
+  const chosen = port ?? await freePort();
+  const server = spawnNext(chosen, process.env);
+  started.push(server);
+  if (!(await answers(chosen))) {
+    stopGroup(server, 'SIGKILL');
+    throw new Error(`the server on port ${chosen} did not start`);
+  }
+  return { port: chosen, base: `http://127.0.0.1:${chosen}`, server };
+}
+
+/** Stops a server this check started, by its PID's whole group, and waits until its port is free and it has ended. */
+export async function stopOwnServer(server: ChildProcess, port: number) {
+  stopGroup(server);
+  for (let i = 0; i < 80; i++) {
+    if ((await status(port)) === null) break;
+    await sleep(100);
+  }
+  if ((await status(port)) !== null) throw new Error(`the server on port ${port} did not stop`);
+  if (groupAlive(server.pid)) stopGroup(server, 'SIGKILL');
+  for (let i = 0; i < 50 && groupAlive(server.pid); i++) await sleep(100);
+  if (groupAlive(server.pid)) throw new Error(`the server on port ${port} is still running after it was killed`);
+}
 
 export type Kept = { url: string; path: string; at: number };
 
@@ -136,6 +213,22 @@ export async function readyWorker(page: Page, ms = 20_000) {
     return (await cache.keys()).length > 0;
   })().catch(() => false)`), ms);
 }
+
+/** Writes the kept marker cookie through the browser, as a server response would, even while no app page is open. */
+export const setKeptMarker = (page: Page, base: string, value: string) =>
+  page.send('Network.setCookie', { name: 'zz_meridian_kept', value, url: base, path: '/' });
+
+/** The marker the worker last stored from a page (the meta cache), or '' before one arrived. */
+export const storedMarker = (page: Page) => page.eval<string>(`(async () => {
+  if (!('caches' in window)) return '';
+  const cache = await caches.open('meridian-meta-v1');
+  for (const key of await cache.keys()) {
+    if (new URL(key.url).pathname !== '/__meridian_kept_when') continue;
+    const hit = await cache.match(key, { ignoreVary: true });
+    return hit ? await hit.text() : '';
+  }
+  return '';
+})().catch(() => '')`);
 
 /** The device marker cookie's value, or '' when none was written yet. */
 export const markerCookie = (page: Page) => page.eval<string>(`(() => {

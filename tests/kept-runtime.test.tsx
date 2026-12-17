@@ -156,7 +156,7 @@ describe('the kept runtime', () => {
     history.replaceState(null, '', '/members?range=7d');
     render(<kept.KeptRuntime />);
     await settle(1499);
-    expect(worker.postMessage).not.toHaveBeenCalled();
+    expect(worker.postMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'keep' }));
     await settle(1);
     expect(worker.postMessage).toHaveBeenCalledWith({ type: 'keep', value: '/members?range=7d' });
     cleanup();
@@ -168,29 +168,29 @@ describe('the kept runtime', () => {
     expect(worker.postMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'keep' }));
   });
 
-  it('adopts the first marker without clearing, then clears on a change and reloads when online', async () => {
+  it('sends the marker cookie to the worker on mount, adopts the first marker without clearing, then clears on a change and never reloads', async () => {
     const kept = await fresh();
     const worker = stubWorker();
+    setMarker('m1');
     const caches = new FakeCaches();
     const cache = await caches.open('meridian-pages-v1');
     await cache.put('/', new Response('page', { headers: { 'x-kept': String(Date.now()) } }));
     vi.stubGlobal('caches', caches);
     render(<kept.KeptRuntime />);
     await settle(1000);
-    setMarker('m1');
-    await settle(1000);
+    expect(worker.postMessage).toHaveBeenCalledWith({ type: 'marker', value: 'm1' });
     expect(worker.postMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'forget' }));
-    expect(nav.reloadPage).not.toHaveBeenCalled();
     expect(await caches.has('meridian-pages-v1')).toBe(true);
 
     setMarker('m2');
     await settle(1000);
     expect(worker.postMessage).toHaveBeenCalledWith({ type: 'forget', value: undefined });
-    expect(nav.reloadPage).toHaveBeenCalledTimes(1);
+    expect(worker.postMessage).toHaveBeenCalledWith({ type: 'marker', value: 'm2' });
+    expect(nav.reloadPage).not.toHaveBeenCalled();
     expect(await caches.has('meridian-pages-v1')).toBe(false);
   });
 
-  it('clears offline at once, waits to reload until the connection is back', async () => {
+  it('clears offline at once and never reloads when the connection returns', async () => {
     const kept = await fresh();
     const worker = stubWorker();
     const caches = new FakeCaches();
@@ -209,7 +209,20 @@ describe('the kept runtime', () => {
     expect(nav.reloadPage).not.toHaveBeenCalled();
     setNetOnline(true);
     await settle();
-    expect(nav.reloadPage).toHaveBeenCalledTimes(1);
+    expect(nav.reloadPage).not.toHaveBeenCalled();
+  });
+
+  it('never reloads on /sign-in when the marker changes from signed out to a fresh sign-in', async () => {
+    const kept = await fresh();
+    stubWorker();
+    setMarker('signed-out:');
+    pathname.value = '/sign-in';
+    history.replaceState(null, '', '/sign-in');
+    render(<kept.KeptRuntime />);
+    await settle(1000);
+    setMarker('fresh:stamp');
+    await settle(3000);
+    expect(nav.reloadPage).not.toHaveBeenCalled();
   });
 
   it('refuses an offline save at once with a toast, keeps quiet for the live refresh, and stays quiet on the sign-in page', async () => {
@@ -248,6 +261,26 @@ describe('the kept runtime', () => {
     expect(toast).not.toHaveBeenCalled();
   });
 
+  it('keeps a person’s save toast while a quiet live refresh is still in flight', async () => {
+    const kept = await fresh();
+    const pending = Promise.withResolvers<Response>();
+    const original = vi.fn(() => pending.promise);
+    vi.stubGlobal('fetch', original);
+    render(<kept.KeptRuntime />);
+    await settle();
+    const quiet = kept.quietWrites(() => window.fetch('/members', { method: 'POST', headers: { 'next-action': 'refresh' } }));
+    await settle();
+    expect(original).toHaveBeenCalledTimes(1);
+    setNetOnline(false);
+    await settle();
+    toast.mockClear();
+    const res = await window.fetch('/members', { method: 'POST', headers: { 'next-action': 'save' } });
+    expect(res.status).toBe(503);
+    expect(toast).toHaveBeenCalledWith({ tone: 'neutral', title: 'You are offline', description: 'Nothing was saved. Try again when you are back online.' });
+    pending.resolve(new Response('ok', { status: 200 }));
+    await quiet;
+  });
+
   it('answers a lost connection during a save with a lost toast and a 503, and treats a worker’s lost answer alike', async () => {
     const kept = await fresh();
     const original = vi.fn(async () => { throw new TypeError('Failed to fetch'); });
@@ -256,6 +289,7 @@ describe('the kept runtime', () => {
     await settle();
     const res = await window.fetch('/members', { method: 'POST', headers: { 'next-action': 'save' } });
     expect(res.status).toBe(503);
+    expect(res.headers.get('content-type')).toBe('text/plain');
     expect(res.headers.get('x-meridian-offline')).toBe('lost');
     expect(await res.text()).toBe('The connection was lost. Check whether it was saved before you try again.');
     expect(toast).toHaveBeenCalledWith({ tone: 'critical', title: 'The connection was lost', description: 'Check whether it was saved before you try again.' });
