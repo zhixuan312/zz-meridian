@@ -33,6 +33,11 @@ export type Workspace = { label: string; audience: string; homeHref: string };
  * segment), and every visible such link makes a request of its own, so it is for one or two items.
  *
  * `under` is the href of an item in the same group that this item is a sub page of. `W` is the project's workspace ids.
+ *
+ * `bar` marks a page the adopter wants among the phone bar's starting places. The first four marked pages the person
+ * may open take places 1-4 in navigation order; with fewer marks, unmarked top-level pages fill the rest in navigation
+ * order, and with no mark the first four top-level pages do. Place 4 is the last top-level page opened from More in
+ * the workspace, marked or not; places 1-3 never move.
  */
 export type NavItem<W extends string = string> = {
   href: string;
@@ -44,5 +49,6 @@ export type NavItem<W extends string = string> = {
   feature?: string;
   prefetch?: true;
   under?: string;
+  bar?: true;
 };
 export type NavGroup<W extends string = string> = { label?: string; items: NavItem<W>[] };

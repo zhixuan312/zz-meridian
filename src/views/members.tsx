@@ -283,7 +283,7 @@ export function MembersView({ rows, now, revisions, actions, access, roles, work
       kicker={<>{app.name} · {app.workspace}</>}
       title="Members"
       description="Who is in the workspace, what they can do, and when they last used it."
-      actions={mayInvite ? <Button variant="primary" icon={<UserPlus />} onClick={() => { setInviteError(null); setInviting(true); }}>Invite member</Button> : undefined}
+      primary={mayInvite ? <Button variant="primary" icon={<UserPlus />} onClick={() => { setInviteError(null); setInviting(true); }}>Invite member</Button> : undefined}
     >
       <Records>
         {/* The page's protagonist, the list, marked on a wrapper whose display is `contents`. Its header counts the

@@ -15,6 +15,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Suspense, use } from 'react';
 import { workspaces, type WorkspaceId } from '@/app.config';
 import { useLeave } from '@/components/base/shell';
+import { PhoneBar } from '@/components/patterns/phone-bar';
+import type { BarWorkspace } from '@/components/patterns/phone-bar/slots';
 import { ConsolePalette, ConsoleRail, RailPending, visible } from '@/views/console-chrome';
 import { WORKSPACE_IDS, navOf, workspaceOf } from '@/views/workspaces';
 import type { ChromeAccess } from '@/lib/collection';
@@ -81,4 +83,43 @@ export function WorkspacePalette({ access }: { access: Promise<ChromeAccess | nu
 
 function PaletteInView({ access }: { access: Promise<ChromeAccess | null> }) {
   return <ConsolePalette access={access} nav={navOf(useWorkspace())} />;
+}
+
+/**
+ * The phone bar below 1024px: the same workspace the rail shows, in the same place on the address. Each workspace's
+ * name in More opens the first page this person may open in it (its home when they may), and a workspace with no page
+ * they may open is left out. A workspace still decides nothing about access.
+ */
+export function WorkspaceBar({ access }: { access: Promise<ChromeAccess | null> }) {
+  return (
+    <Suspense fallback={null}>
+      <BarInView access={access} />
+    </Suspense>
+  );
+}
+
+function BarInView({ access }: { access: Promise<ChromeAccess | null> }) {
+  return (
+    <Suspense fallback={null}>
+      <BarFor access={access} current={useWorkspace()} path={usePathname()} />
+    </Suspense>
+  );
+}
+
+function BarFor({ access, current, path }: { access: Promise<ChromeAccess | null>; current: WorkspaceId; path: string }) {
+  const chrome = use(access);
+  const groupsOf = (id: WorkspaceId) => (chrome ? visible(chrome.only, navOf(id)) : []);
+  const all: BarWorkspace[] = WORKSPACE_IDS.flatMap((id) => {
+    const groups = groupsOf(id);
+    const hrefs = groups.flatMap((g) => g.items.map((i) => i.href));
+    if (hrefs.length === 0) return [];
+    return [{
+      id,
+      label: workspaces[id].label,
+      href: hrefs.includes(workspaces[id].homeHref) ? workspaces[id].homeHref : hrefs[0]!,
+      active: id === current,
+      nav: groups,
+    }];
+  });
+  return <PhoneBar nav={groupsOf(current)} all={all} path={path} user={chrome?.user ?? null} viewAs={chrome?.viewAs} />;
 }

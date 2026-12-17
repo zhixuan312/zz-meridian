@@ -13,9 +13,12 @@ describe('Row split="tiles"', () => {
     expect(classes(1)).not.toMatch(/grid-cols-[2-4]/);
   });
 
-  it('keeps two to four tiles as they were', () => {
-    expect(classes(2)).toContain('@min-[34rem]:grid-cols-2');
+  it('lays two to four tiles two per row on a phone, and an odd last takes the whole row', () => {
+    expect(classes(2)).toContain('grid-cols-2');
+    expect(classes(3)).toContain('grid-cols-2');
+    expect(classes(3)).toContain('@max-[48rem]:[&>:last-child]:col-span-2');
     expect(classes(3)).toContain('@min-[48rem]:grid-cols-3');
+    expect(classes(4)).toContain('grid-cols-2');
     expect(classes(4)).toContain('@min-[62rem]:grid-cols-4');
   });
 

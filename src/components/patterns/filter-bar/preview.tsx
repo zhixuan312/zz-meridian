@@ -42,7 +42,7 @@ export default function FilterBarPreview() {
           onClear={() => setAgent({ status: 'all', region: 'all', by: '' })}
         />
       </Specimen>
-      <Specimen label="Narrow" note="Under 52rem of its own width the filters move behind one Filters button with a count, opening a sheet; under 24rem the search takes a line of its own and Filters and Ask the line under it. Here at 360px, and at 246px: a 320px phone's card, or a 1024px window with the assistant open." stack>
+      <Specimen label="Narrow" note="Under 52rem of its own width the filters move behind one Filters button with a count, opening a sheet; under 20rem the search takes a line of its own and Filters and Ask the line under it. Here at 360px, where one row fits, and at 246px: a 320px phone's card, or a 1024px window with the assistant open." stack>
         <SurfaceOverride surface={{ kind: 'embed', connected: true, ask: () => {} }}>
           {['max-w-[360px]', 'max-w-[246px]'].map((w) => (
             <div key={w} className={`w-full ${w}`}>

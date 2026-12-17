@@ -1,6 +1,6 @@
 /**
  * Navigation readiness against the built app: for each route, how long until the shell is there, until the data is, and
- * until a control works, on a desktop and through the real phone drawer.
+ * until a control works, on a desktop and through the real phone bar.
  *
  *   node scripts/navigate.ts --base http://127.0.0.1:3000 [--routes /,/requests,/settings] [--mode default|full] [--samples 1] [--timing on|off]
  *                            [--config scripts/verify.config.ts] [--rail /,/a,/b] [--homes /b=Name] [--rate <n>]
@@ -10,7 +10,7 @@
  * rail links to (the only destination of its workspace) is reached as a person reaches it: from the nearest rail route
  * before it, through the workspace menu's item named for its workspace (`journeyStart`). Any other destination no rail links
  * to is a problem, never a pass. It waits for what a visitor would wait for (the destination's router prefetch and every chunk
- * it brought in, once its link is shown; the drawer on a phone), presses the destination in the rail and times three things from that press:
+ * it brought in, once its link is shown; the phone bar on a phone), presses the destination and times three things from that press:
  * the shell (the path and the heading), the data (the mapping's `readySelector` and `readyText`, never a skeleton's rows) and the interaction (its
  * `probe` on `controlSelector`, observed on `resultSelector`). Times are the page's own clock, from the press event to the first
  * frame that shows the condition, never round trips over the debugging protocol. The phone is 390 wide, CPU slowed to the device of benchmark index 800 (scripts/lib/phone.ts), 150 ms and 1.6 Mbps,

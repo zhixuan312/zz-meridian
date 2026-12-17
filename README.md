@@ -42,7 +42,7 @@ The **four data layers** answer a different question: where an answer comes from
 | Surface | Where | Navigation |
 |---|---|---|
 | Console | A window 1024px and wider | The rail, the command palette (⌘K) |
-| Mobile | Under 1024px | A drawer, the command palette |
+| Mobile | Under 1024px | The phone bar, the command palette |
 | Embed | An MCP App in a host such as a chat client: inline beside a tool result, or fullscreen | None; one view per tool, Expand and Open in the console |
 
 People point, tap and type; agents call tools. Both use the same views, under five rules: addressable, legible, consent, provenance and handoff. `docs/surfaces.md` and `docs/agents.md` say how.

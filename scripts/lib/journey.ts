@@ -1,7 +1,7 @@
 /**
  * The journey scripts/navigate.ts takes: a tab instrumented to time a press by the page's own clock, a start on the rail
  * route (or the workspace menu) that reaches the destination, the waits a visitor would make (the destination's prefetch,
- * the phone drawer), and the three times from the press: the shell, the data and the interaction, and each workspace's home
+ * the phone bar), and the three times from the press: the shell, the data and the interaction, and each workspace's home
  * the start may go through. scripts/navigate.ts says what each time means and how a run is judged; this module only takes
  * them.
  */
@@ -320,7 +320,7 @@ export function journeyStart(order: string[], route: string, pool: string[], dra
   const rail = startFor(order, route, pool, drawn);
   if (rail !== undefined) return { from: rail, via: 'rail' };
   if (!homes.includes(route)) return undefined;
-  // What a rail draws does not matter here: every page with the console's drawer has the workspace menu.
+  // What a rail draws does not matter here: every page with the console's bar reaches its workspace menu.
   const from = startFor(order, route, pool);
   return from === undefined ? undefined : { from, via: 'menu' };
 }
@@ -330,25 +330,25 @@ const WORKSPACE_MENU = 'button[aria-label$=": workspace menu"]';
 const WORKSPACE_ITEM = '[role="menuitemradio"]';
 
 /**
- * What each rail route's phone page offers a journey: `starts`, the routes whose page has the console's drawer (a journey can
- * only start from one; a route with a frame of its own, the Atlas, is a destination, never a start), and `drawn`, the addresses
- * the rail on each route links to. The rail arrives after the page's frame, so it is read once it has drawn a link, with the
- * patience the visit has; every link in it is read whether or not it is displayed, since at a phone's width the rail is in the
- * page and hidden until the drawer opens.
+ * What each rail route's phone page offers a journey: `starts`, the routes whose page has the console's phone bar (a journey
+ * can only start from one; a route with a frame of its own, the Atlas, is a destination, never a start), and `drawn`, the
+ * addresses the rail on each route links to. The rail arrives after the page's frame, so it is read once it has drawn a
+ * link, with the patience the visit has; every link in it is read whether or not it is displayed, since at a phone's width
+ * the rail is in the page and hidden behind the bar.
  */
 export async function drawerRoutes(page: Page, origin: string, routes: string[]): Promise<{ starts: string[]; drawn: Record<string, string[]>; redirected?: string }> {
   const starts: string[] = [];
   const drawn: Record<string, string[]> = {};
   const landed: Record<string, string> = {};
   const read = `(() => {
-    const links = typeof deepQueryAll === 'function' ? deepQueryAll('nav a[href]') : [...document.querySelectorAll('nav a[href]')];
+    const links = typeof deepQueryAll === 'function' ? deepQueryAll('nav a[href]:not([data-workspace])') : [...document.querySelectorAll('nav a[href]:not([data-workspace])')];
     return [...new Set(links.map((a) => a.getAttribute('href')))];
   })()`;
   for (const route of routes) {
     await page.open(origin + route, { ...PHONE, theme: 'dark', wait: 200 });
     landed[route] = await page.eval<string>('location.pathname');
     const shown = await poll(() => page.eval<boolean>(`document.readyState === 'complete' && !!document.querySelector('h1')`), Date.now() + PATIENCE.phone);
-    if (shown && (await page.eval<boolean>(`!!document.querySelector('button[aria-label="Open navigation"]')`))) starts.push(route);
+    if (shown && (await page.eval<boolean>(`!!document.querySelector('[data-phone-bar]')`))) starts.push(route);
     drawn[route] = !shown ? [] : (await poll(async () => { const l = await page.eval<string[]>(read); return l.length ? l : null; }, Date.now() + PATIENCE.phone)) ?? [];
   }
   const redirected = redirectedEverywhere(routes, landed);
@@ -371,31 +371,44 @@ export function redirectedEverywhere(routes: string[], landed: Record<string, st
 
 /**
  * One journey from `start` to `route`. With `run.menu`, the name of the destination's workspace, it goes through the
- * workspace menu instead of the rail: the trigger (on a phone, inside the drawer it opens first), then the item named for
- * the workspace, timed from the item's press.
+ * workspace menu instead of the rail: the trigger (on a phone, More first, then the workspace link), then the item named
+ * for the workspace, timed from its press.
  */
 export async function journey(page: Page, device: Device, start: string, route: string, check: NavigationCheck | undefined, run: { origin: string; menu?: string }): Promise<Sample> {
   await openStart(page, device, start, run.origin);
   const link = `nav a[href=${JSON.stringify(route)}]`;
+  const barLink = `[data-phone-bar] a[href=${JSON.stringify(route)}], [role="dialog"] a[href=${JSON.stringify(route)}]`;
+  const barWorkspace = '[data-phone-bar] a[data-workspace], [role="dialog"] a[data-workspace]';
+  const more = '[data-phone-bar] [data-more]';
   const cap = PATIENCE[device];
   const menu = run.menu;
   // What is pressed to leave: the destination's link, or the menu's trigger, which the item is found behind.
   const leave = menu === undefined ? link : WORKSPACE_MENU;
+  const phoneLeave = menu === undefined ? barLink : barWorkspace;
   const missing = menu === undefined ? `link to ${route}` : `workspace menu, which ${menu} is reached through`;
   let drawerMs: number | undefined;
   if (device === 'phone') {
-    const opened = await poll(() => point(page, 'button[aria-label="Open navigation"]'), Date.now() + cap);
-    if (!opened) throw new Fail('never-ready', 'the Open navigation button is not pressable on the phone');
-    const t = await press(page, opened);
-    if (!(await poll(() => point(page, leave), t + cap))) throw new Fail('never-ready', `the drawer did not show a ${missing}`);
-    drawerMs = Date.now() - t;
+    const opened = await poll(() => point(page, '[data-phone-bar] a, [data-phone-bar] button'), Date.now() + cap);
+    if (!opened) throw new Fail('never-ready', 'the phone bar is not pressable on the phone');
+    // A destination on the bar is pressed there; any other is behind More, whose press is timed apart.
+    if (!(await point(page, phoneLeave, menu))) {
+      const trigger = await poll(() => point(page, more), Date.now() + cap);
+      if (!trigger) throw new Fail('never-ready', `the phone bar has no More button to reach the ${missing}`);
+      const t = await press(page, trigger);
+      if (!(await poll(() => point(page, phoneLeave, menu), t + cap))) throw new Fail('never-ready', `the phone bar did not show a ${missing}`);
+      drawerMs = Date.now() - t;
+    }
   } else if (!(await poll(() => point(page, leave), Date.now() + cap))) throw new Fail('never-ready', `the rail has no pressable ${missing}`);
   // A link's destination is prefetched once it is shown; a menu's, once the menu opens (below).
   let prefetchCapped = menu === undefined && !(await awaitPrefetch(page, route));
   let at: { x: number; y: number } | null;
   if (menu === undefined) {
-    at = await poll(() => point(page, link), Date.now() + cap);
+    at = await poll(() => point(page, device === 'phone' ? barLink : link), Date.now() + cap);
     if (!at) throw new Fail('never-ready', `the link to ${route} is covered or gone`);
+  } else if (device === 'phone') {
+    at = await poll(() => point(page, barWorkspace, menu), Date.now() + cap);
+    if (!at) throw new Fail('never-ready', `the phone bar offers no workspace link for ${menu}`);
+    prefetchCapped = !(await awaitPrefetch(page, route));
   } else {
     const trigger = await poll(() => point(page, WORKSPACE_MENU), Date.now() + cap);
     if (!trigger) throw new Fail('never-ready', `the ${missing}, is covered or gone`);

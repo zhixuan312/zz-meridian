@@ -135,12 +135,8 @@ export function RequestView({ request: r, trace, payloads, routeP95, now, replay
           customer,
           formatRelative(r.at, new Date(now)),
         ],
-        primary: (
-          <>
-            <Button icon={<Terminal />} onClick={() => { void copy(curlOf(r, payloads.request), 'cURL command copied'); }}>Copy as cURL</Button>
-            {failed && mayReplay ? <Button variant="primary" icon={<RotateCw />} busy={replaying} onClick={sendAgain}>Replay</Button> : null}
-          </>
-        ),
+        actions: <Button icon={<Terminal />} onClick={() => { void copy(curlOf(r, payloads.request), 'cURL command copied'); }}>Copy as cURL</Button>,
+        primary: failed && mayReplay ? <Button variant="primary" icon={<RotateCw />} busy={replaying} onClick={sendAgain}>Replay</Button> : undefined,
         more: [
           { label: 'Copy request ID', icon: <Copy />, onSelect: () => { void copy(r.id, 'Request ID copied'); } },
           { label: 'Copy link', icon: <Link2 />, onSelect: () => { void copy(location.href, 'Link copied'); } },

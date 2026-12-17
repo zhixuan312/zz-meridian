@@ -15,6 +15,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu';
 import { toast } from '@/components/ui/toast';
 import { AppearanceMenu } from '@/components/patterns/appearance-menu';
+import { InstallPlaceholder } from '@/components/base/shell/install-placeholder';
 import { clearThread } from '@/components/patterns/assistant/thread';
 import { entryFor, parentOf } from './trail';
 
@@ -127,8 +128,8 @@ export function Rail({
         // Under partialPrefetching a link prefetches its route's App Shell only. An item that asks (the Docs
         // item, whose article is its page's URL data) is prefetched in full: from /settings, the start guide's
         // desktop warm shell went from 77-146 ms to 26-27 ms with no request after the press, at the cost of
-        // one prefetch of about 15 KiB on each main-workspace page on the desktop; the phone's closed drawer
-        // shows no link and prefetches nothing.
+        // one prefetch of about 15 KiB on each main-workspace page on the desktop; the phone's bar draws its
+        // places without prefetch, so it fetches nothing before a press.
         prefetch={it.prefetch}
         aria-current={on ? 'page' : state.current}
         data-holds={state.holds ? '' : undefined}
@@ -160,8 +161,8 @@ export function Rail({
     void viewAs.choose(id).catch((e) => toast({ tone: 'critical', title: 'Person not changed', description: e instanceof Error ? e.message : undefined }));
   };
 
-  // The observer IS the measurement, the first one included. A rail mounts inside the tap that opens the phone
-  // drawer, and reading offsets there makes the browser lay the whole page out inside that tap: measured at a 50 ms
+  // The observer IS the measurement, the first one included. A rail mounts inside a tap in hosts that draw it late,
+  // and reading offsets there makes the browser lay the whole page out inside that tap: measured at a 50 ms
   // frame on a throttled phone against 33 ms for the mount alone. An observation reports the same two numbers after
   // the browser has laid out for itself, and `observe` delivers one for the element it is handed. Until a position
   // exists the current link draws the same pill itself, so nothing moves when the marker takes over — which is what
@@ -194,7 +195,7 @@ export function Rail({
         <Menu
           onOpenChange={(open) => {
             // Opening the menu is the person's intent: each other workspace's page is fetched now, so the press that
-            // follows finds it ready, as a link the drawer shows is prefetched when the drawer opens.
+            // follows finds it ready, as the phone's More sheet prefetches the pages it lists.
             if (open) for (const s of scopes) if (!s.active && s.href) router.prefetch(s.href);
           }}
         >
@@ -223,6 +224,7 @@ export function Rail({
               </>
             ) : null}
             {hasSettings || signOut ? <MenuSeparator /> : null}
+            <InstallPlaceholder label={`Install ${app.name}`} className="mx-0" />
             {hasSettings ? <MenuItem onSelect={() => leave(() => router.push('/settings'))}><Settings />Workspace settings</MenuItem> : null}
             {/* The assistant's conversation is the signed-in person's: it leaves the browser with them. */}
             {signOut ? <MenuItem onSelect={() => leave(() => { clearThread(localStorage); if (typeof signOut === 'function') signOut(); else router.push(signOut); })}><LogOut />Sign out</MenuItem> : null}

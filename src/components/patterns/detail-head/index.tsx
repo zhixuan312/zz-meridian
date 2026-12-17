@@ -4,7 +4,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ArrowLeft, MoreHorizontal } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { Badge, type Tone } from '@/components/ui/badge';
+import { Badge, TONE_FILL, type Tone } from '@/components/ui/badge';
 import { IconButton } from '@/components/ui/icon-button';
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu';
 
@@ -20,6 +20,8 @@ export type DetailHeadProps = {
   status?: { tone: Tone; label: string };
   /** Three to five facts that identify the record at a glance, in reading order. */
   facts?: ReactNode[];
+  /** Secondary actions shown in the masthead beside the menu, such as "Copy as cURL". */
+  actions?: ReactNode;
   /** The one main action. */
   primary?: ReactNode;
   /** Every other action, in a menu. A destructive one goes last, after a separator. */
@@ -51,25 +53,20 @@ function Facts({ facts }: { facts: ReactNode[] }) {
   );
 }
 
-function Actions({ primary, more }: Pick<DetailHeadProps, 'primary' | 'more'>) {
+function Actions({ more }: Pick<DetailHeadProps, 'more'>) {
   const safe = more?.filter((a) => a.tone !== 'critical') ?? [];
   const risky = more?.filter((a) => a.tone === 'critical') ?? [];
   return (
-    <>
-      {more?.length ? (
-        <Menu>
-          <MenuTrigger asChild>
-            <IconButton variant="secondary" label="More actions" icon={<MoreHorizontal />} />
-          </MenuTrigger>
-          <MenuContent align="end">
-            {safe.map((a) => <MenuItem key={a.label} onSelect={a.onSelect}>{a.icon}{a.label}</MenuItem>)}
-            {safe.length && risky.length ? <MenuSeparator /> : null}
-            {risky.map((a) => <MenuItem key={a.label} tone="critical" onSelect={a.onSelect}>{a.icon}{a.label}</MenuItem>)}
-          </MenuContent>
-        </Menu>
-      ) : null}
-      {primary}
-    </>
+    <Menu>
+      <MenuTrigger asChild>
+        <IconButton variant="secondary" label="More actions" icon={<MoreHorizontal />} />
+      </MenuTrigger>
+      <MenuContent align="end">
+        {safe.map((a) => <MenuItem key={a.label} onSelect={a.onSelect}>{a.icon}{a.label}</MenuItem>)}
+        {safe.length && risky.length ? <MenuSeparator /> : null}
+        {risky.map((a) => <MenuItem key={a.label} tone="critical" onSelect={a.onSelect}>{a.icon}{a.label}</MenuItem>)}
+      </MenuContent>
+    </Menu>
   );
 }
 
@@ -81,6 +78,14 @@ function Actions({ primary, more }: Pick<DetailHeadProps, 'primary' | 'more'>) {
  */
 export function detailHead(p: DetailHeadProps) {
   return {
+    back: { href: p.parent.href, label: p.parent.label },
+    short: p.mono ? <span className="font-mono text-sm">{p.name}</span> : p.name,
+    status: p.status ? (
+      <span className="flex min-w-0 items-center gap-1.5">
+        <span aria-hidden className={cn('size-2 shrink-0 rounded-full', TONE_FILL[p.status.tone])} />
+        <span className="truncate">{p.status.label}</span>
+      </span>
+    ) : undefined,
     kicker: (
       <Link href={p.parent.href} className="inline-flex items-center gap-1.5 hover:text-ink">
         <ArrowLeft className="size-3" />
@@ -89,7 +94,8 @@ export function detailHead(p: DetailHeadProps) {
     ),
     title: <Name name={p.name} mono={p.mono} status={p.status} />,
     description: p.facts?.length ? <Facts facts={p.facts} /> : undefined,
-    actions: p.primary || p.more?.length ? <Actions primary={p.primary} more={p.more} /> : undefined,
+    actions: p.actions || p.more?.length ? <>{p.actions}{p.more?.length ? <Actions more={p.more} /> : null}</> : undefined,
+    primary: p.primary,
   };
 }
 
@@ -103,7 +109,7 @@ export function DetailHead({ className, compact, ...p }: DetailHeadProps & { cla
         <h1 className={compact ? 't-section' : 't-page'}>{h.title}</h1>
         {h.description ? <div className={cn('mt-2.5 text-ink-2', compact ? 'text-sm' : 't-lead')}>{h.description}</div> : null}
       </div>
-      {h.actions ? <div className="flex flex-wrap items-center gap-2">{h.actions}</div> : null}
+      {h.actions || h.primary ? <div className="flex flex-wrap items-center gap-2">{h.actions}{h.primary}</div> : null}
     </header>
   );
 }

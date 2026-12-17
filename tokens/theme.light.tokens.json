@@ -988,5 +988,271 @@
       },
       "$description": "None on light, where the shadow does the work."
     }
+  },
+  "glass": {
+    "glass-in": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0431,
+          0.0471,
+          0.0706
+        ],
+        "alpha": 1,
+        "hex": "#0B0C12"
+      },
+      "$description": "The active place's label on the phone bar's glass."
+    },
+    "glass-in2": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0784,
+          0.0863,
+          0.1216
+        ],
+        "alpha": 1,
+        "hex": "#14161F"
+      },
+      "$description": "An inactive place's label on the phone bar's glass."
+    },
+    "glass-ac": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.3216,
+          0.3216,
+          0.8471
+        ],
+        "alpha": 1,
+        "hex": "#5252D8"
+      },
+      "$description": "The active place's icon on the phone bar, following the accent.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "oklch(var(--accent-l-ink) calc(var(--accent-c) * var(--accent-k-ink)) var(--accent-h))"
+        }
+      }
+    },
+    "glass-under": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0627,
+          0.0706,
+          0.1098
+        ],
+        "alpha": 1,
+        "hex": "#10121C"
+      },
+      "$description": "The darkest content the phone bar's glass can sit over, which its labels are measured against."
+    },
+    "glass-face": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "alpha": 0.56,
+        "hex": "#FFFFFF"
+      },
+      "$description": "The phone bar's glass face, top."
+    },
+    "glass-face-bottom": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.8745,
+          0.8902,
+          0.9529
+        ],
+        "alpha": 0.56,
+        "hex": "#DFE3F3"
+      },
+      "$description": "The phone bar's glass face, bottom."
+    },
+    "glass-blur": {
+      "$type": "string",
+      "$value": "blur(14px) saturate(2.4) brightness(0.97)",
+      "$description": "The blur and saturation of the phone bar's glass.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "blur(14px) saturate(2.4) brightness(0.97)"
+        }
+      }
+    },
+    "glass-edge": {
+      "$type": "string",
+      "$value": "blur(1.5px) saturate(2.6) brightness(0.86)",
+      "$description": "The refraction pass along the phone bar's edge.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "blur(1.5px) saturate(2.6) brightness(0.86)"
+        }
+      }
+    },
+    "glass-shade": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "alpha": 0.6,
+            "hex": "#FFFFFF"
+          },
+          "offsetX": {
+            "value": 2,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 2,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 1,
+            "unit": "px"
+          },
+          "spread": {
+            "value": -1.5,
+            "unit": "px"
+          }
+        }
+      ],
+      "$description": "The light caught inside the phone bar's edge, following the accent.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "inset 2px 2px 1px -1.5px rgb(255 255 255 / 0.6), inset -2px -2px 1px -1.5px rgb(255 255 255 / 0.36), inset 0 0 0 1px rgb(255 255 255 / 0.1), inset 0 -10px 16px -12px oklch(var(--accent-l) var(--accent-c) var(--accent-h) / calc(var(--accent-a-tint) * 1.2))"
+        }
+      }
+    },
+    "glass-cast": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [
+              0.0627,
+              0.0706,
+              0.1098
+            ],
+            "alpha": 0.32,
+            "hex": "#10121C"
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 30,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 30,
+            "unit": "px"
+          },
+          "spread": {
+            "value": -6,
+            "unit": "px"
+          }
+        }
+      ],
+      "$description": "The shadow the phone bar casts over the page.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "0 0 0 0.5px rgb(16 18 28 / 0.2), 0 14px 30px -8px rgb(16 18 28 / 0.32), 0 2px 6px rgb(16 18 28 / 0.12)"
+        }
+      }
+    },
+    "glass-lens": {
+      "$type": "gradient",
+      "$value": [
+        {
+          "color": "#FFFFFF",
+          "position": 0
+        },
+        {
+          "color": "#DFE3F3",
+          "position": 1
+        }
+      ],
+      "$description": "The lens that marks the chosen place, following the accent.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "linear-gradient(180deg, oklch(var(--accent-l) var(--accent-c) var(--accent-h) / calc(var(--accent-a-tint) * 0.65)), oklch(var(--accent-l) var(--accent-c) var(--accent-h) / calc(var(--accent-a-tint) * 1.4)))"
+        }
+      }
+    },
+    "glass-lens-shade": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "alpha": 0.6,
+            "hex": "#FFFFFF"
+          },
+          "offsetX": {
+            "value": 1.5,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 1,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 1,
+            "unit": "px"
+          },
+          "spread": {
+            "value": -1,
+            "unit": "px"
+          }
+        }
+      ],
+      "$description": "The lit edge and shadow of the lens, following the accent.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "inset 1.5px 1.5px 1px -1px rgb(255 255 255 / 0.6), inset -1.5px -1.5px 1px -1px rgb(255 255 255 / 0.4), inset 0 -6px 10px -7px rgb(255 255 255 / 0.3), 0 2px 10px -2px oklch(var(--accent-l) var(--accent-c) var(--accent-h) / calc(var(--accent-a-tint) * 1.4))"
+        }
+      }
+    },
+    "glass-held": {
+      "$type": "gradient",
+      "$value": [
+        {
+          "color": "#FFFFFF",
+          "position": 0
+        },
+        {
+          "color": "#DFE3F3",
+          "position": 1
+        }
+      ],
+      "$description": "The lens while a finger holds it and drags it across the bar.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "linear-gradient(180deg, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.3))"
+        }
+      }
+    }
   }
 }

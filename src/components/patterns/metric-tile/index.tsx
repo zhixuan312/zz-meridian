@@ -157,12 +157,9 @@ export function MetricTile({
       </Card>
     );
   }
-  // Phones, without a sparkline: one row, the label and its line on the left and the figure on the right, so a stack
-  // of four tiles is half a screen rather than a whole one. Designed for the width, not shrunk to it.
-  const row = !shape;
   return (
-    <Card className={cn('gap-0 overflow-hidden px-(--card-pad) pt-[calc(var(--card-pad)-2px)] pb-0', row && 'max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-4 max-sm:py-3.5', className)}>
-      <div className={cn('flex items-center gap-2', row && 'max-sm:col-start-1 max-sm:row-start-1')}>
+    <Card className={cn('gap-0 overflow-hidden px-(--card-pad) pt-[calc(var(--card-pad)-2px)] pb-0 max-sm:px-4 max-sm:pt-3', className)}>
+      <div className="flex items-center gap-2">
         {icon ? <span className="text-ink-3 [&_svg]:size-3.5">{icon}</span> : null}
         {/* A long label is cut, and keeps the whole of itself in its title, as the compact tile's does. */}
         <h2 className="t-small min-w-0 flex-1 truncate font-medium text-ink-2" title={label}>{label}</h2>
@@ -174,14 +171,12 @@ export function MetricTile({
           </Tooltip>
         ) : null}
       </div>
-      {/* Phones: the sparkline sits beside the figure, so a stack of tiles stays short. */}
-      <div className={cn('grid grid-cols-1', shape && 'max-sm:grid-cols-[minmax(0,1fr)_7rem] max-sm:items-end max-sm:gap-4 max-sm:pb-(--card-pad)', row && 'max-sm:contents')}>
-        <div className={cn('min-w-0', row && 'max-sm:contents')}>
-          {/* The figure fits its own column, not the viewport (on a phone the sparkline takes the side of the tile): base.css
-              `[data-figure-box]`, which data-fit on the figure reads. The box holds the figure alone, so the note beside it
-              still counts toward the width of a tile sized by its content. */}
-          <div data-figure-box={word && reading === null ? undefined : ''} style={{ '--figure-chars': text.length } as CSSProperties} className={cn(row && 'max-sm:contents')}>
-          <p data-value data-fit={word && reading === null ? undefined : ''} className={cn(word && reading === null ? 'mt-3 text-2xl leading-[1.15] font-semibold tracking-[-0.02em] text-balance [overflow-wrap:anywhere]' : 't-figure t-num mt-3', emphasis ? 'text-accent-ink' : 'text-ink', row && 'max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1 max-sm:mt-0 max-sm:text-right max-sm:text-xl')} aria-live="off">
+      <div className="grid grid-cols-1">
+        <div className="min-w-0">
+          {/* The figure fits its own column: base.css `[data-figure-box]`, which data-fit on the figure reads. The box holds
+              the figure alone, so the note beside it still counts toward the width of a tile sized by its content. */}
+          <div data-figure-box={word && reading === null ? undefined : ''} style={{ '--figure-chars': text.length } as CSSProperties}>
+          <p data-value data-fit={word && reading === null ? undefined : ''} className={cn(word && reading === null ? 'mt-3 text-2xl leading-[1.15] font-semibold tracking-[-0.02em] text-balance [overflow-wrap:anywhere]' : 't-figure t-num mt-3 max-sm:mt-2', emphasis ? 'text-accent-ink' : 'text-ink')} aria-live="off">
             {parts.pre ? <span className="unit pre">{parts.pre}</span> : null}
             {parts.int}
             {parts.frac ? <span className="frac">{parts.frac}</span> : null}
@@ -191,7 +186,7 @@ export function MetricTile({
           {/* One line, high enough for one line: a part that does not fit wraps out of sight whole, rather than ending
               "vs previou…". A screen reader still hears it, and the page's head says the period. A note is words read
               whole, so it takes a second line first. */}
-          <div data-tile-line className={cn('mt-2 flex flex-wrap content-start items-center gap-x-2 overflow-hidden text-xs', reading === null && delta === undefined && note ? 'min-h-5' : 'h-5', row && 'max-sm:col-start-1 max-sm:row-start-2 max-sm:mt-0.5 max-sm:min-w-0')}>
+          <div data-tile-line className={cn('mt-2 flex flex-wrap content-start items-center gap-x-2 overflow-hidden text-xs', reading === null && delta === undefined && note ? 'min-h-5' : 'h-5', reading === null && delta === undefined && !note && 'max-sm:hidden')}>
             {unmeasured ? (
               <>
                 <span className="t-num font-medium text-ink-2">{formatDate(dates[index!])}</span>
@@ -223,7 +218,7 @@ export function MetricTile({
                 // The dot's words are part of the name here: a button's own `aria-label` replaces what it contains, so the
                 // tone would otherwise be lost to a reader who cannot see the colour.
                 aria-label={`${TONE_WORD[finding.tone]}: ${finding.text}. Point at ${formatDate(finding.day)}`}
-                className={cn('hit -mx-1 mt-1 flex max-w-full min-w-0 items-start gap-1.5 rounded-sm px-1 text-left text-xs text-ink-2 transition-colors duration-(--dur-hover) hover:text-ink', row && 'max-sm:col-start-1 max-sm:row-start-3')}
+                className={cn('hit -mx-1 mt-1 flex max-w-full min-w-0 items-start gap-1.5 rounded-sm px-1 text-left text-xs text-ink-2 transition-colors duration-(--dur-hover) hover:text-ink')}
               >
                 {/* A finding is short and its words are the point: it wraps rather than losing its end. Its dot is the
                     caller's to say: neutral for a fact, the warning dot for one that needs a look, and it names that in
@@ -232,7 +227,7 @@ export function MetricTile({
                 <span className="min-w-0 text-pretty">{finding.text}</span>
               </button>
             ) : (
-              <p data-finding className={cn('mt-1 flex min-w-0 items-start gap-1.5 text-xs text-ink-2', row && 'max-sm:col-start-1 max-sm:row-start-3')}>
+              <p data-finding className={cn('mt-1 flex min-w-0 items-start gap-1.5 text-xs text-ink-2')}>
                 <StatusDot tone={finding.tone} label={TONE_WORD[finding.tone]} className="mt-[0.3em]" />
                 <span className="min-w-0 text-pretty">{finding.text}</span>
               </p>
@@ -240,11 +235,11 @@ export function MetricTile({
           ) : null}
         </div>
         {shape ? (
-          <div className="-mx-(--card-pad) mt-3 max-sm:mx-0 max-sm:mt-0">
+          <div className="-mx-(--card-pad) mt-2">
             <Sparkline values={shape} color={emphasis ? 'accent' : 'neutral'} height={40} format={fmt} />
           </div>
         ) : (
-          <div className="h-(--card-pad) max-sm:hidden" />
+          <div className="h-3 sm:h-(--card-pad)" />
         )}
       </div>
     </Card>

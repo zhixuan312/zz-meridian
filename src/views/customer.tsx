@@ -207,7 +207,7 @@ export function CustomerView(data: CustomerData) {
   const c = data.customer;
   const latest = data.latest === undefined ? null : data.latest === null ? <Unread title="Its latest requests" what="the sampled log" /> : <Latest data={data} rows={data.latest} />;
   return (
-    <PageFrame kicker={<CustomerTrail />} name={c.name} title={titleOf(c)} description={<FactsRoom>{facts(data)}</FactsRoom>}>
+    <PageFrame kicker={<CustomerTrail />} back={{ href: '/customers', label: 'Customers' }} name={c.name} title={titleOf(c)} description={<FactsRoom>{facts(data)}</FactsRoom>}>
       <Stack>
         <Standing data={data} />
         <Row split="tiles">{tiles(data)}</Row>

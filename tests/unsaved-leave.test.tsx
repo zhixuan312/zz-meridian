@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: (to: string) => { went.to.push(to); }, replace() {}, refresh() {}, back() {}, forward() {}, prefetch() {} }),
 }));
 
-import { AppShell, NavTrigger, useLeave } from '@/components/base/shell';
+import { AppShell, useLeave } from '@/components/base/shell';
 import { FormSection } from '@/components/patterns/form-section';
 
 /** What the rail's link saw each time its own handler ran: whether the click had already been stopped. */
@@ -28,7 +28,6 @@ function Page({ unsaved }: { unsaved: boolean }) {
   const [dirty, setDirty] = useState(unsaved);
   return (
     <>
-      <NavTrigger />
       <FormSection title="Workspace" dirty={dirty} onSave={() => setDirty(false)} onDiscard={() => setDirty(false)}>
         <input aria-label="Name" defaultValue="Acme" />
       </FormSection>
@@ -91,15 +90,6 @@ describe('leaving a form that has unsaved changes', () => {
     await answer('Leave');
     expect(went.to).toEqual(['/reports?range=30d']);
     expect(asked()).toBeNull();
-  });
-
-  it('asks the same of a link followed in the drawer', async () => {
-    await page(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
-    expect(follow()).toBe(true);
-    expect(own.filter((prevented) => !prevented)).toEqual([]);
-    await question();
-    expect(went.to).toEqual([]);
   });
 
   it('asks the same of a navigation started from code, such as choosing another workspace', async () => {

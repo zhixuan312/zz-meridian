@@ -4,14 +4,22 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 ## [Unreleased]
 
+### Added
+
+- **A floating phone bar replaces the drawer below 1024px.** Four page places and More while the workspace has four pages the person may open (fewer show the ones it has). Marks (`bar: true`) choose the starting places, not a closed pool: the first four marked pages the person may open, in navigation order, take places 1-4, unmarked top-level pages fill the rest in navigation order, and without a mark the first four top-level pages do. Places 1-3 never move; the fourth is the last top-level page opened from More in that workspace, marked or not (kept across visits). More opens a sheet with one workspace at a time, its pages, install, account with View as, appearance and Sign out. A child page lights its parent, a page not on the bar lights More, and a hidden page with a count marks More with a dot. The glass bar uses CSS only and honours Reduce Motion and Reduce Transparency.
+- **A page opens on its data on a phone.** The page name and freshness sit in the top line, the summary folds to one line, metric tiles run two per row with an odd last spanning the row, search and Filters share one row, and the table keeps one record per line without a leading separator after wrap. Detail pages get their own back link and the page's main action floats above the bar's right end. Safe areas keep content and focused fields clear of the notch, home bar and bar.
+
 ### Changed
 
+- **The page's top line names the workspace and freshness** ("Business · Updated 4 min ago"), and shows offline and update-ready states in both the console and the phone top line. Offline shows when the data was read; Update ready applies the waiting version on press.
+- **The detail head moves its main action to `primary`, and PageFrame lays the primary action once on a phone.** The secondary actions remain beside it; the masthead summary is now a one-line fold on a phone. Glass gains its own light and dark tokens in `tokens/`, generated into `src/styles/tokens.css` and `src/styles/theme.css`, with contrast pairs held at 5:1 or more. The rail's workspace menu and the phone sheet carry the install row.
 - The Tier 2 table on a Release compares each value with the release before it, measured on the same runner in the same run; perf-history.json is no longer attached.
 - Navigation timings are no longer in the Release's Tier 2 table: measured on identical code they moved by more than the table's threshold.
 - `pnpm test:t2` and `pnpm test:release` compare their Tier 2 table with the last run's `out/perf-record.json`, or the seed when there is none.
 
 ### Breaking
 
+- The phone drawer and NavTrigger are removed. Pass `bar` to AppShell. A page's main button moves from `actions` to `primary`.
 - **`scripts/lib/tier2.ts` no longer exports `History`, `HISTORY_FILE`, `SPREAD`, `readHistory`, `nextHistory` or `staleBaseline`; `compare` and `table` take a measured baseline's values and label rather than a history, `reportRun` no longer takes `previousTag`, and `node scripts/test-run.ts stage tier2` is removed.** Delete code that reads, merges or uploads `scripts/perf-history.json`; `reportRun` and `reportOrWarn` now compare locally with the last `out/perf-record.json` (or the seed), or take `baseline: { values, label, commit }` for a measured baseline. Use `pnpm test:t2` locally and the after-release `tier2` job in CI.
 
 ### Fixed

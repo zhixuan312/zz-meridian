@@ -141,16 +141,16 @@ function Figure({
           </div>
         ) : null}
       </div>
-      {caption ? <p className={cn('t-small pt-3 text-ink-2', half && '@2xl:row-start-4')}>{caption}</p> : null}
+      {caption ? <p className={cn('t-small pt-3 text-ink-2 max-sm:order-2 max-sm:pt-0', !finding && 'max-sm:pb-4', half && '@2xl:row-start-4')}>{caption}</p> : null}
       {finding ? (
-        <p data-finding className={cn('t-small flex items-baseline gap-2 pt-2 text-ink-2', half && '@2xl:row-start-5')}>
+        <p data-finding className={cn('t-small flex items-baseline gap-2 pt-2 text-ink-2 max-sm:order-3 max-sm:pb-4', half && '@2xl:row-start-5')}>
           {/* A fact, not a warning: the dot is the neutral one. It stands on the first line's baseline, so a finding that wraps keeps its dot beside its first words. */}
           <StatusDot tone="neutral" />
           <span className="min-w-0 text-pretty">{finding.text}</span>
         </p>
       ) : null}
       {children ? (
-        <div className={cn('-mx-2 flex min-h-0 flex-1 flex-col pt-4 pb-3', half && '@2xl:row-start-6')}>{children}</div>
+        <div className={cn('-mx-2 flex min-h-0 flex-1 flex-col pt-4 pb-3 max-sm:order-1 max-sm:pt-2 max-sm:pb-2', half && '@2xl:row-start-6')}>{children}</div>
       ) : (
         <div className={cn('h-(--card-pad)', half && '@2xl:row-start-6')} />
       )}

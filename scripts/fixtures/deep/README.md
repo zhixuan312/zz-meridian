@@ -26,7 +26,7 @@ Any route that is not a page below answers a clean page (light DOM, no control),
 
 ## Pages
 
-Every page has an `h1`, `lang="en"`, a `main`, an opaque ground and controls of at least 44px, so the planted defect is the only one. Most cases have a broken page and a corrected twin, most often a `-fixed` page. Every `nav-*` page carries a workspace menu above its rail, in the desktop rail and in the phone drawer, drawn as the console's Rail draws it: a trigger named `<product>, <workspace>: workspace menu` and one `menuitemradio` for each of Main (home `/nav-home`) and Solo (home `/nav-solo`).
+Every page has an `h1`, `lang="en"`, a `main`, an opaque ground and controls of at least 44px, so the planted defect is the only one. Most cases have a broken page and a corrected twin, most often a `-fixed` page. Every `nav-*` page carries a workspace menu above its rail, in the desktop rail, drawn as the console's Rail draws it: a trigger named `<product>, <workspace>: workspace menu` and one `menuitemradio` for each of Main (home `/nav-home`) and Solo (home `/nav-solo`).
 
 | Page | Planted case |
 |---|---|
@@ -46,7 +46,7 @@ Every page has an `h1`, `lang="en"`, a `main`, an opaque ground and controls of 
 | `/deep-shift-tab` | A button inside a root that a forward Tab skips (the first button sends focus to the last) and only Shift+Tab reaches |
 | `/deep-closed` | A defined custom element whose root is closed. `-fixed` opens it |
 | `/deep-undefined` | A custom element that is never defined. `-fixed` defines it |
-| `/nav-home` | Navigation: the working baseline (rail, drawer, table, toggle) |
+| `/nav-home` | Navigation: the working baseline (rail, phone bar, table, toggle) |
 | `/nav-root-target` | Navigation: the mapping's control and result are inside an open root |
 | `/nav-root-hydrated` | The same on a page marked as a hydrated Next page: the control inside the root is ready once its host is |
 | `/nav-missing-target` | Navigation: the mapping names a control the page does not have |
@@ -61,8 +61,8 @@ Every page has an `h1`, `lang="en"`, a `main`, an opaque ground and controls of 
 | `/nav-retake` | Navigation: its table is there on the first desktop visit and gone on every later one. Under `--timing on` and 1 ms budgets the first journey is over budget, is retaken, and the retake finds no data (`data never-ready on a retake`); under loose budgets it is never retaken and passes |
 | `/nav-d-nostart` | Navigation: drawn by no rail and no workspace's home, so the journey has nowhere to start from (`the rail has no other route to start from`) |
 | `/nav-s-unloaded`, `/nav-d-unloaded` | Navigation, a start that is the defect: every `nav-s-*` page is a start with a rail of its own that draws only the link to its `nav-d-*` destination, sits directly before it in the rail, and is never a destination itself. This one loses its heading after the first visit (`the starting page ... did not load`) |
-| `/nav-s-nobutton`, `/nav-d-nobutton` | The start hides its Open navigation button after the first visit: the phone cannot open the drawer |
-| `/nav-s-nolink`, `/nav-d-nolink` | The start hides its links after the first visit: the drawer on a phone and the rail on a desktop show none to press |
+| `/nav-s-nobutton`, `/nav-d-nobutton` | The start hides the phone bar's More button after the first visit: the phone cannot open More |
+| `/nav-s-nolink`, `/nav-d-nolink` | The start hides its links after the first visit: the phone bar and the rail on a desktop show none to press |
 | `/nav-s-gone`, `/nav-d-gone` | The start takes its links back 1.5 s after they are first on screen, while a slow prefetch keeps the journey waiting: `the link ... is covered or gone` |
 | `/nav-s-stuck`, `/nav-d-stuck` | The start's link is pressable and its press goes nowhere (`still on`) |
 | `/nav-s-led`, `/nav-d-led` | The start's link leads to `/elsewhere`, neither the destination nor under it |

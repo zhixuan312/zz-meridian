@@ -62,6 +62,7 @@ export const PREVIEW_KEYS: string[] = [
   'patterns/metric-tile',
   'patterns/page-loading',
   'patterns/period-select',
+  'patterns/phone-bar',
   'patterns/proposal',
   'patterns/prose',
   'patterns/rail',

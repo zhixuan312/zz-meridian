@@ -6,7 +6,7 @@ vi.mock('next/server', () => ({ connection: async () => {} }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {} }), usePathname: () => '/members' }));
 vi.mock('@/data/access', () => ({ resolveAccess: () => access.scope.promise, chromeAccess: async () => null }));
 vi.mock('@/logic/alerts', () => ({ readAlerts: async () => null }));
-vi.mock('@/views/workspace-chrome', () => ({ WorkspaceRail: () => null, WorkspacePalette: () => null }));
+vi.mock('@/views/workspace-chrome', () => ({ WorkspaceRail: () => null, WorkspaceBar: () => null, WorkspacePalette: () => null }));
 // Presentation is not this boundary: the real ConsoleLive and AssistantScope still consume the layout's promises.
 vi.mock('@/components/base/shell', () => ({ AppShell: ({ children }: { children: ReactNode }) => <>{children}</> }));
 

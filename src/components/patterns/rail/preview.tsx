@@ -89,8 +89,8 @@ export default function RailPreview() {
           <SeveralWorkspaces />
         </div>
       </Specimen>
-      <Specimen label="Below 1024px" note="The same rail opens as a drawer from the menu button in the top bar; it closes on Escape, on the scrim and on navigation.">
-        <p className="t-small max-w-[60ch] text-ink-2">One node, rendered in two places: nothing about navigation is defined twice.</p>
+      <Specimen label="Below 1024px" note="The rail is not drawn below 1024px: the shell shows the product's phone bar in its place, and the rail returns at 1024px.">
+        <p className="t-small max-w-[60ch] text-ink-2">One navigation, drawn by the rail on a desk and by the phone bar on a phone: nothing about navigation is defined twice.</p>
       </Specimen>
     </>
   );

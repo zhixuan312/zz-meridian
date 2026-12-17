@@ -73,6 +73,12 @@
   --color-chart-neutral: var(--chart-neutral);
   --color-chart-neutral-strong: var(--chart-neutral-strong);
   --color-highlight-top: var(--highlight-top);
+  --color-glass-in: var(--glass-in);
+  --color-glass-in2: var(--glass-in2);
+  --color-glass-ac: var(--glass-ac);
+  --color-glass-under: var(--glass-under);
+  --color-glass-face: var(--glass-face);
+  --color-glass-face-bottom: var(--glass-face-bottom);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
   --text-2xs: var(--text-2xs);
@@ -108,6 +114,9 @@
   --shadow-overlay: var(--shadow-overlay);
   --shadow-control: var(--shadow-control);
   --shadow-accent: var(--shadow-accent);
+  --glass-shade: var(--glass-shade);
+  --glass-cast: var(--glass-cast);
+  --glass-lens-shade: var(--glass-lens-shade);
   --ease-out: var(--ease-out);
   --ease-in-out: var(--ease-in-out);
   --ease-spring: var(--ease-spring);

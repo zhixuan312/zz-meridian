@@ -79,10 +79,10 @@ export function FilterBar({
 
   return (
     <div className={cn('@container flex min-w-0 flex-col gap-3', className)}>
-      {/* Under 24rem the search takes a line of its own and the Filters button and Ask share the line under it: the row
-          needs 336px for the search's floor, Filters with its count and Ask, which a 320px phone's card (246px) and a
-          1024px window with the assistant open (273px) do not give it. */}
-      <div className="flex min-w-0 items-center gap-2 @max-[24rem]:flex-wrap">
+      {/* Under 20rem the search takes a line of its own and the Filters button and Ask share the line under it: one row
+          needs 275px for the search's floor, the phone's icon-only Filters button and Ask, which a 320px phone's bar
+          and a 1024px window with the assistant open do not give it, while a 360px phone's bar does. */}
+      <div className="flex min-w-0 items-center gap-2 @max-[20rem]:flex-wrap">
         {search ? (
           <SearchInput
             size="sm"
@@ -93,15 +93,15 @@ export function FilterBar({
             // A floor, so the hint is never cut to a different word on a 2x display than on a 1x one (issue #93): the bar
             // gave the field whatever five facets left, 129px at a 1440px window on 2x, where the placeholder needs 134.
             // The facets truncate their own labels to make the room.
-            className="min-w-40 flex-1 @max-[24rem]:basis-full @min-[52rem]:max-w-72"
+            className="min-w-40 flex-1 @max-[20rem]:basis-full @min-[52rem]:max-w-72"
           />
         ) : null}
         <div className="flex min-w-0 items-center gap-2 @max-[52rem]:hidden">{selects('sm')}</div>
         {filters.length ? (
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button size="sm" icon={<SlidersHorizontal />} className="@min-[52rem]:hidden">
-                Filters{set ? <>{' '}<span className="t-num -mr-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-accent px-1 text-2xs font-semibold text-on-accent">{set}</span></> : null}
+              <Button size="sm" icon={<SlidersHorizontal />} className="max-sm:size-11 max-sm:px-0 @min-[52rem]:hidden">
+                <span className="max-sm:sr-only">Filters</span>{set ? <>{' '}<span className="t-num -mr-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-accent px-1 text-2xs font-semibold text-on-accent">{set}</span></> : null}
               </Button>
             </SheetTrigger>
             <SheetContent

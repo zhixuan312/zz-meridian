@@ -506,8 +506,9 @@ const MENU_WIRE = `
   for (const item of document.querySelectorAll('[role="menuitemradio"]')) item.addEventListener('click', () => { location.assign(item.dataset.home); });`;
 
 /**
- * The navigation skeleton: a rail from 1024px up and a drawer under it, each with the workspace menu above the rail's links,
- * and controls sized for a phone. A page is in Main, with Main's rail, unless it names its own workspace and rail.
+ * The navigation skeleton: a rail from 1024px up with the workspace menu above the rail's links, and a phone bar under it
+ * with More opening the pages and workspace links, and controls sized for a phone. A page is in Main, with Main's rail,
+ * unless it names its own workspace and rail.
  */
 const nav = (title: string, main: string, script = '', { workspace = 'Main', rail = NAV }: { workspace?: string; rail?: [string, string][] } = {}): string => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>
@@ -516,25 +517,31 @@ const nav = (title: string, main: string, script = '', { workspace = 'Main', rai
   body { margin: 0; font: 16px system-ui; display: flex; min-height: 100vh; }
   aside { width: 240px; padding: 16px; border-right: 1px solid #888888; }
   main { flex: 1; padding: 16px; }
-  [role="dialog"] { position: fixed; inset: 0 auto 0 0; width: 240px; padding: 16px; background: #ffffff; }
+  #bar { position: fixed; right: 16px; bottom: 16px; left: 16px; padding: 8px; background: #ffffff; border: 1px solid #888888; }
+  [role="dialog"] { position: fixed; inset: 16px; padding: 16px; background: #ffffff; border: 1px solid #888888; overflow: auto; }
   [role="dialog"][hidden] { display: none; }
   [role="menu"][hidden] { display: none; }
   [role="menuitemradio"] { min-height: 44px; line-height: 44px; cursor: default; }
   button { min-width: 44px; min-height: 44px; }
   nav a { display: inline-block; min-height: 44px; line-height: 44px; }
   @media (max-width: 1023px) { aside { display: none; } }
-  @media (min-width: 1024px) { #open { display: none; } }
+  @media (min-width: 1024px) { #bar { display: none; } }
 </style></head>
 <body>
 <aside aria-label="Primary">${menu(workspace)}<nav aria-label="Main"><ul>${linksOf(rail)}</ul></nav></aside>
-<div role="dialog" aria-label="Navigation" hidden>${menu(workspace)}<nav aria-label="Main"><ul>${linksOf(rail)}</ul></nav></div>
+<nav id="bar" aria-label="Main" data-phone-bar>
+  <button id="more" type="button" data-more aria-haspopup="dialog" aria-expanded="false">More</button>
+  <div id="sheet" role="dialog" aria-label="More" hidden>
+    ${WORKSPACES.map(([name, home]) => `<a data-workspace="${name}" href="${home}">${name}</a>`).join('')}
+    <ul>${linksOf(rail)}</ul>
+  </div>
+</nav>
 <main>
-  <button id="open" aria-label="Open navigation">Menu</button>
   <h1>${title}</h1>
   ${main}
 </main>
 <script>
-  document.getElementById('open').addEventListener('click', () => { document.querySelector('[role="dialog"]').hidden = false; });${MENU_WIRE}
+  document.getElementById('more').addEventListener('click', () => { const sheet = document.getElementById('sheet'); sheet.hidden = !sheet.hidden; document.getElementById('more').setAttribute('aria-expanded', String(!sheet.hidden)); });${MENU_WIRE}
   ${script}
 </script>
 </body></html>`;
@@ -596,17 +603,17 @@ export const NAV_PAGES: Record<string, string> = {
   // The same, in a workspace the menu does not offer: no item opens it.
   '/nav-solo-unoffered': nav('Unoffered', `${TOGGLE}${TABLE}`, WIRE, { workspace: 'Unoffered', rail: [['/nav-solo-unoffered', 'Unoffered']] }),
   // The data arrives on the first desktop visit and not on a second: a timing over its budget is retaken, and the retake finds
-  // the table gone. The phone is never counted (the drawer pass and the phone journeys), so a page that is not retaken passes.
+  // the table gone. The phone is never counted (the phone journeys), so a page that is not retaken passes.
   '/nav-retake': nav('Retaken', `${TOGGLE}${TABLE}`, `${WIRE}\n  if (innerWidth >= 1024) { ${VISITS('retake')} if (visits >= 2) document.querySelector('table').remove(); }`),
   // No rail draws a link to it, and it is no workspace's home: a journey has nowhere to start from.
   '/nav-d-nostart': nav('Unlinked', `${TOGGLE}${TABLE}`, WIRE, { rail: [['/nav-d-nostart', 'Unlinked']] }),
   // The start has its heading on the first visit, which reads its rail, and none on the visits that follow.
   '/nav-s-unloaded': apart('Start unloaded', '/nav-d-unloaded', `${VISITS('unloaded')} if (visits > 1) document.querySelector('h1').remove();`),
   '/nav-d-unloaded': apart('Destination unloaded', '/nav-d-unloaded', WIRE),
-  // The Open navigation button is there on the first visit, which counts the page as a start, and hidden after it.
-  '/nav-s-nobutton': apart('Start without a button', '/nav-d-nobutton', `${VISITS('nobutton')} if (visits > 1) document.getElementById('open').style.display = 'none';`),
+  // The phone bar's More button is there on the first visit, which counts the page as a start, and hidden after it.
+  '/nav-s-nobutton': apart('Start without a button', '/nav-d-nobutton', `${VISITS('nobutton')} if (visits > 1) document.getElementById('more').style.display = 'none';`),
   '/nav-d-nobutton': apart('Destination without a button', '/nav-d-nobutton', WIRE),
-  // The rail draws the link on the first visit and hides it after it: the drawer and the rail show none to press.
+  // The rail draws the link on the first visit and hides it after it: the phone bar and the rail show none to press.
   '/nav-s-nolink': apart('Start without a link', '/nav-d-nolink', `${VISITS('nolink')} if (visits > 1) ${LINKS}.forEach((a) => { a.style.display = 'none'; });`),
   '/nav-d-nolink': apart('Destination without a link', '/nav-d-nolink', WIRE),
   // The link is shown, pressable, and removed 1.5 s after it is first on screen, while a prefetch the page started (an asset

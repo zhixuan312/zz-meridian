@@ -66,6 +66,7 @@ export const PREVIEW_LOADERS: Record<string, () => Promise<{ default: ComponentT
   'patterns/metric-tile': () => import('@/components/patterns/metric-tile/preview'),
   'patterns/page-loading': () => import('@/components/patterns/page-loading/preview'),
   'patterns/period-select': () => import('@/components/patterns/period-select/preview'),
+  'patterns/phone-bar': () => import('@/components/patterns/phone-bar/preview'),
   'patterns/proposal': () => import('@/components/patterns/proposal/preview'),
   'patterns/prose': () => import('@/components/patterns/prose/preview'),
   'patterns/rail': () => import('@/components/patterns/rail/preview'),

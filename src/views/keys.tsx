@@ -133,7 +133,7 @@ export function KeysView({ rows, now, revisions, createKey, revokeKey, may = { c
       kicker={<>{app.name} · {app.workspace}</>}
       title="API keys"
       description={`Keys let your services call ${app.name}. Each one carries only the scopes it needs.`}
-      actions={may.create ? <Button variant="primary" icon={<Plus />} onClick={() => { setCreateError(null); setCreating(true); }}>Create key</Button> : undefined}
+      primary={may.create ? <Button variant="primary" icon={<Plus />} onClick={() => { setCreateError(null); setCreating(true); }}>Create key</Button> : undefined}
     >
       <Records>
         {/* The secret is shown once, in the scroll region the assistant reads: marked omit, so a question asked while the

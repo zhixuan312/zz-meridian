@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLeave } from '@/components/base/shell';
-import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { RotateCw } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { compareValues } from '@/lib/sort';
@@ -118,6 +118,8 @@ const PHONE_ROLES = [
   // A fact is a flex row of its content and its dot, so the dot stays beside it whatever element the cell renders.
   '@max-[640px]:[&_td[data-mobile=fact]]:order-3 @max-[640px]:[&_td[data-mobile=fact]]:!flex @max-[640px]:[&_td[data-mobile=fact]]:items-center @max-[640px]:[&_td[data-mobile=fact]]:gap-1 @max-[640px]:[&_td[data-mobile=fact]]:max-w-full @max-[640px]:[&_td[data-mobile=fact]]:overflow-hidden @max-[640px]:[&_td[data-mobile=fact]]:whitespace-nowrap @max-[640px]:[&_td[data-mobile=fact]]:!text-left @max-[640px]:[&_td[data-mobile=fact]]:text-xs @max-[640px]:[&_td[data-mobile=fact]]:text-ink-3',
   '@max-[640px]:[&_td[data-mobile=hidden]]:hidden',
+  // The first fact on each visual line drops its leading dot: a wrapped line never starts on a separator.
+  '@max-[640px]:[&_td[data-first-fact]_[data-sep]]:hidden',
   // On the accent wash of a selected row, a fact steps up to ink-2: ink-3 on it falls under 4.5:1 in light.
   '@max-[640px]:[&_tr[aria-selected]_td[data-mobile=fact]]:text-ink-2',
 ].join(' ');
@@ -362,7 +364,7 @@ export function DataTable<R>({
                       const value = c.cell(r);
                       const content = c === titleColumn && onRowOpen ? <button type="button" onClick={() => onRowOpen(r)}>{value}</button> : c === titleColumn && href ? <Link href={href}>{value}</Link> : value;
                       return (
-                        <td key={c.key} role="cell" data-mobile={role} data-num={c.numeric ? 'num' : c.align === 'right' ? 'true' : undefined} data-hide-below={c.hideBelow} title={c.title ? c.title(r) : c.truncate && (typeof value === 'string' || typeof value === 'number') ? String(value) : undefined} className={cellClass(c) || undefined}>
+                        <td key={c.key} role="cell" data-mobile={role} data-first-fact={role === 'fact' && c === facts[0] ? '' : undefined} data-num={c.numeric ? 'num' : c.align === 'right' ? 'true' : undefined} data-hide-below={c.hideBelow} title={c.title ? c.title(r) : c.truncate && (typeof value === 'string' || typeof value === 'number') ? String(value) : undefined} className={cellClass(c) || undefined}>
                           {/* The dot that separates two facts, on a phone only — the table has a column for each of
                               them, where a dot would be noise. It leads the fact it separates, in that fact's own
                               cell: each fact is a flex item, so a line that runs out of room wraps whole ones and a
@@ -392,8 +394,31 @@ export function DataTable<R>({
     );
   }
 
+  // A fact that starts a visual line on the phone card drops its leading dot, so a wrapped line never opens with "·".
+  // Measured after layout from each fact cell's top against the previous fact's, and again whenever the table resizes.
+  const box = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const root = box.current;
+    if (!root) return;
+    const mark = () => {
+      for (const tr of root.querySelectorAll<HTMLElement>('tbody tr')) {
+        const cells = Array.from(tr.querySelectorAll<HTMLElement>('td[data-mobile="fact"]'));
+        let prev: number | null = null;
+        for (const td of cells) {
+          const top = Math.round(td.getBoundingClientRect().top);
+          if (prev === null || top !== prev) td.setAttribute('data-first-fact', '');
+          else td.removeAttribute('data-first-fact');
+          prev = top;
+        }
+      }
+    };
+    mark();
+    const ro = new ResizeObserver(mark);
+    ro.observe(root);
+    return () => ro.disconnect();
+  });
   return (
-    <section aria-label={caption} className={cn('card overflow-hidden', className)}>
+    <section ref={box} aria-label={caption} className={cn('card overflow-hidden', className)}>
       {title ? <CardHeader title={title} description={description} actions={actions} divided={!toolbar} /> : null}
       {toolbar ? <div className="px-(--card-pad) py-3.5 md:border-b md:border-line">{toolbar}</div> : null}
       {body}

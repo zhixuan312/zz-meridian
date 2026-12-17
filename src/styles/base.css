@@ -156,9 +156,7 @@
   [data-split='tiles'] > .card::before { display: none; }
   /* Five or more tiles run in rows of two, then of three (the shell's Row), and the last tile spans whatever its row
      leaves empty, so the band never shows a hole: its position in the row is the count's remainder. */
-  @container (width >= 34rem) {
-    [data-split='tiles']:has(> :nth-child(5)) > :last-child:nth-child(odd) { grid-column: span 2; }
-  }
+  [data-split='tiles']:has(> :nth-child(5)) > :last-child:nth-child(odd) { grid-column: span 2; }
   @container (width >= 48rem) {
     [data-split='tiles']:has(> :nth-child(5)) > :last-child:nth-child(3n) { grid-column: auto; }
     [data-split='tiles']:has(> :nth-child(5)) > :last-child:nth-child(3n+1) { grid-column: span 3; }
@@ -281,3 +279,25 @@
   92% { --fade-b: 24px; }
   100% { --fade-a: 24px; --fade-b: 0px; }
 }
+
+/* The phone bar: one body of glass that floats over the page, and a lens that travels over its places. The tokens are
+   Layer 0 (tokens/theme.*.tokens.json, group glass); the lens carries its own place count (--bar-h) and position
+   (--bar-at) so it moves without measuring the bar. */
+.glass { position: relative; border-radius: 9999px; isolation: isolate; box-shadow: var(--glass-cast); }
+.glass::before, .glass::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.glass::before { z-index: -1; background: linear-gradient(180deg, var(--glass-face), var(--glass-face-bottom)); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shade); }
+.glass::after { z-index: -2; padding: 5px; -webkit-backdrop-filter: var(--glass-edge); backdrop-filter: var(--glass-edge); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.glass-place { color: var(--glass-in2); }
+.glass-lens .glass-place { color: var(--glass-in); }
+.glass-lens .glass-place svg { color: var(--glass-ac); }
+.glass-lens { --bar-h: 1; --bar-at: 0; position: absolute; inset-block: 4px; left: 4px; width: calc((100% - 8px) / var(--bar-h)); border-radius: 9999px; overflow: hidden; pointer-events: none; translate: calc(var(--bar-at) * 100%); background: var(--glass-lens); box-shadow: var(--glass-lens-shade); transition: translate var(--dur-enter) var(--ease-spring), scale var(--dur-hover) var(--ease-out); }
+.glass-lens > div { position: absolute; inset: 0; transition: scale var(--dur-hover) var(--ease-out); }
+.glass-lens > div > div { position: absolute; inset-block: 0; left: 0; display: flex; width: calc(var(--bar-h) * 100%); transform: translateX(calc(var(--bar-at) * -100% / var(--bar-h))); transition: transform var(--dur-enter) var(--ease-spring); }
+.glass-lens[data-held] { scale: 1.1 1.2; background: var(--glass-held); transition: scale var(--dur-hover) var(--ease-out); }
+.glass-lens[data-held] > div { scale: calc(1 / 1.1) calc(1 / 1.2); }
+.glass-lens[data-held] > div > div { transition: none; }
+@media (prefers-reduced-motion: reduce) { .glass-lens, .glass-lens div { transition: none; } }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .glass::before { background: var(--surface-raised); -webkit-backdrop-filter: none; backdrop-filter: none; } .glass::after { display: none; } }
+
+/* The content gutter, never closer than the notch or the rounded screen edge when one is reported. */
+.safe-x { padding-left: max(var(--gutter), var(--safe-left, 0px)); padding-right: max(var(--gutter), var(--safe-right, 0px)); }

@@ -102,7 +102,7 @@ A tile has no hover, pressed or selected state of its own: only its info button 
 ## Surfaces
 
 - **Console**: four across, or stacked three high beside a Featured metric. A wall of compact tiles is four across.
-- **Mobile**: two across from 34rem of row width, one below; a row of three is one across until 48rem. Under 640px a tile with a sparkline sets it beside the figure; a tile without one becomes a single row, the label and its line on the left and the figure on the right at `text-xl`, so four stacked tiles take half a screen, not a whole one. Compact tiles stay two to a row on a phone, each in its three-row layout.
+- **Mobile**: two across on a phone, counted from the row's own width: four stay two across until 62rem and are four from there; three stay two across until 48rem, the last spanning the row, and are three from there; five or more run two across until 48rem and three from there, the odd last spanning the row. There is no single-row tile on a phone: the figure stands above its change line, and a tile with a sparkline puts it below the figure at the tile's edge. Compact tiles stay two to a row on a phone, each in its three-row layout.
 - **Embed**: one to three across in an inline view; the same tile. A wall of compact tiles is two across at 360px.
 
 ## Agents

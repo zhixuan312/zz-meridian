@@ -7,7 +7,7 @@ A dashboard built on Meridian is read in three places. This guide says what each
 | Surface | Where | Width | What frames it | Navigation |
 |---|---|---|---|---|
 | **Console** | A browser window, 1024px and wider | 1024 to 2560px | The frame, the rail and the rounded canvas | The rail, always visible; the command palette |
-| **Mobile** | A phone or a narrow window, under 1024px | 360 to 1023px | The canvas fills the screen, no frame | A drawer opened from the masthead; the command palette |
+| **Mobile** | A phone or a narrow window, under 1024px | 360 to 1023px | The canvas fills the screen, no frame | A floating phone bar with More; the command palette |
 | **Embed** | An MCP App: a `ui://` resource a host (an AI chat client) renders in a sandboxed frame beside a tool result | Whatever the host gives: usually 360 to 760px inline, the whole panel in fullscreen | The host's own surface; Meridian draws no frame, rail or masthead | None. One view per tool; "Open in ZZ Meridian" leaves for the console |
 
 The surface is a fact about the container, not the device: a console on a 900px window is the mobile surface, and an embed in fullscreen on a 1440px display is still an embed.
@@ -18,20 +18,20 @@ The default. The rail sits on the `frame`; each page is a `PageFrame` on the can
 
 ### Mobile
 
-Below 1024px the rail becomes a drawer (the same node, so nothing is defined twice), the canvas loses its inset and rounding, and every split stacks to one column. Specific changes, owned by the cards named:
+Below 1024px the rail is hidden and the console draws a floating phone bar over the page's foot, the canvas loses its inset and rounding, and every split stacks to one column. The bar holds up to four pages of the current workspace and More. Marks (`bar: true`) choose the starting places, not a closed pool: the first four marked pages the person may open, in navigation order, take places 1-4, unmarked top-level pages fill the rest in navigation order, and without a mark the first four top-level pages do; a page the person may not open is skipped. Places 1-3 never move; place 4 is the last top-level page opened from More in that workspace, marked or not, kept across visits. A workspace with at least four open pages always shows four plus More; fewer show the ones it has. More opens a sheet with one workspace at a time, its pages, install, account, appearance and Sign out. A page that is not on the bar lights More. Specific changes, owned by the cards named:
 
 | What | Console | Mobile | Owner |
 |---|---|---|---|
-| Navigation | Rail | Drawer from the masthead's menu button; closes on Escape, on the scrim and on navigation | AppShell |
-| Masthead | Title, head-note, actions on one band. A title that is a sentence has a row to itself, two lines on a desk, with the head-note and the actions on the band under it | Title row with the menu button; head-note under it; actions wrap to their own row, the primary last. A title that is a sentence holds three lines at 390px and four on a narrower phone | PageFrame |
-| Metric tiles | As many across as the row holds: four, three or two | Counted from the row's own width, never leaving a hole: four are four, two or one (two from 34rem, four from 62rem), three are three or one (three from 48rem), two are two from 34rem | Row `tiles` |
+| Navigation | Rail | Floating glass bar 16px from the sides and bottom: four pages plus More while the workspace has four pages the person may open (fewer show the ones it has). Marks choose the starting places and places 1-3 never move; place 4 is the last top-level page opened from More, marked or not. A child page lights its parent, a hidden page lights More, and a hidden page with a count adds a dot to More. More shows one workspace at a time; a workspace name switches to its first page. The bar follows the address, so a cross-workspace link switches it and Back switches back, and an open More sheet closes on any change of address. The glass lens is a press-and-drag selection, jumps under Reduce Motion, and the bar is opaque under Reduce Transparency | Phone bar |
+| Masthead | Title, head-note, freshness, actions and the one primary action on one band. A title that is a sentence has a row to itself, two lines on a desk, with the head-note and the actions on the band under it | Top line names the workspace and freshness; the page name sits under it. The head-note folds to one line with its chevron at the end, and the whole 44px row opens it on press. Secondary actions stay in the masthead; the primary action floats above the bar's right end with its label. A detail page gets its own back link. A title that is a sentence holds three lines at 390px and four on a narrower phone | PageFrame |
+| Metric tiles | As many across as the row holds: four, three or two | Two across on a phone, counted from the row's own width, never leaving a hole: four stay two until 62rem then four; three stay two until 48rem, the last spanning the row, then three; five or more run two then three from 48rem, the odd last spanning the row | Row `tiles` |
 | A wall of compact tiles | Four across, so eight are two rows; each tile has its change at the right of the name's row. The card that holds the wall says what the change is against | Two to a row; each tile is three rows: the name, the change, the line | Metric tile, which reads its own width (14rem); the page lays out the wall |
 | Tables | Columns, sortable heads | A list of cards, one per row: the primary column as the title, two or three facts under it, the status at the end; low-value columns drop first (`hideBelow`). Both read the table's own width, so a table in a narrow frame on a wide screen becomes cards too | DataTable |
 | Dialogs | Centred, 520px | A bottom sheet, full width, safe-area padding | Dialog |
 | Menus and selects | Popover | Popover, at least 44px rows on touch | Menu, Select |
 | Charts | Full height, 6 to 8 date labels | The height the page gives it, 3 to 4 date labels; the Meridian follows the finger and the tooltip pins to the top edge | TrendChart |
-| Toolbar | Search, filters and view controls in one row | Search full width; filters behind one Filters button that opens a sheet | FilterBar |
-| Touch targets | 38px default control | Every control at least 44px tall where it is the main interaction (`control-lg`) | Button, Field |
+| Toolbar | Search, filters and view controls in one row | Search and one icon-only Filters button share one row, wrapping to two lines under 20rem of the bar's width; the filters open in a sheet | FilterBar |
+| Touch targets | 38px default control | Every control at least 44px tall where it is the main interaction (`control-lg`); safe areas from `--safe-top/right/bottom/left` keep content clear of the notch and home bar, and the bar covers no button or focused field | Button, Field, PageFrame |
 
 ### Embed (MCP Apps)
 
@@ -104,7 +104,7 @@ What exists, by layer, and how it changes per surface. "Same" means the card nee
 |---|---|---|---|
 | Planes | Frame, canvas and surface: three planes of depth instead of borders | Frame hidden; canvas full-bleed | Frame and canvas transparent |
 | Text roles | Display, page, section and card titles; figure; lead, body, small, caption, eyebrow, mono | Page title steps down to 36px by clamp; display steps down by clamp | Same; host font when given |
-| Shell | AppShell, PageFrame, Stack, Row, the three page widths | Drawer, stacked rows | Replaced by EmbedFrame |
+| Shell | AppShell, PageFrame, Stack, Row, the three page widths | Phone bar replaces the rail below 1024px, stacked rows | Replaced by EmbedFrame |
 | Icons | Lucide at 1.75 stroke: 14, 16 and 18px | Same | Same |
 | Motion | Arrive, answer, float; reduced motion collapses all | Same | Arrive only on first render, so a re-render in the thread never replays |
 | App mark | The product mark at 20, 24, 28 and 32px | Same | 20px in the embed head |
@@ -127,15 +127,16 @@ All components are surface-agnostic by construction: they size from control toke
 
 | Pattern | Job | Console | Mobile | Embed |
 |---|---|---|---|---|
-| Rail | Navigation, workspace, account, appearance | Fixed on the frame | In the drawer | None |
+| Rail | Navigation, workspace, account, appearance | Fixed on the frame | Not shown; the phone bar takes its place | None |
+| Phone bar | Navigation, workspace, More: pages, install, account with View as, appearance, Sign out | Not shown; the rail takes its place | A floating glass capsule 16px from the sides and bottom: four page places and More while the workspace has four pages the person may open (fewer otherwise), places 1-3 fixed and place 4 the last top-level page opened from More, marked or not; marks choose the starting places. Child pages light their parent, hidden pages light More, a hidden page with a count dots More; the lens is a press-and-drag selection; Reduce Motion jumps and Reduce Transparency makes it opaque | None |
 | Shell tools | Search and commands (⌘K) and alerts, in the top bar of every console page | The top bar, one press away while the page scrolls | In the top bar, the same | None |
 | Assistant | The panel beside the page where a person asks about what they are looking at | A third column at `assistant-width` 400px from 1024px, a sheet over the page under it | The panel as a sheet | None: the host has its own conversation, and Ask posts into it |
 | Command palette | Every destination and global action behind ⌘K | Centred, 600px | Centred, the screen's width less 24px | None |
-| Appearance menu | Theme, accent, density | In the rail's foot | In the drawer's foot | None: the host decides the theme |
+| Appearance menu | Theme, accent, density | In the rail's foot | In More's foot | None: the host decides the theme |
 | Period select | The reporting period, in the URL or held by the page | Masthead actions | Masthead actions row | None: the period is the tool's argument, named in the embed's title |
-| Freshness | When the data last arrived; stale after a contract | Masthead meta | With the actions, under the head-note | Embed head |
+| Freshness | When the data last arrived; stale after a contract | Masthead meta; offline and update-ready states replace it in place | The top line beside the workspace name ("Business · Updated 4 min ago"), or "Offline · showing 09:00" / "Update ready" | Embed head |
 | Featured metric | The page's one leading figure with its chart, first after the head on Home, Revenue, Usage, Now and Services; or two figures of equal standing as the halves of the one card | The wide cell of the first row beside its tiles (Home, Revenue), or the whole first row (Usage, Now, Services); two figures side by side, from 42rem of the card's own width | Full width; two figures in one column, the first figure first | Inline and fullscreen; the inline Home leads with it, its three tiles under it |
-| Metric tile | One number, its change, its shape, and one finding beside a neutral dot (a fact) or the warning dot (it needs a look). Compact, one of a wall of many: the name, the change, one line and the shape | Four across; a wall of compact tiles four across | Two or one across; compact tiles two to a row | One to three across; the inline view's figure row |
+| Metric tile | One number, its change, its shape, and one finding beside a neutral dot (a fact) or the warning dot (it needs a look). Compact, one of a wall of many: the name, the change, one line and the shape | Four across; a wall of compact tiles four across | Two across on a phone, with an odd last spanning the row; compact tiles two to a row | One to three across; the inline view's figure row |
 | Meridian | One time cursor for every chart on a page, and for every tile and Sparkline with one value for each of its dates | Pointer and arrow keys | Finger: press and drag | Same, inside the view |
 | Trend chart | A time series on one axis; or parts of one whole, stacked | 248px tall, or `fill`, its card's height (220px at least) | The height the page gives it | `fill`, inside the Featured metric, inline and fullscreen |
 | Column chart | Counts side by side, one column a category or a period; or each column a whole split into its parts | 200px tall, or its card's height; a value above each column while a column is 36px or wider | Date labels thin and category labels cut shorter; under 36px a column, a value shows for the column pointed at, and a stacked chart's readout pins to the leading edge | Same as mobile inline; the console's in fullscreen |
@@ -148,13 +149,13 @@ All components are surface-agnostic by construction: they size from control toke
 | Range strip | Each row's own range from one value to the other, both ends marked, against one or two reference levels | A third of the width for the label, the rest for the plot; both values as text at the right of each row | The same; long labels are cut sooner and the figures stay at the right | Same as mobile inline; the console's in fullscreen |
 | Interval timeline | What ran and when on one time axis: a row a series of runs from start to end, a now line when the window holds it | Every row; the axis at every level | Three axis ticks under 640px; a run too short to draw is a marker at its start | Same as mobile inline; the console's in fullscreen |
 | XY line chart | A measure over a numeric x-axis: a distribution as a step line, a reading against a reference as a straight one | 240px tall; one y-scale for every series | The same; the three x ticks stay labelled at every width | Same as mobile inline; the console's in fullscreen |
-| Filter bar | Search, filters and view controls for one list | One row | Search, then a Filters sheet | Search only |
+| Filter bar | Search, filters and view controls for one list | One row | Search and one icon-only Filters button on one row, wrapping to two lines under 20rem of the bar's width; the filters open in a sheet | Search only |
 | Data table | A list of records: sort, select, page, empty and loading states | Columns | Card list | Five rows, Expand |
 | Page loading | The masthead and body shapes a route shows while its page streams in | The page's own width | Same | None |
 | Activity feed | What happened, who did it, when | Timeline | Same | Five events |
 | Status list | Services and their state; with `run`, how long each has been operational and whether that is its longest | Rows with uptime bars; a run on a line under the bars | Rows, bars under, a run under them | Same as mobile |
 | Incident card | An incident: what is affected, its state, its owner and its ticket, and every update timed from the incident's start | The card on Now and for each open incident on Services; a row for each resolved incident under them on Services | The card takes the full width under the services; the owner and the ticket wrap | Fullscreen only; an inline view reduces a live incident to a Banner |
-| Detail head | A record's identity, state and actions | Masthead | Masthead, actions in a menu | Embed head |
+| Detail head | A record's identity, state and actions | Masthead | Masthead with its own back link, the name and state in the top line, the primary above the bar and secondary actions in a menu | Embed head |
 | Form section | A titled group of settings with its own save | Two columns: description, fields | One column | Not offered |
 | Embed frame | The head and token bridge of an MCP App view | Not used | Not used | Always |
 | Ask about | Hands a card to the agent as a question | On each page's protagonist (its Featured metric, its list or its record's card), when the assistant is on: opens the panel | Same, the panel as a sheet | On cards, when a host is connected |
@@ -192,7 +193,7 @@ Not a component: a product's own grouping of its pages. The sample declares thre
 | Surface | What a workspace changes |
 |---|---|
 | Console | The rail and the command palette list the destinations of the workspace in view; the rail's menu switches between workspaces |
-| Mobile | The drawer is the same rail, so it lists the same destinations |
+| Mobile | The phone bar lists the workspace's places and More lists its pages; a workspace name switches to its first permitted page, and a workspace with no permitted page is not offered |
 | Embed | Nothing: an embed view has no rail |
 
 ## Adding to the inventory

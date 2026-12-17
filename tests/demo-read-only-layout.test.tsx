@@ -5,7 +5,7 @@ const captured = vi.hoisted(() => ({ assistant: undefined as Promise<boolean> | 
 vi.mock('next/server', () => ({ connection: async () => {} }));
 vi.mock('next/navigation', () => ({ redirect: (url: string) => { throw new Error(`redirect ${url}`); }, usePathname: () => '/', useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push() {}, replace() {}, refresh() {} }) }));
 vi.mock('@/components/patterns/assistant/scope', () => ({ AssistantScope: ({ children }: { children: ReactNode }) => children }));
-vi.mock('@/views/workspace-chrome', () => ({ WorkspaceRail: () => null, WorkspacePalette: () => null }));
+vi.mock('@/views/workspace-chrome', () => ({ WorkspaceRail: () => null, WorkspaceBar: () => null, WorkspacePalette: () => null }));
 vi.mock('@/views/console-live', () => ({ ConsoleLive: ({ children }: { children: ReactNode }) => children }));
 vi.mock('@/views/shell-alerts', () => ({ ShellAlerts: () => null }));
 vi.mock('@/logic/alerts', () => ({ readAlerts: async () => null }));

@@ -50,6 +50,10 @@ export const PAIRS: Pair[] = [
   ['series-3', 'surface', UI, 'chart slot 3'],
   ['series-4', 'surface', UI, 'chart slot 4'],
   ['series-6', 'surface', UI, 'chart slot 6'],
+  ['glass-in', ['glass-under', 'glass-face'], 5, 'the active place on the phone bar glass'],
+  ['glass-in', ['glass-under', 'glass-face-bottom'], 5, 'the active place on the phone bar glass, at its darkest'],
+  ['glass-in2', ['glass-under', 'glass-face'], 5, 'an inactive place on the phone bar glass'],
+  ['glass-in2', ['glass-under', 'glass-face-bottom'], 5, 'an inactive place on the phone bar glass, at its darkest'],
 ];
 
 /**

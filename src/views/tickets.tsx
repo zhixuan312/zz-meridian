@@ -198,7 +198,7 @@ export function TicketsView({ rows, now, revisions, may = { create: true, update
       kicker={<>{app.name} · {app.workspace}</>}
       title="Tickets"
       description="The work the team tracks against a service: what is open, what is waiting, and who has it."
-      actions={newTicket}
+      primary={newTicket}
     >
       <Records
         empty={!rows.length}

@@ -18,7 +18,7 @@ import { NOT_FOUND } from '@/views/not-found';
  */
 export function MissingPage({ withheld }: { withheld?: readonly string[] }) {
   return (
-    <PageFrame kicker={NOT_FOUND.kicker} title={NOT_FOUND.sentence.replace(/\.$/, '')} description={NOT_FOUND.lead}>
+    <PageFrame kicker={NOT_FOUND.kicker} title={NOT_FOUND.sentence.replace(/\.$/, '')} description={NOT_FOUND.lead} named={false}>
       <Card data-missing-page="" className="arrive gap-8 p-(--card-pad)">
         <MissingAddress withheld={withheld} />
         <div className="flex flex-wrap gap-2.5 max-sm:[&>*]:w-full"><WayBack size="md" search withheld={withheld} /></div>

@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AppShell, NavTrigger } from '@/components/base/shell';
+import { AppShell } from '@/components/base/shell';
 
 /**
  * A route with a parameter the build did not know has no pathname until the request, and a component that asks for one
@@ -20,8 +20,7 @@ afterEach(() => { address.path = '/'; address.unknown = null; vi.useRealTimers()
 
 const shell = (page = <p>The page</p>) => (
   <Suspense fallback={<p>Nothing yet</p>}>
-    <AppShell rail={<p>The rail</p>} assistant={Promise.resolve(false)}>
-      <NavTrigger />
+    <AppShell rail={<p>The rail</p>} bar={<p>The bar</p>} assistant={Promise.resolve(false)}>
       {page}
     </AppShell>
   </Suspense>
@@ -36,12 +35,10 @@ describe('the shell', () => {
     expect(container.querySelector('aside[aria-label="Primary"]')).not.toBeNull();
   });
 
-  it('opens the drawer from the page, and navigating closes it', async () => {
-    const { rerender } = await act(async () => render(shell()));
-    fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
-    expect(screen.getByRole('dialog', { name: 'Navigation' })).toBeInTheDocument();
-    address.path = '/requests';
-    await act(async () => rerender(shell()));
+  it('draws the bar the product passes inside the main area, with no drawer or navigation trigger', async () => {
+    const { container } = await act(async () => render(shell()));
+    expect(container.querySelector('main')?.textContent).toContain('The bar');
+    expect(screen.queryByRole('button', { name: 'Open navigation' })).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 

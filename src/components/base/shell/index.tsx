@@ -1,14 +1,15 @@
 'use client';
 
-import { Children, Suspense, createContext, use, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode, type Ref, type RefObject } from 'react';
-import { Dialog } from 'radix-ui';
-import { Menu, X } from 'lucide-react';
+import { Children, Suspense, createContext, use, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode, type Ref, type RefObject } from 'react';
+import { ChevronDown, ChevronLeft } from 'lucide-react';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import * as appConfig from '@/app.config';
 import { cn } from '@/lib/cn';
 import { usePreferences } from '@/components/base/providers';
-import { useNavDrawer } from '@/components/base/use-nav-drawer';
 import { ConsoleSurface } from '@/components/base/surface';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useConnection, formatShowing } from './connection';
 import dynamic from 'next/dynamic';
 
 // The assistant loads only where it is shown: a product without it, or a person who switched it off, never downloads it.
@@ -27,15 +28,16 @@ const LeaveQuestion = dynamic(loadLeaveQuestion);
  * The shell and the layout contract, in one file. src/components/base/shell/README.md is the prose for it.
  *
  *   AppShell             fixed to the viewport: the document never scrolls; the ground and its light show through
- *   ├─ rail              a translucent wash with a hairline edge, its own scroll; a drawer below 1024px
+ *   ├─ rail              a translucent wash with a hairline edge, its own scroll; desktop only
  *   ├─ main
- *      └─ PageFrame      the one scroller on the page, vertical only
- *         ├─ top bar     sticky glass: the drawer trigger, the compact title once the masthead leaves, global tools
- *         ├─ masthead    kicker, title (a name, or a sentence that states the page's figures), one sentence, meta and
- *         │              actions; scrolls away with the content. A name shares its row with the meta and actions; a
- *         │              sentence has a row to itself, and they stand beside the one sentence under it
- *         └─ Stack       rows, one gap apart
- *            └─ Row      one card, or cards split 1/2, 2/3, 1/3, or a row of tiles
+ *      ├─ PageFrame      the one scroller on the page, vertical only
+ *      │  ├─ top bar     sticky glass: the back link on a detail page, the phone's name and status line, the compact
+ *      │  │              title once the masthead leaves, global tools
+ *      │  ├─ masthead    kicker, title (a name, or a sentence that states the page's figures), one sentence, meta,
+ *      │  │              actions and the primary; scrolls away with the content
+ *      │  └─ Stack       rows, one gap apart
+ *      │     └─ Row      one card, or cards split 1/2, 2/3, 1/3, or a row of tiles
+ *      └─ bar            the phone bar below 1024px, a floating capsule over the page's foot
  *   └─ assistant         optional, and the person can switch it off: a third column from 1024px, a sheet below; not in the page while closed
  *                        whether it exists arrives as a promise: the layout never waits for it, and its launcher and column resolve it behind their own boundaries
  *
@@ -44,7 +46,7 @@ const LeaveQuestion = dynamic(loadLeaveQuestion);
  * reading, 832px and centred, for one long document).
  */
 
-const ShellCtx = createContext<{ openNav: () => void; tools: ReactNode; assistant: Promise<boolean> }>({ openNav: () => {}, tools: null, assistant: Promise.resolve(false) });
+const ShellCtx = createContext<{ tools: ReactNode; assistant: Promise<boolean> }>({ tools: null, assistant: Promise.resolve(false) });
 
 /**
  * The leave guard. Something on the page that holds unsaved changes says so with `useUnsavedChanges`; while any does, the
@@ -73,6 +75,8 @@ function plainFollow(e: MouseEvent): string | null {
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return null;
   const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
   if (!(a instanceof HTMLAnchorElement) || a.hasAttribute('download') || (a.target && a.target !== '_self')) return null;
+  // A link that asks through `useLeave` itself, so it can act only once the person chooses Leave, is left to its handler.
+  if (a.hasAttribute('data-leave-own')) return null;
   const url = new URL(a.href, location.href);
   if (url.origin !== location.origin) return null;
   // A place on the page already in view is the browser's to scroll to.
@@ -135,7 +139,7 @@ export function useAssistantAvailable(): Promise<boolean> {
  */
 function AssistantSlot({ children }: { children?: ReactNode }) {
   return (
-    <span data-assistant-slot aria-hidden={children ? undefined : true} className="inline-grid size-9 shrink-0 place-items-center">
+    <span data-assistant-slot aria-hidden={children ? undefined : true} className={cn('inline-grid size-9 shrink-0 place-items-center', !children && 'max-lg:hidden')}>
       {children}
     </span>
   );
@@ -189,79 +193,32 @@ function StillOnNavigation({ main }: { main: RefObject<HTMLElement | null> }) {
 }
 
 /**
- * The navigation drawer below 1024px: the rail, in a dialog that the top bar's button opens. Whether it is open is
- * `useNavDrawer`'s, and that is a read of the address, so the drawer is a part of its own behind its own boundary (see
- * `AppShell`).
- *
- * That boundary can arrive after the page, and the page holds the trigger: on a phone a press could land while there was
- * no drawer to take it, and it was dropped (issue #32). So the shell counts the presses in its own state and passes the
- * count down, and the drawer opens whenever the count it has answered is behind it. A press made before the drawer was
- * there is answered when it arrives, and each press is answered once.
- */
-function Drawer({ rail, asked, root }: { rail: ReactNode; asked: number; root: RefObject<HTMLElement | null> }) {
-  const { open, setOpen, content, focusFirst, setSheet } = useNavDrawer(asked, root);
-  // The sheet opens in the press; the rail follows in the next render. The rail is a second render of the navigation
-  // tree, and committing it with the sheet put script and style of both in one frame: 51 to 63 ms at the runner's
-  // profile in run 42646698631, against a 50 ms floor (`/`, `buttonOpen navigation`). Split, neither frame passes 33 ms.
-  // The sheet is a frame with its ground and its close button; the destinations arrive under them a frame later.
-  const shown = useDeferredValue(open);
-  // Focus the first destination once it is in the sheet, not the close button that is there before it.
-  useLayoutEffect(() => {
-    if (!open || !shown) return;
-    const id = requestAnimationFrame(focusFirst);
-    return () => cancelAnimationFrame(id);
-  }, [open, shown, focusFirst]);
-  return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="scrim-in fixed inset-0 z-(--layer-rail) bg-scrim lg:hidden" />
-        <Dialog.Content
-          ref={setSheet}
-          aria-describedby={undefined}
-          {...content}
-          className="sheet-in fixed inset-y-0 left-0 z-(--layer-rail) flex w-(--rail-width) max-w-[86vw] border-r border-line bg-ground shadow-overlay lg:hidden"
-        >
-          <Dialog.Title className="sr-only">Navigation</Dialog.Title>
-          {shown ? rail : null}
-          <Dialog.Close
-            aria-label="Close navigation"
-            className="absolute top-4 -right-12 grid size-9 place-items-center rounded-full bg-surface-raised text-ink-2 shadow-overlay pointer-coarse:size-11"
-          >
-            <X className="size-4" />
-          </Dialog.Close>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-}
-
-/**
  * The shell itself never reads the address. A route with a parameter the build did not know (a record's own page, which
  * in a product is every record) has no pathname until the request, and a component that asks for one waits for it; when
  * the shell asked, at its top, the whole page waited with it and nothing at all was prerendered for such a route — the
  * build's shell for `/requests/[id]` was an empty file, and an adopter whose layout put a boundary above the shell was
  * served that boundary's fallback and nothing else. So what reads the address is each a part of its own, behind its own
- * boundary, with a fallback that takes the same room: the drawer, the mark that holds a navigated page still, and the
- * rail, whatever a product passes for one.
+ * boundary, with a fallback that takes the same room: the mark that holds a navigated page still, and the rail and the
+ * phone bar, whatever a product passes for them.
  */
 export function AppShell({
   rail,
+  bar,
   tools,
   assistant,
   children,
 }: {
   rail: ReactNode;
+  /** The phone bar below 1024px: a bar laid over the page's foot, or nothing. */
+  bar?: ReactNode;
   /** Global tools in the top bar: search, alerts. */
   tools?: ReactNode;
   /** Whether this request has an assistant, as a promise the request resolves: adds its launcher to the tools and its panel as the third column, unless the person switched it off. */
   assistant: Promise<boolean>;
   children: ReactNode;
 }) {
-  // How many times the page has asked for the drawer; the drawer answers each one (see `Drawer`).
-  const [navAsked, setNavAsked] = useState(0);
   const guard = useLeaveGuard();
   const main = useRef<HTMLElement>(null);
-  const frame = useRef<HTMLDivElement>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
   // The panel's chunk is a third of a megabyte, so it is NOT in a page's first load: the column mounts the first time
   // somebody opens it, and stays mounted from then on, so closing it and reopening keeps the thread. Before this, a
@@ -286,13 +243,10 @@ export function AppShell({
     () => (available && prefs.assistant ? (text: string) => { setAssistantUsed(true); setAssistantOpen(true); setPendingAsk({ id: Date.now(), text }); } : undefined),
     [available, prefs.assistant],
   );
-  // The context's value only changes when something it holds does: a press on the drawer's trigger changes `navAsked` and
-  // nothing else, and a new value each time re-rendered every consumer of the context (the top bar, the page's masthead)
-  // inside the tap.
-  const openNav = useCallback(() => setNavAsked((n) => n + 1), []);
+  // The context's value only changes when something it holds does, so the page's masthead does not render again for a
+  // change in the top bar's tools.
   const shellValue = useMemo(
     () => ({
-      openNav,
       assistant,
       tools: (
         <>
@@ -303,12 +257,12 @@ export function AppShell({
         </>
       ),
     }),
-    [openNav, tools, assistant, assistantOpen],
+    [tools, assistant, assistantOpen],
   );
   return (
     <LeaveCtx.Provider value={guard.value}>
     <ShellCtx.Provider value={shellValue}>
-      <div ref={frame} data-drawer-frame className="fixed inset-0 isolate flex overflow-hidden">
+      <div className="fixed inset-0 isolate flex overflow-hidden">
         {/* The first stop for a keyboard: past the rail and the top bar, straight to the page's masthead (PageFrame). */}
         <a
           href="#content"
@@ -319,10 +273,7 @@ export function AppShell({
         <aside aria-label="Primary" className="hidden h-full w-(--rail-width) shrink-0 border-r border-line bg-frame backdrop-blur-xl backdrop-saturate-150 lg:flex">
           <Suspense fallback={null}>{rail}</Suspense>
         </aside>
-        <Suspense fallback={null}>
-          <Drawer asked={navAsked} rail={rail} root={frame} />
-        </Suspense>
-        <main ref={main} className="relative flex min-w-0 flex-1 flex-col"><ConsoleSurface ask={ask}>{children}</ConsoleSurface></main>
+        <main ref={main} className="relative flex min-w-0 flex-1 flex-col"><ConsoleSurface ask={ask}>{children}</ConsoleSurface>{bar}</main>
         {/* After the main area, so the main area is there to mark when this first runs. */}
         <Suspense fallback={null}>
           <StillOnNavigation main={main} />
@@ -334,21 +285,6 @@ export function AppShell({
       {guard.question}
     </ShellCtx.Provider>
     </LeaveCtx.Provider>
-  );
-}
-
-/** Opens the navigation drawer below 1024px; hidden above. */
-export function NavTrigger({ className }: { className?: string }) {
-  const { openNav } = useContext(ShellCtx);
-  return (
-    <button
-      type="button"
-      onClick={openNav}
-      aria-label="Open navigation"
-      className={cn('press hit -ml-1.5 grid size-9 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-fill-hover hover:text-ink lg:hidden', className)}
-    >
-      <Menu className="size-[18px]" strokeWidth={1.75} />
-    </button>
   );
 }
 
@@ -431,6 +367,10 @@ export function PageTitle({ name, title, speaksName, ref }: { name?: string; tit
 export function PageFrame({
   name,
   title,
+  back,
+  short,
+  status,
+  primary,
   speaksName,
   description,
   kicker,
@@ -438,12 +378,21 @@ export function PageFrame({
   actions,
   toolbar,
   width = 'data',
+  named = true,
   children,
 }: {
   /** The page's name, for a page whose `title` is a sentence: kept in the heading for assistive technology and shown in the top bar. */
   name?: string;
   /** The page's title: its name, or with `name` the sentence that heads it. Left out with `name`, the sentence is still to come. */
   title?: ReactNode;
+  /** The way back to the list a detail page belongs to, shown in the phone's top bar. */
+  back?: { href: string; label: string };
+  /** The short name the phone's top bar carries: a record's ID, or the name. Defaults to `name ?? title`. */
+  short?: ReactNode;
+  /** The state shown beside the workspace in the phone's top bar, in place of the freshness stamp. */
+  status?: ReactNode;
+  /** The page's one main action. On a phone it floats above the bar's right end; on desktop it stands after `actions`. */
+  primary?: ReactNode;
   /** The sentence speaks for the name — it opens with it — so the name is not announced beside it (`PageTitle`). Only
    *  needed when the sentence reads data and cannot be compared with the name until it has arrived. */
   speaksName?: boolean;
@@ -457,6 +406,8 @@ export function PageFrame({
   /** A band under the masthead: tabs or filters that govern the whole page. */
   toolbar?: ReactNode;
   width?: PageWidth;
+  /** Whether the phone's top line names the workspace the address belongs to. A page that belongs to no address turns it off. */
+  named?: boolean;
   children: ReactNode;
 }) {
   const { tools } = useContext(ShellCtx);
@@ -469,42 +420,56 @@ export function PageFrame({
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  // The freshness stamp and the page's controls are one cluster, and a phone is where it has to be arranged rather than
-  // merely allowed to fit: with the stamp inline, the period select ends the line and the export button is left stranded
-  // on a line of its own, which reads as a layout that ran out. The stamp takes the line on its own there, so the two
-  // controls stay together.
-  const beside = meta || actions ? (
-    <div className="flex flex-wrap items-center gap-2.5">
-      {meta ? <div className="mr-1.5 max-lg:w-full">{meta}</div> : null}
+  // The freshness stamp and the page's controls are one cluster. On a phone the stamp moves to the top bar's status
+  // line and the primary floats above the bar, so what remains of the cluster is the secondary actions, kept together
+  // on one row; when no secondary action stands there, the cluster leaves no room in the masthead.
+  const beside = meta || actions || primary ? (
+    <div className={cn('flex flex-wrap items-center gap-2.5', actions ? 'max-lg:w-full max-lg:flex-nowrap max-lg:justify-between' : 'max-lg:contents')}>
+      {meta ? <div className="mr-1.5 text-xs text-ink-3 max-lg:hidden"><StatusLine meta={meta} /></div> : null}
       {actions}
+      {primary ? (
+        <div className="max-lg:pointer-events-none max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(5.75rem+max(0px,var(--safe-bottom,0px)-24px))] max-lg:z-(--layer-sticky) max-lg:flex max-lg:justify-end max-lg:px-(--gutter)">
+          <div className="pointer-events-auto max-lg:rounded-full max-lg:shadow-overlay max-lg:[&_button]:h-13 max-lg:[&_button]:rounded-full max-lg:[&_button]:px-5">{primary}</div>
+        </div>
+      ) : null}
     </div>
   ) : null;
   return (
-    <div data-scroll-region className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable] scroll-pt-16">
-      {/* `scroll-pt-16` (64px) is for the keyboard: a control focused far down the page scrolls into view, and without
-          it the browser aligns it to the very top — under the 56px stuck masthead. Focus must land where it can be
-          seen, or a person tabbing cannot tell what they are on. */}
+    <div
+      data-scroll-region
+      className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable] scroll-pt-[calc(4rem+var(--safe-top,0px))] scroll-pb-[calc(8rem+var(--safe-bottom,0px))]"
+    >
+      {/* `scroll-pt` keeps a control focused far down the page from landing under the 56px stuck masthead (and the notch);
+          the bottom padding keeps a field focused above the bar and the floating primary, even with the keyboard open. */}
       <div
         data-stuck={stuck || undefined}
-        className="sticky top-0 z-(--layer-sticky) border-b border-transparent transition-[background-color,border-color,backdrop-filter] duration-(--dur-enter) data-stuck:border-line data-stuck:bg-ground/72 data-stuck:backdrop-blur-xl data-stuck:backdrop-saturate-150"
+        className="sticky top-0 z-(--layer-sticky) border-b border-transparent pt-[var(--safe-top,0px)] transition-[background-color,border-color,backdrop-filter] duration-(--dur-enter) data-stuck:border-line data-stuck:bg-ground/72 data-stuck:backdrop-blur-xl data-stuck:backdrop-saturate-150"
       >
         {/* The top bar keeps the canvas width on every page, so the tools never move; only the content narrows. It is a
             container: the tools fold by the bar's own width, which the assistant's column narrows as much as a phone does. */}
-        <div className={cn('@container mx-auto flex h-14 w-full items-center gap-3 px-(--gutter)', WIDTH.data)}>
-          <NavTrigger />
-          <p aria-hidden className={cn('min-w-0 truncate text-sm font-semibold transition-[opacity,transform] duration-(--dur-enter) ease-out', stuck ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0')}>
+        <div className={cn('@container safe-x mx-auto flex h-14 w-full items-center gap-3', WIDTH.data)}>
+          {back ? (
+            <Link href={back.href} aria-label={`Back to ${back.label}`} className="hit -ml-2 grid size-9 shrink-0 place-items-center rounded-md text-ink-2 lg:hidden">
+              <ChevronLeft className="size-5" strokeWidth={1.75} />
+            </Link>
+          ) : null}
+          <div className="min-w-0 flex-1 lg:hidden">
+            <p aria-hidden className="truncate text-md leading-tight font-semibold tracking-[-0.01em]">{short ?? name ?? title}</p>
+            <div className="mt-0.5 flex h-4 items-center text-xs text-ink-3"><StatusLine meta={meta} status={status} where={named} /></div>
+          </div>
+          <p aria-hidden className={cn('min-w-0 truncate text-sm font-semibold transition-[opacity,transform] duration-(--dur-enter) ease-out max-lg:hidden', stuck ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0')}>
             {name ?? title}
           </p>
           <div className="ml-auto flex items-center gap-1.5">{tools}</div>
         </div>
       </div>
-      <header id="content" tabIndex={-1} className={cn('mx-auto w-full px-(--gutter) pt-4 pb-8 outline-none lg:pt-6 lg:pb-10', WIDTH[width])}>
+      <header id="content" tabIndex={-1} className={cn('safe-x mx-auto w-full pt-2 pb-4 outline-none lg:pt-6 lg:pb-10', WIDTH[width])}>
         {name === undefined ? (
-          <div className="flex flex-wrap items-end gap-x-8 gap-y-5">
+          <div className="flex flex-wrap items-end gap-x-8 gap-y-3 lg:gap-y-5">
             <div className="min-w-0 flex-1 basis-[28rem]">
-              {kicker ? <div className="t-kicker mb-4">{kicker}</div> : null}
-              <PageTitle ref={head} title={title} />
-              {description ? <p className="t-lead mt-3 max-w-[60ch]">{description}</p> : null}
+              {kicker ? <div className="t-kicker mb-4 max-lg:hidden">{kicker}</div> : null}
+              <div className="max-lg:sr-only"><PageTitle ref={head} title={title} /></div>
+              {description ? (back ? <div className="t-lead max-w-[60ch] max-lg:text-sm">{description}</div> : <Lead>{description}</Lead>) : null}
             </div>
             {beside}
           </div>
@@ -515,14 +480,14 @@ export function PageFrame({
                 state has none, so the block kept two lines while the page loaded and three once it had, and
                 everything under it dropped. Now its width follows the viewport, the rail and the assistant alone. */}
             <div>
-              {kicker ? <div className="t-kicker mb-4">{kicker}</div> : null}
+              {kicker ? <div className="t-kicker mb-4 max-lg:hidden">{kicker}</div> : null}
               <PageTitle ref={head} name={name} title={title} speaksName={speaksName} />
             </div>
             {/* The description grows, so the meta and the actions end the row on its last line; with no description
                 nothing is left to grow in its place, and they stand at the row's start. */}
             {description || beside ? (
-              <div className={cn('flex flex-wrap items-end gap-x-8 gap-y-5', description ? 'mt-3' : 'mt-5')}>
-                {description ? <div className="min-w-0 flex-1 basis-[28rem]"><p className="t-lead max-w-[60ch]">{description}</p></div> : null}
+              <div className={cn('flex flex-wrap items-end gap-x-8 gap-y-3 lg:gap-y-5', description ? 'mt-1 lg:mt-3' : 'mt-5')}>
+                {description ? <div className="min-w-0 flex-1 basis-[28rem]">{back ? <div className="t-lead max-w-[60ch] max-lg:text-sm">{description}</div> : <Lead>{description}</Lead>}</div> : null}
                 {beside}
               </div>
             ) : null}
@@ -530,8 +495,112 @@ export function PageFrame({
         )}
         {toolbar ? <div className="mt-8">{toolbar}</div> : null}
       </header>
-      <div data-page-width={width} className={cn('mx-auto w-full px-(--gutter) pb-16', WIDTH[width])}>{children}</div>
+      <div data-page-width={width} className={cn('safe-x mx-auto w-full pb-16 max-lg:pb-[calc(8rem+var(--safe-bottom,0px))]', WIDTH[width])}>{children}</div>
     </div>
+  );
+}
+
+/**
+ * The page's one sentence: a line on a phone that opens to the whole of it, and the whole of it on wider screens.
+ */
+function Lead({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <>
+      <div className="t-lead max-w-[60ch] max-lg:hidden">{children}</div>
+      <div className="relative max-w-[60ch] lg:hidden">
+        {/* The sentence stays outside the button, so a screen reader reads it whole; the button covers the whole row
+            and only opens and folds it. Folded, the cut sentence and the chevron share one 44px row. */}
+        <div
+          id={id}
+          className={cn(
+            't-lead w-full py-2.5 pr-6 text-sm leading-6 text-ink-2 [&_span]:!min-h-0',
+            open ? '' : 'h-11 overflow-hidden whitespace-nowrap text-ellipsis [&_span]:block [&_span]:truncate',
+          )}
+        >
+          {children}
+        </div>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          aria-label={open ? 'Show one line' : 'Show the whole summary'}
+          onClick={() => setOpen((o) => !o)}
+          className="absolute inset-0 flex min-h-11 w-full items-start justify-end rounded-md pt-2.5 text-ink-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <ChevronDown className={cn('mt-1 size-4 shrink-0 transition-transform duration-(--dur-hover)', open && 'rotate-180')} strokeWidth={1.75} />
+        </button>
+      </div>
+    </>
+  );
+}
+
+/**
+ * The workspace an address belongs to, named as the configuration names it: the one workspace's product name when there
+ * is a single workspace, the matching workspace's label when there are several, and nothing for an address no entry
+ * owns (the status line falls back to the product name). A product that declares no workspaces names its product.
+ */
+type NamedWorkspaces = Record<string, { label: string }>;
+function workspaceLabel(path: string): string | undefined {
+  const spaces = (appConfig as { workspaces?: NamedWorkspaces }).workspaces;
+  if (!spaces) return undefined;
+  if (Object.keys(spaces).length === 1) return appConfig.app.workspace;
+  const clean = path.length > 1 ? path.replace(/\/+$/, '') : path;
+  const owned = (appConfig.nav ?? []).flatMap((g) => g.items).filter((i) => i.workspace);
+  let best: (typeof owned)[number] | undefined;
+  for (const it of owned) {
+    const under = it.href === '/' ? clean === '/' : clean === it.href || clean.startsWith(`${it.href}/`);
+    if (under && (best === undefined || it.href.length > best.href.length)) best = it;
+  }
+  return best?.workspace ? spaces[best.workspace]?.label : undefined;
+}
+
+/**
+ * The top line's status: the workspace and what is under it on a phone ("Business · Updated 4 min ago"), or the quiet
+ * stamp on a desktop where the freshness stands today. Offline and a waiting update take its place in both surfaces;
+ * the update is a press that applies it. The workspace label follows the address, which is request data on a route with
+ * a parameter: the line waits for it behind its own boundary, keeping the same room.
+ */
+function StatusLine({ meta, status, where = false }: { meta?: ReactNode; status?: ReactNode; where?: boolean }) {
+  return (
+    <Suspense fallback={<StatusLineText meta={meta} status={status} where={where} />}>
+      <StatusLineInView meta={meta} status={status} where={where} />
+    </Suspense>
+  );
+}
+
+function StatusLineInView({ meta, status, where = false }: { meta?: ReactNode; status?: ReactNode; where?: boolean }) {
+  const path = usePathname();
+  return <StatusLineText meta={meta} status={status} where={where} label={where ? workspaceLabel(path) : undefined} />;
+}
+
+function StatusLineText({ meta, status, where = false, label }: { meta?: ReactNode; status?: ReactNode; where?: boolean; label?: string }) {
+  const { online, showing, updateReady, update } = useConnection();
+  if (!online) {
+    return (
+      <span role="status" className="flex min-w-0 items-center gap-1.5 truncate text-ink-2">
+        <span aria-hidden className="size-2 shrink-0 rounded-full border border-ink-3" />
+        <span className="truncate">{showing ? `Offline · ${formatShowing(showing, new Date())}` : 'Offline'}</span>
+      </span>
+    );
+  }
+  const line = status ?? meta;
+  if (updateReady) {
+    return (
+      <span className="flex min-w-0 items-center gap-1.5 truncate">
+        {label ? <><span className="shrink-0 font-medium text-ink-2">{label}</span><span aria-hidden>·</span></> : null}
+        <button type="button" onClick={() => update()} className="-my-3.5 shrink-0 py-3.5 font-medium whitespace-nowrap text-accent-ink hover:underline">Update ready</button>
+      </span>
+    );
+  }
+  if (!where) return <>{line ?? appConfig.app.workspace}</>;
+  if (!label) return <>{line ?? appConfig.app.workspace}</>;
+  return (
+    <span className="flex min-w-0 items-center gap-1.5 truncate">
+      <span className="shrink-0 font-medium text-ink-2">{label}</span>
+      {line ? <><span aria-hidden className="shrink-0">·</span><span className="truncate">{line}</span></> : null}
+    </span>
   );
 }
 
@@ -547,15 +616,16 @@ const SPLIT = {
   '1/3': 'lg:grid-cols-3 lg:[&>*:last-child]:col-span-2',
 } as const;
 /*
- * A row of tiles counts its columns from its own width, and never leaves a hole: one tile spans the row, three tiles are
- * three or one. Five or more run in rows of two, then three, and base.css spans the last tile over what its row leaves.
+ * A row of tiles counts its columns from its own width and never leaves a hole: one tile spans the row, two are two
+ * across, three are two with the last spanning until 48rem then three, four are two until 62rem then four. Five or more
+ * run in rows of two, then three from 48rem, and base.css spans the last tile over what its row leaves.
  */
 const TILES = {
   1: '',
-  2: '@min-[34rem]:grid-cols-2',
-  3: '@min-[48rem]:grid-cols-3',
-  4: '@min-[34rem]:grid-cols-2 @min-[62rem]:grid-cols-4',
-  5: '@min-[34rem]:grid-cols-2 @min-[48rem]:grid-cols-3',
+  2: 'grid-cols-2',
+  3: 'grid-cols-2 @max-[48rem]:[&>:last-child]:col-span-2 @min-[48rem]:grid-cols-3',
+  4: 'grid-cols-2 @min-[62rem]:grid-cols-4',
+  5: 'grid-cols-2 @min-[34rem]:grid-cols-2 @min-[48rem]:grid-cols-3',
 } as const;
 export type Split = keyof typeof SPLIT | 'tiles';
 

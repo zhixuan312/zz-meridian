@@ -91,7 +91,7 @@ const TAPS = [
   '[role="radiogroup"][aria-label="Reporting period"] [role="radio"]:not([aria-checked="true"])',
   'button[aria-label^="Alerts"]',
   'button[aria-label$="workspace menu"]',
-  'button[aria-label="Open navigation"]',
+  '[data-phone-bar] [data-more]',
   '[role="radiogroup"] [role="radio"]:not([aria-checked="true"])',
 ];
 

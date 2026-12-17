@@ -15,6 +15,27 @@ const view = (replay: (id: string) => Promise<{ ok: true; id: string; status: nu
   render(<RequestView routeP95={612} request={failed} trace={traceOf(failed)} payloads={payloadsOf(failed)} now="2026-10-05T09:00:00.000Z" replay={replay} />);
 
 describe('Replay on a failed request', () => {
+  it('is the only primary action, with Copy as cURL as a secondary action', () => {
+    view(async () => ({ ok: true, id: 'x', status: 201 }));
+    const replay = screen.getByRole('button', { name: 'Replay' });
+    const curl = screen.getByRole('button', { name: 'Copy as cURL' });
+    expect(replay.className).toContain('btn-primary');
+    expect(curl.className).not.toContain('btn-primary');
+    expect(screen.getAllByRole('button').filter((b) => b.className.includes('btn-primary'))).toHaveLength(1);
+  });
+
+  it('has no primary action when a request succeeded, and none when Replay is withheld', () => {
+    const ok = REQUESTS.find((r) => r.status === 200)!;
+    const { container, unmount } = render(<RequestView routeP95={612} request={ok} trace={traceOf(ok)} payloads={payloadsOf(ok)} now="2026-10-05T09:00:00.000Z" replay={async () => ({ ok: false as const, error: 'no' })} />);
+    expect(screen.queryByRole('button', { name: 'Replay' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Copy as cURL' }).className).not.toContain('btn-primary');
+    expect(container.querySelectorAll('button.btn-primary')).toHaveLength(0);
+    unmount();
+    render(<RequestView routeP95={612} request={failed} trace={traceOf(failed)} payloads={payloadsOf(failed)} now="2026-10-05T09:00:00.000Z" mayReplay={false} replay={async () => ({ ok: false as const, error: 'no' })} />);
+    expect(screen.queryByRole('button', { name: 'Replay' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Copy as cURL' }).className).not.toContain('btn-primary');
+  });
+
   it('releases pending Replay after a transport failure without replacing the page', async () => {
     const work = Promise.withResolvers<never>();
     view(() => work.promise);
