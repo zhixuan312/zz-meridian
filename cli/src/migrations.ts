@@ -825,7 +825,7 @@ export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
     since: '0.16.3',
     applies: (root) => matching(root, (rel, src) => importsOf(rel, src).some(({ from, names, namespace }) => from === 'scripts/navigate' && (namespace !== null || names.some((n) => n !== 'workspaceHomes')))),
     summary: 'The navigation journey moved from `scripts/navigate.ts` to `scripts/lib/journey.ts`, which keeps every source file Meridian ships under 700 lines.',
-    instructions: 'Bring `tests/navigate-start.test.ts` and `tests/navigate-menu-start.test.ts` over from the release as it has them. A file of your own that imports the journey — `startFor`, `journeyStart`, `journey`, `drawerRoutes`, `prepare`, `Fail` and the types `Device`, `Metric`, `Measured`, `Sample` and `NavConfig` — imports it from `scripts/lib/journey.ts` instead; `scripts/navigate.ts` keeps the command and `workspaceHomes` only. `liveRefresh` and `Condition` are removed with the 20-sample protocol in 0.41.0.',
+    instructions: 'Bring `tests/navigate-start.test.ts` and `tests/navigate-menu-start.test.ts` over from the release as it has them. A file of your own that imports the journey — `startFor`, `journeyStart`, `journey`, `phoneBarRoutes`, `prepare`, `Fail` and the types `Device`, `Metric`, `Measured`, `Sample` and `NavConfig` — imports it from `scripts/lib/journey.ts` instead; `scripts/navigate.ts` keeps the command and `workspaceHomes` only. `liveRefresh` and `Condition` are removed with the 20-sample protocol in 0.41.0.',
     checks: ['test:t1'],
   },
   {
