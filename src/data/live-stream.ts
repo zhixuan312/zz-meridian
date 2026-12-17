@@ -45,9 +45,11 @@ type LiveStreamOptions = {
   authorize: (name: string) => Promise<boolean>;
   /** The revision of each collection the page was served, by name; the greeting names only what moved since. */
   since?: Record<string, string>;
+  /** The build this server is serving; the first frame names it so a tab from an older build stops refreshing. */
+  build?: string;
 };
 
-export function liveStream({ names, collections, signal, heartbeatMs = 15000, authorize, since }: LiveStreamOptions): Response {
+export function liveStream({ names, collections, signal, heartbeatMs = 15000, authorize, since, build }: LiveStreamOptions): Response {
   const encoder = new TextEncoder();
   const unsubscribe: Array<() => void> = [];
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -122,6 +124,7 @@ export function liveStream({ names, collections, signal, heartbeatMs = 15000, au
           return was === undefined || was !== collections[i]!.revision?.();
         });
         if (closed) return;
+        if (build) send(`event: build\ndata: ${JSON.stringify({ id: build })}\n\n`);
         send(moved.length ? `event: resync\ndata: ${JSON.stringify({ collections: moved })}\n\n` : 'event: synced\ndata: {}\n\n');
         timer = setInterval(() => { if (!closed) send(`: beat ${Date.now()}\n\n`); }, heartbeatMs);
       } catch (error) {

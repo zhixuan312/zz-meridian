@@ -1,5 +1,17 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { Unauthenticated, can, collectionFor, resolveAccess } from '@/data/access';
 import { liveStream } from '@/data/live-stream';
+
+/** The build id the client was served with (`.next/BUILD_ID`); production only, so a dev server or a test has none. */
+function buildId(): string | undefined {
+  if (process.env.NODE_ENV !== 'production') return undefined;
+  try {
+    return fs.readFileSync(path.join(process.cwd(), '.next', 'BUILD_ID'), 'utf8').trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 const MAX_NAMES = 50;
 const NAME = /^[A-Za-z0-9_-]{1,64}$/;
@@ -41,6 +53,7 @@ export async function GET(request: Request): Promise<Response> {
     names,
     collections: names.map((n) => collectionFor(scope, n)),
     since: served,
+    build: buildId(),
     signal: request.signal,
     authorize: async (name) => {
       const now = await resolveAccess().catch(() => null);

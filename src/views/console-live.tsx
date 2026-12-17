@@ -4,6 +4,7 @@ import { Suspense, use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { refreshCollections } from '@/data/live-actions';
 import { LiveProvider } from '@/lib/live';
+import { quietWrites } from '@/lib/kept';
 
 type Ready = { scopeKey: string; pollMs?: number };
 
@@ -31,7 +32,7 @@ export function ConsoleLive({ scope, children }: { scope: Promise<string>; child
   const router = useRouter();
   const [ready, setReady] = useState<Ready>({ scopeKey: '' });
   const refresh = async (names: string[]) => {
-    const result = await refreshCollections(names);
+    const result = await quietWrites(() => refreshCollections(names));
     if (!result.ok) throw Object.assign(new Error('Sign in to see live data.'), { status: result.status });
     router.refresh();
   };

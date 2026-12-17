@@ -9,6 +9,7 @@
  * The page's `refresh` is injected, so this file imports nothing from a product's data layer.
  */
 import { createContext, createElement, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { getNavigationBuildId } from 'next/dist/client/navigation-build-id';
 
 /** `connecting` until the first resync succeeds, `live` while hints and resyncs both work, `polling` after the stream gave up, `paused` when access was refused, `stale` when the last read failed. */
 export type LiveState = 'connecting' | 'live' | 'polling' | 'paused' | 'stale';
@@ -24,6 +25,8 @@ export type LiveClientOptions = {
   EventSource?: typeof EventSource;
   /** The revisions the views were served, asked for when a stream opens for new names; none, or an empty answer, opens as a reopen after a gap does. */
   since?: () => Revisions | undefined;
+  /** The build this tab was served with; a stream naming another build stops refreshing and announces the new build. */
+  buildId?: () => string;
   onState?: (state: LiveState) => void;
 };
 
@@ -50,11 +53,13 @@ const isAuthError = (e: unknown): boolean => {
 
 const pageVisible = (): boolean => typeof document === 'undefined' || document.visibilityState !== 'hidden';
 
-export function createLiveClient({ refresh, endpoint = '/api/live', pollMs = 30000, EventSource: Source = globalThis.EventSource, since, onState }: LiveClientOptions): LiveClient {
+export function createLiveClient({ refresh, endpoint = '/api/live', pollMs = 30000, EventSource: Source = globalThis.EventSource, since, buildId = getNavigationBuildId, onState }: LiveClientOptions): LiveClient {
   let names: string[] = [];
   let visible = pageVisible();
   let disposed = false;
   let paused = false;
+  /** The server is serving another build: live refresh stops until this tab is moved to it. */
+  let outdated = false;
   let polling = false;
   /** The last refresh failed for a reason other than access: the server did not answer. */
   let unreachable = false;
@@ -83,7 +88,7 @@ export function createLiveClient({ refresh, endpoint = '/api/live', pollMs = 300
     state = next;
     onState?.(next);
   };
-  const active = () => !disposed && !paused && visible && names.length > 0;
+  const active = () => !disposed && !paused && !outdated && visible && names.length > 0;
 
   function closeSource() {
     source?.close();
@@ -245,6 +250,29 @@ export function createLiveClient({ refresh, endpoint = '/api/live', pollMs = 300
       } catch {
         // A hint that is not one is ignored; the next resync or poll still covers the collection.
       }
+    });
+    // The server names the build it serves before its greeting. A tab from another build stops reading and tells the
+    // page, which moves to the new build only when it is safe to do so (src/lib/kept.ts): never under a person.
+    mine.addEventListener('build', (e) => {
+      if (!current() || outdated) return;
+      let id = '';
+      try {
+        const data = JSON.parse((e as MessageEvent<string>).data) as { id?: unknown };
+        if (typeof data.id === 'string') id = data.id;
+      } catch {
+        // A build frame that is not one is ignored.
+      }
+      const ours = buildId?.() ?? '';
+      if (!id || !ours || id === ours) return;
+      outdated = true;
+      epoch += 1;
+      closeSource();
+      stopTimers();
+      dirty.clear();
+      wantAll = false;
+      greeted = false;
+      const changed = typeof CustomEvent === 'function' ? new CustomEvent('meridian:build-changed') : new Event('meridian:build-changed');
+      globalThis.dispatchEvent?.(changed);
     });
     mine.addEventListener('error', () => {
       if (!current()) return;
