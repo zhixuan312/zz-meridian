@@ -7,6 +7,7 @@ import { Check, ChevronRight, Ellipsis, LogOut } from 'lucide-react';
 import { app } from '@/app.config';
 import type { NavGroup } from '@/lib/app-contract';
 import { cn } from '@/lib/cn';
+import { offlineWrite } from '@/lib/kept';
 import { useLeave } from '@/components/base/shell';
 import { InstallPlaceholder } from '@/components/base/shell/install-placeholder';
 import { Avatar } from '@/components/ui/avatar';
@@ -229,7 +230,7 @@ export function MorePanel({
   const here = view ? entryFor(path, view.nav.flatMap((g) => g.items))?.href : undefined;
   const choosePersona = (id: string) => {
     if (!viewAs || id === viewAs.current) return;
-    void viewAs.choose(id).catch((e) => toast({ tone: 'critical', title: 'Person not changed', description: e instanceof Error ? e.message : undefined }));
+    void viewAs.choose(id).catch((e) => { if (offlineWrite(e)) return; toast({ tone: 'critical', title: 'Person not changed', description: e instanceof Error ? e.message : undefined }); });
   };
   // Owns the leave so remembering place 4 happens only when the page actually opens, not when a person stays on a draft.
   const openPage = (e: MouseEvent<HTMLAnchorElement>, href: string) => {

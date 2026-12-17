@@ -28,6 +28,8 @@ const MEMBERS = roster?.MEMBERS ?? [];
 beforeEach(() => { toasts.length = 0; });
 
 const deferred = () => Promise.withResolvers<ActionResult>();
+const OFFLINE = 'Nothing was saved. Try again when you are back online.';
+const LOST = 'The connection was lost. Check whether it was saved before you try again.';
 
 const noop = async (): Promise<ActionResult> => ({ ok: true });
 /** The boundary's answer for every row, as the page would pass it: the view is mounted on its own here. */
@@ -216,5 +218,73 @@ describe.skipIf(!roster)('keys, optimistically', () => {
     await act(async () => { fail({ ok: false, error: 'The key is in use by a running job.' }); });
     expect(await screen.findByRole('button', { name: `Revoke ${key.name}` })).toBeTruthy();
     expect(toasts.at(-1)).toMatchObject({ tone: 'critical', description: 'The key is in use by a running job.' });
+  });
+});
+
+describe.skipIf(!roster)('members, when the offline runtime refuses the write', () => {
+  const m = [...MEMBERS].filter((x) => x.status === 'Active').sort((a, b) => (a.joined === b.joined ? 0 : a.joined > b.joined ? -1 : 1))[0];
+  it.each([OFFLINE, LOST])('keeps the invitation form as it was, silently, after the one offline message (%s)', async (message) => {
+    const d = deferred();
+    render(view(withActions({ invite: () => d.promise })));
+    await invite('Ana Ruiz');
+    expect(await screen.findByText('Ana Ruiz')).toBeTruthy();
+    const before = toasts.length;
+    await act(async () => { d.reject(new Error(message)); });
+    await waitFor(() => expect(screen.queryByText('Ana Ruiz')).toBeNull());
+    const sheet = await screen.findByRole('dialog');
+    expect(within(sheet).queryByRole('alert')).toBeNull();
+    expect((screen.getByLabelText(/^Name/) as HTMLInputElement).value).toBe('Ana Ruiz');
+    expect(toasts.length).toBe(before);
+  });
+  it('rolls a status change back without a second toast', async () => {
+    const d = deferred();
+    render(view(withActions({ setStatus: () => d.promise })));
+    await openMenu(m.name);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Suspend' }));
+    await waitFor(() => expect(within(rowOf(m.name)).getByText('Suspended')).toBeTruthy());
+    const before = toasts.length;
+    await act(async () => { d.reject(new Error(OFFLINE)); });
+    await waitFor(() => expect(within(rowOf(m.name)).queryByText('Suspended')).toBeNull());
+    expect(within(rowOf(m.name)).getByText('Active')).toBeTruthy();
+    expect(toasts.length).toBe(before);
+  });
+  it('restores a held removal whose send is refused offline, silently, and offers no unconfirmed toast', async () => {
+    const remove = vi.fn(() => Promise.reject(new Error(LOST)));
+    render(view(withActions({ remove })));
+    await openMenu(m.name);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove' }));
+    await waitFor(() => expect(screen.queryByText(m.name)).toBeNull());
+    const count = toasts.length;
+    await act(async () => { (toasts.at(-1) as unknown as { onClose: () => void }).onClose(); });
+    expect(await screen.findByText(m.name)).toBeTruthy();
+    await waitFor(() => expect(remove).toHaveBeenCalledWith(m.id));
+    expect(toasts.length).toBe(count);
+  });
+});
+
+describe.skipIf(!roster)('keys, when the offline runtime refuses the write', () => {
+  const key = API_KEYS[0];
+  it.each([OFFLINE, LOST])('brings a revoked key back silently (%s)', async (message) => {
+    const revokeKey = () => Promise.reject(new Error(message));
+    render(<KeysView rows={API_KEYS} now="2026-10-05T09:00:00.000Z" createKey={async () => ({ ok: true, key: { ...key, secret: 'zzm_live_' + '0'.repeat(32) } })} revokeKey={revokeKey} />);
+    fireEvent.click(screen.getByRole('button', { name: `Revoke ${key.name}` }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Revoke key' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: `Revoke ${key.name}` })).toBeNull());
+    const before = toasts.length;
+    expect(await screen.findByRole('button', { name: `Revoke ${key.name}` })).toBeTruthy();
+    expect(toasts.length).toBe(before);
+  });
+  it('keeps the create-key sheet open with what was typed, silently', async () => {
+    const createKey = () => Promise.reject(new Error(OFFLINE));
+    render(<KeysView rows={API_KEYS} now="2026-10-05T09:00:00.000Z" createKey={createKey} revokeKey={async () => ({ ok: true })} />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Create key' })[0]);
+    const sheet = await screen.findByRole('dialog');
+    fireEvent.change(within(sheet).getByLabelText(/^Name/), { target: { value: 'Billing worker' } });
+    const before = toasts.length;
+    await act(async () => { fireEvent.click(within(sheet).getByRole('button', { name: 'Create key' })); });
+    const still = await screen.findByRole('dialog');
+    expect(within(still).queryByRole('alert')).toBeNull();
+    expect((within(still).getByLabelText(/^Name/) as HTMLInputElement).value).toBe('Billing worker');
+    expect(toasts.length).toBe(before);
   });
 });

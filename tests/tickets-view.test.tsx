@@ -165,3 +165,31 @@ describe('ticket creation without services', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 });
+
+describe('tickets, when the offline runtime refuses the write', () => {
+  const OFFLINE = 'Nothing was saved. Try again when you are back online.';
+  const LOST = 'The connection was lost. Check whether it was saved before you try again.';
+  it.each([OFFLINE, LOST])('keeps the new-ticket form open with what was typed, silently (%s)', async (message) => {
+    const createTicket = vi.fn(async () => { throw new Error(message); });
+    view({ createTicket });
+    fireEvent.click(screen.getByRole('button', { name: 'New ticket' }));
+    const form = await screen.findByRole('dialog');
+    fireEvent.change(within(form).getByLabelText(/^Title/), { target: { value: 'Rotate the gateway certificate' } });
+    await act(async () => { fireEvent.click(within(form).getByRole('button', { name: 'Create ticket' })); });
+    expect(createTicket).toHaveBeenCalledTimes(1);
+    const open = await screen.findByRole('dialog');
+    expect(within(open).queryByRole('alert')).toBeNull();
+    expect((within(open).getByLabelText(/^Title/) as HTMLInputElement).value).toBe('Rotate the gateway certificate');
+    expect(toast).not.toHaveBeenCalled();
+    expect(navigation.refresh).not.toHaveBeenCalled();
+  });
+  it.each([OFFLINE, LOST])('shows no toast when moving a ticket is refused by the runtime (%s)', async (message) => {
+    const updateTicket = vi.fn(async () => { throw new Error(message); });
+    view({ updateTicket });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Change state of Gateway answers 502 under load' }), { key: 'Enter' });
+    await act(async () => { fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Move to closed' })); });
+    expect(updateTicket).toHaveBeenCalledWith('tickets_1', { state: 'closed' });
+    expect(toast).not.toHaveBeenCalled();
+    expect(navigation.refresh).not.toHaveBeenCalled();
+  });
+});

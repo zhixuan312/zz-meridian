@@ -24,6 +24,7 @@ import { DataTable, type Column } from '@/components/patterns/data-table';
 import { plural } from '@/lib/format';
 import { formatDate, formatRelative } from '@/lib/format-date';
 import { useLive, type Revisions } from '@/lib/live';
+import { offlineWrite } from '@/lib/kept';
 import type { PublicKey } from '@/data/projections';
 import { SCOPES, type Scope } from '@/logic/key-scopes';
 import { useShareView } from '@/components/base/use-share-view';
@@ -64,6 +65,7 @@ export function KeysView({ rows, now, revisions, createKey, revokeKey, may = { c
         await action();
         router.refresh();
       } catch (e) {
+        if (offlineWrite(e)) return;
         toast({ tone: 'critical', title: failed, description: e instanceof Error ? e.message : undefined });
       }
     });
@@ -82,6 +84,7 @@ export function KeysView({ rows, now, revisions, createKey, revokeKey, may = { c
         toast({ tone: r.warning ? 'neutral' : 'positive', title: 'Key created', description: r.warning ?? `${k.name} can call ${k.scopes.join(', ')}.` });
         router.refresh();
       } catch (e) {
+        if (offlineWrite(e)) return;
         setCreateError(e instanceof Error ? e.message : 'The key could not be created. Try again.');
       }
     });

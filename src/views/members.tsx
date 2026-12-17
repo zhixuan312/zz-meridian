@@ -25,6 +25,7 @@ import { DataTable, type Column } from '@/components/patterns/data-table';
 import { plural } from '@/lib/format';
 import { dayOf, formatDate } from '@/lib/format-date';
 import { useLive, type Revisions } from '@/lib/live';
+import { offlineWrite } from '@/lib/kept';
 import { RolesMatrix } from './roles-matrix';
 import type { MemberRowAccess } from '@/data/member-mutations';
 import { roleLabel, type AddOn, type MainRole } from '@/data/roles';
@@ -105,13 +106,17 @@ export function MembersView({ rows, now, revisions, actions, access, roles, work
     start(async () => {
       change(optimistic);
       try {
-        // A refusal is confirmed; a rejected request may have committed before its response was lost.
+        // A refusal is confirmed; a rejected request may have committed before its response was lost. The offline
+        // runtime's own refusal has already shown its one message: the page steps aside and keeps what was typed.
         let unconfirmed = false;
-        const r = await action().catch((): ActionResult => {
+        let offline = false;
+        const r = await action().catch((e): ActionResult => {
+          if (offlineWrite(e)) { offline = true; return { ok: false, error: '' }; }
           unconfirmed = true;
           return { ok: false, error: 'The change could not be confirmed. Check the latest records before trying again.' };
         });
         if (!r.ok) {
+          if (offline) { failed?.(''); return; }
           if (failed) return failed(r.error);
           toast({ tone: 'critical', title: unconfirmed ? 'Change unconfirmed' : 'Change not made', description: r.error });
           return;
@@ -162,14 +167,17 @@ export function MembersView({ rows, now, revisions, actions, access, roles, work
       for (const id of [...live]) {
         live.delete(id);
         let unconfirmed = false;
+        let offline = false;
         void actions.remove(id)
-          .catch((): ActionResult => {
+          .catch((e): ActionResult => {
+            if (offlineWrite(e)) { offline = true; return { ok: false, error: '' }; }
             unconfirmed = true;
             return { ok: false, error: 'The change could not be confirmed. Check the latest records before trying again.' };
           })
           .then((r) => {
             if (r.ok) return;
             release(id);
+            if (offline) return;
             toast({ tone: 'critical', title: unconfirmed ? 'Change unconfirmed' : 'Change not made', description: r.error });
             router.refresh();
           });

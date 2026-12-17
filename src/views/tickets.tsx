@@ -26,6 +26,7 @@ import { DataTable, useQueryState, useSearchDraft, type Column } from '@/compone
 import { FilterBar } from '@/components/patterns/filter-bar';
 import { formatRelative } from '@/lib/format-date';
 import { useLive, type Revisions } from '@/lib/live';
+import { offlineWrite } from '@/lib/kept';
 import type { Ticket } from '@/data/sample';
 import type { TicketRow } from '@/data/tickets';
 import { matchingTickets, TICKET_METRICS, ticketCounts, ticketsContext } from '@/logic/tickets-context';
@@ -115,8 +116,8 @@ export function TicketsView({ rows, now, revisions, may = { create: true, update
         } else {
           setRefusal(answer.error);
         }
-      } catch {
-        setRefusal('The ticket could not be created. Try again.');
+      } catch (e) {
+        if (!offlineWrite(e)) setRefusal('The ticket could not be created. Try again.');
       } finally {
         sending.current = false;
       }
@@ -136,8 +137,8 @@ export function TicketsView({ rows, now, revisions, may = { create: true, update
         } else {
           toast({ tone: 'critical', title: 'Could not move the ticket', description: answer.error });
         }
-      } catch {
-        toast({ tone: 'critical', title: 'Could not move the ticket', description: 'Try again.' });
+      } catch (e) {
+        if (!offlineWrite(e)) toast({ tone: 'critical', title: 'Could not move the ticket', description: 'Try again.' });
       } finally {
         moving.current.delete(t.id);
       }
