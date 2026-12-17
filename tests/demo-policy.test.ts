@@ -10,9 +10,10 @@ vi.mock('next/headers', () => ({
   headers: async () => new Headers(),
 }));
 
-import { Unauthenticated, can, resolveAccess } from '@/data/access';
+import { Unauthenticated, authorizationKeyOf, can, resolveAccess } from '@/data/access';
 import { chooseViewAs } from '@/data/view-as';
 import { members } from '@/data/collections';
+import { keptStamp } from '@/lib/kept-cookie';
 
 const as = async (id?: string) => { jar.value = id; return resolveAccess(); };
 beforeEach(() => { jar.value = undefined; jar.set.length = 0; });
@@ -85,8 +86,11 @@ describe('the demo policy', () => {
 
 describe('the View as choice', () => {
   it('chooses an Active persona and refuses anything else, setting nothing', async () => {
+    const target = (await members.query({ where: [{ field: 'id', op: 'eq', value: 'members_12' }] })).rows[0]!;
     await chooseViewAs('members_12');
-    expect(jar.set).toEqual([['zz_meridian_view_as', 'members_12']]);
+    expect(jar.set.map(([n]) => n)).toEqual(['zz_meridian_view_as', 'zz_meridian_kept']);
+    expect(jar.set[1]![0]).toBe('zz_meridian_kept');
+    expect(keptStamp(jar.set[1]![1])).toBe(authorizationKeyOf(target));
     jar.set.length = 0;
     await expect(chooseViewAs('members_999')).rejects.toThrow();
     await expect(chooseViewAs('members_3')).rejects.toThrow();

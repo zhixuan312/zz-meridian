@@ -9,7 +9,9 @@ vi.mock('next/headers', () => ({
 vi.mock('next/navigation', async (orig) => ({ ...(await orig<object>()), redirect: (to: string) => { throw new Error(`redirect ${to}`); } }));
 
 import { demoSignIn, signInAs } from '../app/sign-in/actions';
+import { authorizationKeyOf } from '@/data/access';
 import { MAX_AGE } from '@/lib/demo-gate';
+import { KEPT_COOKIE, KEPT_MAX_AGE, keptStamp } from '@/lib/kept-cookie';
 import { members } from '@/data/collections';
 
 const form = (fields: Record<string, string>) => {
@@ -24,16 +26,18 @@ afterEach(() => { vi.unstubAllEnvs(); });
 describe('the gated demo sign-in chooses who to be', () => {
   it('opens the console as the chosen persona after the right password', async () => {
     await expect(demoSignIn({ error: null }, form({ password: 'open-sesame', persona: 'members_12' }))).rejects.toThrow('redirect /');
-    expect(jar.set.map(([n]) => n).sort()).toEqual(['zz_meridian_demo', 'zz_meridian_view_as']);
+    expect(jar.set.map(([n]) => n).sort()).toEqual(['zz_meridian_demo', 'zz_meridian_kept', 'zz_meridian_view_as']);
     expect(jar.set.find(([n]) => n === 'zz_meridian_view_as')?.[1]).toBe('members_12');
+    const target = (await members.query({ where: [{ field: 'id', op: 'eq', value: 'members_12' }] })).rows[0]!;
+    expect(keptStamp(jar.set.find(([n]) => n === KEPT_COOKIE)![1])).toBe(authorizationKeyOf(target));
   });
 
   it('keeps the persona as long as the session, so a browser restart reopens as the person chosen', async () => {
     await expect(demoSignIn({ error: null }, form({ password: 'open-sesame', persona: 'members_12' }))).rejects.toThrow('redirect /');
-    expect(jar.set.map(([n, , o]) => [n, o?.maxAge])).toEqual([['zz_meridian_demo', MAX_AGE], ['zz_meridian_view_as', MAX_AGE]]);
+    expect(jar.set.map(([n, , o]) => [n, o?.maxAge])).toEqual([['zz_meridian_demo', MAX_AGE], ['zz_meridian_view_as', MAX_AGE], [KEPT_COOKIE, KEPT_MAX_AGE]]);
     jar.set.length = 0;
     await expect(signInAs({}, form({ persona: 'members_4' }))).rejects.toThrow('redirect /');
-    expect(jar.set.map(([n, v, o]) => [n, v, o?.maxAge])).toEqual([['zz_meridian_view_as', 'members_4', MAX_AGE]]);
+    expect(jar.set.map(([n, v, o]) => [n, n === KEPT_COOKIE ? keptStamp(v) : v, o?.maxAge])).toEqual([['zz_meridian_view_as', 'members_4', MAX_AGE], [KEPT_COOKIE, authorizationKeyOf((await members.query({ where: [{ field: 'id', op: 'eq', value: 'members_4' }] })).rows[0]!), KEPT_MAX_AGE]]);
   });
 
   it('sets nothing for a wrong password', async () => {
