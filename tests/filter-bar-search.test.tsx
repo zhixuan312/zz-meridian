@@ -16,6 +16,13 @@ describe("the phone's Filters count", () => {
     expect(getByRole('button', { name: 'Filters' })).toBeTruthy();
     expect(getByRole('button', { name: 'Clear' })).toBeTruthy();
   });
+  it('keeps the Filters button icon-only in a narrow bar on a wider window too', () => {
+    const { getByRole } = render(<FilterBar filters={facets} search={{ value: '', onChange: () => {} }} />);
+    const button = getByRole('button', { name: 'Filters' });
+    expect(button.className).toContain('@max-[24rem]:size-11');
+    expect(button.className).toContain('@max-[24rem]:px-0');
+    expect(button.querySelector('span')?.className).toContain('@max-[24rem]:sr-only');
+  });
   it('counts a filter that is set', () => {
     const set = facets.map((f, i) => (i === 1 ? { ...f, value: 'some' } : f));
     const { getByRole } = render(<FilterBar filters={set} search={{ value: 'timeout', onChange: () => {} }} />);

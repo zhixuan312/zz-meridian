@@ -182,8 +182,8 @@ const SIZES_LIB: Rule[] = [
   { id: 'the desktop prefetch is over its cap', source: "desktop: prefetch ${kib(desktopBytes)}",
     fail: () => expect(prefetchProblems({ desktopBytes: KB(90), phoneClosedBytes: 0 }, { desktop: 80, phoneClosed: 0 })).toEqual(['desktop: prefetch 90 KiB over its 80 KiB cap']),
     pass: () => expect(prefetchProblems({ desktopBytes: KB(80), phoneClosedBytes: 0 }, { desktop: 80, phoneClosed: 0 })).toEqual([]) },
-  { id: 'the phone prefetch with the drawer closed is over its cap', source: 'phone with the drawer closed: prefetch',
-    fail: () => expect(prefetchProblems({ desktopBytes: 0, phoneClosedBytes: KB(2) }, { desktop: 80, phoneClosed: 0 })).toEqual(['phone with the drawer closed: prefetch 2 KiB over its 0 KiB cap']),
+  { id: 'the phone prefetch with More closed is over its cap', source: 'phone with More closed: prefetch',
+    fail: () => expect(prefetchProblems({ desktopBytes: 0, phoneClosedBytes: KB(2) }, { desktop: 80, phoneClosed: 0 })).toEqual(['phone with More closed: prefetch 2 KiB over its 0 KiB cap']),
     pass: () => expect(prefetchProblems({ desktopBytes: 0, phoneClosedBytes: 0 }, { desktop: 80, phoneClosed: 0 })).toEqual([]) },
 ];
 

@@ -14,7 +14,7 @@
  * the shell (the path and the heading), the data (the mapping's `readySelector` and `readyText`, never a skeleton's rows) and the interaction (its
  * `probe` on `controlSelector`, observed on `resultSelector`). Times are the page's own clock, from the press event to the first
  * frame that shows the condition, never round trips over the debugging protocol. The phone is 390 wide, CPU slowed to the device of benchmark index 800 (scripts/lib/phone.ts), 150 ms and 1.6 Mbps,
- * and the drawer-open-to-navigation time is reported apart.
+ * and opening More before the press is reported apart.
  *
  * `--timing on` (the default) judges the clock as well: a timing over its budget is retaken twice and gated on the median
  * of three (scripts/lib/timing.ts). A wrong result, a page that never gets ready and a control that does nothing are
@@ -53,7 +53,7 @@ import { budgetsOf, limitsFor, type NavigationCheck } from './lib/budgets.ts';
 import { launch, type Page } from './lib/chrome.ts';
 import { prefetchJudged, resolveCoverage, selectSmokeRoutes } from './lib/coverage.ts';
 import { railRoutes } from './lib/routes.ts';
-import { DEVICES, Fail, METRICS, PREFETCH_WAIT, drawerRoutes, journey, journeyStart, loadShell, openStart, prepare, sleep, workspaceHomes, type Device, type Measured, type Metric, type NavConfig } from './lib/journey.ts';
+import { DEVICES, Fail, METRICS, PREFETCH_WAIT, phoneBarRoutes, journey, journeyStart, loadShell, openStart, prepare, sleep, workspaceHomes, type Device, type Measured, type Metric, type NavConfig } from './lib/journey.ts';
 import { isPrefetch, prefetchProblems } from './lib/sizes.ts';
 import { headroom, judge, thin } from './lib/timing.ts';
 import { holdArgs } from './lib/args.ts';
@@ -80,7 +80,7 @@ type Line = {
   shell: Reported;
   data: Reported;
   interactive: Reported;
-  drawerMs?: number;
+  moreMs?: number;
   prefetchCapped: boolean;
   noisy: boolean;
   problems: string[];
@@ -116,7 +116,7 @@ async function measure(page: Page, device: Device, start: From, route: string, c
   };
   const run = { origin: base, menu: start.menu };
   const first = await journey(page, device, start.from, route, check, run);
-  line.drawerMs = first.drawerMs;
+  line.moreMs = first.moreMs;
   line.prefetchCapped = first.prefetchCapped;
   line.prefetched = first.prefetched;
   line.landed = first.landed;
@@ -189,7 +189,7 @@ const text = (l: Line): string =>
   + (l.empty ? ' · data is the first-run state' : '')
   + METRICS.flatMap((name) => (l[name].verdict === 'not-configured' && l[name].reason ? [` · ${name} ${l[name].reason}`] : [])).join('')
   + (l.prefetchCapped ? ` · prefetch not idle after ${PREFETCH_WAIT / 1000} s` : '')
-  + (l.drawerMs !== undefined ? ` · drawer ${l.drawerMs} ms` : '')
+  + (l.moreMs !== undefined ? ` · more ${l.moreMs} ms` : '')
   + (l.via === 'menu' ? ` · through the workspace menu (${l.workspace})` : '')
   + (l.prefetched === undefined ? '' : l.prefetched === 0 ? ' · not prefetched' : ` · prefetched ${l.prefetched} time(s) before the press`)
   + (l.thin?.length ? ` · ${l.thin.join('; ')}` : '')
@@ -303,7 +303,7 @@ async function main(): Promise<number> {
   let problems: string[] = [];
   try {
     await prepare(page);
-    const { starts, drawn, redirected } = await drawerRoutes(page, base, rail.routes);
+    const { starts, drawn, redirected } = await phoneBarRoutes(page, base, rail.routes);
     // Every route answered by one page outside the console is a wall in front of the whole product, not a route that never
     // becomes ready: name the redirect before any route is judged, since no rail route can be the fault.
     if (redirected !== undefined) {
@@ -369,7 +369,7 @@ async function main(): Promise<number> {
       }
     }
     recordPart(ROOT, 'navigate', values);
-    // The phone-closed cap is judged only where the rail is in a drawer on a phone — the project's own promise, as the
+    // The phone-closed cap is judged only where the rail is behind More on a phone — the project's own promise, as the
     // template's is. A rail in the page prefetches what its visible links point at; that budget is not its promise.
     const phoneJudged = prefetchJudged('phoneClosed', starts);
     const desktop = await prefetchKiB(page, 'desktop', rail.landing);
@@ -381,7 +381,7 @@ async function main(): Promise<number> {
     if (phoneJudged.judged) console.log(lineFor('phone-closed', prefetch.phoneClosedKiB!, budgets.prefetchKb.phoneClosed));
     else {
       console.log(`not run prefetch phone-closed · ${phoneJudged.reason}`);
-      unrun.push(`prefetch phone with the drawer closed: ${phoneJudged.reason}`);
+      unrun.push(`prefetch phone with More closed: ${phoneJudged.reason}`);
     }
     for (const p of problems) console.log(`FAIL    ${p}`);
   } finally {
@@ -399,7 +399,7 @@ async function main(): Promise<number> {
     status,
     routes,
     warnings: coverage.warnings,
-    lines: lines.map(({ route, device, status: s, shell, data, interactive, drawerMs, prefetchCapped, noisy, thin: t, problems: p, via, workspace, prefetched, landed, empty }) => ({ route, device, status: s, via, workspace, prefetched, landed, empty, shell, data, interactive, drawerMs, prefetchCapped, noisy, thin: t, problems: p })),
+    lines: lines.map(({ route, device, status: s, shell, data, interactive, moreMs, prefetchCapped, noisy, thin: t, problems: p, via, workspace, prefetched, landed, empty }) => ({ route, device, status: s, via, workspace, prefetched, landed, empty, shell, data, interactive, moreMs, prefetchCapped, noisy, thin: t, problems: p })),
     prefetch: prefetch && { ...prefetch, problems },
     notRun: unrun,
     relaunched: stalls.relaunched,

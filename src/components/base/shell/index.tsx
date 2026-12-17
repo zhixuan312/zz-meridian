@@ -9,7 +9,7 @@ import { cn } from '@/lib/cn';
 import { usePreferences } from '@/components/base/providers';
 import { ConsoleSurface } from '@/components/base/surface';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useConnection, formatShowing } from './connection';
+import { useConnection, formatShowing } from '@/lib/kept';
 import dynamic from 'next/dynamic';
 
 // The assistant loads only where it is shown: a product without it, or a person who switched it off, never downloads it.
@@ -411,6 +411,7 @@ export function PageFrame({
   children: ReactNode;
 }) {
   const { tools } = useContext(ShellCtx);
+  const { online, updateReady } = useConnection();
   const head = useRef<HTMLHeadingElement>(null);
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
@@ -423,9 +424,12 @@ export function PageFrame({
   // The freshness stamp and the page's controls are one cluster. On a phone the stamp moves to the top bar's status
   // line and the primary floats above the bar, so what remains of the cluster is the secondary actions, kept together
   // on one row; when no secondary action stands there, the cluster leaves no room in the masthead.
-  const beside = meta || actions || primary ? (
+  // A desktop page without a freshness stamp still shows a connection state (offline or a waiting update) where the
+  // stamp would stand; online with neither, the place stays empty.
+  const stamped = Boolean(meta) || !online || updateReady;
+  const beside = stamped || actions || primary ? (
     <div className={cn('flex flex-wrap items-center gap-2.5', actions ? 'max-lg:w-full max-lg:flex-nowrap max-lg:justify-between' : 'max-lg:contents')}>
-      {meta ? <div className="mr-1.5 text-xs text-ink-3 max-lg:hidden"><StatusLine meta={meta} /></div> : null}
+      {stamped ? <div className="mr-1.5 text-xs text-ink-3 max-lg:hidden"><StatusLine meta={meta} /></div> : null}
       {actions}
       {primary ? (
         <div className="max-lg:pointer-events-none max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(5.75rem+max(0px,var(--safe-bottom,0px)-24px))] max-lg:z-(--layer-sticky) max-lg:flex max-lg:justify-end max-lg:px-(--gutter)">
@@ -511,11 +515,12 @@ function Lead({ children }: { children: ReactNode }) {
       <div className="t-lead max-w-[60ch] max-lg:hidden">{children}</div>
       <div className="relative max-w-[60ch] lg:hidden">
         {/* The sentence stays outside the button, so a screen reader reads it whole; the button covers the whole row
-            and only opens and folds it. Folded, the cut sentence and the chevron share one 44px row. */}
+            and only opens and folds it. The sentence sits above the button without catching presses itself, so a link
+            or control inside it stays pressable. Folded, the cut sentence and the chevron share one 44px row. */}
         <div
           id={id}
           className={cn(
-            't-lead w-full py-2.5 pr-6 text-sm leading-6 text-ink-2 [&_span]:!min-h-0',
+            't-lead relative z-10 w-full py-2.5 pr-6 text-sm leading-6 text-ink-2 pointer-events-none [&_span]:!min-h-0 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto [&_select]:pointer-events-auto [&_textarea]:pointer-events-auto [&_label]:pointer-events-auto [&_summary]:pointer-events-auto [&_[role=button]]:pointer-events-auto',
             open ? '' : 'h-11 overflow-hidden whitespace-nowrap text-ellipsis [&_span]:block [&_span]:truncate',
           )}
         >
@@ -527,7 +532,7 @@ function Lead({ children }: { children: ReactNode }) {
           aria-controls={id}
           aria-label={open ? 'Show one line' : 'Show the whole summary'}
           onClick={() => setOpen((o) => !o)}
-          className="absolute inset-0 flex min-h-11 w-full items-start justify-end rounded-md pt-2.5 text-ink-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="absolute inset-0 z-0 flex min-h-11 w-full items-start justify-end rounded-md pt-2.5 text-ink-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <ChevronDown className={cn('mt-1 size-4 shrink-0 transition-transform duration-(--dur-hover)', open && 'rotate-180')} strokeWidth={1.75} />
         </button>

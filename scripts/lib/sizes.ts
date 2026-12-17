@@ -146,6 +146,6 @@ export function prefetchProblems(
 ): string[] {
   const problems: string[] = [];
   if (judge.desktop !== false && desktopBytes > capsKiB.desktop * KIB) problems.push(`desktop: prefetch ${kib(desktopBytes)} KiB over its ${capsKiB.desktop} KiB cap`);
-  if (judge.phoneClosed !== false && phoneClosedBytes > capsKiB.phoneClosed * KIB) problems.push(`phone with the drawer closed: prefetch ${kib(phoneClosedBytes)} KiB over its ${capsKiB.phoneClosed} KiB cap`);
+  if (judge.phoneClosed !== false && phoneClosedBytes > capsKiB.phoneClosed * KIB) problems.push(`phone with More closed: prefetch ${kib(phoneClosedBytes)} KiB over its ${capsKiB.phoneClosed} KiB cap`);
   return problems;
 }

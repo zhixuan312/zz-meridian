@@ -44,7 +44,7 @@ export type Measured = { ms: number } | { fail: Fail } | { absent: string };
  * press. `landed`, when the press arrived under the route rather than at it (a rail route that redirects): where it did.
  * `empty`, when the data was the page's first-run state rather than `readySelector`.
  */
-export type Sample = { shell: Measured; data: Measured | null; interactive: Measured | null; drawerMs?: number; prefetchCapped: boolean; prefetched?: number; landed?: string; empty?: boolean };
+export type Sample = { shell: Measured; data: Measured | null; interactive: Measured | null; moreMs?: number; prefetchCapped: boolean; prefetched?: number; landed?: string; empty?: boolean };
 
 /** What a first-run EmptyState draws (`data-empty`): the data arrived and holds nothing yet (#97). */
 export const FIRST_RUN = '[data-empty="first-run"]';
@@ -336,7 +336,7 @@ const WORKSPACE_ITEM = '[role="menuitemradio"]';
  * link, with the patience the visit has; every link in it is read whether or not it is displayed, since at a phone's width
  * the rail is in the page and hidden behind the bar.
  */
-export async function drawerRoutes(page: Page, origin: string, routes: string[]): Promise<{ starts: string[]; drawn: Record<string, string[]>; redirected?: string }> {
+export async function phoneBarRoutes(page: Page, origin: string, routes: string[]): Promise<{ starts: string[]; drawn: Record<string, string[]>; redirected?: string }> {
   const starts: string[] = [];
   const drawn: Record<string, string[]> = {};
   const landed: Record<string, string> = {};
@@ -386,7 +386,7 @@ export async function journey(page: Page, device: Device, start: string, route: 
   const leave = menu === undefined ? link : WORKSPACE_MENU;
   const phoneLeave = menu === undefined ? barLink : barWorkspace;
   const missing = menu === undefined ? `link to ${route}` : `workspace menu, which ${menu} is reached through`;
-  let drawerMs: number | undefined;
+  let moreMs: number | undefined;
   if (device === 'phone') {
     const opened = await poll(() => point(page, '[data-phone-bar] a, [data-phone-bar] button'), Date.now() + cap);
     if (!opened) throw new Fail('never-ready', 'the phone bar is not pressable on the phone');
@@ -396,7 +396,7 @@ export async function journey(page: Page, device: Device, start: string, route: 
       if (!trigger) throw new Fail('never-ready', `the phone bar has no More button to reach the ${missing}`);
       const t = await press(page, trigger);
       if (!(await poll(() => point(page, phoneLeave, menu), t + cap))) throw new Fail('never-ready', `the phone bar did not show a ${missing}`);
-      drawerMs = Date.now() - t;
+      moreMs = Date.now() - t;
     }
   } else if (!(await poll(() => point(page, leave), Date.now() + cap))) throw new Fail('never-ready', `the rail has no pressable ${missing}`);
   // A link's destination is prefetched once it is shown; a menu's, once the menu opens (below).
@@ -451,7 +451,7 @@ export async function journey(page: Page, device: Device, start: string, route: 
       shell: { fail: new Fail(wrong ? 'wrong-result' : 'never-ready', why + note) },
       data: check ? { fail: new Fail('never-ready', 'the shell was never reached') } : null,
       interactive: check ? { fail: new Fail('never-ready', 'the shell was never reached') } : null,
-      drawerMs,
+      moreMs,
       prefetchCapped,
       prefetched,
     };
@@ -459,7 +459,7 @@ export async function journey(page: Page, device: Device, start: string, route: 
   const shell = { ms: shellMs };
   const where = await page.eval<string>('location.pathname');
   const landed = where === route ? undefined : where;
-  if (!check) return { shell, data: null, interactive: null, drawerMs, prefetchCapped, prefetched, landed };
+  if (!check) return { shell, data: null, interactive: null, moreMs, prefetchCapped, prefetched, landed };
 
   // Data and interaction run side by side: a control that is there at once does not wait for a body that is not. A link probe
   // is the exception: its press leaves the route, and the data counts only on the route, so it is pressed once the data is
@@ -472,7 +472,7 @@ export async function journey(page: Page, device: Device, start: string, route: 
   } else [data, interactive] = await Promise.all([measureData(page, route, check, t0, cap), measureInteraction(page, route, check, t0, cap, RESULT_WAIT[device])]);
   const empty = await page.eval<boolean>('window.__nav.res.empty === true');
   if (check.probe === 'dialog') await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
-  return { shell, data, interactive, drawerMs, prefetchCapped, prefetched, landed, empty };
+  return { shell, data, interactive, moreMs, prefetchCapped, prefetched, landed, empty };
 }
 
 /** The page's own time for `name`, in ms since the press, once it has one; null when `until` (a clock time) passes first. */

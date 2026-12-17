@@ -22,10 +22,12 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 ### Breaking
 
 - The phone drawer and NavTrigger are removed. Pass `bar` to AppShell. A page's main button moves from `actions` to `primary`.
+- **`scripts/lib/journey.ts` renames `drawerRoutes` to `phoneBarRoutes` and `Sample.drawerMs` to `Sample.moreMs`, and `scripts/navigate.ts` prints `· more <n> ms`.** The phone-closed prefetch case and its reason now name More instead of the drawer (`prefetch phone with More closed: the project's rail is not behind More on a phone`). Use `phoneBarRoutes` and `moreMs`; the old names are gone.
 - **`scripts/lib/tier2.ts` no longer exports `History`, `HISTORY_FILE`, `SPREAD`, `readHistory`, `nextHistory` or `staleBaseline`; `compare` and `table` take a measured baseline's values and label rather than a history, `reportRun` no longer takes `previousTag`, and `node scripts/test-run.ts stage tier2` is removed.** Delete code that reads, merges or uploads `scripts/perf-history.json`; `reportRun` and `reportOrWarn` now compare locally with the last `out/perf-record.json` (or the seed), or take `baseline: { values, label, commit }` for a measured baseline. Use `pnpm test:t2` locally and the after-release `tier2` job in CI.
 
 ### Fixed
 
+- **A desktop page without a freshness stamp shows offline and update-ready.** PageFrame now draws the top-line status whenever the connection is down or an update is waiting, even when the page passes no `meta`. The folded phone summary keeps links and controls inside it pressable above the fold button, and a filter bar under 24rem (336px) of its own width makes Filters icon-only so Ask stays on the row (measured at 1024-1400px with the assistant open). The data table measures its phone-card facts only while its container is under 640px and again when the rows, loading state or fact columns change.
 - **A release no longer reloads an open page under a person.** The live layer stops refreshing when the server is on another build and the person moves to the new build only at the next page press, or when the app is hidden with nothing unsaved.
 - The Tier 2 Web Vitals (LCP, INP, CLS and frames) now keep every page measured; since 0.39.0 only the last page measured was kept.
 

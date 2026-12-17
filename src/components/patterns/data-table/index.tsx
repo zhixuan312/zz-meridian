@@ -258,7 +258,7 @@ export function DataTable<R>({
   const total = manual ? (manualTotal ?? rows.length) : sorted.length;
   const pages = Math.max(1, Math.ceil(total / size));
   const page = Math.min(pages, Math.max(1, Number(st.page) || 1));
-  const shown = manual ? sorted : sorted.slice((page - 1) * size, page * size);
+  const shown = useMemo(() => (manual ? sorted : sorted.slice((page - 1) * size, page * size)), [manual, sorted, page, size]);
 
   const toggleSort = (c: Column<R>) => {
     if (st.sort !== c.key) return set({ sort: c.key, dir: c.numeric ? 'desc' : 'asc', page: '1' });
@@ -293,6 +293,9 @@ export function DataTable<R>({
   const titleColumn = columns.find((c) => c.mobile === 'title') ?? columns[0];
   const status = columns.find((c) => c.mobile === 'status');
   const facts = columns.filter((c) => c.mobile === 'fact');
+  // The facts in view, as one string: the layout effect below re-measures when the rows, their loading state or the
+  // fact columns change, not on every render.
+  const factKeys = facts.map((c) => c.key).join('\u0000');
 
   let body: ReactNode;
   if (error) {
@@ -395,12 +398,16 @@ export function DataTable<R>({
   }
 
   // A fact that starts a visual line on the phone card drops its leading dot, so a wrapped line never opens with "·".
-  // Measured after layout from each fact cell's top against the previous fact's, and again whenever the table resizes.
+  // Measured after layout from each fact cell's top against the previous fact's, only while the table's own container is
+  // in the phone layout (under 640px), and again whenever that container resizes. Above it the rows are columns and
+  // nothing is read; a render that leaves the rows and the fact columns alone re-measures nothing.
   const box = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const root = box.current;
-    if (!root) return;
+    const frame = root?.querySelector('table')?.parentElement;
+    if (!root || !frame) return;
     const mark = () => {
+      if (frame.clientWidth >= 640) return;
       for (const tr of root.querySelectorAll<HTMLElement>('tbody tr')) {
         const cells = Array.from(tr.querySelectorAll<HTMLElement>('td[data-mobile="fact"]'));
         let prev: number | null = null;
@@ -414,9 +421,9 @@ export function DataTable<R>({
     };
     mark();
     const ro = new ResizeObserver(mark);
-    ro.observe(root);
+    ro.observe(frame);
     return () => ro.disconnect();
-  });
+  }, [shown, loading, factKeys]);
   return (
     <section ref={box} aria-label={caption} className={cn('card overflow-hidden', className)}>
       {title ? <CardHeader title={title} description={description} actions={actions} divided={!toolbar} /> : null}

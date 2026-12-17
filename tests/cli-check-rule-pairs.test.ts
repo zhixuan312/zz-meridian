@@ -85,7 +85,7 @@ describe('the prechecks navigate prints before Chrome starts, and the prefetch b
   // The caps are judged by prefetchProblems and printed by navigate; the fixtures' landing page is the same for every case, so no page can hold one.
   const CAPS = { desktop: 80, phoneClosed: 0 };
   it('prefetch over its cap', () => {
-    expect(prefetchProblems({ desktopBytes: 81 * 1024, phoneClosedBytes: 1 }, CAPS)).toEqual(['desktop: prefetch 81 KiB over its 80 KiB cap', 'phone with the drawer closed: prefetch 0 KiB over its 0 KiB cap']);
+    expect(prefetchProblems({ desktopBytes: 81 * 1024, phoneClosedBytes: 1 }, CAPS)).toEqual(['desktop: prefetch 81 KiB over its 80 KiB cap', 'phone with More closed: prefetch 0 KiB over its 0 KiB cap']);
     expect(prefetchProblems({ desktopBytes: 80 * 1024, phoneClosedBytes: 0 }, CAPS)).toEqual([]);
   });
 });

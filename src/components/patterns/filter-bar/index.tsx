@@ -80,8 +80,10 @@ export function FilterBar({
   return (
     <div className={cn('@container flex min-w-0 flex-col gap-3', className)}>
       {/* Under 20rem the search takes a line of its own and the Filters button and Ask share the line under it: one row
-          needs 275px for the search's floor, the phone's icon-only Filters button and Ask, which a 320px phone's bar
-          and a 1024px window with the assistant open do not give it, while a 360px phone's bar does. */}
+          needs 275px for the search's floor, the icon-only Filters button and Ask, which a 320px phone's bar and a
+          1024px window with the assistant open do not give it, while a 360px phone's bar does. Under 24rem of the bar's
+          own width the Filters button is icon-only even on a wider window: with its label a row needs about 314px, so
+          a bar of 280-336px (the console with the assistant open a little over 1030px) pushed Ask out. */}
       <div className="flex min-w-0 items-center gap-2 @max-[20rem]:flex-wrap">
         {search ? (
           <SearchInput
@@ -100,8 +102,8 @@ export function FilterBar({
         {filters.length ? (
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button size="sm" icon={<SlidersHorizontal />} className="max-sm:size-11 max-sm:px-0 @min-[52rem]:hidden">
-                <span className="max-sm:sr-only">Filters</span>{set ? <>{' '}<span className="t-num -mr-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-accent px-1 text-2xs font-semibold text-on-accent">{set}</span></> : null}
+              <Button size="sm" icon={<SlidersHorizontal />} className="max-sm:size-11 max-sm:px-0 @max-[24rem]:size-11 @max-[24rem]:px-0 @min-[52rem]:hidden">
+                <span className="max-sm:sr-only @max-[24rem]:sr-only">Filters</span>{set ? <>{' '}<span className="t-num -mr-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-accent px-1 text-2xs font-semibold text-on-accent">{set}</span></> : null}
               </Button>
             </SheetTrigger>
             <SheetContent

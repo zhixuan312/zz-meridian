@@ -13,8 +13,8 @@ vi.mock('next/navigation', () => ({
 const conn = vi.hoisted(() => ({
   state: { online: true, showing: null as Date | null, updateReady: false, update: (() => {}) as () => void },
 }));
-vi.mock('@/components/base/shell/connection', async (original) => {
-  const actual = await original<typeof import('../src/components/base/shell/connection')>();
+vi.mock('@/lib/kept', async (original) => {
+  const actual = await original<typeof import('../src/lib/kept')>();
   return { ...actual, useConnection: () => conn.state };
 });
 
@@ -387,11 +387,45 @@ describe('the page frame on a phone', () => {
     expect(document.getElementById(open.getAttribute('aria-controls')!)).toHaveTextContent(sentence);
   });
 
+  it('keeps a link or control inside the summary pressable above the fold button', () => {
+    render(<PageFrame name="Requests" title="Requests" description={<>See <a href="/docs">the guide</a> for the full list.</>}>body</PageFrame>);
+    const open = screen.getByRole('button', { name: 'Show the whole summary' });
+    const sentence = document.getElementById(open.getAttribute('aria-controls')!)!;
+    const link = within(sentence).getByRole('link', { name: 'the guide' });
+    expect(open.contains(link)).toBe(false);
+    expect(sentence.contains(link)).toBe(true);
+    expect(sentence.className).toContain('pointer-events-none');
+    expect(sentence.className).toContain('[&_a]:pointer-events-auto');
+    expect(sentence.className).toContain('[&_button]:pointer-events-auto');
+    expect(sentence.className).toContain('relative z-10');
+    expect(open.className).toContain('z-0');
+  });
+
+  it('shows offline and update-ready on a desktop page with no freshness stamp', () => {
+    conn.state = { online: false, showing: new Date(Date.UTC(2026, 11, 17, 9, 0)), updateReady: false, update: () => {} };
+    const offline = render(<PageFrame name="Tickets" title="Tickets">body</PageFrame>);
+    expect(screen.getAllByText('Offline · showing 09:00').length).toBeGreaterThanOrEqual(2);
+    offline.unmount();
+    const update = vi.fn();
+    conn.state = { online: true, showing: null, updateReady: true, update };
+    const updating = render(<PageFrame name="Tickets" title="Tickets">body</PageFrame>);
+    const buttons = screen.getAllByRole('button', { name: 'Update ready' });
+    expect(buttons.length).toBeGreaterThanOrEqual(2);
+    fireEvent.click(buttons[0]!);
+    expect(update).toHaveBeenCalledOnce();
+    updating.unmount();
+    conn.state = { online: true, showing: null, updateReady: false, update: () => {} };
+    const plain = render(<PageFrame name="Tickets" title="Tickets">body</PageFrame>);
+    expect(screen.queryByText(/Offline/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Update ready' })).toBeNull();
+    plain.unmount();
+  });
+
   it('names the workspace and freshness in the top line, and shows the connection states', async () => {
     at.path = '/requests';
     vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 11, 17, 12, 0));
-    conn.state = { online: false, showing: new Date(2026, 11, 17, 9, 0), updateReady: false, update: () => {} };
+    vi.setSystemTime(new Date(Date.UTC(2026, 11, 17, 12, 0)));
+    conn.state = { online: false, showing: new Date(Date.UTC(2026, 11, 17, 9, 0)), updateReady: false, update: () => {} };
     const first = render(<PageFrame name="Requests" title="Requests" meta="Updated 4 min ago">body</PageFrame>);
     expect(screen.getAllByText('Offline · showing 09:00').length).toBeGreaterThan(0);
     first.unmount();

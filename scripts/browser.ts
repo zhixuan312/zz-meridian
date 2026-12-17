@@ -115,7 +115,7 @@ const secs = (since: number) => (Date.now() - since) / 1000;
 const lines: string[] = [];
 const log = (s: string) => { console.log(s); lines.push(s); };
 const notRun: string[] = [];
-/** What a project left unrun by configuration (no navigation check, no drawer on a phone): reported, never holding the marker. */
+/** What a project left unrun by configuration (no navigation check, no rail behind More on a phone): reported, never holding the marker. */
 const declared: string[] = [];
 let failed = false;
 const ran: string[] = [];
@@ -253,8 +253,8 @@ function report(name: string, r: Ran): void {
     // A suite that stopped because the browser did says why in its own one line, and the closing line carries that reason
     // rather than the suite's name alone: "it did not run" is the verdict, and the reason is what someone acts on.
     const stopped = /^not run: (.+)$/m.exec(r.out)?.[1];
-    // A suite left unrun only by the project's own configuration — a rail route with no navigation check, a rail not in
-    // a drawer on a phone — is not waiting on evidence a rerun could bring. It is reported as not run with its reason and
+    // A suite left unrun only by the project's own configuration — a rail route with no navigation check, a rail not
+    // behind More on a phone — is not waiting on evidence a rerun could bring. It is reported as not run with its reason and
     // does not hold the last-green marker; anything else not run is evidence missing, and does.
     const entries = notRunEntries(r.out);
     if (stopped) notRun.push(`${name} (${stopped})`);

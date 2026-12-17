@@ -9,13 +9,13 @@ import type { NavGroup } from '@/lib/app-contract';
 import { cn } from '@/lib/cn';
 import { offlineWrite, signOutOnDevice } from '@/lib/kept';
 import { useLeave } from '@/components/base/shell';
-import { InstallPlaceholder } from '@/components/base/shell/install-placeholder';
 import { Avatar } from '@/components/ui/avatar';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Menu, MenuContent, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuTrigger } from '@/components/ui/menu';
 import { toast } from '@/components/ui/toast';
 import { AppearanceMenu } from '@/components/patterns/appearance-menu';
+import { InstallRow } from '@/components/patterns/install-row';
 import { clearThread } from '@/components/patterns/assistant/thread';
 import type { ViewAs } from '@/components/patterns/rail';
 import { entryFor } from '@/components/patterns/rail/trail';
@@ -289,7 +289,7 @@ export function MorePanel({
         </div>
       ) : null}
       <div className="mx-3 flex flex-col gap-1 border-t border-line pt-3">
-        <InstallPlaceholder label={`Install ${app.name}`} />
+        <InstallRow />
         <div className="flex items-center gap-3 pt-1">
           {user ? (
             <>

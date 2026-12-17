@@ -83,5 +83,5 @@ Not applicable: installing is a person's choice in their browser.
 ```tsx
 import { InstallRow } from '@/components/patterns/install-row';
 
-<InstallRow label={`Install ${app.name}`} className="mx-0" />
+<InstallRow label={`Install ${app.name}`} className="mx-0 w-full" />
 ```

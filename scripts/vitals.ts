@@ -9,7 +9,7 @@
  * motion not reduced. LCP and CLS come from PerformanceObservers installed before the page loads (CLS as web-vitals
  * defines it: the largest session window of shifts no input caused, each within 1 s of the last and the window within
  * 5 s — scripts/lib/cls.ts). INP is the slowest of real taps on controls that
- * change the screen (a period, the alerts, the workspace menu, the drawer), from Event Timing, counting only the tap's
+ * change the screen (a period, the alerts, the workspace menu, More), from Event Timing, counting only the tap's
  * own pointer, touch and click events: the Escape that closes what a tap opened is not a person's interaction, and a
  * headless browser can hold a no-op key event open until something else paints. A dropped frame is a gap over 50 ms
  * between animation frames, and it is read in the same window as the tap that caused it and no other, for the same
@@ -30,8 +30,8 @@
  * INP 200 ms, CLS 0.1 or one dropped frame is a `warn` line with its numbers, recorded for the run's table, and never a
  * failure; so is a page that meets a floor by less than a fifth of it (LCP over 2 s, a frame over 40 ms). Only a page
  * that answered as something other than the route exits 1. The frames are a floor and not a figure to read: a person
- * tapping the phone drawer is the app's most repeated gesture, and one 50 ms frame in it is the whole cost of the
- * drawer arriving late. It was reported and not failed until the rail stopped measuring itself inside that tap.
+ * tapping More on the phone bar is the app's most repeated gesture, and one 50 ms frame in it is the whole cost of the
+ * sheet arriving late. It was reported and not failed until the rail stopped measuring itself inside that tap.
  */
 import { answerProblem, DRAWS_NOT_FOUND, missingRoutes } from './lib/answered.ts';
 import { atlasCoverage, atlasEntries } from './lib/atlas.ts';
@@ -133,7 +133,7 @@ async function measure(route: string): Promise<Measured> {
     dropped += here;
     longest = Math.max(longest, ...gaps);
     // The control a line names is the one whose gap it explains: naming the last tap that dropped beside the worst gap's
-    // cause sent a reader to the drawer for a frame the period select had dropped.
+    // cause sent a reader to More for a frame the period select had dropped.
     if (here) {
       const gap = Math.max(...gaps);
       if (gap > worst) { worst = gap; droppedBy = name; cause = frameCause(Math.round(gap), loafs.map(loafOf)); }

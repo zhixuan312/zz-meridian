@@ -25,15 +25,15 @@ describe("this repository's navigation coverage", () => {
 });
 
 describe('a prefetch budget a project has not promised', () => {
-  it('judges the desktop cap always, and the phone-closed cap only where the rail is in a drawer on a phone', () => {
+  it('judges the desktop cap always, and the phone-closed cap only where the rail is behind More on a phone', () => {
     expect(prefetchJudged('desktop', [])).toEqual({ judged: true });
     expect(prefetchJudged('phoneClosed', ['/', '/members'])).toEqual({ judged: true });
-    expect(prefetchJudged('phoneClosed', [])).toEqual({ judged: false, reason: "the project's rail is not in a drawer on a phone" });
+    expect(prefetchJudged('phoneClosed', [])).toEqual({ judged: false, reason: "the project's rail is not behind More on a phone" });
   });
 
   it('leaves an unjudged phone-closed figure out of the problems rather than counting it as a pass', () => {
     const caps = { desktop: 80, phoneClosed: 0 };
-    expect(prefetchProblems({ desktopBytes: 0, phoneClosedBytes: 2 * 1024 }, caps)).toEqual(['phone with the drawer closed: prefetch 2 KiB over its 0 KiB cap']);
+    expect(prefetchProblems({ desktopBytes: 0, phoneClosedBytes: 2 * 1024 }, caps)).toEqual(['phone with More closed: prefetch 2 KiB over its 0 KiB cap']);
     expect(prefetchProblems({ desktopBytes: 0, phoneClosedBytes: 2 * 1024 }, caps, { phoneClosed: false })).toEqual([]);
   });
 });

@@ -16,7 +16,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu';
 import { toast } from '@/components/ui/toast';
 import { AppearanceMenu } from '@/components/patterns/appearance-menu';
-import { InstallPlaceholder } from '@/components/base/shell/install-placeholder';
+import { InstallRow } from '@/components/patterns/install-row';
 import { clearThread } from '@/components/patterns/assistant/thread';
 import { entryFor, parentOf } from './trail';
 
@@ -228,7 +228,7 @@ export function Rail({
               </>
             ) : null}
             {hasSettings || signOut ? <MenuSeparator /> : null}
-            <InstallPlaceholder label={`Install ${app.name}`} className="mx-0" />
+            <InstallRow className="mx-0 w-full" />
             {hasSettings ? <MenuItem onSelect={() => leave(() => router.push('/settings'))}><Settings />Workspace settings</MenuItem> : null}
             {/* The assistant's conversation is the signed-in person's: it leaves the browser with them. */}
             {signOut ? <MenuItem onSelect={() => leave(() => { clearThread(localStorage); if (typeof signOut === 'function') void signOutOnDevice(signOut, () => router.refresh()).catch(() => {}); else router.push(signOut); })}><LogOut />Sign out</MenuItem> : null}
