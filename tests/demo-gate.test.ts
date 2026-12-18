@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { COOKIE, MAX_AGE, VIEW_AS_COOKIE, expiresOf, gated, openPath, samePassword, token } from '@/lib/demo-gate';
+import { LAUNCH_IMAGES } from '@/lib/launch';
 
 vi.mock('@/app.config', () => ({ app: { logo: '/logo.svg' } }));
 
@@ -82,6 +83,19 @@ describe('the paths the gate leaves open', () => {
   it('include the manifest, the six install icons, the worker and the offline page, each by its exact path', () => {
     for (const path of ['/manifest.webmanifest', '/sw.js', '/offline', '/icons/any-32', '/icons/any-180', '/icons/any-192', '/icons/any-512', '/icons/maskable-192', '/icons/maskable-512']) expect(open(path), path).toBe(true);
     for (const path of ['/manifest.webmanifest.map', '/manifest.json', '/sw.js.map', '/sw.js/x', '/offline/x', '/offline.html', '/icons/any-64', '/icons/any-192.png', '/icons/maskable-1024', '/icons/']) expect(open(path), path).toBe(false);
+  });
+
+  it('include all 22 iPhone launch pictures by their exact theme and pixel-size names, and no near miss', () => {
+    expect(LAUNCH_IMAGES).toHaveLength(22);
+    expect(new Set(LAUNCH_IMAGES).size).toBe(22);
+    for (const name of LAUNCH_IMAGES) expect(open(`/launch/${name}`), name).toBe(true);
+    for (const path of [
+      '/launch', '/launch/', '/launch/dark-1320', '/launch/dark-1320x2868.png', '/launch/dark-1320x2868/', '/launch/dark-1320x2868/x',
+      '/launch/dark-1320x2868/map', '/launch/dark-1440x3120', '/launch/dark-440x956', '/launch/sepia-1320x2868', '/launch/Dark-1320x2868',
+      '/launch/dark-1320X2868', '/launch/dark-2868x1320', '/launch/dark-1320x2868.map', '/launchx/dark-1320x2868',
+      '/launch/light-828x1793', '/launch/light-750x1335', '/launch/light-1398x2034.png', '/launch/light-1386x2034',
+    ]) expect(open(path), path).toBe(false);
+    expect(openPath('/launch/dark-1320x2868?x=1', undefined)).toBe(false);
   });
 
   it('compare the path without the query, so a versioned icon address is still left open', () => {
