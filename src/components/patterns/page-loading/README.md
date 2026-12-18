@@ -38,6 +38,11 @@ Page frame, Card and Skeleton. It knows nothing of the product: each route compo
 
 The whole route inside the shell is held still at [/system/states/loading](/system/states/loading).
 
+## Behaviour
+
+React shows content no sooner than 300 ms after the last placeholder,
+so a second placeholder for the same content only costs time.
+
 ## Surfaces
 
 - **Console**: every dashboard route's `loading.tsx` and the Suspense fallbacks of the Home, Revenue, Now, Usage, Customers, Requests, Services, Tests and Releases pages.
