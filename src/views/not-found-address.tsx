@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowLeft, Search } from 'lucide-react';
@@ -66,9 +66,10 @@ export function AddressPlace() {
  * at. Until the screen mounts it draws `AddressPlace`, so a prerendered response never names `/_not-found`, not even
  * for a moment. The in-shell `MissingPage` keeps rendering `MissingAddress` and `WayBack` directly.
  */
+// False on the server and the first hydration render, true once mounted, without a state update in an effect.
+const subscribe = () => () => {};
 export function RootMissing() {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
   if (!mounted) return <AddressPlace />;
   return (
     <>
