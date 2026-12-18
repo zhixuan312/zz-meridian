@@ -75,6 +75,11 @@ timezone, currency and the signed-in user the rail shows (all but the descriptio
 palette: groups of `{ href, label, icon, needs }`, plus a `workspace` while the workspaces stay (icons from `lucide-react`, 1.75 stroke is applied by the rail). A badge
 is a short string, used only for something that needs attention ("1").
 
+A name is what a person reads for that place in the rail, the phone bar, More, the command palette and the refusal, so
+give it one name and no shorter form for the bar. The phone bar holds four places and More: at 390px each place is 70px
+wide and its label stands whole up to 68px of text (11px medium), about ten characters; at 360px each is 64px wide and
+the limit is 62px. A longer name ends in an ellipsis on the bar and stands whole in More, measured in the bar's own type.
+
 **Sub pages.** An item may be a sub page of another item of the same group: give it `under`, the `href` of its parent.
 The rail draws the parent as its link plus a button named `<label> pages`, and the sub pages in a list under it; the
 branch is open on arrival when the current page is the parent or one of its sub pages. Nothing else reads a hierarchy:

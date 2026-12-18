@@ -15,10 +15,10 @@ async function footer(atlas: boolean) {
 afterEach(() => vi.doUnmock('@/app.config'));
 
 describe("the sample's footer", () => {
-  it('links to the Design system while the navigation has it', async () => {
-    expect((await footer(true)).querySelector('a[href="/system"]')).toHaveTextContent('Design system');
+  it('links to Design while the navigation has it', async () => {
+    expect((await footer(true)).querySelector('a[href="/system"]')).toHaveTextContent('Design');
   });
-  it('draws no link to a Design system the project does not have', async () => {
+  it('draws no link to a Design the project does not have', async () => {
     const c = await footer(false);
     expect(c.querySelector('a[href="/system"]')).toBeNull();
     expect(c.textContent).toMatch(/^© /);

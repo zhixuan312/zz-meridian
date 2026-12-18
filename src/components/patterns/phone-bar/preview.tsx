@@ -18,7 +18,7 @@ const MAIN: NavGroup[] = [{
     { href: '/', label: 'Home', icon: LayoutGrid, needs: 'public' },
     { href: '/members', label: 'Members', icon: UserRound, needs: 'public' },
     { href: '/settings', label: 'Settings', icon: Settings, needs: 'public' },
-    { href: '/system', label: 'Design system', icon: LayoutGrid, needs: 'public' },
+    { href: '/system', label: 'Design', icon: LayoutGrid, needs: 'public' },
     { href: '/system/start', label: 'Docs', icon: FileText, needs: 'public' },
   ],
 }];

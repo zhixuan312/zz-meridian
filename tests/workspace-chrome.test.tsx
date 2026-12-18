@@ -20,7 +20,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
  * The template's own repository keeps the Atlas. A project made by `create` has it removed (`scripts/brand.ts` deletes
  * `app/system`), and the two entries that lead there go with it: the same declaration then holds thirteen destinations.
  */
-const ATLAS = fs.existsSync(path.join(ROOT, 'app/system')) ? ['Design system', 'Docs'] : [];
+const ATLAS = fs.existsSync(path.join(ROOT, 'app/system')) ? ['Design', 'Docs'] : [];
 /** Main's entries as the rail draws them, and the menu's name: the product's own name, then the workspace in view. */
 const MAIN = ['Home', 'Members', 'Settings', ...ATLAS];
 const menuOf = (workspace: string) => `${app.name}, ${workspace}: workspace menu`;

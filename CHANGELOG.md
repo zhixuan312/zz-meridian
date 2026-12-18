@@ -2,6 +2,12 @@
 
 Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very large feature release, is a major. Whatever the number, an entry says under Breaking what breaks and what to do instead.
 
+## [Unreleased]
+
+### Changed
+
+- The design system's place is named Design wherever a person reads it as a place — the rail, the phone bar, More, the command palette, refusals and the sample footer's link. Its label stands whole in the phone bar at 390px and 360px; the phone bar's README and the customize guide now give the measured room for a name (68px of text at 390px, 62px at 360px) and say a longer one ends in an ellipsis on the bar and stands whole in More.
+
 ## [0.43.1] · 2026-12-18
 
 ### Changed

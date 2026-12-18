@@ -10,7 +10,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
  * The template's own repository keeps the Atlas. A project made by `create` has it removed (`scripts/brand.ts` deletes
  * `app/system`), and the two entries that lead there go with it: the same declaration then holds thirteen destinations.
  */
-const ATLAS: [string, string][] = fs.existsSync(path.join(ROOT, 'app/system')) ? [['/system', 'Design system'], ['/system/start/start-a-dashboard', 'Docs']] : [];
+const ATLAS: [string, string][] = fs.existsSync(path.join(ROOT, 'app/system')) ? [['/system', 'Design'], ['/system/start/start-a-dashboard', 'Docs']] : [];
 const items = nav.flatMap((g) => g.items);
 const entries = (id: (typeof WORKSPACE_IDS)[number]) => navOf(id).flatMap((g) => g.items).map((i) => [i.href, i.label]);
 

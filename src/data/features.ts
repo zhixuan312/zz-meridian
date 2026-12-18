@@ -39,7 +39,7 @@ export const FEATURES: Record<FeatureId, { title: string; needs: Need }> = {
   keys: { title: 'API keys', needs: 'keys:read' },
   members: { title: 'Members', needs: 'members:read' },
   settings: { title: 'Settings', needs: 'public' },
-  system: { title: 'Design system', needs: 'public' },
+  system: { title: 'Design', needs: 'public' },
   docs: { title: 'Docs', needs: 'public' },
   tickets: { title: 'Tickets', needs: 'tickets:read' },
   // Each page joins the other's collection: a run names its release and a release counts its runs, and a read the

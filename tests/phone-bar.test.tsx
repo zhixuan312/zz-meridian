@@ -31,7 +31,7 @@ import { WorkspaceBar } from '@/views/workspace-chrome';
 const item = (href: string, label: string, extra: Record<string, unknown> = {}) => ({ href, label, icon: Home, needs: 'public', ...extra }) as unknown as NavGroup['items'][number];
 
 const NAV: NavGroup[] = [
-  { items: [item('/', 'Home'), item('/members', 'Members'), item('/settings', 'Settings'), item('/design', 'Design system'), item('/docs', 'Docs')] },
+  { items: [item('/', 'Home'), item('/members', 'Members'), item('/settings', 'Settings'), item('/design', 'Design'), item('/docs', 'Docs')] },
   { label: 'Traffic', items: [item('/usage', 'Usage'), item('/requests', 'Requests', { under: '/usage' })] },
 ];
 

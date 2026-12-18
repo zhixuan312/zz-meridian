@@ -14,7 +14,7 @@ const RAIL = [
   ['main', 'Home', '/', 'home'],
   ['main', 'Members', '/members', 'members'],
   ['main', 'Settings', '/settings', 'settings'],
-  ['main', 'Design system', '/system', 'system'],
+  ['main', 'Design', '/system', 'system'],
   ['main', 'Docs', '/system/start/start-a-dashboard', 'docs'],
   ['business', 'Revenue', '/business', 'revenue'],
   ['business', 'Customers', '/customers', 'customers'],

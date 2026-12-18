@@ -64,7 +64,7 @@ export const nav: NavGroup[] = [
       { href: '/', label: 'Home', icon: LayoutGrid, workspace: 'main', needs: FEATURES.home.needs },
       { href: '/members', label: 'Members', icon: UserRound, workspace: 'main', needs: FEATURES.members.needs },
       { href: '/settings', label: 'Settings', icon: Settings, workspace: 'main', needs: FEATURES.settings.needs, feature: 'settings' },
-      { href: '/system', label: 'Design system', icon: Boxes, workspace: 'main', needs: FEATURES.system.needs, feature: 'system' },
+      { href: '/system', label: 'Design', icon: Boxes, workspace: 'main', needs: FEATURES.system.needs, feature: 'system' },
       { href: '/system/start/start-a-dashboard', label: 'Docs', icon: FileText, workspace: 'main', needs: FEATURES.docs.needs, feature: 'docs', prefetch: true },
     ],
   },

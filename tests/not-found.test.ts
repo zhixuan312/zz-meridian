@@ -15,9 +15,9 @@ describe('nearestOf', () => {
   it('matches on a segment boundary only', () => {
     expect(nearestOf(`${entry.href}x`)).toMatchObject({ href: '/', rest: `${entry.href}x` });
   });
-  it.runIf(hasAtlas)('prefers the longest entry: Docs over Design system', () => {
+  it.runIf(hasAtlas)('prefers the longest entry: Docs over Design', () => {
     expect(nearestOf('/system/start/start-a-dashboard/gone').label).toBe('Docs');
-    expect(nearestOf('/system/gone').label).toBe('Design system');
+    expect(nearestOf('/system/gone').label).toBe('Design');
   });
   it('keeps every missing segment after the match', () => {
     expect(nearestOf(`${entry.href}/billing/invoices/2026`).rest).toBe('/billing/invoices/2026');
