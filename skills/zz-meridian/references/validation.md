@@ -19,11 +19,16 @@ Tier 1 and run as their own stage, kept out of the main run by their size. `test
 `test:t2` never runs a Tier 1 check.
 
 A command writes `out/last-green` after a passing run and reads it before the next; a missing marker falls back to the
-diff against master, and a checkout with neither runs the whole tier. A run that ends red leaves `out/last-run.json` —
-the tree it proved and the test files that failed — and the next run starts from that tree: a fix runs its failures and
-the tests its change reaches, not everything since the last green run. The same bytes may be retried once, and that run
-never advances the marker, because a pass with no cause named is flaky. Follow "When a red is fixed, and when a limit
-may move" below for what a red and a limit mean.
+diff against master, and a checkout with neither runs the whole tier. A deleted source file selects the files that
+imported it at the baseline commit, read from git, that still exist, and every test naming it; a surviving file that
+still imports it is a Tier 1 failure naming both. A changed source file no test reaches runs the tests naming its path,
+and when there are none the run says `no test reaches <files>` and goes on without running the whole tier. The whole
+tier runs when `package.json`, a lockfile, `tsconfig`, the Vitest config, `tests/setup.ts`, `next.config`,
+`postcss.config` or `proxy.ts` changes, and when there is no baseline at all. A run that ends red leaves
+`out/last-run.json` — the tree it proved and the test files that failed — and the next run starts from that tree: a fix
+runs its failures and the tests its change reaches, not everything since the last green run. The same bytes may be
+retried once, and that run never advances the marker, because a pass with no cause named is flaky. Follow "When a red is
+fixed, and when a limit may move" below for what a red and a limit mean.
 
 **Only Tier 1 turns a run red.** Lint and the type check are Tier 3 and contrast is Tier 2: the run prints what they
 found as `reported, not failed` in its last line and exits 0. `node scripts/check.ts` sorts its findings by rule

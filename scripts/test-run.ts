@@ -17,8 +17,12 @@
  *
  * - Tier 1 is every test under tests/ outside the Tier 2 convention. Vitest's `related` reads the import graph and runs
  *   the tests that reach a changed file; a changed test file is run itself. A document a test reads by name has no
- *   import edge, so the tests that name it are the group it selects (git grep); a change that reaches no test at all, and
- *   a deleted file whose importers can no longer be computed, run the whole tier.
+ *   import edge, so the tests that name it are the group it selects (git grep). A deleted source file selects the files
+ *   that imported it at the baseline commit, read from git, that still exist, and every test naming it; a surviving file
+ *   that still imports it is a Tier 1 failure naming both. A changed source file no test reaches selects the tests
+ *   naming its path, and when there are none the run says `no test reaches <files>` and goes on. The whole tier runs for
+ *   a change to package.json, a lockfile, tsconfig, the Vitest or Next config, tests/setup.ts, postcss.config or
+ *   proxy.ts, and with no baseline at all.
  * - Tier 1's large browser-fixture tests (tests/deep-*) run on their own, never inside the main Vitest run: their size
  *   decides that, not their tier.
  * - The browser function sweeps (scripts/browser.ts --depth fn: every page, control and keyboard stop, the walk-throughs)
@@ -44,6 +48,7 @@ import { CI_NODE_MAJOR } from './lib/ci-node.ts';
 import { deepFiles, deepPart, deepPlan, deepReach } from './lib/deep-inputs.ts';
 import { recordMarker } from './lib/marker.ts';
 import { clearLastRun, failedFilesOf, readLastRun, retryBaseline, retryNumber, writeLastRun } from './lib/last-run.ts';
+import { EMPTY_TREE, noTestReachesLine, selectTier1, testsNamingIn, tier1RunMode } from './lib/selection.ts';
 import { lintTargets } from './lib/lint.ts';
 import { clearParts, readParts, reportOrWarn, type Value } from './lib/tier2.ts';
 import { isTier2, perfTestFiles, readLastTier2, slowerSinceLast, tier2ClosingLine } from './lib/tier2-compare.ts';
@@ -56,6 +61,7 @@ const MARKER = path.join(ROOT, 'out', 'last-green');
 const REPORT = path.join(ROOT, 'out', 'test-run.json');
 
 export { isTier2, readLastTier2, slowerSinceLast, tier2ClosingLine } from './lib/tier2-compare.ts';
+export { wholeTierReason } from './lib/selection.ts';
 
 /** The repository's large browser-fixture tests: Tier 1 by what they verify, run on their own by their size. */
 const DEEP = /^tests\/deep-[^/]*\.test\.tsx?$/;
@@ -69,22 +75,17 @@ export const isDeep = (file: string): boolean => DEEP.test(file);
  */
 const CODE = /^(app|src|scripts|cli|tests|tokens|journeys|proxy\.ts$|postcss\.config\.|next\.config\.|package\.json$|pnpm-lock\.yaml$|tsconfig|vitest\.config|eslint\.config)/;
 
-/** A path that changes what runs: a test is selected for it, or the whole tier falls back to running. */
+/** A path whose change selects tests (a deleted one selects its importers and naming tests). */
 export const isCode = (file: string): boolean => CODE.test(file);
 
 /** The paths the browser suites walk: a change to what a page draws or a control does needs them. */
 const BROWSER = /^(app|src|tokens|journeys|scripts|proxy\.ts$|postcss\.config\.|next\.config\.|package\.json$|pnpm-lock\.yaml$)/;
 export const touchesBrowser = (file: string): boolean => BROWSER.test(file);
 
-const isTestFile = (file: string): boolean => /\.test\.tsx?$/.test(file);
-
 const git = (args: string[]): { ok: boolean; out: string } => {
   const r = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' });
   return { ok: r.status === 0, out: (r.stdout ?? '').trim() };
 };
-
-/** The empty tree: the base a repository without master and without a green run is compared against, so everything counts. */
-const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 
 /** Where the changes since the last green run begin: the marker's commit, else the merge base with master, else nothing. */
 export function baseline(): { ref: string; from: 'the last green run' | 'master' } {
@@ -132,13 +133,9 @@ function workingTree(): string | null {
   return added.status === 0 && written.status === 0 ? written.stdout.trim() : null;
 }
 
-/**
- * The tests that name a changed path, for the paths no import graph can reach (a document a guard reads with fs). The
- * group is read from the tests themselves: a name no test holds selects none, and the document changes nothing.
- */
+/** The tests under tests/ that name a changed path (scripts/lib/selection.ts reads them from the tests themselves). */
 export function testsNaming(file: string): string[] {
-  const r = git(['grep', '-lF', '--', file, '--', 'tests']);
-  return r.ok ? r.out.split('\n').filter((f) => isTestFile(f) && fs.existsSync(path.join(ROOT, f))) : [];
+  return testsNamingIn(ROOT, file);
 }
 
 /** The commit this run read when it started: the one a passing run records, and the one it proves. */
@@ -496,50 +493,38 @@ async function affected(): Promise<number> {
   const lintFiles = lintTargets(present);
   if (lintFiles.length) record(run(`lint: eslint on ${lintFiles.length} changed file${lintFiles.length === 1 ? '' : 's'}`, bin('eslint'), [...lintFiles, '--ignore-pattern', '.meridian/'], process.env, 3), 'lint: the changed files', 3, into);
 
-  // The selection: every changed test and source file is a filter, and so is every test whose source names the path.
-  const filters = new Set<string>();
-  for (const f of present) {
-    if (isTestFile(f) || isCode(f)) filters.add(f);
-    for (const t of testsNaming(f)) filters.add(t);
-  }
+  // The selection: changed tests and sources, tests naming them, deleted-file survivors, and whole-tier triggers
+  // (scripts/lib/selection.ts).
+  const selection = selectTier1({ root: ROOT, ref, present, deleted, isCode, isTier2: (f) => isTier2(f) });
   // Every file the run before this one failed, whether or not this change reaches it: the failures are the point, and a
   // test the fix does not touch must still be proven.
+  const filters = new Set(selection.filters);
   for (const f of last?.failed ?? []) if (fs.existsSync(path.join(ROOT, f))) filters.add(f);
-  // A deleted source file has no importers to compute: an import graph that cannot see a change is not evidence that
-  // nothing needs checking, so the whole tier runs. A deleted test is gone, and has nothing to run.
-  const deletedCode = deleted.some((f) => isCode(f) && !isTestFile(f));
-  // The paths a Tier 1 test may reach. A Tier 2 performance file is left out: its change is what test:t2 measures.
-  const liveCode = [...present, ...deleted.filter((f) => !isTestFile(f))].filter((f) => isCode(f) && !isTier2(f));
+  const selected = { ...selection, filters: [...filters] };
+  const liveCode = selection.unreached;
 
   // Only documents no test names changed: no test reads them, and that is a complete answer rather than a reason to run
   // everything.
-  if (changed.length && !liveCode.length && !filters.size) {
+  if (changed.length && !liveCode.length && !selected.filters.length) {
     recordGreen();
     console.log(`test:t1: no test is affected (${where})`);
     return 0;
   }
 
-  const runRelated = filters.size > 0;
-  // The whole tier runs when a deleted source file's importers cannot be computed, or when no selected test reached a
-  // changed code file at all. Both are decided below, after the related run reports what it selected.
-  let first = skipTests
+  const mode = tier1RunMode(selected, skipTests);
+  if (mode === 'whole') console.log(`test:t1: ${selected.wholeTier}, so the whole tier runs`);
+  let saidUnreached = false;
+  if (mode === 'none' && liveCode.length) { console.log(noTestReachesLine(liveCode)); saidUnreached = true; }
+  let first = mode === 'skip' || mode === 'none'
     ? { status: 0, files: 0, tests: 0, failed: [] as string[] }
-    : runRelated
-      ? vitest('related', [...filters], false, 'tier 1 tests related to the change')
-      : vitest('run', [], false, 'tier 1 tests (nothing identifies a smaller set)');
+    : mode === 'whole'
+      ? vitest('run', [], false, 'tier 1 tests (whole tier)')
+      : vitest('related', selected.filters, false, 'tier 1 tests related to the change');
 
-  if (first.status !== 0) failed.push('the tests affected by the change');
+  if (first.status !== 0) failed.push(mode === 'whole' ? 'a test in the whole tier' : 'the tests affected by the change');
   for (const f of first.failed) failedTests.add(f);
-
-  // A deleted source file, or a code change no test reaches, runs the whole tier: the import graph is not evidence that
-  // nothing needs checking. A related run that failed has already said what it could not prove; the whole tier still runs.
-  const uncovered = deletedCode || (first.status === 0 && runRelated && first.files === 0 && liveCode.length > 0);
-  if (uncovered && runRelated) {
-    console.log(`test:t1: ${deletedCode ? 'a deleted source file' : 'no test reaches the changed code'}, so the whole tier runs`);
-    first = vitest('run', [], false, 'tier 1 tests (whole tier)');
-    if (first.status !== 0) failed.push('a test in the whole tier');
-    for (const f of first.failed) failedTests.add(f);
-  }
+  for (const f of selected.failures) failed.push(f);
+  if (mode === 'related' && first.status === 0 && first.files === 0 && liveCode.length) { console.log(noTestReachesLine(liveCode)); saidUnreached = true; }
 
   if (!failed.length && !sameTree) {
     recordGreen();
@@ -553,7 +538,7 @@ async function affected(): Promise<number> {
     if (tree) writeLastRun(ROOT, { tree, failed: [...failedTests].sort(), retries: sameTree ? retryNumber(last)! : 0 });
     else clearLastRun(ROOT);
   }
-  if (!first.files) console.log(`test:t1: no test is affected (${where})`);
+  if (!first.files && !saidUnreached) console.log(`test:t1: no test is affected (${where})`);
   const { line, exit } = summaryLine({ command: 'test:t1', failed, notRun: [], declared: [], overBudget: [], reported, covers: 'every Tier 1 check', ...(first.files ? { files: first.files, tests: first.tests } : {}) });
   console.log(line);
   return exit;
