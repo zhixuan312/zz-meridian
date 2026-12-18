@@ -36,7 +36,10 @@ describe('writing the marker', () => {
       expect(recordMarker(file, START, START).write).toBe(START);
       expect(fs.readFileSync(file, 'utf8')).toBe(`${START}\n`);
       expect(said).toEqual([]);
-    } finally { log.mockRestore(); }
+    } finally {
+      log.mockRestore();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('writes the start commit and says HEAD moved when a commit landed mid-run', () => {
@@ -48,6 +51,9 @@ describe('writing the marker', () => {
       recordMarker(file, START, LATER);
       expect(fs.readFileSync(file, 'utf8')).toBe(`${START}\n`);
       expect(said.join('\n')).toContain(LATER.slice(0, 8));
-    } finally { log.mockRestore(); }
+    } finally {
+      log.mockRestore();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
