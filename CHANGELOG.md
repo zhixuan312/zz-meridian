@@ -23,6 +23,7 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 - An update asks about a script or dependency you kept only once: a completed update remembers the project and release values you resolved, leaves it out next time and says `Kept as you answered before:`. A changed value, a broken item or an unfinished update asks again.
 - A new project starts with Meridian's logo and icon. `npx zz-meridian brand --logo --icon --icon-ground` sets your own. An updated project keeps the mark it has.
 - A colour given with `--hex` stays closer to your brand: the main button wears it exactly in the light theme, and only lightness moves where reading needs it.
+- The Tier 2 table flags a time, LCP or CLS only when the passes on both sides do not overlap: baseline and ref each have three passes, and a value past the line with overlapping passes prints `ok` with `passes overlap`; sizes still compare medians alone.
 
 ### Breaking
 

@@ -87,6 +87,8 @@ export type Row = {
   changePct: number | null;
   flagged: boolean;
   improved: boolean;
+  /** It passed today's line across the medians, but the passes on both sides overlap, so it is not flagged or better. */
+  overlap: boolean;
   seeded: boolean;
   /** The line it was flagged against, in words. */
   line: string;
@@ -98,21 +100,35 @@ const minMove = (kind: Kind): number => (kind === 'second' ? PROVISIONAL.second.
 /** Every value judged against the measured baseline, or the seed. */
 export function compare(baseline: Value[] | null, now: Value[], seed: Seed): { rows: Row[]; seeded: boolean } {
   const base = baseline && baseline.length ? baseline : null;
-  const measured = new Map(base?.map((v) => [`${v.check}\0${v.page}`, v.value]) ?? []);
+  const measured = new Map(base?.map((v) => [`${v.check}\0${v.page}`, v]) ?? []);
   const rows: Row[] = now.map((v) => {
     const kind = kindOf(v.check);
-    const previous = base === null ? seedFor(seed, v.check, v.page) : measured.get(`${v.check}\0${v.page}`) ?? null;
+    const baseValue = base === null ? undefined : measured.get(`${v.check}\0${v.page}`);
+    const previous = base === null ? seedFor(seed, v.check, v.page) : baseValue?.value ?? null;
     const changePct = previous === null || previous === 0 ? null : (v.value - previous) / previous * 100;
     const delta = previous === null ? v.value : v.value - previous;
     const abs = kind === 'size' ? Math.abs(delta) / (previous || 1) : Math.abs(delta);
-    const flagged = changePct !== null && changePct > 0 && (kind === 'cls' ? abs >= PROVISIONAL.cls.min : kind === 'size' ? changePct >= PROVISIONAL.size.pct * 100 : changePct >= PROVISIONAL.timing.pct * 100 && abs >= minMove(kind));
-    const improved = !flagged && changePct !== null
+    let flagged = changePct !== null && changePct > 0 && (kind === 'cls' ? abs >= PROVISIONAL.cls.min : kind === 'size' ? changePct >= PROVISIONAL.size.pct * 100 : changePct >= PROVISIONAL.timing.pct * 100 && abs >= minMove(kind));
+    let improved = !flagged && changePct !== null
       && (kind === 'cls' ? changePct < 0 && abs >= PROVISIONAL.cls.min
         : kind === 'size' ? changePct <= -PROVISIONAL.size.pct * 100
         : changePct <= -PROVISIONAL.timing.pct * 100 && abs >= minMove(kind));
+    let overlap = false;
+    // With three or more passes on both sides, a move beyond the line counts only when the passes do not overlap:
+    // every pass now is slower than every pass before, or faster for an improvement. Sizes stay on the median alone.
+    const baseSamples = baseValue?.samples;
+    const nowSamples = v.samples;
+    if (kind !== 'size' && (flagged || improved) && baseSamples && nowSamples && baseSamples.length >= 3 && nowSamples.length >= 3) {
+      const baseLow = Math.min(...baseSamples);
+      const baseHigh = Math.max(...baseSamples);
+      const nowLow = Math.min(...nowSamples);
+      const nowHigh = Math.max(...nowSamples);
+      if (flagged && !(nowLow > baseHigh)) { flagged = false; overlap = true; }
+      else if (improved && !(nowHigh < baseLow)) { improved = false; overlap = true; }
+    }
     const pct = kind === 'second' ? PROVISIONAL.second.pct : kind === 'timing' ? PROVISIONAL.timing.pct : 0;
     const line = `provisional: ${kind === 'size' ? `${PROVISIONAL.size.pct * 100}%` : kind === 'cls' ? `${PROVISIONAL.cls.min}` : `${pct * 100}% and at least ${minMove(kind)} ${v.unit}`}`;
-    return { check: v.check, page: v.page, unit: v.unit, kind, previous, now: v.value, changePct, flagged, improved, seeded: base === null, line };
+    return { check: v.check, page: v.page, unit: v.unit, kind, previous, now: v.value, changePct, flagged, improved, overlap, seeded: base === null, line };
   });
   return { rows, seeded: base === null };
 }
@@ -143,7 +159,7 @@ export const changeText = (row: Row): string => (row.changePct === null ? 'new' 
 export function table(rows: Row[], baselineLabel: string | null, seeded: boolean): string[] {
   const sorted = [...rows].sort((a, b) => (b.changePct ?? 0) - (a.changePct ?? 0));
   const header = `tier 2 (reported, never a gate) — baseline: ${seeded ? "Meridian's seed values, not this project's measurement" : baselineLabel ?? 'unknown'}`;
-  return [header, ...sorted.map((r) => `${r.flagged ? 'FLAG' : r.improved ? 'better' : 'ok  '} ${r.check} ${r.page} ${round(r.previous ?? r.now)} → ${round(r.now)} ${r.unit} ${changeText(r)}${r.flagged ? ` — ${r.line}` : ''}`)];
+  return [header, ...sorted.map((r) => `${r.flagged ? 'FLAG' : r.improved ? 'better' : 'ok  '} ${r.check} ${r.page} ${round(r.previous ?? r.now)} → ${round(r.now)} ${r.unit} ${changeText(r)}${r.flagged ? ` — ${r.line}` : r.overlap ? ' — passes overlap' : ''}`)];
 }
 
 /** The Meridian version a project runs: the manifest's, else the project's own package.json. Never `cli/`, which a project does not have. */

@@ -62,6 +62,71 @@ describe('a Tier 2 value against its baseline', () => {
     expect(lines[1]).toContain('vitals.inp');
   });
 
+  it('does not flag a move past the line when the passes on both sides overlap', () => {
+    const baseline = medianValues([[lcp(0.404)], [lcp(0.208)], [lcp(0.184)]]);
+    const now = medianValues([[lcp(0.416)], [lcp(0.192)], [lcp(0.528)]]);
+    expect(baseline[0]!.value).toBe(0.208);
+    expect(now[0]!.value).toBe(0.416);
+    const { rows, seeded } = compare(baseline, now, seed);
+    const row = rows[0]!;
+    expect(row.flagged).toBe(false);
+    expect(row.improved).toBe(false);
+    expect(row.overlap).toBe(true);
+    const line = table(rows, 'release 0.42.0', seeded).find((l) => l.includes('vitals.lcp'))!;
+    expect(line).toMatch(/^ok  /);
+    expect(line).toContain('passes overlap');
+  });
+
+  it('flags a move past the line when every pass now is above every pass before', () => {
+    const baseline = medianValues([[lcp(0.20)], [lcp(0.21)], [lcp(0.20)]]);
+    const now = medianValues([[lcp(0.50)], [lcp(0.52)], [lcp(0.51)]]);
+    const { rows, seeded } = compare(baseline, now, seed);
+    const row = rows[0]!;
+    expect(row.flagged).toBe(true);
+    expect(row.overlap).toBe(false);
+    const line = table(rows, 'release 0.42.0', seeded).find((l) => l.includes('vitals.lcp'))!;
+    expect(line).toMatch(/^FLAG /);
+    expect(line).not.toContain('passes overlap');
+  });
+
+  it('mirrors the pass rule for an improvement: better only when every pass now is below every pass before', () => {
+    const before = compare(
+      [{ check: 'vitals.lcp', page: '/', unit: 's', value: 0.51, samples: [0.50, 0.52, 0.51] }],
+      [{ check: 'vitals.lcp', page: '/', unit: 's', value: 0.20, samples: [0.20, 0.21, 0.20] }],
+      seed,
+    );
+    expect(before.rows[0]!.improved).toBe(true);
+    expect(before.rows[0]!.overlap).toBe(false);
+    const overlapping = compare(
+      [{ check: 'vitals.lcp', page: '/', unit: 's', value: 0.50, samples: [0.40, 0.50, 0.60] }],
+      [{ check: 'vitals.lcp', page: '/', unit: 's', value: 0.20, samples: [0.10, 0.20, 0.45] }],
+      seed,
+    );
+    const row = overlapping.rows[0]!;
+    expect(row.improved).toBe(false);
+    expect(row.flagged).toBe(false);
+    expect(row.overlap).toBe(true);
+    const line = table(overlapping.rows, 'release 0.42.0', overlapping.seeded).find((l) => l.includes('vitals.lcp'))!;
+    expect(line).toMatch(/^ok  /);
+    expect(line).toContain('passes overlap');
+  });
+
+  it('keeps sizes on the median alone, and keeps two-sided moves without three samples each on the scalar rule', () => {
+    const sizeBaseline: Value[] = [{ check: 'sizes.first-load', page: '/', unit: 'KiB', value: 850, samples: [800, 850, 900] }];
+    const sizeNow: Value[] = [{ check: 'sizes.first-load', page: '/', unit: 'KiB', value: 920, samples: [880, 920, 960] }];
+    const sizeRow = compare(sizeBaseline, sizeNow, seed).rows[0]!;
+    expect(sizeRow.flagged).toBe(true);
+    expect(sizeRow.overlap).toBe(false);
+
+    const fewBefore = compare(
+      [lcp(0.20)].map((v) => ({ ...v, samples: [0.20, 0.21] })),
+      [lcp(0.51)].map((v) => ({ ...v, samples: [0.50, 0.52, 0.51] })),
+      seed,
+    );
+    expect(fewBefore.rows[0]!.flagged).toBe(true);
+    expect(fewBefore.rows[0]!.overlap).toBe(false);
+  });
+
   it('takes the median of each check and page across the passes that measured it', () => {
     const values = medianValues([
       [...[lcp(1.0)], nav('nav.shell', '/', 100), { check: 'sizes.first-load', page: '/', unit: 'KiB' as const, value: 800 }],
