@@ -6,7 +6,6 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PAYLOAD_EXCLUDE } from '../cli/scripts/build-payload.ts';
 import { app } from '../src/app.config.ts';
-import { logoSource } from '../src/lib/logo.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const temps: string[] = [];
