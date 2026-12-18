@@ -14,9 +14,15 @@ const PRESET_NAMES = new Map(PRESET_ACCENTS.map((a) => [a.id, a.name]));
 const cfg: { accent: string; theme?: 'dark' | 'light' } = app;
 /** The presets in order, plus the product's own accent when `app.accent` is not one of them. */
 export const ACCENTS: readonly string[] = PRESET_IDS.includes(cfg.accent) ? PRESET_IDS : [...PRESET_IDS, cfg.accent];
-/** The name people see for an accent: the preset's own name, or the product's id with a capital. */
+/**
+ * The name people see for an accent: a preset's own name, or the product's id with a capital. When such a name would
+ * equal a preset's name, the product's name goes in front and the colour is lower case (`<app.name> indigo`).
+ */
 export function accentName(id: string): string {
-  return PRESET_NAMES.get(id) ?? id[0].toUpperCase() + id.slice(1);
+  const preset = PRESET_NAMES.get(id);
+  if (preset !== undefined) return preset;
+  const name = id[0].toUpperCase() + id.slice(1);
+  return [...PRESET_NAMES.values()].includes(name) ? `${app.name} ${name.toLowerCase()}` : name;
 }
 type ThemePref = 'system' | 'dark' | 'light';
 type Accent = string;
