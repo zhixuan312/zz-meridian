@@ -64,7 +64,10 @@ for byte; writes an empty `docs/brief.md` (your product, users, data, decisions 
 `.agents/skills/` (Codex) and `.claude/skills/` (Claude Code); records every Meridian file it copied in `.meridian/manifest.json`;
 installs and reports route-generation and TypeScript diagnostics. An installation failure exits nonzero, and so does a
 failed type check (`types: fails`); the files stay adopted, so fix those diagnostics, which may be repairs your existing
-routes need, and run the gate. Every card's `README.md` is copied next to its component, managed, so an agent reads the
+routes need, and run the gate. If the project has its own `public/logo.svg` and no `public/app-icon.svg`, `app.logo`
+points at that drawing and no `public/app-icon.svg` or `icon`/`iconGround` fields are written, so the installed icon is
+drawn from the logo; a favicon of the project's own (`app/favicon.*`) is left alone and adopt adds no install routes.
+Every card's `README.md` is copied next to its component, managed, so an agent reads the
 specification of the version the project has. Your routes, your data layer
 and your own components are not touched. Meridian's files import each other by relative path, so a
 `components/ui/button` of your own is never confused with Meridian's; your code imports Meridian as `@meridian/…`.

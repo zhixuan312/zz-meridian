@@ -1060,3 +1060,36 @@ describe('the 0.43.0 launch picture migration', () => {
     expect(text).toContain('`@/lib/install-icon` to `@/lib/app-icon`');
   });
 });
+
+// 0.43.0: a kept 0.42.x `app/icon.ts` draws the accent mark and ignores `app.logo`. `app/` belongs to the project, so
+// the update cannot replace it; the migration tells what to copy, optionally.
+describe('the 0.43.0 tab icon migration', () => {
+  const id = 'tab-icon-logo';
+  const old = "import { accentColours } from '@/lib/app-icon';\nexport default function Icon() { return accentColours(); }\n";
+  const fixed = "import { accentColours, projectLogo } from '@/lib/app-icon';\nexport default function Icon() { return projectLogo() ?? accentColours(); }\n";
+
+  it('is declared for 0.43.0 and reports only when crossing into it', () => {
+    expect(byId(id).since).toBe('0.43.0');
+    const root = project({ 'app/icon.ts': old });
+    expect(releaseMigrations(root, '0.42.0', '0.43.0').map((m) => m.id)).toContain(id);
+    expect(releaseMigrations(root, '0.43.0', '0.43.1').map((m) => m.id)).not.toContain(id);
+  });
+
+  it.each(['app', 'src/app'])('names a kept 0.42.x icon under %s and leaves a file that already reads projectLogo or draws its own picture alone', (app) => {
+    expect(byId(id).applies(project({ [`${app}/icon.ts`]: old }), '0.42.0')).toEqual([`${app}/icon.ts`]);
+    expect(byId(id).applies(project({ [`${app}/icon.ts`]: fixed }), '0.42.0')).toBeNull();
+    expect(byId(id).applies(project({ [`${app}/icon.ts`]: 'export default function Icon() { return new Response(ourLogo()); }\n' }), '0.42.0')).toBeNull();
+    expect(byId(id).applies(project({ [`${app}/icon.ts`]: `${old}// projectLogo() is added later\n` }), '0.42.0')).toEqual([`${app}/icon.ts`]);
+    expect(byId(id).applies(project({ 'package.json': '{}' }), '0.42.0')).toBeNull();
+    expect(byId(id).applies(path.resolve(import.meta.dirname, '..'), '0.42.0')).toBeNull();
+  });
+
+  it('tells the team to copy the release icon or add projectLogo, names the adopted alias and says the step is optional', () => {
+    const text = byId(id).instructions;
+    expect(text).toContain("Copy the release's `app/icon.ts`");
+    expect(text).toContain('projectLogo');
+    expect(text).toContain('@meridian/lib/app-icon');
+    expect(text).toContain('optional');
+    expect(text).toContain('not-applicable');
+  });
+});

@@ -13,6 +13,8 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 - `zz-meridian brand` sets the logo and the installed icon as well: `--logo`, `--icon` and `--icon-ground`.
 - `zz-meridian brand` with no flag shows the project's brand and how to change each part.
 - Giving `--logo` without `--icon` while the icon is still Meridian's drawing removes the icon file and fields so the installed icon is drawn from the project's logo.
+- Adopt keeps a project's own `public/logo.svg` as `app.logo` and writes no icon file or `icon`/`iconGround` fields for it, so the installed icon is drawn from the project's logo; it keeps the project's own favicon and adds no install routes.
+- An update tells a 0.42.x project that keeps its old `app/icon.ts` how to make the browser tab follow `app.logo`, optionally.
 
 ### Changed
 

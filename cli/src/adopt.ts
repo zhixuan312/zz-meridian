@@ -339,6 +339,13 @@ https://github.com/zhixuan312/zz-meridian/blob/master/skills/zz-meridian/referen
   try {
     config = projectConfig(readPayload('src/app.config.ts'), routes(root, dir));
     brand = resolveBrandAssets(brand, root);
+    // The project's own public/logo.svg is its drawing: point app.logo at it, so the installed icon is drawn from it
+    // rather than from Meridian's default logo and icon.
+    const ownLogoAbs = path.join(root, 'public/logo.svg');
+    const ownLogoSt = fs.lstatSync(ownLogoAbs, { throwIfNoEntry: false });
+    if (!brand.logo && ownLogoSt?.isFile() && !(defaults.logo && fs.readFileSync(ownLogoAbs).equals(defaults.logo.bytes))) {
+      brand = resolveBrandAssets({ ...brand, logo: 'public/logo.svg' }, root);
+    }
     checkIconGround(brand, hasConfigIconGround(config));
   } catch (e) { return fail((e as Error).message); }
   own('src/app.config.ts', exactImports('src/app.config.ts', config, known));

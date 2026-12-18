@@ -340,6 +340,17 @@ function launchPictureApplies(root: string): string[] | null {
   return hits.size > 0 ? [...hits].sort() : null;
 }
 
+/** A kept 0.42.x `app/icon.ts`: it draws the accent mark through `accentColours` and never reads `projectLogo`. */
+function tabIconApplies(root: string): string[] | null {
+  const hits = appFiles(root, 'icon.ts')
+    .filter(({ src }) => {
+      const live = uncommented(src);
+      return /\baccentColours\b/.test(live) && !/\bprojectLogo\b/.test(live);
+    })
+    .map(({ rel }) => rel);
+  return hits.length > 0 ? hits.sort() : null;
+}
+
 const APP_DIRS = ['app', 'src/app'];
 /** The route's path within either supported App Router folder, or null outside one. */
 const appPath = (rel: string): string | null => rel.startsWith('app/') ? rel.slice(4) : rel.startsWith('src/app/') ? rel.slice(8) : null;
@@ -591,6 +602,14 @@ export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
     applies: launchPictureApplies,
     summary: 'iPhone launch pictures: `app/launch/[image]/route.tsx`, `metadata.appleWebApp.startupImage` and the `apple-mobile-web-app-capable` meta tag in the root layout.',
     instructions: 'Add the release\'s `app/launch/[image]/route.tsx` under your app folder (`app/` or `src/app/`); the update writes the managed `src/lib/app-icon.ts` and `src/lib/launch.ts` it imports. In `app/layout.tsx`, import `startupImages` from `@/lib/launch` (`@meridian/lib/launch` in an adopted project) and add `startupImage: startupImages()` inside `metadata.appleWebApp`; if the layout has no `appleWebApp` yet, set `appleWebApp: { capable: true, title: app.name, statusBarStyle: \'default\', startupImage: startupImages() }` there. Also add `other: { \'apple-mobile-web-app-capable\': \'yes\' }` to `metadata`: Next writes only the generic `mobile-web-app-capable` tag for `appleWebApp.capable`, and iOS shows the startup images only with the Apple-named tag. The layout is the project\'s own, so these lines are yours to add; an updated project keeps the accent its `src/app.config.ts` names. Where the project owns `app/manifest.ts` and `app/icons/[icon]/route.tsx`, take the release\'s `app/manifest.ts` icons and `app/icons/[icon]/route.tsx`, so an installed app can get a new icon, and change `@/lib/install-icon` to `@/lib/app-icon` in a copy of those files that imports the old module.',
+    checks: TEST_AND_BUILD,
+  },
+  {
+    id: 'tab-icon-logo',
+    since: '0.43.0',
+    applies: tabIconApplies,
+    summary: 'The browser tab icon follows `app.logo`: the 0.42.x `app/icon.ts` draws only the accent mark.',
+    instructions: 'Copy the release\'s `app/icon.ts` to your app folder (`app/` or `src/app/`), or add `projectLogo` to its import from `@/lib/app-icon` and return `projectLogo()` bytes before drawing the accent mark; in an adopted project the module is `@meridian/lib/app-icon`. The release\'s file serves `app.logo` when it is set, so the browser tab follows the logo. `app/` belongs to the project, so the update leaves the old file; this step is optional, and you can record `not-applicable` to skip it.',
     checks: TEST_AND_BUILD,
   },
   {

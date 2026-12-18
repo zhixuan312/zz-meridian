@@ -54,7 +54,9 @@ gates and scripts in; merges the dependencies and scripts it needs into their `p
 which JSON cannot hold; replaces their global stylesheet, keeping theirs beside it as `*.before.css` to port
 from as tokens; writes an `eslint.config.ts` when they have no ESLint configuration at all, since the gate runs
 the lint and a project would otherwise be handed a gate it cannot pass, and keeps a legacy `.eslintrc` with a line
-saying ESLint 9 no longer reads it; writes a first `nav` from their routes into `src/app.config.ts`; brands it; writes a managed block
+saying ESLint 9 no longer reads it; writes a first `nav` from their routes into `src/app.config.ts`; brands it; if they
+bring their own `public/logo.svg` and no `public/app-icon.svg`, points `app.logo` at it and writes no icon file or
+`icon`/`iconGround` fields, keeps a favicon of their own and adds no install routes; writes a managed block
 into their `AGENTS.md`, between two marker comments, and keeps every byte outside it (a later run replaces only that
 block; a duplicate or unterminated marker is refused, with the files already copied); writes the five-section brief
 `optional:docs/brief.md` when they have none (the skill's brief step: fill it from their answers); installs this skill into
