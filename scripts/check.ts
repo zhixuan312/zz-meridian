@@ -20,8 +20,8 @@
  * - Markdown stays inert: no raw-HTML plugin in the dependencies or the source.
  * - The agent context holds: docs/brief.md has its five sections, and every path and package script the managed block in
  *   AGENTS.md, the skill and the brief name exists.
- * - An update session is resolved, `.meridian/keep.json` names managed files (a kept file that is absent is a deletion the team kept), and `app.logo` is an
- *   SVG under public/. A managed file whose bytes are not the release's and that keep.json does not keep is named on a
+ * - An update session is resolved, `.meridian/keep.json` names managed files (a kept file that is absent is a deletion the team kept), and `app.logo` and
+ *   `app.icon` are SVGs under public/. A managed file whose bytes are not the release's and that keep.json does not keep is named on a
  *   `drift:` line, a warning the gate carries: nothing else says so between releases.
  * - Every nav item's `needs` has the shape the rail can read: 'public', a grant `object:read|create|update|remove`, or an
  *   `{ allOf: [...] }` of them.
@@ -427,9 +427,9 @@ let drift: string[] = [];
     try { kept = new Set(parseKeep(read('.meridian/keep.json')).map((k) => k.path)); } catch { /* no register, or one reported above */ }
     drift = Object.entries(effective.files).filter(([p, h]) => !kept.has(p) && sha256(p) !== h).map(([p]) => (sha256(p) === null ? `${p} (missing)` : p)).sort();
   }
-  const logo = (app as { logo?: unknown }).logo; if (logo !== undefined) {
-    const source = logoSource(logo); if (!source) problems.push(`src/app.config.ts: app.logo ${JSON.stringify(logo)} is not a root-relative SVG path such as "/logo.svg"`);
-    else if (!fs.existsSync(path.join(ROOT, 'public', source))) problems.push(`src/app.config.ts: app.logo is ${source}, but public${source} does not exist`);
+  for (const key of ['logo', 'icon'] as const) { const value = (app as { logo?: unknown; icon?: unknown })[key]; if (value === undefined) continue;
+    const source = logoSource(value); if (!source) problems.push(`src/app.config.ts: app.${key} ${JSON.stringify(value)} is not a root-relative SVG path such as "/${key === 'icon' ? 'app-icon' : 'logo'}.svg"`);
+    else if (!fs.existsSync(path.join(ROOT, 'public', source))) problems.push(`src/app.config.ts: app.${key} is ${source}, but public${source} does not exist`);
   }
 }
 

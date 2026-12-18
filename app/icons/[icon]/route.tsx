@@ -7,7 +7,7 @@ import { logoSource } from '@/lib/logo';
 import palette from '../../../tokens/palette.tokens.json';
 import darkTheme from '../../../tokens/theme.dark.tokens.json';
 
-const cfg: { name: string; accent: string; logo?: string; iconGround?: string } = app;
+const cfg: { name: string; accent: string; logo?: string; icon?: string; iconGround?: string } = app;
 
 /** The install icons: 32 and 180 for the browser and iPhone, 192 and 512 for the manifest, 192 and 512 maskable. */
 export const ICONS = ['any-32', 'any-180', 'any-192', 'any-512', 'maskable-192', 'maskable-512'] as const;
@@ -44,8 +44,8 @@ function neutralMark(ink: string) {
 </svg>`;
 }
 
-function logoSvg(): string | null {
-  const source = logoSource(cfg.logo);
+function svgAt(value: string | undefined): string | null {
+  const source = logoSource(value);
   if (!source) return null;
   try {
     const file = path.join(process.cwd(), 'public', source.replace(/^\/+/, ''));
@@ -73,15 +73,40 @@ export async function GET(_: Request, { params }: { params: Promise<{ icon: stri
   if (!(ICONS as readonly string[]).includes(icon)) return new Response('Not found', { status: 404 });
   const [purpose, sizeText] = icon.split('-');
   const size = Number(sizeText);
-  const accent = accentColours();
-  const svg = logoSvg() ?? neutralMark(accent.ink);
-  // 180 fills the whole square so iOS can cut its own corners; 192/512 keep the mark inside the central 80% so
-  // every maskable crop keeps it; the maskable pair sits inside the 80% circle, where a 56% square's corners fall.
-  const inner = purpose === 'maskable' ? Math.round(size * 0.56) : purpose === 'any' && size === 180 ? Math.round(size * 0.68) : Math.round(size * 0.72);
+  const logo = svgAt(cfg.logo);
+  const appIcon = svgAt(cfg.icon);
+  let svg: string;
+  let inner: number;
+  let ground: string;
+  if (appIcon) {
+    // A finished square icon brings its own ground: the any sizes show it at 100%, the maskable pair keeps it inside
+    // the central 80% on iconGround (or the accent) so every mask crops ground, and the 32 is the small logo on a
+    // transparent ground (or the icon itself when there is no logo).
+    if (purpose === 'maskable') {
+      svg = appIcon;
+      inner = Math.round(size * 0.8);
+      ground = background();
+    } else if (size === 32) {
+      svg = logo ?? appIcon;
+      inner = size;
+      ground = 'transparent';
+    } else {
+      svg = appIcon;
+      inner = size;
+      ground = 'transparent';
+    }
+  } else {
+    const accent = accentColours();
+    svg = logo ?? neutralMark(accent.ink);
+    // 180 fills the whole square so iOS can cut its own corners; 192/512 keep the mark inside the central 80% so
+    // every maskable crop keeps it; the maskable pair sits inside the 80% circle, where a 56% square's corners fall.
+    inner = purpose === 'maskable' ? Math.round(size * 0.56) : purpose === 'any' && size === 180 ? Math.round(size * 0.68) : Math.round(size * 0.72);
+    ground = background();
+  }
   const src = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
   return new ImageResponse(
     (
-      <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: background() }}>
+      <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: ground }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- satori's own image element, not a browser page */}
         <img width={inner} height={inner} src={src} alt="" />
       </div>

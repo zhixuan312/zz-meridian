@@ -549,7 +549,11 @@ Branding is configuration, not source patching: `scripts/brand.ts` edits `src/ap
 never `src/lib/preferences.ts`, which reads the accent and theme defaults from the app configuration.
 Logo: set `logo: '/logo.svg'` in `src/app.config.ts`, a root-relative local SVG served from `public/`. `AppMark` renders it
 at 20, 24, 28 and 32 pixels with an empty alt beside the app name, and with the app name as alt when given a `label`.
-Any other value renders the default mark.
+Any other value renders the default mark. For the installed icon, set `icon: '/app-icon.svg'` to a finished square SVG under
+`public/` with its ground drawn to the edge and no rounded corners; without it the icon is still drawn from the logo, and the
+any sizes fill the square while the maskable pair sits at 80% on `iconGround`. If the logo or icon is already a tile with
+its own background, set `iconGround` to that background's colour and open `/icons/any-512` and `/icons/maskable-512` once
+to see one ground and no inner tile.
 Theme default: `npx zz-meridian@<the manifest's version> brand --theme dark|light` sets `theme` in `src/app.config.ts`; it applies before paint and
 in `Providers` until a person chooses another in Settings. With no `theme`, the system theme applies. Density: users pick it in the rail's appearance menu and the
 command palette; compact suits operators who scan many rows.

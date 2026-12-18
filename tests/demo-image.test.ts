@@ -15,17 +15,20 @@ afterEach(() => {
   for (const dir of temps.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
 
-/** A temporary copy of the files `apply.sh` touches, optionally with its accent line removed from app.config.ts. */
-function copyForApply({ withAccent = true } = {}): string {
+/** A temporary copy of the files `apply.sh` touches, optionally with its accent or name line removed from app.config.ts. */
+function copyForApply({ withAccent = true, withName = true } = {}): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'meridian-demo-image-'));
   temps.push(dir);
-  for (const f of ['.github/demo/icon.svg', '.github/demo/apply.sh', 'src/app.config.ts', 'app/icon.ts']) {
+  for (const f of ['.github/demo/icon.svg', '.github/demo/icon-full.svg', '.github/demo/apply.sh', 'src/app.config.ts', 'app/icon.ts']) {
     fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
     fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
   }
-  if (!withAccent) {
+  if (!withAccent || !withName) {
     const config = path.join(dir, 'src/app.config.ts');
-    fs.writeFileSync(config, fs.readFileSync(config, 'utf8').replace(/^  accent: .*\n/m, ''));
+    let text = fs.readFileSync(config, 'utf8');
+    if (!withAccent) text = text.replace(/^  accent: .*\n/m, '');
+    if (!withName) text = text.replace(/^  name: 'ZZ Meridian',\n/m, '');
+    fs.writeFileSync(config, text);
   }
   return dir;
 }
@@ -33,22 +36,29 @@ function copyForApply({ withAccent = true } = {}): string {
 const runApply = (cwd: string) => spawnSync('sh', ['.github/demo/apply.sh'], { cwd, encoding: 'utf8' });
 
 describe('the demo image mark', () => {
-  it('apply.sh gives the copy the icon, the logo config and no generated icon route', () => {
+  it('apply.sh gives the copy the icons, the logo and icon config, the demo name and no generated icon route', () => {
     const dir = copyForApply();
     const icon = fs.readFileSync(path.join(ROOT, '.github/demo/icon.svg'));
+    const full = fs.readFileSync(path.join(ROOT, '.github/demo/icon-full.svg'));
     const run = runApply(dir);
     expect(run.status, run.stderr).toBe(0);
     expect(fs.readFileSync(path.join(dir, 'public/logo.svg')).equals(icon)).toBe(true);
     expect(fs.readFileSync(path.join(dir, 'app/icon.svg')).equals(icon)).toBe(true);
+    expect(fs.readFileSync(path.join(dir, 'public/app-icon.svg')).equals(full)).toBe(true);
     expect(fs.existsSync(path.join(dir, 'app/icon.ts'))).toBe(false);
 
     const config = fs.readFileSync(path.join(dir, 'src/app.config.ts'), 'utf8');
     const lines = config.split('\n');
     const accent = lines.findIndex((l) => /^  accent: /.test(l));
     expect(accent).toBeGreaterThan(-1);
-    const match = lines[accent + 1]!.match(/^  logo: '([^']+)',$/);
-    expect(match, lines[accent + 1]).toBeTruthy();
-    expect(logoSource(match![1])).toBe('/logo.svg');
+    const logo = lines[accent + 1]!.match(/^  logo: '([^']+)',$/);
+    expect(logo, lines[accent + 1]).toBeTruthy();
+    expect(logoSource(logo![1])).toBe('/logo.svg');
+    const appIcon = lines[accent + 2]!.match(/^  icon: '([^']+)',$/);
+    expect(appIcon, lines[accent + 2]).toBeTruthy();
+    expect(logoSource(appIcon![1])).toBe('/app-icon.svg');
+    expect(lines[accent + 3]).toBe("  iconGround: '#5d6499',");
+    expect(lines.filter((l) => /^  name: /.test(l))).toEqual(["  name: 'Meridian',"]);
   });
 
   it('apply.sh exits non-zero when the config has no accent line', () => {
@@ -60,12 +70,25 @@ describe('the demo image mark', () => {
     expect(fs.readFileSync(path.join(dir, 'src/app.config.ts'), 'utf8')).toBe(before);
   });
 
-  it('the template keeps its neutral mark', () => {
-    expect((app as { logo?: unknown }).logo).toBeUndefined();
+  it('apply.sh exits non-zero when the config has no name line to rename', () => {
+    const dir = copyForApply({ withName: false });
+    const before = fs.readFileSync(path.join(dir, 'src/app.config.ts'), 'utf8');
+    const run = runApply(dir);
+    expect(run.status).not.toBe(0);
+    expect(run.stderr.trim().split('\n')).toHaveLength(1);
+    expect(fs.readFileSync(path.join(dir, 'src/app.config.ts'), 'utf8')).toBe(before);
+  });
+
+  it('the template keeps its neutral mark and name', () => {
+    expect((app as { logo?: unknown; icon?: unknown }).logo).toBeUndefined();
+    expect((app as { logo?: unknown; icon?: unknown }).icon).toBeUndefined();
+    expect((app as { name: string }).name).toBe('ZZ Meridian');
     expect(fs.existsSync(path.join(ROOT, 'app/icon.ts'))).toBe(true);
     expect(fs.existsSync(path.join(ROOT, 'public/logo.svg'))).toBe(false);
     expect(fs.existsSync(path.join(ROOT, 'app/icon.svg'))).toBe(false);
+    expect(fs.existsSync(path.join(ROOT, 'public/app-icon.svg'))).toBe(false);
     expect(PAYLOAD_EXCLUDE.test('.github/demo/icon.svg')).toBe(true);
+    expect(PAYLOAD_EXCLUDE.test('.github/demo/icon-full.svg')).toBe(true);
     expect(PAYLOAD_EXCLUDE.test('.github/demo/apply.sh')).toBe(true);
   });
 

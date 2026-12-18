@@ -81,6 +81,8 @@ const RULES: Rule[] = [
   { id: 'keep.json reads back', source: '.meridian/keep.json: ${(e as Error).message}', batch: 'M2', fails: ['.meridian/keep.json: keep.json: not valid JSON'] },
   { id: 'app.logo is a root-relative SVG path', source: 'is not a root-relative SVG path', batch: 'M3', fails: ['src/app.config.ts: app.logo "ghost.png" is not a root-relative SVG path'] },
   { id: 'app.logo names a file that exists', source: 'but public${source} does not exist', batch: 'M1', fails: ['src/app.config.ts: app.logo is /ghost.svg, but public/ghost.svg does not exist'] },
+  { id: 'app.icon is a root-relative SVG path', source: 'is not a root-relative SVG path', batch: 'M3', fails: ['src/app.config.ts: app.icon "ghost.png" is not a root-relative SVG path'] },
+  { id: 'app.icon names a file that exists', source: 'but public${source} does not exist', batch: 'M1', fails: ['src/app.config.ts: app.icon is /ghost.svg, but public/ghost.svg does not exist'] },
   // The template's request boundaries.
   { id: 'connection() only at the three boundaries', source: 'connection() outside the template', pairedIn: { file: RULE_TESTS, needle: 'connection\\(\\)' } },
   { id: 'pages read the sample through src/data', source: 'reads src/system/fixtures directly', pairedIn: { file: RULE_TESTS, needle: 'reads src\\/system\\/fixtures directly' } },
@@ -193,6 +195,7 @@ const journal = (id: string) => JSON.stringify({
 const BADGE = 'src/components/ui/badge/index.tsx';
 const manifest = (files: Record<string, string>) => put('.meridian/manifest.json', JSON.stringify({ version: '0.31.2', route: 'create', brand: {}, files }));
 const logo = (value: string) => edit('src/app.config.ts', (t) => t.replace("accent: 'indigo' as const,", `accent: 'indigo' as const,\n  logo: '${value}',`));
+const icon = (value: string) => edit('src/app.config.ts', (t) => t.replace("accent: 'indigo' as const,", `accent: 'indigo' as const,\n  icon: '${value}',`));
 
 /** The edits of each batch. T is the template as it is; M1..M3 are an adopted project, where the update rules speak. */
 const EDITS: Record<Batch | 'M0', () => void> = {
@@ -242,7 +245,9 @@ const EDITS: Record<Batch | 'M0', () => void> = {
     manifest({ [BADGE]: hash(BADGE) });
     put('.meridian/keep.json', JSON.stringify([{ path: BADGE, reason: 'our own badge' }]));
     put('public/logo.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>\n');
+    put('public/app-icon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>\n');
     logo('/logo.svg');
+    icon('/app-icon.svg');
   },
   M1: () => {
     manifest({});
@@ -250,6 +255,7 @@ const EDITS: Record<Batch | 'M0', () => void> = {
     put('.meridian/update/0.3.0/state.json', journal('0.3.0'));
     put('.meridian/history/0.1.0/a/state.json', '{');
     logo('/ghost.svg');
+    icon('/ghost.svg');
   },
   M2: () => {
     manifest({});
@@ -261,6 +267,7 @@ const EDITS: Record<Batch | 'M0', () => void> = {
     put('.meridian/update/0.2.0/state.json', '{');
     put('.meridian/keep.json', JSON.stringify([{ path: 'src/lib/format.ts', reason: 'ours' }, { path: 'src/ghost-managed.ts', reason: 'ours' }]));
     logo('ghost.png');
+    icon('ghost.png');
   },
 };
 

@@ -4,9 +4,18 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 ## [Unreleased]
 
+### Added
+
+- `app.icon`: a project can give a finished square SVG as its installed icon; without it the icon is still drawn from the logo.
+
 ### Changed
 
+- The demo is named Meridian, in its pages and when installed.
 - The READMEs and the npm page link to the open demo at meridian.zz.place.
+
+### Fixed
+
+- The demo's installed icon is one tile with the full-size mark instead of a tile inside a tile.
 
 ## [0.42.0] · 2026-12-17
 

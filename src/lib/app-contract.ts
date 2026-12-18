@@ -7,7 +7,7 @@ import type { Need } from './collection.ts';
  * and a field the managed code reads that the configuration lacks fails the project's type check.
  */
 
-/** The product's identity: the fields of `app`. `theme` and `logo` are optional and left unset in the template. */
+/** The product's identity: the fields of `app`. `theme`, `logo`, `icon` and `iconGround` are optional and left unset in the template. */
 export type AppIdentity = {
   name: string;
   description: string;
@@ -18,9 +18,17 @@ export type AppIdentity = {
   user: { name: string; role: string };
   theme?: string;
   logo?: string;
+  /**
+   * A finished square app icon, as a root-relative local SVG under public/ with its ground drawn to the edge and no
+   * rounded corners; unset draws the icon from `logo` or the neutral mark.
+   */
+  icon?: string;
   /** How many days a page a person read stays on this device for offline reading; unset is 7, and 0 keeps nothing. */
   offlineDays?: number;
-  /** The colour behind the mark on the install icons, as any CSS colour; unset is the accent (or the mark's own ground). */
+  /**
+   * The colour behind the mark on the install icons, as any CSS colour; unset is the accent, and a logo or icon that
+   * already brings its own ground sets this to that ground's colour.
+   */
   iconGround?: string;
 };
 

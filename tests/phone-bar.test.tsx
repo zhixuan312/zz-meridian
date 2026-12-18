@@ -402,6 +402,8 @@ describe('the page frame on a phone', () => {
   });
 
   it('shows offline and update-ready on a desktop page with no freshness stamp', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(Date.UTC(2026, 11, 17, 12, 0)));
     conn.state = { online: false, showing: new Date(Date.UTC(2026, 11, 17, 9, 0)), updateReady: false, update: () => {} };
     const offline = render(<PageFrame name="Tickets" title="Tickets">body</PageFrame>);
     expect(screen.getAllByText('Offline · showing 09:00').length).toBeGreaterThanOrEqual(2);
