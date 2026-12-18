@@ -2,6 +2,12 @@
 
 Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very large feature release, is a major. Whatever the number, an entry says under Breaking what breaks and what to do instead.
 
+## [Unreleased]
+
+### Changed
+
+- The 700-line limit on every source file Meridian ships is reported by lint (`reported, not failed`) instead of failing a run or a release; the limit is unchanged, and the release command reads the lint report over the files changed since the last tag so a shipped file over 700 lines is split first.
+
 ## [0.43.0] · 2026-12-18
 
 ### Added

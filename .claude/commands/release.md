@@ -53,8 +53,11 @@ curl -s https://meridian.zz.place/health # what the public demo answers today
 
 Nothing is run twice, and no local `pnpm test:release` or consumer smoke is asked for: the release workflow's jobs are
 the proof, each check once on its own runner. What stays local is cheap and catches a failure before a dispatch spends
-a run: `node scripts/check.ts`, and the smallest tests that prove a change, named by file. Commit (`release: <v>`, after
-the change commits), push to `master`.
+a run: `node scripts/check.ts`, and the smallest tests that prove a change, named by file. Lint is Tier 3 and reports
+without stopping anything, so read it before dispatching: run `pnpm exec eslint` over the files changed since the last
+tag (`git diff --diff-filter=ACMR --name-only "$(git describe --tags --abbrev=0)"..HEAD -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs'`),
+and split a shipped file over 700 lines before the release, because a project cannot. This is a reading step and stops
+nothing. Commit (`release: <v>`, after the change commits), push to `master`.
 
 ## 4. Dispatch
 
