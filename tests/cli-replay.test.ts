@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { assertSafeEntries, fetchRelease, replay } from '../cli/src/replay.ts';
+import { assertSafeEntries, fetchRelease, replay, replayRelease } from '../cli/src/replay.ts';
 
 const tmp: string[] = [];
 const dir = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-replay-')); tmp.push(d); return d; };
@@ -48,5 +48,36 @@ describe('replay', () => {
     const files = replay(stub(), 'create', { name: 'Acme Ops' }, dir());
     expect(files.has('src/lib/cn.ts')).toBe(true);
     expect(files.has('app/layout.tsx')).toBe(false);
+  });
+});
+
+
+describe('replaying a recorded logo and icon', () => {
+  it('gives the release valid source SVGs instead of the project paths the manifest records', () => {
+    const pkg = dir();
+    fs.mkdirSync(path.join(pkg, 'dist'), { recursive: true });
+    fs.mkdirSync(path.join(pkg, 'payload'), { recursive: true });
+    // The stub records the asset flags it received, and their contents, as a file in the project it replays.
+    fs.writeFileSync(path.join(pkg, 'dist/cli.js'), [
+      "import fs from 'node:fs'; import path from 'node:path';",
+      "const args = process.argv.slice(2); const create = args[0] === 'create';",
+      "const out = create ? path.resolve(args[1]) : process.cwd(); fs.mkdirSync(out, { recursive: true });",
+      "const val = (k) => args[args.indexOf(k) + 1];",
+      "const logo = val('--logo'), icon = val('--icon');",
+      "fs.writeFileSync(path.join(out, 'args.json'), JSON.stringify({ logo, logoText: logo ? fs.readFileSync(logo, 'utf8') : null, icon, iconText: icon ? fs.readFileSync(icon, 'utf8') : null }));",
+    ].join('\n'));
+    fs.writeFileSync(path.join(pkg, 'package.json'), '{"type":"module","version":"0.5.0"}');
+    const manifest = { version: '0.5.0', route: 'create' as const, brand: { name: 'Acme', logo: '/logo.svg', icon: '/app-icon.svg', 'icon-ground': '#10131c' }, files: {} };
+    const scratch = dir();
+    const r = replayRelease(pkg, manifest, scratch);
+    const got = JSON.parse(fs.readFileSync(path.join(r.tree, 'args.json'), 'utf8'));
+    expect(got.logo).not.toBe('/logo.svg');
+    expect(got.icon).not.toBe('/app-icon.svg');
+    expect(got.logo).toContain('logo.svg');
+    expect(got.icon).toContain('app-icon.svg');
+    expect(got.logoText).toMatch(/^<svg\b/);
+    expect(got.logoText).toMatch(/viewBox="0 0 24 24"/);
+    expect(got.iconText).toMatch(/^<svg\b/);
+    expect(got.iconText).toMatch(/viewBox="0 0 64 64"/);
   });
 });

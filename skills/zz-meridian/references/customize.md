@@ -537,26 +537,40 @@ The layout hands the shell whether it is on as a promise it does not await, `ass
 ## Brand beyond the accent
 
 To change the brand of an adopted or created project, run `npx zz-meridian@<installed version> brand [brand flags]` (the
-flags are the ones `adopt` takes, for example `--hex '#2E6BE4'` or `--name "Acme Ops"`). It rewrites the brand outputs
-under `tokens/` and `src/styles/` and `src/app.config.ts`, and records the new brand and the new baseline hashes in
-`optional:.meridian/manifest.json` together, so a later `update` replays the brand you chose. It needs a clean git tree, and it
-changes nothing and says why when an update is in progress, the version differs from the manifest's, a brand output was
-edited by hand, or `src/app.config.ts` is not in the shape `scripts/brand.ts` reads. The product's own `pnpm brand`
-stays a local edit: it is not recorded, so a later `update` would replay the old brand over it. A project register that
-names its own brand route follows it instead of `brand` (`standard.md`, "The register").
+flags are the ones `adopt` takes: `--name`, `--hex` or `--hue`/`--chroma` or `--accent`, `--logo`, `--icon`,
+`--icon-ground`, `--theme`, for example `--hex '#2E6BE4' --logo logo.svg --icon app-icon.svg --icon-ground '#10131c'`).
+One command sets the name, colour, logo, installed icon and default theme together. Run `brand` with no flag to see the
+brand as it is now (name, colour, logo, icon, icon ground, theme), the flag that changes each part, and what an unset
+one uses instead; that prints without changing anything and needs no clean git tree. A change rewrites the brand outputs
+under `tokens/` and `src/styles/`, copies `--logo` to `public/logo.svg` and `--icon` to `public/app-icon.svg`, and writes
+`src/app.config.ts`, the copied files and `optional:.meridian/manifest.json` together or changes nothing. The manifest
+records the project's own `/logo.svg` and `/app-icon.svg`, never a path on this computer, so later updates keep them
+without the original source files. A change needs a clean git tree, and it changes nothing and says why when an update is
+in progress, the version differs from the manifest's, a brand output was edited by hand, or `src/app.config.ts` is not in
+the shape `scripts/brand.ts` reads. If a write fails half way, every file it wrote is put back, copied logo and icon
+included. The product's own `pnpm brand` stays a local edit: it is not recorded, so a later `update` would replay the old
+brand over it. A project register that names its own brand route follows it instead of `brand` (`standard.md`, "The
+register").
+
+Logo and icon paths are read from the folder the command runs in, before anything is written: a missing file, a file
+that is not an SVG or an icon that is not square is refused in one sentence and nothing changes. `--icon` without
+`--icon-ground`, the CSS colour the icon is drawn on, is refused unless the project already has an `iconGround`.
 
 Branding is configuration, not source patching: `scripts/brand.ts` edits `src/app.config.ts` and the token files, and
 never `src/lib/preferences.ts`, which reads the accent and theme defaults from the app configuration.
-Logo: set `logo: '/logo.svg'` in `src/app.config.ts`, a root-relative local SVG served from `public/`. `AppMark` renders it
-at 20, 24, 28 and 32 pixels with an empty alt beside the app name, and with the app name as alt when given a `label`.
-Any other value renders the default mark. For the installed icon, set `icon: '/app-icon.svg'` to a finished square SVG under
-`public/` with its ground drawn to the edge and no rounded corners; without it the icon is still drawn from the logo, and the
-any sizes fill the square while the maskable pair sits at 80% on `iconGround`. If the logo or icon is already a tile with
-its own background, set `iconGround` to that background's colour and open `/icons/any-512` and `/icons/maskable-512` once
-to see one ground and no inner tile.
-Theme default: `npx zz-meridian@<the manifest's version> brand --theme dark|light` sets `theme` in `src/app.config.ts`; it applies before paint and
-in `Providers` until a person chooses another in Settings. With no `theme`, the system theme applies. Density: users pick it in the rail's appearance menu and the
-command palette; compact suits operators who scan many rows.
+Logo: `--logo <path to an SVG>` copies it to `public/logo.svg` and sets `logo: '/logo.svg'`, a root-relative local SVG
+served from `public/`. `AppMark` renders it at 20, 24, 28 and 32 pixels with an empty alt beside the app name, and with
+the app name as alt when given a `label`. Unset, the default mark is rendered.
+Installed icon: `--icon <path to a square SVG>` copies it to `public/app-icon.svg` and sets `icon: '/app-icon.svg'`; the
+file is a finished square SVG with its ground drawn to the edge and no rounded corners. With an icon set, the any sizes
+fill the square with the icon and the maskable pair sits at 80% on `iconGround`; without one, the icon is still drawn
+from the logo (and without a logo, from the default mark). `--icon-ground <CSS colour>` sets `iconGround`, the colour
+behind the mark on the install icons (the accent otherwise). If the logo or icon is already a tile with its own
+background, pass that background's colour as `--icon-ground` and open `/icons/any-512` and `/icons/maskable-512` once to
+see one ground and no inner tile.
+Theme default: `--theme dark|light` sets `theme` in `src/app.config.ts`; it applies before paint and in `Providers`
+until a person chooses another in Settings. With no `theme`, the system theme applies. Density: users pick it in the
+rail's appearance menu and the command palette; compact suits operators who scan many rows.
 
 ## MCP App views (only if asked)
 

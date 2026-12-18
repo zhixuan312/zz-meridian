@@ -8,7 +8,7 @@ import path from 'node:path';
 import { adopt } from './adopt.js';
 import { misapplied, readFlags } from './command-flags.js';
 import { create } from './create.js';
-import { BRAND_FLAGS, VERSION, installSkill } from './files.js';
+import { BRAND_FLAGS, VERSION, accentNames, installSkill } from './files.js';
 import { brandCommand } from './rebrand.js';
 import { update, type Mode } from './update.js';
 
@@ -30,15 +30,19 @@ const HELP = `zz-meridian ${VERSION}
       Continue, complete or roll back the update in progress. Use the version named in MERGE.md.
 
   npx zz-meridian@<installed version> brand [brand flags] [--allow-dirty]
-      Change this project's brand with no hand edits: the brand outputs, src/app.config.ts and the manifest move together, or nothing changes.
+      Change this project's brand with no hand edits: the brand outputs, copied logo or icon, src/app.config.ts and the manifest move together, or nothing changes.
+      With no brand flag it prints the brand as it is now and the flag that changes each part; that needs no clean git tree.
       Use the version in .meridian/manifest.json; a project on an older release runs update first.
 
   npx zz-meridian@latest skill [--global]
       Install only the agent skill: into this project, or for every project (~/.agents/skills, ~/.claude/skills).
 
 Brand flags: --name "Acme Ops" --workspace Production --timezone Europe/London --currency EUR
-             --user "Ada Park" --role Admin --accent indigo|cobalt|jade|graphite | --hex '#2E6BE4' | --hue 250 --chroma 0.14
-             --theme dark|light
+             --user "Ada Park" --role Admin --theme dark|light
+             --accent ${accentNames().join('|')} | --hex '#2E6BE4' | --hue 250 --chroma 0.14
+             --logo logo.svg --icon app-icon.svg --icon-ground '#10131c'
+             --logo and --icon take paths from the folder you run the command in; --icon without --icon-ground is refused
+             unless the project already has an iconGround, the CSS colour the icon is drawn on.
 
 Then give your coding agent the skill: .agents/skills/zz-meridian/SKILL.md.`;
 
@@ -55,7 +59,7 @@ const [command, arg] = positionals;
 function main(): number {
   if (flags.version) { console.log(VERSION); return 0; }
   // A brand value is written into TypeScript and JSON; refuse what could end its string before anything is copied.
-  const unsafe = Object.entries(brand).find(([, v]) => /[\\\r\n\u2028\u2029]/.test(v));
+  const unsafe = Object.entries(brand).find(([k, v]) => /[\r\n\u2028\u2029]/.test(v) || (k !== 'logo' && k !== 'icon' && v.includes('\\')));
   if (unsafe) { console.error(`zz-meridian: --${unsafe[0]} may not contain a backslash or a line break`); return 1; }
   if (flags.help || !command) { console.log(HELP); return command || flags.help ? 0 : 1; }
   // A flag a command does not read is refused, never ignored: `adopt --dry-run` wrote the project rather than previewing it.

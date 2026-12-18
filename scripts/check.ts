@@ -233,7 +233,7 @@ for (const f of LAYERS) {
     const lit = line.match(/#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{4}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![0-9a-fA-F])|\brgba?\(\s*\d|\bhsla?\(|(?<![\w.$])(?:oklch|oklab|lab|lch|color)\(/);
     // A comment line is words: "the focus left with no blur" names no class.
     const comment = /^\s*(\*|\/\/|\/\*)/.test(line);
-    if (lit && !comment) problems.push(`${at}: literal colour ${lit[0]} (use a role)`);
+    if (lit && !comment && !(f === 'src/app.config.ts' && /^\s*iconGround\s*:/.test(line))) problems.push(`${at}: literal colour ${lit[0]} (use a role)`);
     // Meridian resets Tailwind's scales; a utility outside them emits no CSS and fails silently.
     const dead = line.match(/\b(?:font-(?:normal|light|bold|extrabold|black|thin)|rounded-(?:2xl|3xl)|shadow-(?:sm|md|lg|xl|2xl)|text-(?:3xl|4xl|5xl))\b/);
     if (dead && !comment) problems.push(`${at}: ${dead[0]} is outside Meridian's scale and renders nothing (use font-regular, rounded-xl, shadow-card…)`);

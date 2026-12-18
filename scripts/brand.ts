@@ -2,11 +2,15 @@
  * Brand a copy of Meridian for a product, in place.
  *
  *   node scripts/brand.ts --name "Atlas Ops" [--workspace "Production"] [--timezone "Europe/London"]
- *                         [--package atlas-ops] [--accent indigo|cobalt|jade|graphite] [--theme dark|light]
+ *                         [--package atlas-ops] [--accent meridian|indigo|cobalt|jade|graphite] [--theme dark|light]
+ *                         [--logo logo.svg] [--icon app-icon.svg --icon-ground '#10131c']
  *                         [--currency EUR] [--user "Ada Park" --role Admin]
  *                         [--hex '#E4572E' | --hue 25 --chroma 0.16] [--accent-name brand] [--no-atlas | --product | --existing]
  *
  * --theme records the default theme in the app config; a person can still choose another in Settings.
+ * --logo copies an SVG to public/logo.svg and sets `logo: '/logo.svg'`; --icon copies a square SVG to public/app-icon.svg
+ * and sets `icon: '/app-icon.svg'`. --icon-ground is the CSS colour the icon is drawn on and is refused without an icon
+ * ground already in the app config. Paths are read from the folder the command runs in, before anything is written.
  * A brand accent is recognized from the app config (`accent`), so this script never edits src/lib/preferences.ts.
  * --hex derives the hue and chroma from a brand colour (chroma capped at 0.18; the theme owns lightness).
  * --hue/--chroma add a new accent preset (OKLCH hue in degrees, chroma 0 to 0.24, 0.12 to 0.18 is typical) and make it the default. The contrast
@@ -29,7 +33,7 @@ import { holdArgs } from './lib/args.ts';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const argv = process.argv.slice(2);
 // A mistyped flag (--hu for --hue) stops the run before anything is written, rather than branding the rest without it.
-holdArgs('brand', argv, ['--name', '--workspace', '--timezone', '--package', '--accent', '--theme', '--currency', '--user', '--role', '--hex', '--hue', '--chroma', '--accent-name', '--package-manager', '--no-atlas', '--product', '--existing']);
+holdArgs('brand', argv, ['--name', '--workspace', '--timezone', '--package', '--accent', '--theme', '--currency', '--user', '--role', '--hex', '--hue', '--chroma', '--logo', '--icon', '--icon-ground', '--accent-name', '--package-manager', '--no-atlas', '--product', '--existing']);
 const opt = (k: string) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
 const has = (k: string) => argv.includes(k);
 const file = (p: string) => path.join(ROOT, p);
@@ -41,7 +45,8 @@ for (const [i, a] of argv.entries()) {
   if (!a.startsWith('--') || a === '--no-atlas' || a === '--product' || a === '--existing') continue;
   const value = argv[i + 1];
   if (value === undefined || value.startsWith('--')) throw new Error(`${a} needs a value`);
-  if (/[\\\r\n\u2028\u2029]/.test(value)) throw new Error(`${a} may not contain a backslash or a line break`);
+  if (/[\r\n\u2028\u2029]/.test(value)) throw new Error(`${a} may not contain a line break`);
+  if (a !== '--logo' && a !== '--icon' && value.includes('\\')) throw new Error(`${a} may not contain a backslash`);
 }
 // The accent id becomes a filename, resolver key and TypeScript literal. Validate it before any configuration write.
 const accentName = opt('--accent-name') ?? 'brand';
@@ -54,12 +59,108 @@ if (existing && (has('--no-atlas') || has('--product'))) {
 
 const esc = (value: string) => value.replace(/'/g, "\\'");
 
+// The root <svg> of a file after its BOM, comments, processing instructions and doctype, or null when it is not SVG.
+function svgRoot(text: string): { attrs: string } | null {
+  let s = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+  for (;;) {
+    const t = s.replace(/^\s+/, '');
+    if (/^<\?[\s\S]*?\?>/.test(t)) { s = t.replace(/^<\?[\s\S]*?\?>/, ''); continue; }
+    if (/^<!--[\s\S]*?-->/.test(t)) { s = t.replace(/^<!--[\s\S]*?-->/, ''); continue; }
+    const doc = /^<!DOCTYPE(?:[^>\[]|\[[\s\S]*?\])*>/i.exec(t);
+    if (doc) { s = t.slice(doc[0].length); continue; }
+    s = t;
+    break;
+  }
+  const m = /^<svg(?=[\s/>])([^>]*)>/i.exec(s);
+  return m ? { attrs: m[1]! } : null;
+}
+
+function svgAttr(attrs: string, name: string): string | undefined {
+  const re = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i');
+  const m = re.exec(attrs);
+  return m ? (m[1] ?? m[2] ?? m[3]) : undefined;
+}
+
+function svgLength(value: string | undefined): number | null {
+  if (value === undefined) return null;
+  const m = /^\s*([+-]?(?:\d+\.?\d*|\.\d+))(?:px)?\s*$/.exec(value);
+  return m ? Number(m[1]) : null;
+}
+
+function squareSvg(text: string): boolean {
+  const root = svgRoot(text);
+  if (!root) return false;
+  let square = false;
+  const viewBox = svgAttr(root.attrs, 'viewBox');
+  if (viewBox !== undefined) {
+    const parts = viewBox.trim().split(/[\s,]+/).map(Number);
+    if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n)) || parts[2]! <= 0 || parts[3]! <= 0 || Math.abs(parts[2]! - parts[3]!) > 1e-6) return false;
+    square = true;
+  }
+  const w = svgLength(svgAttr(root.attrs, 'width'));
+  const h = svgLength(svgAttr(root.attrs, 'height'));
+  if (w !== null || h !== null) {
+    if (w === null || h === null || w <= 0 || h <= 0 || Math.abs(w - h) > 1e-6) return false;
+    square = true;
+  }
+  return square;
+}
+
+// Source files are read from the folder the command runs in, and checked before any write.
+const assetPath = (p: string) => path.resolve(process.cwd(), p);
+function loadAsset(flag: '--logo' | '--icon', value: string): { path: string; bytes: Buffer } {
+  const abs = assetPath(value);
+  const st = fs.lstatSync(abs, { throwIfNoEntry: false });
+  if (!st) throw new Error(`${flag} ${JSON.stringify(value)} does not exist`);
+  if (!st.isFile()) throw new Error(`${flag} ${JSON.stringify(value)} is not a regular file`);
+  const bytes = fs.readFileSync(abs);
+  if (!svgRoot(bytes.toString('utf8'))) throw new Error(`${flag} ${JSON.stringify(value)} is not an SVG`);
+  if (flag === '--icon' && !squareSvg(bytes.toString('utf8'))) throw new Error(`--icon ${JSON.stringify(value)} is not a square SVG`);
+  return { path: abs, bytes };
+}
+
+const logoSrc = opt('--logo');
+const iconSrc = opt('--icon');
+const iconGround = opt('--icon-ground');
+if (iconGround !== undefined && !iconGround.trim()) throw new Error('--icon-ground needs a CSS colour');
+const logo = logoSrc !== undefined ? loadAsset('--logo', logoSrc) : null;
+const icon = iconSrc !== undefined ? loadAsset('--icon', iconSrc) : null;
+const configHasIconGround = (s: string) => /^[ \t]*iconGround\s*:/m.test(s);
+if (icon && !iconGround && !configHasIconGround(read('src/app.config.ts'))) {
+  throw new Error('--icon needs --icon-ground, the CSS colour the icon is drawn on');
+}
+
 function setConfig(key: string, value: string) {
   const s = read('src/app.config.ts');
   const re = new RegExp(`(\\n  ${key}: )'(?:\\\\.|[^'\\\\])*'`);
   if (!re.test(s)) throw new Error(`src/app.config.ts has no "${key}"`);
   write('src/app.config.ts', s.replace(re, (_m, head: string) => `${head}'${esc(value)}'`));
   done.push(`${key} = ${value}`);
+}
+
+const OPTIONAL_CONFIG = ['theme', 'logo', 'icon', 'iconGround'] as const;
+/** Sets or inserts one optional app config key, keeping accent, theme, logo, icon, iconGround in that order. */
+function setOptionalConfig(key: (typeof OPTIONAL_CONFIG)[number], value: string) {
+  const s = read('src/app.config.ts');
+  const existingLine = new RegExp(`(\\n {2}${key}: )'(?:\\\\.|[^'\\\\])*'`);
+  if (existingLine.test(s)) {
+    write('src/app.config.ts', s.replace(existingLine, (_m, head: string) => `${head}'${esc(value)}'`));
+    return;
+  }
+  if (new RegExp(`^[ \\t]*${key}\\s*:`, 'm').test(s)) throw new Error(`src/app.config.ts has an "${key}" line this script cannot edit`);
+  for (let i = OPTIONAL_CONFIG.indexOf(key) - 1; i >= 0; i--) {
+    const prev = OPTIONAL_CONFIG[i]!;
+    const m = new RegExp(`^ {2}${prev}: [^\\n]*\\n`, 'm').exec(s);
+    if (m) {
+      const at = m.index + m[0].length;
+      write('src/app.config.ts', s.slice(0, at) + `  ${key}: '${esc(value)}',\n` + s.slice(at));
+      return;
+    }
+  }
+  const anchor = /\n {2}accent: [^\n]*\n/.exec(s);
+  if (!anchor) throw new Error(`src/app.config.ts has no "accent" line to put ${key} after`);
+  const at = anchor.index + anchor[0].length;
+  write('src/app.config.ts', s.slice(0, at) + `  ${key}: '${esc(value)}',\n` + s.slice(at));
 }
 
 const theme = opt('--theme');
@@ -105,7 +206,12 @@ if (pkg) {
 /** Make an accent the default everywhere: the resolver, the app config, and the CSS. */
 function defaultAccent(id: string) {
   const r = json('tokens/zz-meridian.resolver.json');
-  if (!r.modifiers.accent.contexts[id]) throw new Error(`no accent "${id}"; presets are ${Object.keys(r.modifiers.accent.contexts).join(', ')}`);
+  if (!r.modifiers.accent.contexts[id]) {
+    const ids = Object.keys(r.modifiers.accent.contexts);
+    const def = r.modifiers.accent.default;
+    const names = typeof def === 'string' && ids.includes(def) ? [def, ...ids.filter((n) => n !== def)] : ids;
+    throw new Error(`no accent "${id}"; presets are ${names.join(', ')}`);
+  }
   r.modifiers.accent.default = id;
   write('tokens/zz-meridian.resolver.json', JSON.stringify(r, null, 2) + '\n');
   const s = read('src/app.config.ts').replace(/accent: '[^']*' as const/, `accent: '${id}' as const`);
@@ -193,11 +299,24 @@ if (hue !== undefined) {
   if (accent) defaultAccent(accent);
 }
 if (theme) {
-  const s = read('src/app.config.ts');
-  if (/\n {2}theme: '/.test(s)) write('src/app.config.ts', s.replace(/(\n {2}theme: )'[^']*'/, `$1'${theme}'`));
-  else if (/\n {2}accent: [^\n]*\n/.test(s)) write('src/app.config.ts', s.replace(/(\n {2}accent: [^\n]*\n)/, `$1  theme: '${theme}',\n`));
-  else throw new Error('src/app.config.ts has no "accent" line to put --theme after');
+  setOptionalConfig('theme', theme);
   done.push(`theme = ${theme}`);
+}
+if (logo) {
+  fs.mkdirSync(file('public'), { recursive: true });
+  fs.writeFileSync(file('public/logo.svg'), logo.bytes);
+  setOptionalConfig('logo', '/logo.svg');
+  done.push('logo = /logo.svg');
+}
+if (icon) {
+  fs.mkdirSync(file('public'), { recursive: true });
+  fs.writeFileSync(file('public/app-icon.svg'), icon.bytes);
+  setOptionalConfig('icon', '/app-icon.svg');
+  done.push('icon = /app-icon.svg');
+}
+if (iconGround !== undefined) {
+  setOptionalConfig('iconGround', iconGround);
+  done.push(`iconGround = ${iconGround}`);
 }
 
 if (has('--no-atlas') || has('--product')) {

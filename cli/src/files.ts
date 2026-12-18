@@ -194,12 +194,117 @@ export function installSkill(root: string, record?: Record<string, string>) {
 }
 
 /** Brand flags passed through to scripts/brand.ts, in the order it reads them. */
-export const BRAND_FLAGS = ['name', 'workspace', 'timezone', 'currency', 'user', 'role', 'theme', 'accent', 'hex', 'hue', 'chroma'] as const;
+export const BRAND_FLAGS = ['name', 'workspace', 'timezone', 'currency', 'user', 'role', 'theme', 'accent', 'hex', 'hue', 'chroma', 'logo', 'icon', 'icon-ground'] as const;
 export const brandArgs = (brand: Record<string, string>) => BRAND_FLAGS.flatMap((k) => (brand[k] ? [`--${k}`, brand[k]] : []));
 
 /** The brand a run effectively applied: one accent choice (hex over hue over a preset), flags in order, empty ones dropped. */
 export function effectiveBrand(flags: Record<string, string | undefined>): Record<string, string> {
   if (flags.theme && flags.theme !== 'dark' && flags.theme !== 'light') throw new Error(`--theme must be dark or light, got ${JSON.stringify(flags.theme)}`);
+  if (flags['icon-ground'] !== undefined && !flags['icon-ground'].trim()) throw new Error('--icon-ground needs a CSS colour');
   const drop = flags.hex ? ['hue', 'chroma', 'accent'] : flags.hue ? ['accent'] : [];
   return Object.fromEntries(BRAND_FLAGS.flatMap((k) => (flags[k] && !drop.includes(k) ? [[k, flags[k]!]] : [])));
+}
+
+/** The accents a project can choose, default first, read from the template's resolver (the one place they are listed). */
+export function accentNames(): string[] {
+  try {
+    const r = JSON.parse(readPayload('tokens/zz-meridian.resolver.json'));
+    const ids = Object.keys(r?.modifiers?.accent?.contexts ?? {});
+    const def = r?.modifiers?.accent?.default;
+    if (ids.length) return typeof def === 'string' && ids.includes(def) ? [def, ...ids.filter((id) => id !== def)] : ids;
+  } catch { /* the payload is not built in a source checkout; the fallback keeps --help working */ }
+  return ['meridian', 'indigo', 'cobalt', 'jade', 'graphite'];
+}
+
+/** The root `<svg>` of a file after its BOM, comments, processing instructions and doctype, or null when it is not SVG. */
+function svgRoot(text: string): { attrs: string } | null {
+  let s = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+  for (;;) {
+    const t = s.replace(/^\s+/, '');
+    if (/^<\?[\s\S]*?\?>/.test(t)) { s = t.replace(/^<\?[\s\S]*?\?>/, ''); continue; }
+    if (/^<!--[\s\S]*?-->/.test(t)) { s = t.replace(/^<!--[\s\S]*?-->/, ''); continue; }
+    const doc = /^<!DOCTYPE(?:[^>\[]|\[[\s\S]*?\])*>/i.exec(t);
+    if (doc) { s = t.slice(doc[0].length); continue; }
+    s = t;
+    break;
+  }
+  const m = /^<svg(?=[\s/>])([^>]*)>/i.exec(s);
+  return m ? { attrs: m[1]! } : null;
+}
+
+function svgAttr(attrs: string, name: string): string | undefined {
+  const re = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i');
+  const m = re.exec(attrs);
+  return m ? (m[1] ?? m[2] ?? m[3]) : undefined;
+}
+
+function svgLength(value: string | undefined): number | null {
+  if (value === undefined) return null;
+  const m = /^\s*([+-]?(?:\d+\.?\d*|\.\d+))(?:px)?\s*$/.exec(value);
+  return m ? Number(m[1]) : null;
+}
+
+/** Whether an SVG's own dimensions are square: a square viewBox, or equal numeric width and height. */
+function squareSvg(text: string): boolean {
+  const root = svgRoot(text);
+  if (!root) return false;
+  let square = false;
+  const viewBox = svgAttr(root.attrs, 'viewBox');
+  if (viewBox !== undefined) {
+    const parts = viewBox.trim().split(/[\s,]+/).map(Number);
+    if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n)) || parts[2]! <= 0 || parts[3]! <= 0 || Math.abs(parts[2]! - parts[3]!) > 1e-6) return false;
+    square = true;
+  }
+  const w = svgLength(svgAttr(root.attrs, 'width'));
+  const h = svgLength(svgAttr(root.attrs, 'height'));
+  if (w !== null || h !== null) {
+    if (w === null || h === null || w <= 0 || h <= 0 || Math.abs(w - h) > 1e-6) return false;
+    square = true;
+  }
+  return square;
+}
+
+/** Reads and checks a brand asset before anything is written: a regular SVG, and square for the icon. */
+export function brandAsset(flag: 'logo' | 'icon', value: string, cwd: string): { path: string; bytes: Buffer } {
+  const abs = path.resolve(cwd, value);
+  const st = fs.lstatSync(abs, { throwIfNoEntry: false });
+  if (!st) throw new Error(`--${flag} ${JSON.stringify(value)} does not exist`);
+  if (!st.isFile()) throw new Error(`--${flag} ${JSON.stringify(value)} is not a regular file`);
+  const bytes = fs.readFileSync(abs);
+  const text = bytes.toString('utf8');
+  if (!svgRoot(text)) throw new Error(`--${flag} ${JSON.stringify(value)} is not an SVG`);
+  if (flag === 'icon' && !squareSvg(text)) throw new Error(`--icon ${JSON.stringify(value)} is not a square SVG`);
+  return { path: abs, bytes };
+}
+
+/** Resolves the asset paths against the folder the command runs in, checking them before any write. */
+export function resolveBrandAssets(brand: Record<string, string>, cwd: string): Record<string, string> {
+  const out = { ...brand };
+  for (const flag of ['logo', 'icon'] as const) if (out[flag]) out[flag] = brandAsset(flag, out[flag]!, cwd).path;
+  return out;
+}
+
+/** `--icon` needs its ground unless the project already has one. */
+export function checkIconGround(brand: Record<string, string>, hasExisting: boolean): void {
+  if (brand.icon && !brand['icon-ground'] && !hasExisting) throw new Error('--icon needs --icon-ground, the CSS colour the icon is drawn on');
+}
+
+/** Whether an app configuration declares `iconGround` (a real key, not the template's comment about it). */
+export const hasConfigIconGround = (text: string): boolean => /^[ \t]*iconGround\s*:/m.test(text);
+
+/** The `iconGround` value an app configuration declares, unquoted; null when it has none. */
+export function configIconGround(text: string): string | null {
+  const m = /^[ \t]*iconGround\s*:\s*(['"])((?:\\.|(?!\1).)*)\1/m.exec(text);
+  return m ? m[2]!.replace(/\\(['"\\])/g, '$1') : null;
+}
+
+/**
+ * The brand as the manifest records it: the copied asset paths are the project's own `/logo.svg` and `/app-icon.svg`,
+ * never a path on the machine that ran the command. An update or a replay needs only the manifest, not the source files.
+ */
+export function manifestBrand(brand: Record<string, string>): Record<string, string> {
+  const out = { ...brand };
+  if (out.logo) out.logo = '/logo.svg';
+  if (out.icon) out.icon = '/app-icon.svg';
+  return out;
 }

@@ -50,7 +50,7 @@ rebuilding each page on Meridian's components, the fake API, and reading what th
 Copies the template (without `.git`, the Atlas, card previews and page specifications, `docs/`, `decisions/`,
 `CONTRIBUTING.md`, the changelog, and Meridian's own tests: of `tests/`, only `setup.ts`, which is Meridian's, and `examples/`, the team's starting
 point, ship), installs the skill into the new project (see below), writes the manifest, and prints the next step. Brand
-arguments (`--name`, `--hex`, …) pass through to `scripts/brand.ts --product`. Replaces the skill's step that gets the
+arguments (`--name`, `--hex`, `--logo`, `--icon`, `--icon-ground`, `--theme`, …) pass through to `scripts/brand.ts --product`; a logo or icon path is read from the folder the command runs in, and the manifest records the project's own `/logo.svg` and `/app-icon.svg`, not the source path. Replaces the skill's step that gets the
 template and deletes what a product does not need.
 
 ### `adopt`
@@ -77,7 +77,8 @@ Then, in this order:
 3. Replaces their global stylesheet with the template's `app/globals.css`, keeping theirs as `app/globals.before.css`
    for the agent to port from.
 4. Runs `scripts/brand.ts --existing` with the brand arguments given (or the name from their `package.json`): the name,
-   the accent and the contrast check. Then it writes Meridian's managed block into their `AGENTS.md`, and `docs/brief.md`
+   the accent, the logo, the icon, the icon ground, the theme and the contrast check; a logo or icon path is read from
+   the project folder, and the manifest records the project's own `/logo.svg` and `/app-icon.svg`. Then it writes Meridian's managed block into their `AGENTS.md`, and `docs/brief.md`
    when they have none.
 5. Installs the skill and writes the manifest.
 6. Runs their package manager's install (pnpm with `--no-frozen-lockfile`, since adopt has just changed `package.json`), `next typegen` and `tsc --noEmit`, and prints the result and the next step:
@@ -202,12 +203,23 @@ the kept-deletion entries it wrote, leaving the register as it found it.
 
 ### `brand`
 
-`npx zz-meridian@<installed version> brand [brand flags] [--allow-dirty]` changes the brand of a project with no hand
-edits. It rebuilds the old and the new brand from the running release (never from the working copy), refuses when any
-brand output differs from what the release generated (so it cannot overwrite the team's work), and then writes the brand
-outputs, `src/app.config.ts` and the manifest together or changes nothing. It refuses during an update session, and when
-the project's manifest version is not the running one (run `update` first). It is distinct from `update`, which replays
-the recorded brand; the product's own `pnpm brand` stays a local edit that the next update would stage.
+`npx zz-meridian@<installed version> brand [brand flags] [--allow-dirty]` shows or changes the brand of a project with
+no hand edits. With no brand flag it changes nothing and prints the brand as it is now, one line each for name, colour,
+logo, icon, icon ground and theme, with the flag that changes each part under it and what an unset one uses instead;
+that needs no clean git tree.
+
+With flags it rebuilds the old and the new brand from the running release (never from the working copy), refuses when
+any brand output differs from what the release generated (so it cannot overwrite the team's work), and then writes the
+copied logo (`public/logo.svg`) and icon (`public/app-icon.svg`), the brand outputs, `src/app.config.ts` and the manifest
+together or changes nothing. `--logo` and `--icon` take paths from the folder the command runs in; a missing file, a
+file that is not an SVG or an icon that is not square is refused in one sentence before anything is written. `--icon`
+is refused without `--icon-ground`, the CSS colour the icon is drawn on, unless the project already has an `iconGround`.
+The manifest records `/logo.svg` and `/app-icon.svg`, the project's own paths, never a path on someone's computer, and
+`src/app.config.ts` and `public/` are the project's own: `update` never touches them and later updates do not need the
+original logo or icon file. If a write fails half way, every written file is put back, the copied logo and icon included.
+It refuses a change during an update session, when the project's manifest version is not the running one (run `update`
+first), or on a dirty tree (`--allow-dirty` overrides). It is distinct from `update`, which replays the recorded brand;
+the product's own `pnpm brand` stays a local edit that the next update would stage.
 
 ## The manifest
 
@@ -221,7 +233,7 @@ manifest and leaves the files on disk. The manifest moves only when an update is
 {
   "version": "0.2.0",
   "route": "adopt",
-  "brand": { "name": "Acme Ops", "hex": "#2E6BE4" },
+  "brand": { "name": "Acme Ops", "hex": "#2E6BE4", "logo": "/logo.svg", "icon": "/app-icon.svg", "icon-ground": "#10131c" },
   "files": { "src/components/ui/button/index.tsx": "sha256-…" }
 }
 ```

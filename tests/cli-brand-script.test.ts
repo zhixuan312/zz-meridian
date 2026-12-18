@@ -53,7 +53,7 @@ async function pool<T>(tasks: (() => Promise<T>)[], width = 8): Promise<T[]> {
   return out;
 }
 
-const MISSING = ['--name', '--workspace', '--timezone', '--package', '--accent', '--theme', '--currency', '--user', '--role', '--hex', '--hue', '--chroma', '--accent-name'];
+const MISSING = ['--name', '--workspace', '--timezone', '--package', '--accent', '--theme', '--currency', '--user', '--role', '--hex', '--hue', '--chroma', '--logo', '--icon', '--icon-ground', '--accent-name'];
 const UNSAFE = ['/../../../../escaped', '../escape', 'a/b', "owner's", '.', ''];
 
 type Results = {

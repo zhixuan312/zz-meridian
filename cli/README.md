@@ -34,12 +34,17 @@ The journey from that command to the standard — the order of the steps and wha
 npx zz-meridian@latest adopt [brand flags]        # bring Meridian into this Next.js App Router project
 npx zz-meridian@latest create <dir> [brand flags] # start a new dashboard
 npx zz-meridian@latest update [--dry-run] [--verbose] # update this project (the dry-run writes nothing)
-npx zz-meridian@<version> brand [brand flags]     # rebrand this project, with the version in .meridian/manifest.json
+npx zz-meridian@<version> brand [brand flags]     # show the brand, or change it, with the version in .meridian/manifest.json
 npx zz-meridian@latest skill [--global]           # install only the agent skill
 ```
 
-Brand flags: `--name "Acme Ops"`, `--hex '#2E6BE4'` (or `--hue 250 --chroma 0.14`, or `--accent indigo|cobalt|jade|graphite`), `--theme dark|light`,
-`--workspace`, `--timezone`, `--currency`, `--user`, `--role`. `--workspace` sets `app.workspace`, the environment named
+Brand flags: `--name "Acme Ops"`, `--hex '#2E6BE4'` (or `--hue 250 --chroma 0.14`, or `--accent meridian|indigo|cobalt|jade|graphite`), `--theme dark|light`,
+`--logo <path to an SVG>`, `--icon <path to a square SVG>`, `--icon-ground <CSS colour>`,
+`--workspace`, `--timezone`, `--currency`, `--user`, `--role`. `--logo` copies the SVG to `public/logo.svg` and sets
+`logo: '/logo.svg'` in `app`; `--icon` copies a square SVG to `public/app-icon.svg` and sets `icon: '/app-icon.svg'`.
+`--icon-ground` is the CSS colour the icon is drawn on; `--icon` without it is refused unless the project already has an
+`iconGround`. A logo or icon path is read from the folder the command runs in; a missing file, a file that is not an SVG
+or an icon that is not square is refused in one sentence before anything is written. `--workspace` sets `app.workspace`, the environment named
 in a page's kicker ("Production"); it does not touch the navigation workspaces.
 `--timezone` must be accepted by `Intl.DateTimeFormat`, for example `UTC` or `Europe/London`; an unsupported zone is refused rather than saved.
 Quoted brand strings remain literal values across repeated rebranding; changing a role does not rewrite the person's existing name.
@@ -98,11 +103,16 @@ writes nothing; run it first.
   lists every file.
 
 **brand** changes the brand of a project built on Meridian with no hand edits: it rebuilds the brand outputs (tokens and
-styles) and `src/app.config.ts` for the new flags and records them in the manifest together, or changes nothing. It
-refuses when one of those outputs was edited, while an update is open, or on a dirty tree (unless `--allow-dirty`). Run
-it with the version the manifest records. The project's own `pnpm brand` still works, but its changes count as your edits.
-If a write fails, rollback attempts every changed file. A failed restore names each affected path and its error;
-recover those files before retrying rather than assuming the original tree was restored.
+styles) and `src/app.config.ts` for the new flags, copies `--logo` to `public/logo.svg` and `--icon` to
+`public/app-icon.svg`, and records the new brand and baseline hashes in the manifest together, or changes nothing. The
+manifest records the project's own `/logo.svg` and `/app-icon.svg`, never a path on your computer, and `src/app.config.ts`
+and `public/` are the project's own: an `update` keeps the logo and the icon without needing the original files. With no
+brand flag, `brand` changes nothing and prints the brand as it is now (name, colour, logo, icon, icon ground, theme),
+with the flag that changes each part and what an unset one uses instead; that needs no clean git tree. It refuses a
+change when a brand output was edited, while an update is open, or on a dirty tree (unless `--allow-dirty`). Run it with
+the version the manifest records. The project's own `pnpm brand` still works, but its changes count as your edits.
+If a write fails, rollback attempts every changed file, the copied logo and icon included. A failed restore names each
+affected path and its error; recover those files before retrying rather than assuming the original tree was restored.
 Update and brand write replacements through private temporary directories beside their destinations, so an existing
 temporary-path symbolic link cannot redirect a write. A failed replacement cleans up its own temporary output.
 

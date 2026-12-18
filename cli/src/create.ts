@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { managedPaths } from './ownership.js';
 import { BRIEF_TEMPLATE, command, managedBlock, upsertManagedBlock } from './context.js';
-import { VERSION, brandArgs, effectiveBrand, hasCommand, inside, installSkill, payloadBytes, payloadFiles, run, sha256, writeIn, writeManifest } from './files.js';
+import { VERSION, brandArgs, checkIconGround, effectiveBrand, hasCommand, hasConfigIconGround, inside, installSkill, manifestBrand, payloadBytes, payloadFiles, resolveBrandAssets, run, sha256, writeIn, writeManifest } from './files.js';
 
 export type CreateOptions = { dir: string; brand: Record<string, string>; install: boolean };
 
@@ -17,7 +17,11 @@ export function create(o: CreateOptions): number {
   if (fs.existsSync(root) && fs.readdirSync(root).length) return fail(`${root} exists and is not empty: name a new folder`);
 
   let brand: Record<string, string>;
-  try { brand = effectiveBrand(o.brand); } catch (e) { return fail((e as Error).message); }
+  try {
+    brand = effectiveBrand(o.brand);
+    brand = resolveBrandAssets(brand, process.cwd());
+    checkIconGround(brand, hasConfigIconGround(payloadBytes('src/app.config.ts').toString('utf8')));
+  } catch (e) { return fail((e as Error).message); }
 
   for (const rel of payloadFiles()) {
     if (rel.startsWith('skills/')) continue;
@@ -62,7 +66,7 @@ export function create(o: CreateOptions): number {
   const managed = managedPaths([...payloadFiles().filter((f) => f.startsWith('skills/') || onDisk.includes(f))], 'create', onDisk);
   for (const rel of onDisk) if (!managed.has(rel)) delete files[rel];
   installSkill(root, files);
-  writeManifest(root, { version: VERSION, route: 'create', brand, files });
+  writeManifest(root, { version: VERSION, route: 'create', brand: manifestBrand(brand), files });
 
   if (hasCommand('git')) run('git', ['init', '-q'], root);
   if (o.install && run(install[0], install[1], root).status !== 0) return fail(`${install[0]} ${install[1].join(' ')} failed (above); run it again in ${root}`);

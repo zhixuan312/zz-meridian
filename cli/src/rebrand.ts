@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { BRAND_FLAGS, VERSION, brandArgs, effectiveBrand, inside, manifestText, run, sha256, type Manifest } from './files.js';
+import { BRAND_FLAGS, VERSION, accentNames, brandArgs, brandAsset, checkIconGround, configIconGround, effectiveBrand, hasConfigIconGround, inside, manifestBrand, manifestText, run, sha256, type Manifest } from './files.js';
 import { managedPaths, parseManifest } from './ownership.js';
 import { replayRelease, runningRelease } from './replay.js';
 import { writeAtomic } from './session.js';
@@ -50,6 +50,66 @@ function read(root: string, rel: string): Buffer | null {
 
 const hashOf = (b: Buffer | null) => (b ? sha256(b) : null);
 
+/** One app config string value under a real key, unquoted; null when unset or only a comment. */
+function configValue(text: string, key: string): string | null {
+  const m = new RegExp(`^[ \\t]*${key}\\s*:\\s*(['"])((?:\\\\.|(?!\\1).)*)\\1`, 'm').exec(text);
+  return m ? m[2]!.replace(/\\(['"\\])/g, '$1') : null;
+}
+
+/** `brand` with no flag: the brand the project holds now and the flag that changes each part. Read-only; needs no clean tree. */
+export function brandStatus(root: string, log: (line: string) => void): number {
+  let text: string;
+  try { text = fs.readFileSync(inside(root, APP_CONFIG), 'utf8'); } catch (e) {
+    log(`zz-meridian brand: ${APP_CONFIG} cannot be read (${(e as Error).message})`);
+    return 1;
+  }
+  let recorded: Record<string, string> = {};
+  try { recorded = parseManifest(fs.readFileSync(inside(root, MANIFEST), 'utf8')).brand; } catch { /* the config says what it holds; the manifest only adds a colour */ }
+  const name = configValue(text, 'name');
+  const accent = configValue(text, 'accent');
+  const logo = configValue(text, 'logo');
+  const icon = configValue(text, 'icon');
+  const iconGround = configValue(text, 'iconGround');
+  const theme = configValue(text, 'theme');
+  const presets = accentNames().join('|');
+
+  let colour: string;
+  let colourFlag: string;
+  if (accent === 'brand') {
+    if (recorded.hex) {
+      colour = recorded.hex;
+      colourFlag = `--hex '${recorded.hex}'`;
+    } else if (recorded.hue !== undefined) {
+      const chroma = recorded.chroma ?? '0.16';
+      colour = `hue ${recorded.hue}, chroma ${chroma}`;
+      colourFlag = `--hue ${recorded.hue} --chroma ${chroma}`;
+    } else {
+      colour = 'brand (a custom accent)';
+      colourFlag = `--hex '#RRGGBB' | --hue <hue> --chroma <chroma>`;
+    }
+  } else if (accent) {
+    colour = accent;
+    colourFlag = `--accent ${presets} | --hex '#RRGGBB'`;
+  } else {
+    colour = `unset (the default accent, ${accentNames()[0]}, is used)`;
+    colourFlag = `--accent ${presets} | --hex '#RRGGBB'`;
+  }
+
+  const rows: [string, string, string][] = [
+    ['name', name ?? 'unset', name ? `--name ${JSON.stringify(name)}` : '--name "<Product>"'],
+    ['colour', colour, colourFlag],
+    ['logo', logo ?? 'unset (the default mark is used)', '--logo <path to an SVG>'],
+    ['icon', icon ?? (logo ? 'unset (drawn from the logo)' : 'unset (drawn from the default mark)'), '--icon <path to a square SVG>'],
+    ['icon ground', iconGround ?? 'unset (the accent colour is used)', '--icon-ground <CSS colour>'],
+    ['theme', theme ?? 'unset (the system theme is used)', '--theme dark|light'],
+  ];
+  for (const [label, value, flag] of rows) {
+    log(`${label}: ${value}`);
+    log(`  change with: ${flag}`);
+  }
+  return 0;
+}
+
 /** Rebrands the project at `ctx.root`; 0 when rebranded or nothing to change, 1 when refused. Nothing changes on a refusal. */
 export function rebrand(ctx: RebrandContext, change: Record<string, string>, { allowDirty }: { allowDirty: boolean }): number {
   try {
@@ -82,8 +142,27 @@ function attempt(ctx: RebrandContext, change: Record<string, string>, allowDirty
     if (git.stdout.trim()) throw new Refusal('the git tree has uncommitted changes. Commit or stash them first, so the rebrand is one reviewable diff (or pass --allow-dirty).');
   }
 
-  const merged = mergeBrand(manifest.brand, change);
-  if (same(merged, effectiveBrand(manifest.brand))) { log('brand: nothing to change'); return 0; }
+  const configBefore = read(root, APP_CONFIG);
+  if (!configBefore) throw new Refusal(`${APP_CONFIG} is missing; branding changes it, so the rebrand cannot run`);
+  const configText = configBefore.toString('utf8');
+
+  // A logo or icon is read from the folder the command runs in before anything changes, and kept as bytes for the
+  // transaction; the manifest records only the project's own path, so later updates never need the source file.
+  const resolvedChange = { ...change };
+  const copies: { rel: string; src: Buffer }[] = [];
+  try {
+    if (change.logo) { const a = brandAsset('logo', change.logo, root); resolvedChange.logo = a.path; copies.push({ rel: 'public/logo.svg', src: a.bytes }); }
+    if (change.icon) { const a = brandAsset('icon', change.icon, root); resolvedChange.icon = a.path; copies.push({ rel: 'public/app-icon.svg', src: a.bytes }); }
+    checkIconGround(resolvedChange, hasConfigIconGround(configText));
+  } catch (e) { throw new Refusal((e as Error).message); }
+
+  const merged = mergeBrand(manifest.brand, resolvedChange);
+  if (change.icon && !change['icon-ground'] && !merged['icon-ground']) {
+    const ground = configIconGround(configText);
+    if (ground) merged['icon-ground'] = ground;
+  }
+  const recorded = manifestBrand(merged);
+  if (!change.logo && !change.icon && same(merged, effectiveBrand(manifest.brand))) { log('brand: nothing to change'); return 0; }
 
   // The old baseline must be reproduced exactly, or the recorded hashes say nothing about what the release wrote.
   const old = ctx.replay(manifest.brand);
@@ -91,7 +170,7 @@ function attempt(ctx: RebrandContext, change: Record<string, string>, allowDirty
   const drift = Object.entries(manifest.files).filter(([p, h]) => oldManaged.has(p) && old.hashes.get(p) !== h).map(([p]) => p).sort();
   if (drift.length) throw new Refusal(`the release does not reproduce the recorded baseline for the current brand, so the recorded hashes cannot be trusted:${listed(drift)}\nNothing was changed.`);
 
-  const next = ctx.replay(merged);
+  const next = ctx.replay(recorded);
   const managed = managedPaths(next.payload, manifest.route, [...old.hashes.keys(), ...next.hashes.keys()]);
   const affected = [...managed].filter((p) => (old.hashes.get(p) ?? null) !== (next.hashes.get(p) ?? null)).sort();
 
@@ -100,10 +179,8 @@ function attempt(ctx: RebrandContext, change: Record<string, string>, allowDirty
   const edited = affected.filter((p) => hashOf(before.get(p)!) !== (old.hashes.get(p) ?? null));
   if (edited.length) throw new Refusal(`these brand outputs differ from what the release generated, so a rebrand would overwrite your work:${listed(edited)}\nRevert them (or move the change somewhere else), then run brand again. Nothing was changed.`);
 
-  const configBefore = read(root, APP_CONFIG);
-  if (!configBefore) throw new Refusal(`${APP_CONFIG} is missing; branding changes it, so the rebrand cannot run`);
   let configAfter: string;
-  try { configAfter = ctx.brandConfig(configBefore.toString('utf8'), change); } catch (e) { throw new Refusal(`${APP_CONFIG} cannot be rebranded: ${(e as Error).message}. Nothing was changed.`); }
+  try { configAfter = ctx.brandConfig(configText, resolvedChange); } catch (e) { throw new Refusal(`${APP_CONFIG} cannot be rebranded: ${(e as Error).message}. Nothing was changed.`); }
 
   // The new bytes, checked against the replay's hashes before anything is written.
   const bytes = new Map<string, Buffer | null>();
@@ -117,9 +194,12 @@ function attempt(ctx: RebrandContext, change: Record<string, string>, allowDirty
 
   const files = { ...manifest.files };
   for (const p of affected) { const h = next.hashes.get(p); if (h === undefined) delete files[p]; else files[p] = h; }
-  const manifestAfter = manifestText({ ...manifest, brand: merged, files });
+  const manifestAfter = manifestText({ ...manifest, brand: recorded, files });
 
-  // Write everything, the manifest last; any failure puts every preimage back.
+  // Check the copied files' destinations before writing: a directory or link there is a refusal, not a write failure.
+  const copyBefore = new Map(copies.map((c) => [c.rel, read(root, c.rel)]));
+
+  // Write everything, the manifest last; any failure puts every preimage back, copied logo and icon included.
   const touched: { rel: string; was: Buffer | null; mode?: number }[] = [];
   const modeOf = (rel: string) => fs.lstatSync(inside(root, rel), { throwIfNoEntry: false })?.mode;
   const put = (rel: string, data: Buffer | string | null) => {
@@ -129,24 +209,31 @@ function attempt(ctx: RebrandContext, change: Record<string, string>, allowDirty
     else writeAtomic(abs, data, modeOf(rel));
   };
   try {
+    for (const c of copies) put(c.rel, c.src);
     for (const p of affected) put(p, bytes.get(p)!);
-    if (configAfter !== configBefore.toString('utf8')) put(APP_CONFIG, configAfter);
+    if (configAfter !== configText) put(APP_CONFIG, configAfter);
     put(MANIFEST, manifestAfter);
   } catch (e) {
     const unrestored: string[] = [];
     for (const t of touched.reverse()) {
       try {
-        if (t.was === null) fs.rmSync(inside(root, t.rel), { force: true });
-        else writeAtomic(inside(root, t.rel), t.was, t.mode);
+        if (t.was === null) {
+          fs.rmSync(inside(root, t.rel), { force: true });
+          try { fs.rmdirSync(path.dirname(inside(root, t.rel))); } catch { /* the folder was there before or holds other files */ }
+        } else writeAtomic(inside(root, t.rel), t.was, t.mode);
       } catch (restoreError) { unrestored.push(`${t.rel}: ${(restoreError as Error).message}`); }
     }
     if (unrestored.length) throw new Refusal(`a write failed (${(e as Error).message}); rollback is incomplete. Recover these files before retrying:\n${unrestored.map((line) => `  ${line}`).join('\n')}`);
     throw new Refusal(`a write failed (${(e as Error).message}); every file was put back. Nothing was changed.`);
   }
 
-  log(`brand: ${Object.entries(merged).map(([k, v]) => `${k}=${v}`).join(' ')}`);
+  log(`brand: ${Object.entries(recorded).map(([k, v]) => `${k}=${v}`).join(' ')}`);
   for (const p of affected) log(`  ${bytes.get(p) === null ? 'removed' : before.get(p) === null ? 'added' : 'updated'} ${p}`);
-  if (configAfter !== configBefore.toString('utf8')) log(`  updated ${APP_CONFIG}`);
+  for (const c of copies) {
+    const was = copyBefore.get(c.rel) ?? null;
+    if (hashOf(was) !== hashOf(c.src)) log(`  ${was === null ? 'added' : 'updated'} ${c.rel}`);
+  }
+  if (configAfter !== configText) log(`  updated ${APP_CONFIG}`);
   log(`  updated ${MANIFEST}`);
   return 0;
 }
@@ -159,6 +246,7 @@ export function brandCommand({ root, flags, allowDirty }: { root: string; flags:
   // (in `adopt` and `create`), where `brand` let it out as a stack trace.
   let brand: Record<string, string>;
   try { brand = effectiveBrand(flags); } catch (e) { log(`zz-meridian brand: ${(e as Error).message}`); return 1; }
+  if (Object.keys(brand).length === 0) return brandStatus(root, log);
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'zz-meridian-brand-'));
   const replays = new Map<string, ReturnType<RebrandContext['replay']>>();
   let n = 0;

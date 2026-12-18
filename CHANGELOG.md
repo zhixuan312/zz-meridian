@@ -2,6 +2,13 @@
 
 Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very large feature release, is a major. Whatever the number, an entry says under Breaking what breaks and what to do instead.
 
+## [Unreleased]
+
+### Added
+
+- `zz-meridian brand` sets the logo and the installed icon as well: `--logo`, `--icon` and `--icon-ground`.
+- `zz-meridian brand` with no flag shows the project's brand and how to change each part.
+
 ## [0.42.2] · 2026-12-18
 
 ### Fixed

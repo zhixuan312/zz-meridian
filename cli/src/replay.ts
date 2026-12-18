@@ -136,6 +136,23 @@ function hashTree(root: string): Map<string, string> {
  */
 function replayTree(pkgRoot: string, route: 'adopt' | 'create', brand: Record<string, string>, scratch: string, moduleType: boolean): { project: string; hashes: Map<string, string> } {
   const cli = path.join(pkgRoot, 'dist', 'cli.js');
+  // The manifest records the project's own `/logo.svg` and `/app-icon.svg`, never a path on the machine that ran brand.
+  // A replay has no such files before it starts, so it hands the release small valid SVG source files of its own.
+  const source = { ...brand };
+  if (source.logo || source.icon) {
+    const dir = fs.mkdtempSync(path.join(scratch, 'brand-'));
+    if (source.logo) {
+      const f = path.join(dir, 'logo.svg');
+      fs.writeFileSync(f, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="#2E6BE4"/></svg>\n');
+      source.logo = f;
+    }
+    if (source.icon) {
+      const f = path.join(dir, 'app-icon.svg');
+      fs.writeFileSync(f, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#10131c"/></svg>\n');
+      source.icon = f;
+      if (!source['icon-ground']) source['icon-ground'] = '#10131c';
+    }
+  }
   let project: string;
   let args: string[];
   if (route === 'adopt') {
@@ -145,11 +162,11 @@ function replayTree(pkgRoot: string, route: 'adopt' | 'create', brand: Record<st
       fs.mkdirSync(path.dirname(abs), { recursive: true });
       fs.writeFileSync(abs, content);
     }
-    args = [cli, 'adopt', '--allow-dirty', '--no-install', ...brandArgs(brand)];
+    args = [cli, 'adopt', '--allow-dirty', '--no-install', ...brandArgs(source)];
   } else {
     // create refuses a folder that exists, so it gets a name that does not, inside a folder of its own.
     project = path.join(fs.mkdtempSync(path.join(scratch, 'create-')), 'project');
-    args = [cli, 'create', project, '--no-install', ...brandArgs(brand)];
+    args = [cli, 'create', project, '--no-install', ...brandArgs(source)];
   }
   const r = run(process.execPath, args, route === 'adopt' ? project : scratch, true);
   const failed = failure(`replayed ${route}`, r);

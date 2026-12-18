@@ -47,8 +47,8 @@ own and list them in the hand-over, so the project keeps only what earns its pla
 Migrate in place, page by page, keeping their data layer.
 
 **Run `adopt`.** Run `npx zz-meridian@latest adopt` in their project, after "Before you change anything", with the
-brand flags the skill's decisions step settles (`--name`, `--hex` or `--accent`, `--workspace`, `--timezone`,
-`--currency`), and commit what it changed as one commit before building on it: that is the diff a reviewer reads to see what Meridian brought. It copies Meridian's tokens, styles, components,
+brand flags the skill's decisions step settles (`--name`, `--hex` or `--accent`, `--logo`, `--icon` with
+`--icon-ground`, `--theme`, `--workspace`, `--timezone`, `--currency`), and commit what it changed as one commit before building on it: that is the diff a reviewer reads to see what Meridian brought. It copies Meridian's tokens, styles, components,
 gates and scripts in; merges the dependencies and scripts it needs into their `package.json`; adds `@meridian/*`
 (`src/*`) to `tsconfig.json`, keeping theirs as `tsconfig.before.json` when it carries comments or trailing commas,
 which JSON cannot hold; replaces their global stylesheet, keeping theirs beside it as `*.before.css` to port

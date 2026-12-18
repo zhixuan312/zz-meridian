@@ -1,5 +1,6 @@
 // @vitest-environment node
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -131,14 +132,21 @@ async function png(name: string): Promise<Png> {
   return decodePng(new Uint8Array(await res.arrayBuffer()));
 }
 
+let root = '';
 let dir = '';
 let logo = '';
 let squareLogo = '';
 let appIcon = '';
+let cwd: ReturnType<typeof vi.spyOn> | undefined;
 
 beforeAll(() => {
+  // The route reads its tokens and public SVG from process.cwd(); a temporary root keeps the fixtures out of the
+  // checkout's real public/ folder.
+  const real = process.cwd();
+  root = fs.mkdtempSync(path.join(os.tmpdir(), `zz-icon-route-${process.pid}-`));
+  fs.cpSync(path.join(real, 'tokens'), path.join(root, 'tokens'), { recursive: true });
   const name = `zz-icon-test-${process.pid}-${Date.now()}`;
-  dir = path.join(process.cwd(), 'public', name);
+  dir = path.join(root, 'public', name);
   fs.mkdirSync(dir, { recursive: true });
   logo = `/${name}/logo.svg`;
   squareLogo = `/${name}/logo-square.svg`;
@@ -146,10 +154,12 @@ beforeAll(() => {
   fs.writeFileSync(path.join(dir, 'logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#e3b56d"/></svg>');
   fs.writeFileSync(path.join(dir, 'logo-square.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#e3b56d"/></svg>');
   fs.writeFileSync(path.join(dir, 'app-icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#5d6499"/><rect x="25" y="25" width="50" height="50" fill="#ffffff"/></svg>');
+  cwd = vi.spyOn(process, 'cwd').mockReturnValue(root);
 });
 
 afterAll(() => {
-  fs.rmSync(dir, { recursive: true, force: true });
+  cwd?.mockRestore();
+  fs.rmSync(root, { recursive: true, force: true });
 });
 
 afterEach(() => {

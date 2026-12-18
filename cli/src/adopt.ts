@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  VERSION, brandArgs, checkSkill, effectiveBrand, inside, installArgs, installSkill, jsoncExtras, packageManager, payloadBytes, payloadFiles, readJsonc, readPayload, relativeImports,
+  VERSION, brandArgs, checkIconGround, checkSkill, effectiveBrand, hasConfigIconGround, inside, installArgs, installSkill, jsoncExtras, manifestBrand, packageManager, payloadBytes, payloadFiles, readJsonc, readPayload, relativeImports, resolveBrandAssets,
   run, runTool, sha256, writeIn, writeManifest,
 } from './files.js';
 import { BRIEF_TEMPLATE, managedBlock, upsertManagedBlock } from './context.js';
@@ -334,7 +334,11 @@ https://github.com/zhixuan312/zz-meridian/blob/master/skills/zz-meridian/referen
     own(rel, TS.test(rel) ? exactImports(rel, raw.toString('utf8'), known) : raw);
   }
   let config: string;
-  try { config = projectConfig(readPayload('src/app.config.ts'), routes(root, dir)); } catch (e) { return fail((e as Error).message); }
+  try {
+    config = projectConfig(readPayload('src/app.config.ts'), routes(root, dir));
+    brand = resolveBrandAssets(brand, root);
+    checkIconGround(brand, hasConfigIconGround(config));
+  } catch (e) { return fail((e as Error).message); }
   own('src/app.config.ts', exactImports('src/app.config.ts', config, known));
   own('scripts/verify.config.ts', verifyConfig());
   // Meridian's scripts are ES modules; a project whose package.json is not "type": "module" gets that for scripts/ only.
@@ -482,7 +486,7 @@ Rename or move them, then run adopt again.`);
   const files: Record<string, string> = {};
   for (const rel of [...owned, ...generated]) if (managed.has(rel)) files[rel] = sha256(fs.readFileSync(inside(root, rel)));
   installSkill(root, files);
-  writeManifest(root, { version: VERSION, route: 'adopt', brand, files });
+  writeManifest(root, { version: VERSION, route: 'adopt', brand: manifestBrand(brand), files });
 
   // ── Install and report type diagnostics (existing team code may still need repairs) ──────────────────
   let typed = 'not run (--no-install)';

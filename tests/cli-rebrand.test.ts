@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { sha256 } from '../cli/src/files.ts';
-import { brandCommand, mergeBrand, rebrand, type RebrandContext } from '../cli/src/rebrand.ts';
+import { VERSION, sha256 } from '../cli/src/files.ts';
+import { brandCommand, brandStatus, mergeBrand, rebrand, type RebrandContext } from '../cli/src/rebrand.ts';
 
 const tmp: string[] = [];
 afterEach(() => { for (const d of tmp.splice(0)) fs.rmSync(d, { recursive: true, force: true }); });
@@ -147,5 +147,169 @@ describe('brand with a flag it cannot use', () => {
     expect(code).toBe(1);
     expect(said.join('\n')).toMatch(/zz-meridian brand: --theme must be dark or light/);
     expect(snapshot(root)).toEqual(before);
+  });
+});
+
+
+describe('brand with no flag and the copied logo and icon', () => {
+  const SVG_LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 12"><rect width="24" height="12" fill="#E4572E"/></svg>\n';
+  const SVG_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#10131c"/></svg>\n';
+  const asset = (name: string, content: string) => {
+    const d = mk();
+    const p = path.join(d, name);
+    fs.writeFileSync(p, content);
+    return p;
+  };
+  const status = (root: string) => {
+    const lines: string[] = [];
+    expect(brandStatus(root, (line) => lines.push(line))).toBe(0);
+    return lines.join('\n');
+  };
+
+  it('prints the default brand for a fresh config and needs no manifest or clean tree', () => {
+    const root = mk();
+    put(root, { 'src/app.config.ts': "export const app = {\n  name: 'Acme Ops',\n  accent: 'indigo' as const,\n};\n", 'dirty.txt': 'uncommitted\n' });
+    const lines: string[] = [];
+    const spy = vi.spyOn(console, 'log').mockImplementation((l: unknown) => void lines.push(String(l)));
+    let code: number | undefined;
+    try { code = brandCommand({ root, flags: {}, allowDirty: false }); } finally { spy.mockRestore(); }
+    expect(code).toBe(0);
+    const text = lines.join('\n');
+    expect(text).toMatch(/^name: Acme Ops\n {2}change with: --name/m);
+    expect(text).toMatch(/^colour: indigo\n {2}change with: --accent /m);
+    expect(text).toMatch(/^logo: unset \(the default mark is used\)\n {2}change with: --logo <path to an SVG>/m);
+    expect(text).toMatch(/^icon: unset \(drawn from the default mark\)\n {2}change with: --icon <path to a square SVG>/m);
+    expect(text).toMatch(/^icon ground: unset \(the accent colour is used\)\n {2}change with: --icon-ground <CSS colour>/m);
+    expect(text).toMatch(/^theme: unset \(the system theme is used\)\n {2}change with: --theme dark\|light/m);
+  });
+
+  it('prints a fully branded config, reading a custom colour from the manifest', () => {
+    const root = mk();
+    put(root, {
+      'src/app.config.ts': "export const app = {\n  name: 'Acme Ops',\n  accent: 'brand' as const,\n  theme: 'dark',\n  logo: '/logo.svg',\n  icon: '/app-icon.svg',\n  iconGround: '#10131c',\n};\n",
+      '.meridian/manifest.json': JSON.stringify({ version: '0.5.0', route: 'create', brand: { name: 'Acme Ops', hex: '#2E6BE4' }, files: {} }, null, 2) + '\n',
+    });
+    const text = status(root);
+    expect(text).toMatch(/^colour: #2E6BE4\n {2}change with: --hex '#2E6BE4'/m);
+    expect(text).toMatch(/^logo: \/logo\.svg\n {2}change with: --logo/m);
+    expect(text).toMatch(/^icon: \/app-icon\.svg\n {2}change with: --icon/m);
+    expect(text).toMatch(/^icon ground: #10131c\n {2}change with: --icon-ground/m);
+    expect(text).toMatch(/^theme: dark\n {2}change with: --theme/m);
+  });
+
+  it('reads a config edited by hand, with no manifest, and says what an unset icon uses', () => {
+    const root = mk();
+    put(root, { 'src/app.config.ts': 'export const app = {\n  name: "Hand Co",\n  accent: \'jade\' as const,\n  logo: "/brand/logo.svg",\n  iconGround: "#222222",\n};\n' });
+    const text = status(root);
+    expect(text).toContain('name: Hand Co');
+    expect(text).toContain('colour: jade');
+    expect(text).toContain('logo: /brand/logo.svg');
+    expect(text).toMatch(/icon: unset \(drawn from the logo\)/);
+    expect(text).toContain('icon ground: #222222');
+    expect(text).toMatch(/theme: unset \(the system theme is used\)/);
+  });
+
+  it('refuses a missing logo from the command in one sentence and changes nothing', () => {
+    const root = mk();
+    put(root, {
+      'src/app.config.ts': "export const app = { name: 'Acme' };\n",
+      '.meridian/manifest.json': JSON.stringify({ version: VERSION, route: 'adopt', brand: OLD, files: {} }, null, 2) + '\n',
+    });
+    const before = snapshot(root);
+    const said: string[] = [];
+    const spy = vi.spyOn(console, 'error').mockImplementation((l: unknown) => void said.push(String(l)));
+    let code: number | undefined;
+    try { code = brandCommand({ root, flags: { logo: 'missing.svg' }, allowDirty: true }); } finally { spy.mockRestore(); }
+    expect(code).toBe(1);
+    expect(said.join('\n')).toBe('zz-meridian brand: --logo "missing.svg" does not exist');
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it('copies the logo and icon into public/ and records only project paths in the manifest', () => {
+    const root = project({ disk: { 'src/app.config.ts': "export const app = { name: 'Acme', iconGround: '#10131c' };\n" } });
+    const logo = asset('logo.svg', SVG_LOGO);
+    const icon = asset('icon.svg', SVG_ICON);
+    let seen: Record<string, string> | undefined;
+    const said: string[] = [];
+    const r = rebrand(ctx(root, { brandConfig: (text, change) => { seen = change; return `${text}// branded\n`; }, log: (l) => said.push(l) }), { logo, icon, 'icon-ground': '#10131c' }, { allowDirty: false });
+    expect(r).toBe(0);
+    expect(fs.readFileSync(path.join(root, 'public/logo.svg'), 'utf8')).toBe(SVG_LOGO);
+    expect(fs.readFileSync(path.join(root, 'public/app-icon.svg'), 'utf8')).toBe(SVG_ICON);
+    expect(seen?.logo).toBe(logo);
+    expect(seen?.icon).toBe(icon);
+    const m = manifest(root);
+    expect(m.brand).toEqual({ name: 'Acme', accent: 'indigo', logo: '/logo.svg', icon: '/app-icon.svg', 'icon-ground': '#10131c' });
+    expect(Object.keys(m.files).filter((p) => p.startsWith('public/'))).toEqual([]);
+    expect(JSON.stringify(m)).not.toContain(logo);
+    expect(said.join('\n')).toContain('added public/logo.svg');
+    expect(said.join('\n')).toContain('added public/app-icon.svg');
+  });
+
+  it('keeps the project iconGround when --icon is given without it', () => {
+    const root = project({ disk: { 'src/app.config.ts': "export const app = {\n  name: 'Acme',\n  iconGround: '#10131c',\n};\n" } });
+    const icon = asset('icon.svg', SVG_ICON);
+    expect(rebrand(ctx(root, { brandConfig: (text) => `${text}// branded\n` }), { icon }, { allowDirty: false })).toBe(0);
+    expect(manifest(root).brand['icon-ground']).toBe('#10131c');
+    expect(fs.readFileSync(path.join(root, 'public/app-icon.svg'), 'utf8')).toBe(SVG_ICON);
+  });
+
+  it('refuses a bad asset or an icon with no ground before touching the tree', () => {
+    const root = project();
+    const before = snapshot(root);
+    const icon = asset('icon.svg', SVG_ICON);
+    const wide = asset('wide.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 32"><rect width="64" height="32"/></svg>\n');
+    const txt = asset('text.svg', 'not an svg');
+    const cases: [Record<string, string>, RegExp][] = [
+      [{ logo: path.join(root, 'missing.svg') }, /--logo .* does not exist/],
+      [{ logo: txt }, /--logo .* is not an SVG/],
+      [{ icon: wide, 'icon-ground': '#10131c' }, /--icon .* is not a square SVG/],
+      [{ icon }, /--icon needs --icon-ground, the CSS colour the icon is drawn on/],
+    ];
+    for (const [change, message] of cases) {
+      const said: string[] = [];
+      expect(rebrand(ctx(root, { log: (l) => said.push(l) }), change, { allowDirty: false })).toBe(1);
+      expect(said.join('\n')).toMatch(message);
+      expect(snapshot(root)).toEqual(before);
+    }
+  });
+
+  it('puts copied logo and icon back, or removes them with an empty public/, when a later write fails', () => {
+    for (const existing of [null, SVG_ICON]) {
+      const root = project(existing ? { disk: { 'public/logo.svg': existing } } : {});
+      const before = snapshot(root);
+      const logo = asset('logo.svg', SVG_LOGO);
+      const icon = asset('icon.svg', SVG_ICON);
+      const rename = fs.renameSync;
+      let failed = false;
+      const spy = vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+        if (!failed && to === path.join(root, '.meridian/manifest.json')) { failed = true; throw new Error('manifest write refused'); }
+        return rename(from, to);
+      });
+      try {
+        expect(rebrand(ctx(root), { logo, icon, 'icon-ground': '#10131c' }, { allowDirty: false })).toBe(1);
+      } finally { spy.mockRestore(); }
+      expect(snapshot(root)).toEqual(before);
+      if (!existing) expect(fs.existsSync(path.join(root, 'public'))).toBe(false);
+    }
+  });
+
+  it('keeps the recorded logo and icon when another part of the brand changes', () => {
+    const root = project({
+      disk: {
+        'public/logo.svg': SVG_LOGO,
+        'public/app-icon.svg': SVG_ICON,
+      },
+    });
+    const m = manifest(root);
+    m.brand = { ...m.brand, logo: '/logo.svg', icon: '/app-icon.svg', 'icon-ground': '#10131c' };
+    fs.writeFileSync(path.join(root, '.meridian/manifest.json'), JSON.stringify(m, null, 2) + '\n');
+    git(root, 'add', '-A'); git(root, 'commit', '-qm', 'branded');
+    const calls: Record<string, string>[] = [];
+    const r = rebrand(ctx(root, { replay: (brand) => { calls.push(brand); return replay(brand); } }), { name: 'Beta Co' }, { allowDirty: false });
+    expect(r).toBe(0);
+    expect(manifest(root).brand).toMatchObject({ name: 'Beta Co', logo: '/logo.svg', icon: '/app-icon.svg', 'icon-ground': '#10131c' });
+    expect(calls.at(-1)).toMatchObject({ logo: '/logo.svg', icon: '/app-icon.svg', 'icon-ground': '#10131c' });
+    expect(fs.readFileSync(path.join(root, 'public/logo.svg'), 'utf8')).toBe(SVG_LOGO);
+    expect(fs.readFileSync(path.join(root, 'public/app-icon.svg'), 'utf8')).toBe(SVG_ICON);
   });
 });
