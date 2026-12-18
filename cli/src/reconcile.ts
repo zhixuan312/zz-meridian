@@ -2,7 +2,7 @@
 // every case it may not settle becomes a Migration.
 import { builtinModules } from 'node:module';
 import { upsertManagedBlock } from './context.js';
-import type { Migration } from './update-session.js';
+import type { Compared, Migration, Phase, Resolution } from './update-session.js';
 
 /** The dev dependencies and scripts adopt adds to a project, and `update` reconciles. */
 export const TOOLCHAIN = ['typescript', '@types/node', '@types/react', '@types/react-dom', 'tailwindcss', '@tailwindcss/postcss', 'eslint', 'eslint-config-next', 'vitest', '@vitejs/plugin-react', 'jsdom', '@testing-library/react', '@testing-library/dom', '@testing-library/jest-dom'];
@@ -47,7 +47,28 @@ export function satisfies(spec: string, version: string): boolean {
   return compare(v, M > 0 ? [M + 1, 0, 0] : m > 0 ? [0, m + 1, 0] : [0, 0, p + 1]) < 0;
 }
 
-const file = (id: string, summary: string, instructions: string, path: string): Migration => ({ id, summary, paths: [path], instructions, checks: [] });
+const valueOf = (v: unknown): string => (typeof v === 'string' ? v : JSON.stringify(v) ?? String(v));
+const file = (id: string, summary: string, instructions: string, path: string, extra: { compared?: Compared; broken?: boolean } = {}): Migration => ({ id, summary, paths: [path], instructions, checks: [], ...extra });
+
+export type AnsweredSession = { id: string; phase: Phase; migrations: Migration[]; resolutions: Resolution[] };
+
+/**
+ * Whether the most recent completed session holding this item answered it with the same two values. A session that is
+ * not complete or carries no two values (every one before 0.43.0) answers nothing; an item that says something is
+ * broken is always raised.
+ */
+export function alreadyAnswered(history: readonly AnsweredSession[], item: Migration): boolean {
+  if (item.broken || !item.compared) return false;
+  const holding = history
+    .filter((s) => s.phase === 'complete' && s.migrations.some((m) => m.id === item.id))
+    .sort((a, b) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
+  const last = holding[0];
+  if (!last) return false;
+  const prior = last.migrations.find((m) => m.id === item.id)!;
+  if (!prior.compared) return false;
+  if (prior.compared.project !== item.compared.project || prior.compared.release !== item.compared.release) return false;
+  return last.resolutions.some((r) => r.id === `migration:${item.id}`);
+}
 
 /**
  * Add or reconcile the declared dependencies and scripts of a team's package.json at the target template's specification.
@@ -97,17 +118,18 @@ export function reconcilePackage(teamText: string, template: Template, need: Nee
     const have = holder[name];
     const haveMin = minimum(have);
     const wantMin = minimum(spec);
-    const dep = (summary: string, how: string) => migrations.push(file(`dependency:${name}`, summary, how, 'package.json'));
+    const compared = { project: valueOf(have), release: spec };
+    const dep = (summary: string, how: string, extra: { compared?: Compared; broken?: boolean } = {}) => migrations.push(file(`dependency:${name}`, summary, how, 'package.json', extra));
     if (!haveMin || !wantMin) {
-      dep(`${name} is declared as ${JSON.stringify(have)}, a specification Meridian cannot compare`, `Meridian ${target === 'dependencies' ? 'needs' : 'tests with'} ${name} ${spec}. Replace the nonstandard requirement ${JSON.stringify(have)} with one that is at least ${spec}, or confirm in writing that your pinned source is compatible, then run the project's \`test:t1\`.`);
+      dep(`${name} is declared as ${JSON.stringify(have)}, a specification Meridian cannot compare`, `Meridian ${target === 'dependencies' ? 'needs' : 'tests with'} ${name} ${spec}. Replace the nonstandard requirement ${JSON.stringify(have)} with one that is at least ${spec}, or confirm in writing that your pinned source is compatible, then run the project's \`test:t1\`.`, { compared });
       continue;
     }
     const order = compare(haveMin, wantMin);
     if (order === 0) continue;
     if (order > 0) {
-      dep(`${name} ${have} is newer than the tested ${spec}`, `Meridian is tested against ${name} ${spec}; your ${have} is newer and was left as it is. Run the project's \`test:release\`, which builds with it, and read the ${name} release notes for breaking changes before relying on it.`);
+      dep(`${name} ${have} is newer than the tested ${spec}`, `Meridian is tested against ${name} ${spec}; your ${have} is newer and was left as it is. Run the project's \`test:release\`, which builds with it, and read the ${name} release notes for breaking changes before relying on it.`, { compared });
     } else if (haveMin[0] !== wantMin[0] && !written(name, have)) {
-      dep(`${name} ${have} is an older major than the tested ${spec}`, `Meridian is tested against ${name} ${spec}; your ${have} is a lower major and is incompatible. Follow the ${name} upgrade guide to reach ${spec}, then run the project's \`test:t1\`.`);
+      dep(`${name} ${have} is an older major than the tested ${spec}`, `Meridian is tested against ${name} ${spec}; your ${have} is a lower major and is incompatible. Follow the ${name} upgrade guide to reach ${spec}, then run the project's \`test:t1\`.`, { compared, broken: true });
     } else {
       // An older entry of the same major is compatible, and an entry Meridian wrote is Meridian's: raised where it is.
       // A lower major the team chose is theirs to upgrade, above.
@@ -122,11 +144,13 @@ export function reconcilePackage(teamText: string, template: Template, need: Nee
     ['pnpm.overrides', isObj(pkg.pnpm) && isObj(pkg.pnpm.overrides) ? pkg.pnpm.overrides : null],
   ];
   for (const name of new Set([...need.runtime, ...need.dev])) {
+    const release = template.dependencies?.[name] ?? template.devDependencies?.[name] ?? null;
     for (const [where, src] of overrideSources) {
-      if (src && Object.keys(src).some((k) => k === name || k.startsWith(`${name}@`))) {
-        migrations.push(file(`dependency-override:${name}`, `${where} overrides ${name}`, `Your ${where} entry for ${name} replaces the version Meridian is tested with. Remove it or confirm it still satisfies the target's tested requirement, then run the project's \`test:t1\`.`, 'package.json'));
-        break;
-      }
+      if (!src) continue;
+      const key = Object.keys(src).find((k) => k === name || k.startsWith(`${name}@`));
+      if (key === undefined) continue;
+      migrations.push(file(`dependency-override:${name}`, `${where} overrides ${name}`, `Your ${where} entry for ${name} replaces the version Meridian is tested with. Remove it or confirm it still satisfies the target's tested requirement, then run the project's \`test:t1\`.`, 'package.json', { compared: { project: valueOf(src[key]), release } }));
+      break;
     }
   }
 
@@ -143,7 +167,7 @@ export function reconcilePackage(teamText: string, template: Template, need: Nee
       scripts![name] = want;
       changes.push(`updated script ${name}`);
     } else if (have !== want) {
-      migrations.push(file(`script:${name}`, `script "${name}" differs from Meridian's`, `Your "${name}" script is ${JSON.stringify(have)} and was kept; Meridian's is ${JSON.stringify(want)}. Merge the two so the project's \`test:t1\` can call it, or leave yours if it already does the same work.`, 'package.json'));
+      migrations.push(file(`script:${name}`, `script "${name}" differs from Meridian's`, `Your "${name}" script is ${JSON.stringify(have)} and was kept; Meridian's is ${JSON.stringify(want)}. Merge the two so the project's \`test:t1\` can call it, or leave yours if it already does the same work.`, 'package.json', { compared: { project: valueOf(have), release: want } }));
     }
   }
 
@@ -160,7 +184,7 @@ export function reconcilePackage(teamText: string, template: Template, need: Nee
       delete scripts![name];
       changes.push(`removed script ${name}`);
     } else if (have === was) {
-      migrations.push(file(`script:${name}`, `script "${name}" is no longer part of Meridian's toolchain`, `Your "${name}" script is ${JSON.stringify(have)}, exactly what the previous release wrote, and this release no longer adds or maintains it. It was kept because the command it runs still exists. Move the work to \`test:t1\`, \`test:t2\` or \`test:release\` where it belongs, or leave it if it does the same work. The release removed \`gate\`, \`verify\`, \`audit\`, \`interactions\`, \`live\`, \`keyboard\` and \`vitals\`.`, 'package.json'));
+      migrations.push(file(`script:${name}`, `script "${name}" is no longer part of Meridian's toolchain`, `Your "${name}" script is ${JSON.stringify(have)}, exactly what the previous release wrote, and this release no longer adds or maintains it. It was kept because the command it runs still exists. Move the work to \`test:t1\`, \`test:t2\` or \`test:release\` where it belongs, or leave it if it does the same work. The release removed \`gate\`, \`verify\`, \`audit\`, \`interactions\`, \`live\`, \`keyboard\` and \`vitals\`.`, 'package.json', { compared: { project: have, release: null } }));
     } else {
       const lost = called !== undefined && shipped !== undefined && !shipped.has(called) ? called : null;
       migrations.push(file(
@@ -170,6 +194,7 @@ export function reconcilePackage(teamText: string, template: Template, need: Nee
           ? `Your "${name}" script is ${JSON.stringify(have)} and was kept, but it calls ${lost}, which the update removes: point it at the test command that replaced it (\`test:t1\`, \`test:t2\`, \`test:release\`) or your own script, then run the project's \`test:t1\`.`
           : `Your "${name}" script is ${JSON.stringify(have)} and was kept; Meridian no longer adds or maintains it, and the command it runs still exists. Move the work to \`test:t1\`, \`test:t2\` or \`test:release\` where it belongs, or leave it if it does the same work.`,
         'package.json',
+        { compared: { project: have, release: null }, ...(lost ? { broken: true } : {}) },
       ));
     }
   }

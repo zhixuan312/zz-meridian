@@ -14,7 +14,8 @@ export type FileOperation = {
   path: string; disposition: Disposition; action: 'write' | 'delete' | 'stage' | 'leave';
   base: FileSide; ours: FileSide; target: FileSide; applied: boolean; appliedHash: Hash | null;
 };
-export type Migration = { id: string; summary: string; paths: string[]; instructions: string; checks: string[] };
+export type Compared = { project: string; release: string | null };
+export type Migration = { id: string; summary: string; paths: string[]; instructions: string; checks: string[]; compared?: Compared; broken?: boolean };
 export type Resolution = { id: string; status: 'resolved' | 'not-applicable'; reason: string; files: Record<string, Hash | null> };
 export type ValidationResult = { command: string; exitCode: number; evidenceFile: string };
 export type Manifest = { version: string; route: 'adopt' | 'create'; brand: Record<string, string>; files: Record<string, string> };
@@ -187,11 +188,25 @@ function operation(v: unknown, at: string): FileOperation {
   };
 }
 
+function compared(v: unknown, at: string): Compared {
+  if (!isObj(v)) throw new Error(`${at}: must be { project, release }`);
+  exactKeys(v, ['project', 'release'], at);
+  if (typeof v.project !== 'string') throw new Error(`${at}.project: must be a string`);
+  if (v.release !== null && typeof v.release !== 'string') throw new Error(`${at}.release: must be a string or null`);
+  return { project: v.project, release: v.release };
+}
+
 function migration(v: unknown, at: string): Migration {
   if (!isObj(v)) throw new Error(`${at}: must be an object`);
   if (!nonBlank(v.id)) throw new Error(`${at}.id: must not be blank`);
   const here = `${at} (${v.id})`;
-  return { id: v.id, summary: str(v.summary, `${here}.summary`), paths: paths(v.paths, `${here}.paths`), instructions: str(v.instructions, `${here}.instructions`), checks: strings(v.checks, `${here}.checks`) };
+  const out: Migration = { id: v.id, summary: str(v.summary, `${here}.summary`), paths: paths(v.paths, `${here}.paths`), instructions: str(v.instructions, `${here}.instructions`), checks: strings(v.checks, `${here}.checks`) };
+  if (v.compared !== undefined) out.compared = compared(v.compared, `${here}.compared`);
+  if (v.broken !== undefined) {
+    if (typeof v.broken !== 'boolean') throw new Error(`${here}.broken: must be a boolean`);
+    out.broken = v.broken;
+  }
+  return out;
 }
 
 function retirement(v: unknown, at: string): Retirement {

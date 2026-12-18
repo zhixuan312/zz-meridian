@@ -92,6 +92,10 @@ writes nothing; run it first.
 - It adds the dependencies and scripts this release needs to `package.json` and updates Meridian's managed block in
   `AGENTS.md`; an older version of the same major is raised, and a newer version, an older major or a script you
   chose yourself becomes a migration to resolve, never a silent change.
+- A completed update remembers the project and release values of each `package.json` migration you resolved, and a
+  later update does not raise that item again while both values stay the same; it says `Kept as you answered before:`
+  with the items. A changed value, a broken item (a dependency whose major is too old, a script calling a file the
+  release removes) or an unfinished update asks again.
 - It reports a migration for each interface the release changed where one of your own files still has the old shape,
   such as `cache-components-config` or `nav-needs`. `cli/src/migrations.ts` holds every one; resolve them as the skill's
   `references/update.md` says.

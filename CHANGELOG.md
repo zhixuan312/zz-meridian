@@ -18,6 +18,7 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 - A new project starts in Meridian's own colour, a calm blue-violet without gradients. Set `app.accent` to another preset, or use your own colour with `--hex`.
 - An updated project keeps its colour; set `accent: 'meridian'` to take the new one.
+- An update asks about a script or dependency you kept only once: a completed update remembers the project and release values you resolved, leaves it out next time and says `Kept as you answered before:`. A changed value, a broken item or an unfinished update asks again.
 - A new project starts with Meridian's logo and icon. `npx zz-meridian brand --logo --icon --icon-ground` sets your own. An updated project keeps the mark it has.
 - A colour given with `--hex` stays closer to your brand: the main button wears it exactly in the light theme, and only lightness moves where reading needs it.
 

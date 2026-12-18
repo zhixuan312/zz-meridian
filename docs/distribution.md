@@ -132,6 +132,13 @@ three edits named below. It needs a project that adopted or created Meridian 0.3
    `resolutions.json`: one object per item, with the item id, `resolved` (or `not-applicable` for a migration), a
    reason, and the SHA-256 each named file has now. While the session is open, `node scripts/check.ts` (and so every test command)
    fails and names it.
+   A `package.json` migration records the two values it compared, the project's and the release's, in its journal. When
+   the update completes, that entry and its resolution stay in `.meridian/history/`. A later update leaves the item out
+   when the most recent completed session holding it answered it with those same two values, and prints one line for
+   all such items: `Kept as you answered before: script test:t2, script test:release.` If either value changed, the
+   item is raised again. Broken items are always raised: a dependency whose major is too old, and a script calling a
+   file the release removes. An unfinished or aborted session answers nothing; a history entry written before 0.43.0
+   without both values answers nothing, so the project is asked once more.
 5. **Finalize.** `npx zz-meridian@<version> update --finalize` (the version named in `MERGE.md`) checks that every
    item has one current resolution, automatically written or removed managed files still match what the update applied,
    and the installed dependencies match the plan, then runs `test:t1` (the Tier 1 tests affected by the change, the

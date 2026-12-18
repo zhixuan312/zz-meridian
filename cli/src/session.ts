@@ -14,7 +14,7 @@ import { renderMergeReport } from './merge-report.js';
 import { releaseMigrations } from './migrations.js';
 import { hasPprFlags } from './next-config.js';
 import { classify, managedPaths, parseManifest } from './ownership.js';
-import { FRAMEWORK, legacySection, needOf, planAgents, reconcilePackage, satisfies } from './reconcile.js';
+import { FRAMEWORK, alreadyAnswered, legacySection, needOf, planAgents, reconcilePackage, satisfies, type AnsweredSession } from './reconcile.js';
 import { dirtyNote, formatReport, isNewer, supportsSource } from './update.js';
 import {
   isSafePath, keepProblems, parseJournal, parseKeep, parseResolutions, planHash, unresolved, verifiedRetirements,
@@ -239,6 +239,26 @@ function completedJournals(root: string): UpdateJournal[] {
   return out;
 }
 
+/** The completed sessions under `.meridian/history/`, with the resolutions they archived; unreadable entries say nothing. */
+function completedSessions(root: string): AnsweredSession[] {
+  const base = path.join(root, '.meridian', 'history');
+  const out: AnsweredSession[] = [];
+  if (!fs.existsSync(base)) return out;
+  for (const v of fs.readdirSync(base)) {
+    const dir = path.join(base, v);
+    if (!fs.lstatSync(dir).isDirectory()) continue;
+    for (const id of fs.readdirSync(dir)) {
+      let journal: ReturnType<typeof parseJournal>;
+      try { journal = parseJournal(fs.readFileSync(path.join(dir, id, 'state.json'), 'utf8')); } catch { continue; }
+      if (journal.phase !== 'complete') continue;
+      let resolutions: AnsweredSession['resolutions'] = [];
+      try { resolutions = parseResolutions(fs.readFileSync(path.join(dir, id, 'resolutions.json'), 'utf8')); } catch { /* no readable resolutions answers nothing */ }
+      out.push({ id: journal.id, phase: journal.phase, migrations: journal.migrations, resolutions });
+    }
+  }
+  return out;
+}
+
 /**
  * What completed sessions left behind: the retirements they recorded, each checked against the manifest that session
  * started from, and the paths they recorded as deleted by the team. Removing such a path's keep entry is how the team
@@ -262,7 +282,7 @@ function managedSources(target: Release, managed: ReadonlySet<string>): Map<stri
   return out;
 }
 
-type Plan = { journal: UpdateJournal; texts: Map<string, string>; source: Release; target: Release; packageChanges: string[] };
+type Plan = { journal: UpdateJournal; texts: Map<string, string>; source: Release; target: Release; packageChanges: string[]; answered: string[] };
 
 /** Everything the update will do, decided from the recorded release, the running one and the project as it is now. */
 function plan(ctx: Context, manifest: Manifest, startedAt: Date): Plan {
@@ -368,7 +388,12 @@ function plan(ctx: Context, manifest: Manifest, startedAt: Date): Plan {
   };
   const pkg = reconcilePackage(readText(root, 'package.json') ?? '', template, need, source.pkg, new Set(target.payload));
   shared('package.json', pkg.text);
-  migrations.push(...pkg.migrations);
+  const answeredHistory = completedSessions(root);
+  const answered = new Set<string>();
+  for (const m of pkg.migrations) {
+    if (alreadyAnswered(answeredHistory, m)) answered.add(m.id);
+    else migrations.push(m);
+  }
   const agents = planAgents(readText(root, 'AGENTS.md'), managedBlock(ctx.version, packageManager(root)), legacySection(source.agents, manifest.route));
   shared('AGENTS.md', agents.text);
   if (agents.migration) migrations.push(agents.migration);
@@ -388,7 +413,7 @@ function plan(ctx: Context, manifest: Manifest, startedAt: Date): Plan {
     operations, migrations, retired, keptDeletions, validation: [], failure: null,
   };
   journal.planHash = planHash(journal);
-  return { journal, texts, source, target, packageChanges: pkg.changes };
+  return { journal, texts, source, target, packageChanges: pkg.changes, answered: [...answered] };
 }
 
 /** The staged copies, the new files and the preimages: everything the session folder holds besides state and the report. */
@@ -420,7 +445,7 @@ export type ResumeOptions = { install: boolean; verbose: boolean };
 const pin = (version: string, flag: string) => `npx zz-meridian@${version} update ${flag}`;
 
 /** The conflict list, the migrations, the timings and, unless `next` is null, the outcome and the next command. */
-function report(ctx: Context, j: UpdateJournal, o: { verbose: boolean; keptDeletions: string[]; packageChanges?: string[] }, outcome: string, times: string, next: string | null) {
+function report(ctx: Context, j: UpdateJournal, o: { verbose: boolean; keptDeletions: string[]; packageChanges?: string[]; answered?: string[] }, outcome: string, times: string, next: string | null) {
   const { log } = ctx;
   for (const line of formatReport(j.operations.map((x) => ({ path: x.path, disposition: x.disposition, action: x.action })), { verbose: o.verbose }).split('\n')) {
     if (line.startsWith('summary:')) {
@@ -430,6 +455,7 @@ function report(ctx: Context, j: UpdateJournal, o: { verbose: boolean; keptDelet
       for (const m of j.migrations) log(`migration  ${m.id}  pending`);
     }
     log(line);
+    if (line.startsWith('summary:') && o.answered?.length) log(`Kept as you answered before: ${o.answered.map((id) => id.replace(':', ' ')).join(', ')}.`);
   }
   log(`time: ${times}`);
   if (next === null) return;
@@ -544,7 +570,7 @@ export function start(ctx: Context, o: StartOptions): number {
     const sessionRel = `.meridian/update/${j.targetVersion}`;
     const keptDeletions = j.keptDeletions.map((k) => `${k.path}: kept deleted — the team removed this managed file, and this update recorded it in .meridian/keep.json. To bring it back, remove its entry and run the update again.`);
 
-    const print = (outcome: Outcome, times: string, next: string) => report(ctx, j, { verbose: o.verbose, keptDeletions, packageChanges: p.packageChanges }, outcome, times, next);
+    const print = (outcome: Outcome, times: string, next: string) => report(ctx, j, { verbose: o.verbose, keptDeletions, packageChanges: p.packageChanges, answered: p.answered }, outcome, times, next);
     const pinned = (flag: string) => pin(j.targetVersion, flag);
 
     if (o.dryRun) {
@@ -615,7 +641,7 @@ export function start(ctx: Context, o: StartOptions): number {
     const times = `plan ${secs(planned)} · apply ${secs(applyMs)} · ${installNote}`;
     if (!pending && o.install) {
       // Nothing is left to decide and the install ran: finalize in this same command.
-      report(ctx, j, { verbose: o.verbose, keptDeletions, packageChanges: p.packageChanges }, outcome, times, null);
+      report(ctx, j, { verbose: o.verbose, keptDeletions, packageChanges: p.packageChanges, answered: p.answered }, outcome, times, null);
       const loaded = loadSession(ctx);
       return typeof loaded === 'string' ? refuse(loaded) : finalizeLoaded(ctx, loaded);
     }

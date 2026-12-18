@@ -46,7 +46,7 @@ Every real update creates `optional:.meridian/update/<version>/`, even when noth
 
 | Path | Holds |
 |------|-------|
-| `state.json` | the journal: both manifests, every operation with its hashes, the phase, the migrations, retirements and validation results |
+| `state.json` | the journal: both manifests, every operation with its hashes, the phase, the migrations (a `package.json` item with the project and release values it compared), retirements and validation results |
 | `resolutions.json` | the team's resolutions; starts as `[]` |
 | `MERGE.md` | the report to read |
 | `base/<path>`, `ours/<path>`, `new/<path>` | the three sides of each staged file; a side that does not exist has no file, and `MERGE.md` says `absent` |
@@ -184,6 +184,14 @@ found, the paths it found it in, and the text to follow. That instruction is the
 sends you to is in this skill, one of the references beside this file, or where the instruction names a guide of
 Meridian's, that guide; no per-release table lives here. Resolve each item in the project, then record it as above, with
 the hashes of the files as they are after your change.
+
+A completed update remembers each `package.json` migration's two compared values, the project's and the release's, and
+your resolution. A later update leaves the item out when the most recent completed session holding it answered it with
+the same two values, and prints one line for them all: `Kept as you answered before: script test:t2, script test:release.`
+Read that line: if the answer no longer suits the project, change the script or dependency yourself. Either value
+changing asks again. Broken items are always raised: a dependency whose major is too old, and a script calling a file
+the release removes. An unfinished or aborted session answers nothing, and a history entry without both values answers
+nothing, so the item is asked again.
 
 How to make the change depends on whose file it is:
 
