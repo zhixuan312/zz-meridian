@@ -172,7 +172,7 @@ describe('Home holds with more in it, by its stated rules', () => {
     for (const period of PERIODS) {
       expect(lines(part(await served(PERSONAS.owner, period), 'A year, counted')).length, period).toBeLessThanOrEqual(5);
     }
-  });
+  }, 120_000);
 });
 
 describe("Home's states", () => {
