@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { Check, ChevronRight, Ellipsis, LogOut } from 'lucide-react';
 import { app } from '@/app.config';
 import type { NavGroup } from '@/lib/app-contract';
@@ -82,6 +82,16 @@ export function PhoneBar({
   const [to, setTo] = useState<{ i: number; from: string } | null>(null);
   const at = open ? n - 1 : to && to.from === path ? to.i : now;
   const [held, setHeld] = useState<number | null>(null);
+  const barEl = useRef<HTMLElement>(null);
+  // The modal sheet makes the body block pointer events and change an inherited scroll-bar variable; both restyle the
+  // whole page unless the frame that holds it answers them (base.css). Mark the frame while More is open, before Radix
+  // focuses the sheet and forces that restyle inside the press.
+  useLayoutEffect(() => {
+    const frame = barEl.current?.closest<HTMLElement>('[data-drawer-frame]');
+    if (!frame || !open) return;
+    frame.setAttribute('data-drawer-open', '');
+    return () => frame.removeAttribute('data-drawer-open');
+  }, [open]);
   const row = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; id: number; moved: boolean } | null>(null);
   const spot = (x: number) => {
@@ -140,7 +150,7 @@ export function PhoneBar({
     ),
   ];
   return (
-    <nav aria-label="Main" data-phone-bar className="pointer-events-none absolute inset-x-0 bottom-0 z-(--layer-rail) lg:hidden">
+    <nav ref={barEl} aria-label="Main" data-phone-bar className="pointer-events-none absolute inset-x-0 bottom-0 z-(--layer-rail) lg:hidden">
       <Sheet open={open} onOpenChange={setOpen}>
         <div className={DOCK}>
           <div

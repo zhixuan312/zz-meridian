@@ -263,7 +263,7 @@ export function AppShell({
   return (
     <LeaveCtx.Provider value={guard.value}>
     <ShellCtx.Provider value={shellValue}>
-      <div className="fixed inset-0 isolate flex overflow-hidden">
+      <div data-drawer-frame className="fixed inset-0 isolate flex overflow-hidden">
         {/* The first stop for a keyboard: past the rail and the top bar, straight to the page's masthead (PageFrame). */}
         <a
           href="#content"

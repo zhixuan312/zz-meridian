@@ -10,6 +10,10 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 - `zz-meridian brand` with no flag shows the project's brand and how to change each part.
 - A new project starts with Meridian's own logo and icon; giving `--logo` without `--icon` while the icon is still Meridian's drawing removes the icon file and fields so the installed icon is drawn from the project's logo.
 
+### Fixed
+
+- Pressing More in the phone bar no longer restyles the whole page behind the sheet, so the sheet opens without a dropped frame on a phone.
+
 ## [0.42.2] · 2026-12-18
 
 ### Fixed

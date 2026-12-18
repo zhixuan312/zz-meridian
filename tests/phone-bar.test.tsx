@@ -355,6 +355,30 @@ describe('a phone bar on a form with unsaved changes', () => {
 });
 
 describe('the page frame on a phone', () => {
+  it('marks the page frame while More is open so the modal sheet does not restyle the page behind it', async () => {
+    at.path = '/';
+    const view = await act(async () =>
+      render(
+        <Providers>
+          <Suspense fallback={null}>
+            <AppShell rail={null} bar={<PhoneBar nav={NAV} all={[MAIN]} path="/" user={{ name: 'Maya Chen', role: 'Owner' }} />} assistant={Promise.resolve(false)}>
+              <div>body</div>
+            </AppShell>
+          </Suspense>
+        </Providers>,
+      ),
+    );
+    const frame = view.container.querySelector('[data-drawer-frame]');
+    expect(frame).not.toBeNull();
+    expect(frame).not.toHaveAttribute('data-drawer-open');
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(frame).toHaveAttribute('data-drawer-open');
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(frame).not.toHaveAttribute('data-drawer-open'));
+  });
+
   it('renders one primary action, with the secondary actions beside it', () => {
     render(<PageFrame name="Tickets" title="Two open tickets" actions={<button type="button">Export</button>} primary={<button type="button">New ticket</button>}>body</PageFrame>);
     expect(screen.getAllByRole('button', { name: 'New ticket' })).toHaveLength(1);
