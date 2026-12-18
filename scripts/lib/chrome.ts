@@ -4,6 +4,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { isMainThread } from 'node:worker_threads';
 
 /** The Chrome every suite opens: `CHROME`, or the platform's usual install. */
 export const CHROME = process.env.CHROME ?? (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : process.platform === 'win32' ? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe' : '/usr/bin/google-chrome');
@@ -95,6 +96,14 @@ function removeNow(dir: string) {
     /* a profile left in the temp folder is cheaper than a run that failed tidying up after itself */
   }
 }
+function removeDetached(dir: string) {
+  // A test runner's worker thread is ended with `worker.terminate()` instead of letting the process exit: its exit
+  // handlers never run and a pending fs.rm is cut short with the thread. A shell in its own session outlives the
+  // worker and removes the profile whichever way the thread ends.
+  const script = 'i=0; while [ -e "$1" ] && [ "$i" -lt 100 ]; do rm -rf "$1" 2>/dev/null; i=$((i+1)); sleep 0.05; done';
+  const p = spawn('/bin/sh', ['-c', script, 'sh', dir], { stdio: 'ignore', detached: true });
+  p.unref();
+}
 /**
  * Kill a browser and remove its profile. The removal is never the caller's work: a suite closes its browser inside a hook
  * and a hook has a ten-second ceiling, while a profile that has loaded many pages runs to tens of megabytes — removing one
@@ -109,8 +118,9 @@ function reap(c: Launched, sync = false) {
   c.guard?.kill('SIGKILL');
   c.proc.kill('SIGKILL');
   if (sync) return removeNow(c.dir);
+  if (!isMainThread && process.platform !== 'win32') return removeDetached(c.dir);
   removing.add(c.dir);
-  fs.rm(c.dir, { recursive: true, force: true }, () => removing.delete(c.dir));
+  fs.rm(c.dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }, () => removing.delete(c.dir));
 }
 process.on('exit', () => {
   for (const c of [...launched]) reap(c, true);
