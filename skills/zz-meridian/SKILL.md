@@ -52,8 +52,10 @@ These hold in every project, however it started, and nothing below overrides the
   the contract a backend answers, the seven direct reads, and the ordered path an existing product follows to the four
   layers. It is advice; `node scripts/check.ts` holds the six rules that a machine can decide, once the project sets its
   own switch in `optional:scripts/check.local.ts`.
-- **Done is when the scoreboard says so.** `pnpm test:t1` is the loop while you work; `pnpm test:t2` after a change to
-  shared components, the shell or the data. The work is finished only when `pnpm test:release` passes with nothing
+- **Done is when the scoreboard says so.** While editing, run the smallest tests that prove the change, named by file,
+  and look at the page when something visible changed; a check that passed is not run again on the same content. Run
+  `pnpm test:t1` once when a piece of work is complete, `pnpm test:t2` only when its figures are wanted, and
+  `pnpm test:release` once before the project ships. The work is finished only when `pnpm test:release` passes with nothing
   failed and nothing unrun the project can run, and every view is rendered, scored and none is Weak
   (`references/standard.md`). Never against a live backend: the browser sweeps press every control, Delete
   included, so a project whose pages call a live API or read a database names a `fakeApi` (or says `noLiveApi`) in

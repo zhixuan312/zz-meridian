@@ -201,8 +201,8 @@ How to make the change depends on whose file it is:
 
 Every migration names the command that proves it: `pnpm test:t1` alone where a test run is enough, `pnpm test:t1` and one
 `next build` where the change reaches the build, and `pnpm test:release` where the browser suites are its subject. None
-takes an argument: the command selects the tests. Run `pnpm test:t1` and one `next build` yourself before the pinned
-`--finalize`, which runs them again, with the route policy and the size checks, and refuses anything that still fails.
+takes an argument: the command selects the tests. The pinned `--finalize` runs `pnpm test:t1`, one build, the route
+policy and the size checks, and refuses anything that still fails; there is no need to run them by hand first.
 
 ## What to do with it
 

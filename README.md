@@ -116,8 +116,7 @@ The journey from that command to the standard — the order of the steps and wha
 `adopt` copies the components, tokens and gates in, merges the dependencies, brands it, adds Meridian's managed block to
 your `AGENTS.md` (your own text there is kept byte for byte) and an empty `docs/brief.md` for your product's own
 context, and installs the skill into the project. `create` writes a new, branded project with the same skill. The agent
-then does the judgement: building each page on Meridian, and running `pnpm test:t1` after each change and
-`pnpm test:t2` after a change to shared components, the shell or data, and `pnpm test:release` before shipping, until the project meets the standard (`docs/testing.md`). It needs
+then does the judgement: building each page on Meridian, running the smallest tests that prove each change, `pnpm test:t1` once when a piece of work is complete, `pnpm test:t2` only when its figures are wanted, and `pnpm test:release` once before shipping, until the project meets the standard (`docs/testing.md`). It needs
 Node 22.18+, and Google Chrome for the browser suites. If your pages call a live API, say so in the sentence: the
 sweeps press every control, Delete included, so the agent builds a fake API first. The package (`cli/`, decision 0009) copies files and nothing depends on it afterwards; its commands are
 in `cli/README.md`.

@@ -51,11 +51,10 @@ curl -s https://meridian.zz.place/health # what the public demo answers today
 
 ## 3. Check it locally, cheaply
 
-Nothing is run twice, and no local `pnpm test:release` is asked for: the release workflow's jobs are the proof, each check
-once on its own runner. What stays local is cheap and catches a failure before a dispatch spends a run:
-`node scripts/check.ts`, and, when the release changes `cli/` or the update flow, the consumer smoke
-(`node cli/scripts/consumer.ts`), which proves the adopter path from your tree before a dispatch spends a run. Commit
-(`release: <v>`, after the change commits), push to `master`.
+Nothing is run twice, and no local `pnpm test:release` or consumer smoke is asked for: the release workflow's jobs are
+the proof, each check once on its own runner. What stays local is cheap and catches a failure before a dispatch spends
+a run: `node scripts/check.ts`, and the smallest tests that prove a change, named by file. Commit (`release: <v>`, after
+the change commits), push to `master`.
 
 ## 4. Dispatch
 

@@ -15,7 +15,7 @@ A new card passes two questions before anyone specifies it:
 2. **Look one layer down.** Build up, never sideways.
 3. **Derive, do not invent.** Size from the control heights and the 4px scale, colour from the role it plays, motion from the three curves and the duration tokens. If a value is missing, add a token named by its role in `tokens/` (both themes when it is a colour) with a description, and regenerate.
 4. **Build the card**: a folder in its layer holding `index.tsx` (the component), `preview.tsx` (every state) and `README.md` (the specification).
-5. **Check it** against "Done means" and run `pnpm test:t1`.
+5. **Check it** against "Done means" and run the tests that prove it, named by file (`pnpm exec vitest run <files>`).
 
 A new page is also added to `PAGES` in `src/system/content.ts`, which the Atlas reads: its `id`, `title`, `route` (an address that opens, so a detail page names a real record), `spec` (the page's `README.md`), and `embed` or `template` when it has one.
 
@@ -86,15 +86,15 @@ Write the status on the line under the title: `Status: beta`.
 
 | Command | What it does | When |
 |---|---|---|
-| `pnpm test:t1` | The static checks, then the Tier 1 tests the import graph reaches from the changes since the last green run | After each change |
-| `pnpm test:t2` | Tier 2 only: sizes, contrast, timed browser suites and `*.perf.test.ts(x)`, compared with the last run and always exiting 0 | After a change to shared components, the shell or data; after a Tier 2 phase |
-| `pnpm test:release` | Every Tier 1 test once, including browser sweeps and deep browser-fixture tests, then every Tier 2 measurement with lint, the type check and a production build | By hand before shipping; a release workflow does not run it locally |
+| `pnpm test:t1` | The static checks, then the Tier 1 tests the import graph reaches from the changes since the last green run | Once when a piece of work is complete in a project built on Meridian; GitHub runs it around a release here |
+| `pnpm test:t2` | Tier 2 only: sizes, contrast, timed browser suites and `*.perf.test.ts(x)`, compared with the last run and always exiting 0 | Only when its figures are wanted |
+| `pnpm test:release` | Every Tier 1 test once, including browser sweeps and deep browser-fixture tests, then every Tier 2 measurement with lint, the type check and a production build | Once before a project built on Meridian ships; GitHub runs it around a release here, not on a laptop |
 | `pnpm tokens` | Generates the token CSS and the Tailwind bridge from `tokens/` (`--check` only compares) | After any token change |
 | `node scripts/contrast.ts [--all]` | Every specified foreground on its background, in every theme and accent, and the chart palette's colour-vision checks | Every test command |
 | `node scripts/registry.ts` | Regenerates the Atlas registry from the card folders (`--check` only compares) | After adding or renaming a card |
 | `rm -rf .next` before the next build, after editing a card's `README.md` | A production build in a working `.next` can serve the prerendered copy of the old text while the client hydrates the new one, which React reports as error #418 on that Atlas page | After changing what a card's page says |
 | `node scripts/check.ts` | Every card's README follows the anatomy, no literal colour in components, every token a spec names exists, every embed view is a route, an element that claims a control's role has a key handler, and every page with a view tool has its **What the agent does here** | Every test command |
-| `pnpm typecheck`, `pnpm lint` | TypeScript and ESLint | Inside `pnpm test:release` |
+| `pnpm typecheck`, `pnpm lint` | TypeScript and ESLint | While editing when a change needs them; reported inside the test commands |
 | `node scripts/audit.ts [--atlas]` | Diagnostic, with the app running: every page and embed view at six widths in both themes, for layout and accessibility defects | Directly, when a question is about the component surface |
 | `node scripts/vitals.ts [--atlas]` | Diagnostic, with a production build running: LCP, INP, CLS and dropped frames on a mid-range phone | Directly; a quiet machine gives truer figures, nobody waits for one, and the figures are reported with the conditions they were taken in and never block |
 | `node scripts/interactions.ts` | Diagnostic, with the app running: presses every control and follows every link | Directly, after a change that could break a control |
