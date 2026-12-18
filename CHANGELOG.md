@@ -9,6 +9,10 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 - The design system's place is named Design wherever a person reads it as a place — the rail, the phone bar, More, the command palette, refusals and the sample footer's link. Its label stands whole in the phone bar at 390px and 360px; the phone bar's README and the customize guide now give the measured room for a name (68px of text at 390px, 62px at 360px) and say a longer one ends in an ellipsis on the bar and stands whole in More.
 - The assistant's button stands first in the top bar's row of tools, left of Search, so the row always ends on the bell at the cards' right edge at every width. Its empty place is kept from the first byte and is hidden when there is no assistant or it is switched off, so Search and the bell do not move when an assistant arrives; the keyboard order follows the row as drawn.
 
+### Fixed
+
+- Embedded pages no longer carry install entries — the launch pictures, the apple-web-app tags and the manifest link — so their HTML is smaller: `/embed/now` falls from 85,277 to 67,339 bytes and from 66 launch-picture references to none; every other page keeps them.
+
 ## [0.43.1] · 2026-12-18
 
 ### Changed
