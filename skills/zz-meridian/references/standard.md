@@ -119,7 +119,7 @@ evidence.
 | Criterion | What Strong looks like here |
 |---|---|
 | Fit | The page answers its question from the brief with the person's own data shape, and does what the request asked of it. What they asked for is there; what they did not ask for is gone |
-| Hierarchy | One protagonist the eye lands on first (a featured metric, the table, the form; `node scripts/check.ts` fails a second featured metric); on analytical pages a hierarchy ratio as the register sets it, while a detail page or a form is judged by its protagonist alone; everything else steps back |
+| Hierarchy | One protagonist the eye lands on first (a featured metric, the table, the form; `node scripts/check.ts` reports a second featured metric); on analytical pages a hierarchy ratio as the register sets it, while a detail page or a form is judged by its protagonist alone; everything else steps back |
 | Typography | Sizes from the scale, with as many sizes per page and weights as the register sets; figures with their unit and fraction stepped down; nothing set smaller to make it fit |
 | Whitespace | The 4px scale; cards in a row share a height; gaps even between cards and inside them; one left edge down the page |
 | Colour | Every colour has a job, as the register sets them; nothing coloured for decoration |
@@ -131,7 +131,7 @@ evidence.
 | Agents | Only when the assistant or MCP views are on: the view shares a context that answers "why?" on its own (`agents.md`), and an agent's write goes through a Proposal with the Agent mark. A product with no agent surface is compliant by having none: no context, no Proposal, and the gate judges nothing there |
 | Originality | One idea the view is remembered by, named in the evidence. The register names its own; a product view earns Strong with one of its own that serves its question. It comes from how the asked-for content is shown, never from adding content nobody asked for |
 
-Consistency has no row: the gate fails any value that is not a token, so it is a floor.
+Consistency has no row: the gate checks any value that is not a token (utilities outside the scales fail; a literal colour is reported), so it is a floor.
 
 ## The loop
 

@@ -601,7 +601,15 @@ export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
     recurring: true,
     applies: launchPictureApplies,
     summary: 'iPhone launch pictures: `app/launch/[image]/route.tsx`, `metadata.appleWebApp.startupImage` and the `apple-mobile-web-app-capable` meta tag in the root layout.',
-    instructions: 'Add the release\'s `app/launch/[image]/route.tsx` under your app folder (`app/` or `src/app/`); the update writes the managed `src/lib/app-icon.ts` and `src/lib/launch.ts` it imports. In `app/layout.tsx`, import `startupImages` from `@/lib/launch` (`@meridian/lib/launch` in an adopted project) and add `startupImage: startupImages()` inside `metadata.appleWebApp`; if the layout has no `appleWebApp` yet, set `appleWebApp: { capable: true, title: app.name, statusBarStyle: \'default\', startupImage: startupImages() }` there. Also add `other: { \'apple-mobile-web-app-capable\': \'yes\' }` to `metadata`: Next writes only the generic `mobile-web-app-capable` tag for `appleWebApp.capable`, and iOS shows the startup images only with the Apple-named tag. The layout is the project\'s own, so these lines are yours to add; an updated project keeps the accent its `src/app.config.ts` names. Where the project owns `app/manifest.ts` and `app/icons/[icon]/route.tsx`, take the release\'s `app/manifest.ts` icons and `app/icons/[icon]/route.tsx`, so an installed app can get a new icon, and change `@/lib/install-icon` to `@/lib/app-icon` in a copy of those files that imports the old module.',
+    instructions: [
+      '1. Change `@/lib/install-icon` to `@/lib/app-icon` in a copy of the project\'s `app/manifest.ts` and `app/icons/[icon]/route.tsx` that imports the old module, where the project owns those files.',
+      '2. Where the project owns `app/manifest.ts` and `app/icons/[icon]/route.tsx`, take the release\'s `app/manifest.ts` icons and `app/icons/[icon]/route.tsx`, so an installed app can get a new icon.',
+      '3. Add the release\'s `app/launch/[image]/route.tsx` under your app folder (`app/` or `src/app/`); the update writes the managed `src/lib/app-icon.ts` and `src/lib/launch.ts` it imports.',
+      '4. In `app/layout.tsx`, import `startupImages` from `@/lib/launch` (`@meridian/lib/launch` in an adopted project) and add `startupImage: startupImages()` inside `metadata.appleWebApp`.',
+      '5. If the layout has no `appleWebApp` yet, set `appleWebApp: { capable: true, title: app.name, statusBarStyle: \'default\', startupImage: startupImages() }` there.',
+      '6. Add `other: { \'apple-mobile-web-app-capable\': \'yes\' }` to `metadata`: Next writes only the generic `mobile-web-app-capable` tag for `appleWebApp.capable`, and iOS shows the startup images only with the Apple-named tag.',
+      '7. The layout is the project\'s own, so these lines are yours to add; an updated project keeps the accent its `src/app.config.ts` names.',
+    ].join('\n'),
     checks: TEST_AND_BUILD,
   },
   {

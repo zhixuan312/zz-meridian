@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { REPORTED_RULES } from '../scripts/lib/check-findings.ts';
 import { templateCopy } from './cli-template-copy';
 
 /**
@@ -18,15 +19,17 @@ type Batch = 'T' | 'A' | 'B' | 'M1' | 'M2' | 'M3';
 type Match = string | RegExp;
 type Rule = {
   id: string;
-  /** Text at the place in the script the rule fails from: the place still exists, and no place goes unclaimed. */
+  /** Text at the place in the script the rule works from: the place still exists, and no place goes unclaimed. */
   source: string;
-  /** The batch of edits that makes it fail, and the lines (all of them) it must then print. */
+  /** The batch of edits that makes it fail (or report, for a reported rule), and the lines it must then print. */
   batch?: Batch;
   fails?: Match[];
   /** Text a corrected twin planted in the same batch carries, which must NOT be reported. */
   twin?: Match;
   /** A test file that already holds a failing and a passing case, and a text of the rule's line it asserts. */
   pairedIn?: { file: string; needle: string };
+  /** Tier 3: printed under `reported, not failed:` and never the reason a run exits 1. */
+  reported?: boolean;
 };
 
 const RULE_TESTS = 'tests/cli-check-rules.test.ts';
@@ -34,31 +37,31 @@ const AGENT_TESTS = 'tests/cli-check-agent-section.test.ts';
 const RULES: Rule[] = [
   // Cards.
   { id: 'no surface names a removed entry point', source: 'staleClaims(', pairedIn: { file: 'tests/context-check.test.ts', needle: 'names pnpm verify or pnpm gate' } },
-  { id: 'card README opens with a name and a sentence', source: '/README.md: must open with', batch: 'T', fails: ['src/components/ui/card/README.md: must open with "# Name"'] },
-  { id: 'card README has a status', source: 'no "Status: draft|beta|stable" line', batch: 'T', fails: ['src/components/ui/kbd/README.md: no "Status: draft|beta|stable" line'] },
-  { id: 'card README has its sections', source: '/README.md: missing ${s}', batch: 'T', fails: ['src/components/ui/switch/README.md: missing ## Accessibility'] },
+  { id: 'card README opens with a name and a sentence', source: '/README.md: must open with', batch: 'T', fails: ['src/components/ui/card/README.md: must open with "# Name"'], reported: true },
+  { id: 'card README has a status', source: 'no "Status: draft|beta|stable" line', batch: 'T', fails: ['src/components/ui/kbd/README.md: no "Status: draft|beta|stable" line'], reported: true },
+  { id: 'card README has its sections', source: '/README.md: missing ${s}', batch: 'T', fails: ['src/components/ui/switch/README.md: missing ## Accessibility'], reported: true },
   // Pages.
-  { id: 'page spec opens with a name and a sentence', source: '${p}: must open with', batch: 'T', fails: ['app/(dashboard)/keys/README.md: must open with "# Name"'] },
-  { id: 'page spec has its sections', source: '${p}: missing ${s}', batch: 'T', fails: ['app/(dashboard)/members/README.md: missing ## Structure'] },
-  { id: 'page spec says what the agent reads', source: 'no "### What the agent reads" under ## Agents', batch: 'T', fails: ['app/(dashboard)/services/README.md: no "### What the agent reads" under ## Agents', 'app/(dashboard)/requests/README.md: no "### What the agent reads" under ## Agents'] },
-  { id: 'page with a view tool has the does-here section', source: 'no "### What the agent does here" under ## Agents', pairedIn: { file: AGENT_TESTS, needle: 'What the agent does here' } },
-  { id: 'does-here section has a protagonist', source: 'has no "Protagonist:', pairedIn: { file: AGENT_TESTS, needle: 'README\\.md: .*Protagonist' } },
-  { id: 'does-here section has three questions', source: 'of the three questions it needs', pairedIn: { file: AGENT_TESTS, needle: 'README\\.md: .*three' } },
+  { id: 'page spec opens with a name and a sentence', source: '${p}: must open with', batch: 'T', fails: ['app/(dashboard)/keys/README.md: must open with "# Name"'], reported: true },
+  { id: 'page spec has its sections', source: '${p}: missing ${s}', batch: 'T', fails: ['app/(dashboard)/members/README.md: missing ## Structure'], reported: true },
+  { id: 'page spec says what the agent reads', source: 'no "### What the agent reads" under ## Agents', batch: 'T', fails: ['app/(dashboard)/services/README.md: no "### What the agent reads" under ## Agents', 'app/(dashboard)/requests/README.md: no "### What the agent reads" under ## Agents'], reported: true },
+  { id: 'page with a view tool has the does-here section', source: 'no "### What the agent does here" under ## Agents', pairedIn: { file: AGENT_TESTS, needle: 'What the agent does here' }, reported: true },
+  { id: 'does-here section has a protagonist', source: 'has no "Protagonist:', pairedIn: { file: AGENT_TESTS, needle: 'README\\.md: .*Protagonist' }, reported: true },
+  { id: 'does-here section has three questions', source: 'of the three questions it needs', pairedIn: { file: AGENT_TESTS, needle: 'README\\.md: .*three' }, reported: true },
   // Documents.
   { id: 'a spec names only tokens that exist', source: 'which is not a token', batch: 'T', fails: ['CONTRIBUTING.md: names `ground-nope`, which is not a token'] },
   { id: 'a spec writes a token value right', source: 'is written as ${m[2]}px', batch: 'T', fails: ['CONTRIBUTING.md: `radius-lg` is written as 99px'] },
   { id: 'a document names an embed view that exists', source: 'names the embed /embed/${m}, which is not a route', batch: 'T', fails: ['CONTRIBUTING.md: names the embed /embed/nowhere, which is not a route'], twin: 'embed /embed/requests' },
   { id: 'the surfaces inventory offers embed views that exist', source: 'the inventory offers a', batch: 'T', fails: ['docs/surfaces.md: the inventory offers a `ghostview` embed view, which is not a route'] },
   // Styles and components.
-  { id: 'hand-written motion uses tokens', source: 'literal duration ${lit[0]}', batch: 'T', fails: [/src\/styles\/motion\.css:\d+: literal duration 300ms/] },
-  { id: 'no literal colour', source: 'literal colour ${lit[0]}', pairedIn: { file: RULE_TESTS, needle: 'literal colour' } },
+  { id: 'hand-written motion uses tokens', source: 'literal duration ${lit[0]}', batch: 'T', fails: [/src\/styles\/motion\.css:\d+: literal duration 300ms/], reported: true },
+  { id: 'no literal colour', source: 'literal colour ${lit[0]}', pairedIn: { file: RULE_TESTS, needle: 'literal colour' }, reported: true },
   { id: 'a day is not cut to a ten-character UTC date', source: '${p.file}:${p.line}: ${p.message}', pairedIn: { file: 'tests/cli-check-day-cut.test.ts', needle: 'cuts a date to its UTC day' } },
   // The ownership guide's block is the rule's own rendering, checked in scripts/lib/ownership-guide.ts.
   { id: 'the ownership guide is the rule\'s rendering', source: 'ownershipGuideProblems(ROOT)', pairedIn: { file: 'tests/cli-check-rules.test.ts', needle: 'ownership' } },
   { id: 'no Tailwind utility outside the reset scales', source: "outside Meridian's scale", batch: 'T', fails: [/planted-lint\.tsx:\d+: font-bold is outside Meridian's scale/] },
   { id: 'blur names a token', source: "Meridian's blur scale", batch: 'T', fails: [/planted-lint\.tsx:\d+: backdrop-blur-sm is outside Meridian's blur scale/], twin: /planted-lint\.tsx:\d+: blur is outside/ },
-  { id: 'no literal duration or delay', source: 'is a literal duration (use duration-', batch: 'T', fails: [/planted-lint\.tsx:\d+: duration-300 is a literal duration/] },
-  { id: 'a press control transitions transform', source: 'transition leaves out transform', batch: 'T', fails: [/planted-lint\.tsx:\d+: a press control's transition leaves out transform/] },
+  { id: 'no literal duration or delay', source: 'is a literal duration (use duration-', batch: 'T', fails: [/planted-lint\.tsx:\d+: duration-300 is a literal duration/], reported: true },
+  { id: 'a press control transitions transform', source: 'transition leaves out transform', batch: 'T', fails: [/planted-lint\.tsx:\d+: a press control's transition leaves out transform/], reported: true },
   { id: 'no Tailwind palette class', source: 'Tailwind palette class', batch: 'T', fails: [/planted-lint\.tsx:\d+: Tailwind palette class bg-red-500/] },
   { id: 'a variable used is defined', source: 'which is not defined', batch: 'T', fails: ['src/views/planted-lint.tsx: uses --nope-token, which is not defined'] },
   // One implementation, inert markdown, keyboard, protagonist, nav.
@@ -67,7 +70,7 @@ const RULES: Rule[] = [
   { id: 'no raw-HTML markdown dependency', source: 'raw HTML in rendered markdown would stop being inert', batch: 'T', fails: ['package.json depends on rehype-raw: raw HTML in rendered markdown would stop being inert'] },
   { id: 'no raw-HTML markdown plugin in source', source: 'reaches for rehype-raw', batch: 'T', fails: ['src/views/planted-lint.tsx: reaches for rehype-raw; render markdown with Prose'] },
   { id: 'an element with a control role handles the keyboard', source: 'has no onKeyDown', batch: 'T', fails: ['src/views/planted-lint.tsx: <span role="tab"> has no onKeyDown'], twin: '<span role="switch">' },
-  { id: 'one protagonist a page', source: 'a second FeaturedMetric', pairedIn: { file: RULE_TESTS, needle: 'a second FeaturedMetric' } },
+  { id: 'one protagonist a page', source: 'a second FeaturedMetric', pairedIn: { file: RULE_TESTS, needle: 'a second FeaturedMetric' }, reported: true },
   { id: 'a nav item needs a shape the rail can read', source: 'nav item ${item.href}', pairedIn: { file: RULE_TESTS, needle: 'nav item \\/' } },
   { id: 'a sub page is under an item the rail can draw it under', source: 'navUnderProblems(nav)', batch: 'T', fails: ['src/app.config.ts: nav item /requests is under /nowhere, which is no item of its group'] },
   { id: "a page's trail is its own route's", source: 'navTrailProblems(walk(APP_DIR', batch: 'T', fails: ["app/(dashboard)/requests/page.tsx: navTrail('/usage') is another page's trail; this file's route is /requests"] },
@@ -90,16 +93,16 @@ const RULES: Rule[] = [
   { id: 'pages read the sample through src/data', source: 'reads src/system/fixtures directly', pairedIn: { file: RULE_TESTS, needle: 'reads src\\/system\\/fixtures directly' } },
   { id: "a writer path never revalidates with 'max'", source: "revalidates with 'max'", pairedIn: { file: RULE_TESTS, needle: "revalidates with 'max' on a writer path" } },
   // The four layers.
-  { id: 'src/data imports neither logic nor views', source: 'imports ${spec} from ${target}; ${why}', pairedIn: { file: RULE_TESTS, needle: 'the data layer imports neither' } },
-  { id: 'src/logic imports no view', source: 'imports ${spec} from ${target}; ${why}', pairedIn: { file: RULE_TESTS, needle: 'the logic layer imports no view' } },
-  { id: 'a view is a renderer', source: 'is not a renderer', pairedIn: { file: RULE_TESTS, needle: 'is not a renderer' } },
+  { id: 'src/data imports neither logic nor views', source: 'imports ${spec} from ${target}; ${why}', pairedIn: { file: RULE_TESTS, needle: 'the data layer imports neither' }, reported: true },
+  { id: 'src/logic imports no view', source: 'imports ${spec} from ${target}; ${why}', pairedIn: { file: RULE_TESTS, needle: 'the logic layer imports no view' }, reported: true },
+  { id: 'a view is a renderer', source: 'is not a renderer', pairedIn: { file: RULE_TESTS, needle: 'is not a renderer' }, reported: true },
   { id: 'a client module imports no reading logic module', source: 'a client module imports no logic module that reads', pairedIn: { file: RULE_TESTS, needle: 'a client module imports no logic module that reads' } },
   { id: 'presentation does not read', source: '${p.file}:${p.line}: ${p.message}', pairedIn: { file: RULE_TESTS, needle: 'presentation does not read' } },
   { id: 'no direct query', source: '${p.file}:${p.line}: ${p.message}', pairedIn: { file: RULE_TESTS, needle: 'calls collection.query( directly' } },
   // Dormant code, the agent context.
-  { id: 'brand.ts lists what a product drops', source: 'no atlasOnly list found', batch: 'T', fails: ['scripts/brand.ts: no atlasOnly list found'] },
-  { id: 'no dormant export', source: 'which nothing a product keeps imports', batch: 'T', fails: ['src/lib/planted-lib.ts: exports orphanPlanted, which nothing a product keeps imports'], twin: 'exports usedPlanted' },
-  { id: 'the brief has its five sections', source: 'docs/brief.md: ${e}', batch: 'T', fails: ['docs/brief.md: missing required heading "## Glossary"', 'docs/brief.md: heading "## Users" appears 2 times'] },
+  { id: 'brand.ts lists what a product drops', source: 'no atlasOnly list found', batch: 'T', fails: ['scripts/brand.ts: no atlasOnly list found'], reported: true },
+  { id: 'no dormant export', source: 'which nothing a product keeps imports', batch: 'T', fails: ['src/lib/planted-lib.ts: exports orphanPlanted, which nothing a product keeps imports'], twin: 'exports usedPlanted', reported: true },
+  { id: 'the brief has its five sections', source: 'docs/brief.md: ${e}', batch: 'T', fails: ['docs/brief.md: missing required heading "## Glossary"', 'docs/brief.md: heading "## Users" appears 2 times'], reported: true },
   { id: 'a path a document names exists', source: 'scanReferences(docs, has, scripts)', batch: 'T', fails: ['path "docs/nope-planted.md" does not exist'], twin: 'optional-planted' },
   { id: 'a package script a document names exists', source: 'scanReferences(docs, has, scripts)', batch: 'T', fails: ['package script "nopescript" is not in package.json'], twin: 'package script "test:t1"' },
 ];
@@ -108,16 +111,16 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const SCRIPT = fs.readFileSync(path.join(ROOT, 'scripts/check.ts'), 'utf8');
 
 describe('every rule the static gate judges is listed, and every place it can fail belongs to one', () => {
-  /** The statement of each `problems.push(`, to its closing parenthesis, so a site is judged by its own message only. */
+  /** The statement of each `problem(`, to its closing parenthesis, so a site is judged by its own rule and message. */
   const sites = (text: string) => {
     const out: { line: number; text: string }[] = [];
-    let at = text.indexOf('problems.push(');
+    let at = text.indexOf('problem(');
     while (at !== -1) {
       const lineStart = text.lastIndexOf('\n', at) + 1;
       if (!/^\s*(\/\/|\*)/.test(text.slice(lineStart, text.indexOf('\n', at)))) {
         let depth = 0;
         let quote = '';
-        let end = at + 'problems.push'.length;
+        let end = at + 'problem'.length;
         for (; end < text.length; end++) {
           const c = text[end];
           if (quote) {
@@ -129,30 +132,29 @@ describe('every rule the static gate judges is listed, and every place it can fa
         }
         out.push({ line: text.slice(0, at).split('\n').length, text: text.slice(at, end + 1) });
       }
-      at = text.indexOf('problems.push(', at + 1);
+      at = text.indexOf('problem(', at + 1);
     }
     return out;
   };
   const unclaimed = (text: string) => sites(text).filter((s) => !RULES.some((r) => s.text.includes(r.source))).map((s) => s.line);
 
-  it('has each rule once, with exactly one way it is shown', () => {
+  it('has each rule once, with exactly one way it is shown, and reports exactly the rules the sort names', () => {
     expect(new Set(RULES.map((r) => r.id)).size).toBe(RULES.length);
     for (const r of RULES) {
       const ways = [r.pairedIn, r.batch && r.fails?.length ? r : undefined].filter(Boolean);
       expect(ways.length, `${r.id} needs exactly one of pairedIn or a batch with fails`).toBe(1);
     }
+    expect(new Set(RULES.filter((r) => r.reported).map((r) => r.id))).toEqual(new Set(REPORTED_RULES));
   });
 
-  it('names a failure site planted in a copy of the script', () => {
-    const planted = `${SCRIPT}\nproblems.push('a rule nobody listed');\n`;
+  it('names a site planted in a copy of the script', () => {
+    const planted = `${SCRIPT}\nproblem('a rule nobody listed', 'a rule nobody listed');\n`;
     const at = SCRIPT.split('\n').length + 1;
     expect(unclaimed(planted)).toEqual([at]);
     // A site inside a loop of the script is found too, not only one at the end.
-    const middle = SCRIPT.replace('  for (const s of CARD_SECTIONS)', "  problems.push('another rule nobody listed');\n  for (const s of CARD_SECTIONS)");
+    const middle = SCRIPT.replace('  for (const s of CARD_SECTIONS)', "  problem('another rule nobody listed', 'another rule nobody listed');\n  for (const s of CARD_SECTIONS)");
     expect(unclaimed(middle).length).toBe(1);
   });
-
-
 });
 
 // ── The copy of the template the edits are made in ───────────────────────────────────────────────────
@@ -311,7 +313,13 @@ describe('each rule fails on its edit, and is silent once the edit is put back',
     it(r.id, () => {
       const batch = r.batch!;
       const failing = ran(batch);
-      for (const m of r.fails!) expect(has(failing.out, m), `${batch}: no line ${m}\n${failing.out.slice(0, 3000)}`).toBe(true);
+      const [blocking = '', reported = ''] = failing.out.split('reported, not failed:');
+      for (const m of r.fails!) {
+        expect(has(failing.out, m), `${batch}: no line ${m}\n${failing.out.slice(0, 3000)}`).toBe(true);
+        // A reported rule prints after the header; a failing rule prints before it.
+        const inReported = typeof m === 'string' ? reported.includes(m) : (m.test(reported) && !m.test(blocking));
+        expect(inReported, `${r.id}: expected it ${r.reported ? 'after' : 'before'} reported, not failed: in ${batch}`).toBe(!!r.reported);
+      }
       expect(failing.status).toBe(1);
       // The corrected twin, planted in the same run, is not reported.
       if (r.twin) expect(has(failing.out, r.twin), `the twin ${r.twin} was reported`).toBe(false);

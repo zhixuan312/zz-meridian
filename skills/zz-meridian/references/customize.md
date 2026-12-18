@@ -228,12 +228,12 @@ Rules that make every page look like it belongs:
   option worth seeing at once. Both take their wiring from the same `Field`, so the label, hint, error, required and
   invalid state need no code of their own.
 - **A page spec** next to each route (a README beside it: summary, Structure, States, Surfaces, Agents), so the next person, or
-  agent, knows what the page is for. `node scripts/check.ts` requires Structure and States, and under `## Agents` a
-  `### What the agent reads` part for every page in `optional:app/(dashboard)/` and `optional:app/embed/`. A page with a
-  view tool also needs `### What the agent does here`: a line `Protagonist: <name>.` naming the card worth asking
-  about, then at least three items `- "<question>" — <what the prepared query is asked>`, each a question a person on
-  the page asks that its context does not answer alone; `node scripts/check.ts` fails the spec without it or its form,
-  and `node scripts/ask.ts` asks the questions of a served product. The page marks that card
+  agent, knows what the page is for. `node scripts/check.ts` reports (`reported, not failed`) a spec missing Structure
+  or States, and under `## Agents` missing `### What the agent reads` for every page in `optional:app/(dashboard)/` and
+  `optional:app/embed/`. A page with a view tool also needs `### What the agent does here`: a line `Protagonist: <name>.`
+  naming the card worth asking about, then at least three items `- "<question>" — <what the prepared query is asked>`,
+  each a question a person on the page asks that its context does not answer alone; `node scripts/check.ts` reports the
+  spec without it or its form, and `optional:scripts/ask.ts` asks the questions of a served product. The page marks that card
   `data-protagonist="<name>"` on a wrapper whose display is `contents` (in a `2/3` or `1/3` row, where the row gives its first or last card the wider span, the wrapper is itself that grid item, `flex min-w-0 flex-col` with its card stretched to fill it: a `contents` wrapper draws no box, so the span would land on nothing), and gives it an Ask. Settings and the embed
   views carry none. A created project carries none of the template's to copy, so start from this shape:
 

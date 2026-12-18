@@ -8,6 +8,10 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 - The 700-line limit on every source file Meridian ships is reported by lint (`reported, not failed`) instead of failing a run or a release; the limit is unchanged, and the release command reads the lint report over the files changed since the last tag so a shipped file over 700 lines is split first.
 
+### Breaking
+
+- `scripts/check.ts` reports, and no longer fails on, the rules about how code and documents are written. A project that wants one of them to fail adds it to `scripts/check.local.ts`.
+
 ## [0.43.0] · 2026-12-18
 
 ### Added
@@ -34,6 +38,7 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 ### Breaking
 
 - The accents indigo, cobalt, jade and graphite are gone; Indigo (`meridian`), Azurite, Verdigris, Cobalt violet and Ink replace them. An updated project keeps its colour as its own accent, without gradients. `npx zz-meridian brand --accent meridian` takes the new default. In a project named Acme the carried-over indigo is listed as Acme indigo.
+- A created project finishes the update by hand: it adds `app/launch/[image]/route.tsx` and the launch lines in `app/layout.tsx`, and takes the release's `app/manifest.ts` and `app/icons/[icon]/route.tsx`, because `@/lib/install-icon` is now `@/lib/app-icon`. The update stops at `launch-picture` and lists the steps.
 
 ### Fixed
 

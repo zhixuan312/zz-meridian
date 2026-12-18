@@ -26,8 +26,15 @@ never advances the marker, because a pass with no cause named is flaky. Follow "
 may move" below for what a red and a limit mean.
 
 **Only Tier 1 turns a run red.** Lint and the type check are Tier 3 and contrast is Tier 2: the run prints what they
-found as `reported, not failed` in its last line and exits 0. Read those lines — they are the work to do next, not a red
-to chase — and remember that a build which does not compile still fails Tier 1 through `next build`.
+found as `reported, not failed` in its last line and exits 0. `node scripts/check.ts` sorts its findings by rule
+(`scripts/lib/check-findings.ts`): a missing token, logo, icon, accent or nav shape, a broken update session or keep
+register, a dangling reference, a Tailwind utility outside the reset scales or a palette class, presentation that reads
+or queries directly, a client module that imports a reading logic module, and every unsorted rule fail; the writing rules
+(card README and page specification parts, literal colours and durations, hand-written motion, a press transition, a
+second protagonist, the data and logic import rules and a view being a renderer, the brand list, dormant exports and the
+brief's sections) report under `reported, not failed:`, exit 0, and the run's last line names
+`specifications: <n> findings`. Read those lines — they are the work to do next, not a red to chase — and remember that a
+build which does not compile still fails Tier 1 through `next build`.
 
 `test:t2` measures Tier 2 only — contrast, the sizes, the timed browser suites (`--depth timed`) and `*.perf.test` — compares with the last run and never fails; `test:release` runs the browser sweeps (`scripts/browser.ts --depth fn`) and the timed ones too. Each script also runs directly against a served build when a question needs it, with the
 flags at the top of the script:
@@ -73,8 +80,7 @@ Steps in order:
    loading, that is its data, ready, the line says `data is the first-run state`, and a
    control the empty page does not have is reported `interactive not measured: the page shows its first-run state`, a
    warning and never a pass. The error state (`data-empty="error"`) stays a failure.
-1. **The static checks** (`pnpm test:t1` and `test:release` run them first; `test:t2` runs contrast only): tokens regenerate to the same CSS; the card registry is fresh; every card and
-   page specification follows the anatomy; the product's own rules in `optional:scripts/check.local.ts`, when the file exists
+1. **The static checks** (`pnpm test:t1` and `test:release` run them first; `test:t2` runs contrast only): tokens regenerate to the same CSS; the card registry is fresh; the card and page specification checks run (their writing findings report); the product's own rules in `optional:scripts/check.local.ts`, when the file exists
    (a rule there that asks whether a path is Meridian's reads `effectiveManifest()` from `scripts/lib/effective-manifest.ts`,
    which during an update answers with the files the update brings, where `optional:.meridian/manifest.json` is still the old release's);
    contrast holds for every pair in every theme and accent, and the chart palette passes the colour-vision checks
@@ -178,12 +184,25 @@ generous bound, never a timing budget.
 |---|---|---|
 | `tokens.css is out of date` | A token file changed | `pnpm tokens` |
 | `registry.ts is out of date` / `no preview.tsx` | A card folder was added, renamed or has no preview | Add `preview.tsx`; `node scripts/registry.ts` |
-| `missing ## Structure` (page) or `## Surfaces` (card) | A specification is incomplete | Write the section; see a template page's README |
-| `literal colour #...` | A hex or rgb in a component | Use a role (`bg-surface`, `text-ink-2`, `border-line`, `text-accent-ink`) or add a token |
 | `font-bold is outside Meridian's scale` | A Tailwind default utility | Use `font-semibold`, `rounded-xl`, `shadow-card`… |
 | `names \`x\`, which is not a token` | A spec names a token that does not exist | Correct the name or add the token |
 | `FAIL light brand ... on-fill on accent-fill` | The brand colour's exact main button has neither white nor dark words at 4.5:1 | Give a slightly lighter or darker colour with `npx zz-meridian@<installed version> brand --hex '#RRGGBB'`, or another `--accent` |
 | `warning: hue … from the critical status hue` (brand) | The brand colour reads as a status | Take the nearest hue 20° away, keep the brand colour in the logo mark, and record it (SKILL.md step 4) |
+
+## Gate findings, reported
+
+These Tier 3 findings of `node scripts/check.ts` are printed under `reported, not failed:`, exit 0, and the run's last
+line names `specifications: <n> findings`. They are still worth fixing: the run says what it found every time.
+
+| Message | Cause | Fix |
+|---|---|---|
+| `missing ## Structure` (page) or `## Surfaces` (card) | A specification is incomplete | Write the section; see a template page's README |
+| `literal colour #...` | A hex or rgb in a component | Use a role (`bg-surface`, `text-ink-2`, `border-line`, `text-accent-ink`) or add a token |
+
+The same sort covers the other writing rules: a card README's opening, status and sections; a page spec's opening,
+sections, agent-reads and agent-does-here parts; literal durations, hand-written motion, a press transition, a second
+protagonist, the data and logic import rules, a view that is not a renderer, the brand list, dormant exports and the
+brief's sections.
 
 ## Audit failures
 

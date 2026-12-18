@@ -223,28 +223,28 @@ describe("the template's own rules", () => {
 describe('the four-layer rules', () => {
   const switchFile = 'scripts/check.local.ts';
 
-  it('refuse a data module that imports the logic layer or a view, by alias and by relative path', () => {
-    const { out, status } = ran('defects');
+  it('report a data module that imports the logic layer or a view, by alias and by relative path', () => {
+    const { out } = ran('defects');
+    expect(out).toContain('reported, not failed:');
     expect(out).toMatch(/src\/data\/planted\.ts:1: imports @\/logic\/alerts from src\/logic\/alerts; the data layer imports neither/);
     expect(out).toMatch(/src\/data\/planted\.ts:2: imports \.\.\/logic\/summarise from src\/logic\/summarise/);
     expect(out).toMatch(/src\/data\/planted\.ts:3: imports @\/views\/workspaces from src\/views\/workspaces/);
-    expect(status).toBe(1);
   }, 60_000);
 
-  it('refuse a logic module that imports a view, by alias and by relative path', () => {
-    const { out, status } = ran('defects');
+  it('report a logic module that imports a view, by alias and by relative path', () => {
+    const { out } = ran('defects');
+    expect(out).toContain('reported, not failed:');
     expect(out).toMatch(/src\/logic\/planted\.ts:1: imports @\/views\/workspace-chrome from src\/views\/workspace-chrome; the logic layer imports no view/);
     expect(out).toMatch(/src\/logic\/planted\.ts:2: imports \.\.\/views\/standalone from src\/views\/standalone/);
-    expect(status).toBe(1);
   }, 60_000);
 
-  it('refuse a file under src/views that is not a renderer, and allow workspaces.ts and a capitalised component', () => {
-    const { out, status } = ran('defects');
+  it('report a file under src/views that is not a renderer, and allow workspaces.ts and a capitalised component', () => {
+    const { out } = ran('defects');
+    expect(out).toContain('reported, not failed:');
     expect(out).toMatch(/src\/views\/helperFn\.ts: is not a renderer/);
     expect(out).toMatch(/src\/views\/plain\.tsx: is not a renderer/);
     expect(out).not.toMatch(/src\/views\/Good\.tsx: is not a renderer/);
     expect(out).not.toMatch(/src\/views\/workspaces\.ts: is not a renderer/);
-    expect(status).toBe(1);
   }, 60_000);
 
   it('print a stated escape with its reason, and still pass', () => {

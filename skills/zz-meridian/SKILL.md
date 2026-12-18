@@ -41,8 +41,9 @@ These hold in every project, however it started, and nothing below overrides the
 
 - **Build up, never sideways.** A page arranges patterns, a pattern composes components, a component is built from
   tokens. A value you need is a token, never a literal.
-- **Never a literal colour, and never a Tailwind utility outside Meridian's scales.** `node scripts/check.ts` fails on
-  both; the utilities render nothing (see "Things that render nothing" in `references/customize.md`).
+- **Never a literal colour, and never a Tailwind utility outside Meridian's scales.** `node scripts/check.ts` reports
+  a literal colour without failing and fails on a Tailwind utility outside Meridian's scales or a palette class; the
+  utilities render nothing (see "Things that render nothing" in `references/customize.md`).
 - **Tokens are generated.** After a change in `tokens/`, run `pnpm tokens`. Never edit `src/styles/tokens.css` or
   `src/styles/theme.css`.
 - **Agents read freely and write only through a Proposal.** Mark agent work with the Agent mark and "via"
@@ -51,7 +52,8 @@ These hold in every project, however it started, and nothing below overrides the
   backend is touched), `optional:src/logic/` (the business logic) and what draws. `references/data-layers.md` is the standard:
   the contract a backend answers, the seven direct reads, and the ordered path an existing product follows to the four
   layers. It is advice; `node scripts/check.ts` holds the six rules that a machine can decide, once the project sets its
-  own switch in `optional:scripts/check.local.ts`.
+  own switch in `optional:scripts/check.local.ts`: the data-import, logic-import and renderer rules report
+  (`reported, not failed`), and direct reads, direct queries and a client module importing a reading logic module fail.
 - **Done is when the scoreboard says so.** While editing, run the smallest tests that prove the change, named by file,
   and look at the page when something visible changed; a check that passed is not run again on the same content. Run
   `pnpm test:t1` once when a piece of work is complete, `pnpm test:t2` only when its figures are wanted, and
@@ -245,7 +247,7 @@ The team's own words for things, one per line: term and what it means here.
 ```
 
 Replace each guidance line with what the request, their materials and step 2 settled, in English. Never invent a product
-fact: a section nothing settled keeps its guidance line, and `node scripts/check.ts` warns about it until it is written (a warning, never a failure).
+fact: a section nothing settled keeps its guidance line, and `node scripts/check.ts` reports it (`reported, not failed`) until it is written.
 No secrets go into the brief (no keys, tokens, passwords or connection strings): the assistant and every later session
 read it. The template's assistant reads Product, Users and Glossary, so those three say what a stranger needs to
 answer a question about this product.

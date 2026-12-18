@@ -92,7 +92,7 @@ describe('the prechecks navigate prints before Chrome starts, and the prefetch b
 
 // ── A card with no preview is one rule's to report, not two ──────────────────────────────────────────
 // The registry generates the preview loaders from the folders, so a card whose preview.tsx is gone is its to name;
-// check.ts judges the README contract alone. Both run on the same copy of the template, made once here.
+// check.ts judges the README contract alone (Tier 3: reported, never failed). Both run on the same copy, made once here.
 const COPY = templateCopy('zz-rule-pairs-');
 const touched = new Set<string>();
 const put = (f: string, text: string) => { touched.add(f); fs.mkdirSync(path.dirname(path.join(COPY, f)), { recursive: true }); fs.writeFileSync(path.join(COPY, f), text); };
@@ -124,14 +124,17 @@ describe('a card with no preview is reported once', () => {
     expect(gate.status).toBe(0);
   }, 120_000);
 
-  it('and check.ts still judges the card READMEs', () => {
+  it('and check.ts still judges the card READMEs, reporting a missing status without failing', () => {
     const readme = 'src/components/ui/kbd/README.md';
     const text = fs.readFileSync(path.join(COPY, readme), 'utf8');
     expect(text).toMatch(/^Status: /m);
     put(readme, text.replace(/^Status: .*\n/m, ''));
     const gate = runInCopy('scripts/check.ts');
-    expect(`${gate.stdout}${gate.stderr}`).toContain('src/components/ui/kbd/README.md: no "Status: draft|beta|stable" line');
-    expect(gate.status).toBe(1);
+    const out = `${gate.stdout}${gate.stderr}`;
+    expect(out).toContain('src/components/ui/kbd/README.md: no "Status: draft|beta|stable" line');
+    expect(out).toContain('reported, not failed:');
+    expect(out).toMatch(/^0 problems · 1 reported · /m);
+    expect(gate.status).toBe(0);
   }, 120_000);
 });
 

@@ -3,31 +3,27 @@
  *
  *   node scripts/check.ts
  *
- * - Every card folder has its README.md, which opens with "# Name" and a one-sentence summary, states its
- *   "Status: draft|beta|stable", and carries the card anatomy's "## Surfaces", "## Agents" and "## Accessibility".
- * - Every page specification exists and follows the page anatomy, and a page with a view tool says what the agent does
- *   there: its protagonist and at least three questions its prepared query answers.
+ * Failures exit 1: a missing token, an accent or nav shape that does not exist, a broken update session or keep
+ * register, a dangling document reference, and the rules of the data layers and request boundaries.
+ *
+ * Reported, not failed (Tier 3): how card READMEs and page specifications are written, literal colours and durations in
+ * components, hand-written motion, a press transition, two protagonists, the brand list and dormant exports, and the
+ * brief's five sections. `scripts/lib/check-findings.ts` sorts every finding by its rule; an unknown rule fails.
+ *
  * - Every token a specification names in backticks, and every var(--x) or (--x) a component uses, exists.
- * - No literal colour (hex of 3, 4, 6 or 8 digits; rgb, hsl, oklch, oklab, lab, lch, color) and no Tailwind default
- *   palette in the layers: colours come from roles.
  * - A day is cut to its calendar day in the reporting timezone (`dayOf`/`dayOfValue`), never to a value's first ten characters.
  * - One implementation: the fixtures a collection serves are read through src/data/collections.ts, not imported again.
  * - In the template, `connection()` is called only where the request is meant to be read: the console layout and the
  *   not-found page; pages and views reach the sample through src/data, never src/system/fixtures; and a writer path
  *   never revalidates with 'max'. A product's own pages are its own, so these rules are silent once
  *   `.meridian/manifest.json` exists.
- * - No dormant code: every export of src/lib and src/data is imported by a file a product keeps.
- * - Markdown stays inert: no raw-HTML plugin in the dependencies or the source.
- * - The agent context holds: docs/brief.md has its five sections, and every path and package script the managed block in
- *   AGENTS.md, the skill and the brief name exists.
- * - An update session is resolved, `.meridian/keep.json` names managed files (a kept file that is absent is a deletion the team kept), and `app.logo` and
- *   `app.icon` are SVGs under public/. A managed file whose bytes are not the release's and that keep.json does not keep is named on a
- *   `drift:` line, a warning the gate carries: nothing else says so between releases.
- * - `app.accent` names a context in the project's accent resolver, so the accent the app asks for exists.
- * - Every nav item's `needs` has the shape the rail can read: 'public', a grant `object:read|create|update|remove`, or an
- *   `{ allOf: [...] }` of them.
- * - Every nav item's `under` names an item of its own group that is not itself under another, in the same workspace, and
- *   no item has more than seven sub pages: the rail draws three levels and nothing it cannot draw. A managed file (and the template's offline and install app files) never imports by name an app.config export the template marks optional; a project without it deletes the export, so it is read through a namespace import.
+ * - Markdown stays inert: no raw-HTML plugin in the dependencies or the source; keyboard controls handle Enter and
+ *   Space; no Tailwind palette class or utility outside the reset scales.
+ * - The agent context holds, and an update session is resolved. A managed file whose bytes are not the release's and
+ *   that keep.json does not keep is named on a `drift:` line: nothing else says so between releases.
+ * - `app.logo` and `app.icon` are SVGs under public/, `app.accent` names an accent of the project, every nav item's
+ *   `needs` has the shape the rail can read and its `under` names an item the rail can draw, and a managed file never
+ *   imports by name an app.config export the template marks optional.
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -42,6 +38,7 @@ import { cards } from './registry.ts';
 import { app, nav } from '../src/app.config.ts';
 import { ownershipGuideProblems } from './lib/ownership-guide.ts';
 import { appAccentProblems, appLogoProblems } from './lib/app-config.ts';
+import { partition, type CheckFinding } from './lib/check-findings.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 /** The project's import aliases, from its tsconfig: `@/` is `src/` in the template and the team's root in an adopted project. */
@@ -52,7 +49,9 @@ const blanked = (p: string) => blankedText(read(p));
 /** The project file a specifier names, with the extension resolved; the helper is shared with `scripts/lib/layer-rules.ts`. */
 const resolveSpec = (from: string, spec: string) => resolveProjectSpec(from, spec, ALIASES, ROOT);
 const lineOf = (src: string, at: number) => src.slice(0, at).split('\n').length;
-const problems: string[] = [];
+const problems: CheckFinding[] = [];
+/** Record a finding under the rule that made it; `texts` is one line or the lines a helper returned for that rule. */
+const problem = (rule: string, texts: string | readonly string[]) => { for (const text of typeof texts === 'string' ? [texts] : texts) problems.push({ rule, text }); };
 /** A deviation a line states with `allow-<rule>: <reason>`, printed beside the problems rather than passed in silence. */
 const escapes: string[] = [];
 /**
@@ -95,9 +94,9 @@ const CARD_SECTIONS = ['## Surfaces', '## Agents', '## Accessibility'];
 const contractCards = fs.existsSync(path.join(ROOT, 'src/system/registry.ts')) ? cards() : []; // Meridian's own contract: judged where the Atlas registry is; a project keeps the READMEs and no preview.
 for (const c of contractCards) {
   const md = read(`${c.dir}/README.md`);
-  if (!/^# .+\n\n[^#\n].+/.test(md)) problems.push(`${c.dir}/README.md: must open with "# Name" and a one-sentence summary`);
-  if (!/^Status: (draft|beta|stable)$/m.test(md)) problems.push(`${c.dir}/README.md: no "Status: draft|beta|stable" line`);
-  for (const s of CARD_SECTIONS) if (!md.includes(s)) problems.push(`${c.dir}/README.md: missing ${s}`);
+  if (!/^# .+\n\n[^#\n].+/.test(md)) problem('card README opens with a name and a sentence', `${c.dir}/README.md: must open with "# Name" and a one-sentence summary`);
+  if (!/^Status: (draft|beta|stable)$/m.test(md)) problem('card README has a status', `${c.dir}/README.md: no "Status: draft|beta|stable" line`);
+  for (const s of CARD_SECTIONS) if (!md.includes(s)) problem('card README has its sections', `${c.dir}/README.md: missing ${s}`);
 }
 if (contractCards.length) judged.push(['the card contract', contractCards.length]); else console.log('the card contract: not applicable here (it is judged where src/system/registry.ts is)');
 
@@ -106,10 +105,10 @@ const PAGE_SPECS = walk(APP_DIR, /^README\.md$/);
 judged.push(['the page specifications', PAGE_SPECS.length], ['what the agent reads', PAGE_SPECS.filter((p) => agentPageSpec(p)).length]);
 for (const p of PAGE_SPECS) {
   const md = read(p);
-  if (!/^# .+\n\n[^#\n].+/.test(md)) problems.push(`${p}: must open with "# Name" and a one-sentence summary`);
-  for (const s of ['## Structure', '## States']) if (!md.includes(s)) problems.push(`${p}: missing ${s}`);
+  if (!/^# .+\n\n[^#\n].+/.test(md)) problem('page spec opens with a name and a sentence', `${p}: must open with "# Name" and a one-sentence summary`);
+  for (const s of ['## Structure', '## States']) if (!md.includes(s)) problem('page spec has its sections', `${p}: missing ${s}`);
   // Every console page and embed view shares a context with both agents (decision 0011), and its spec says what it says.
-  if (agentPageSpec(p) && !/^## Agents$(?:\n(?!## ).*)*\n### What the agent reads$/m.test(md)) problems.push(`${p}: no "### What the agent reads" under ## Agents`);
+  if (agentPageSpec(p) && !/^## Agents$(?:\n(?!## ).*)*\n### What the agent reads$/m.test(md)) problem('page spec says what the agent reads', `${p}: no "### What the agent reads" under ## Agents`);
 }
 
 // ── What the agent does on a page with a view tool ────────────────────────────────────────────────────
@@ -126,13 +125,13 @@ for (const p of PAGE_SPECS) {
     const md = read(p);
     const section = agentSection(md);
     if (!section || !/^## Agents$(?:\n(?!## ).*)*\n### What the agent does here$/m.test(md)) {
-      problems.push(`${p}: no "### What the agent does here" under ## Agents`);
+      problem('page with a view tool has the does-here section', `${p}: no "### What the agent does here" under ## Agents`);
       continue;
     }
-    if (!section.protagonist) problems.push(`${p}: "### What the agent does here" has no "Protagonist: <the card's name>." line`);
+    if (!section.protagonist) problem('does-here section has a protagonist', `${p}: "### What the agent does here" has no "Protagonist: <the card's name>." line`);
     if (section.questions.length < 3) {
       const stray = section.stray.length ? `; not in that form: ${section.stray.map((s) => s.slice(0, 60)).join(' | ')}` : '';
-      problems.push(`${p}: "### What the agent does here" has ${section.questions.length} of the three questions it needs, each - "<question>" — <what the prepared query is asked>${stray}`);
+      problem('does-here section has three questions', `${p}: "### What the agent does here" has ${section.questions.length} of the three questions it needs, each - "<question>" — <what the prepared query is asked>${stray}`);
     }
   }
 }
@@ -144,7 +143,7 @@ const SPECS = [...cards().map((c) => `${c.dir}/README.md`), ...PAGE_SPECS, ...wa
 for (const f of SPECS) {
   const md = read(f).replace(/```[\s\S]*?```/g, '');
   for (const m of new Set([...md.matchAll(TOKEN_LIKE)].map((x) => x[1]))) {
-    if (!defined.has(m) && !NOT_TOKENS.has(m)) problems.push(`${f}: names \`${m}\`, which is not a token`);
+    if (!defined.has(m) && !NOT_TOKENS.has(m)) problem('a spec names only tokens that exist', `${f}: names \`${m}\`, which is not a token`);
   }
 }
 
@@ -170,7 +169,7 @@ const LITERAL = new Map<string, Set<number>>();
 for (const f of SPECS) {
   for (const m of read(f).matchAll(/`([a-z][a-z0-9-]*)`[  ]*\(?[  ]*([0-9.]+)px/g)) {
     const values = LITERAL.get(m[1]);
-    if (values && !values.has(Number(m[2]))) problems.push(`${f}: \`${m[1]}\` is written as ${m[2]}px; the token is ${[...values].join(' or ')}px`);
+    if (values && !values.has(Number(m[2]))) problem('a spec writes a token value right', `${f}: \`${m[1]}\` is written as ${m[2]}px; the token is ${[...values].join(' or ')}px`);
   }
 }
 
@@ -185,7 +184,7 @@ for (const f of SPECS) {
 const isEmbed = (name: string) => fs.existsSync(path.join(ROOT, APP_DIR, 'embed', name, 'page.tsx'));
 for (const f of [...SPECS, ...walk('skills', /\.md$/)]) {
   for (const m of new Set([...read(f).matchAll(/\/embed\/([a-z0-9-]+)(?![\w.-])/g)].map((x) => x[1]))) {
-    if (!isEmbed(m)) problems.push(`${f}: names the embed /embed/${m}, which is not a route`);
+    if (!isEmbed(m)) problem('a document names an embed view that exists', `${f}: names the embed /embed/${m}, which is not a route`);
   }
 }
 {
@@ -203,7 +202,7 @@ for (const f of [...SPECS, ...walk('skills', /\.md$/)]) {
       const cell = row.split('|').slice(-2)[0]?.trim() ?? '';
       if (!cell || /Not offered|Fullscreen only/.test(cell)) continue;
       for (const m of new Set([...cell.matchAll(/`([a-z0-9-]+)`/g)].map((x) => x[1]))) {
-        if (!isEmbed(m)) problems.push(`${file}: the inventory offers a \`${m}\` embed view, which is not a route`);
+        if (!isEmbed(m)) problem('the surfaces inventory offers embed views that exist', `${file}: the inventory offers a \`${m}\` embed view, which is not a route`);
       }
     }
   }
@@ -214,7 +213,7 @@ for (const f of ['src/styles/base.css', 'src/styles/motion.css']) {
   read(f).split('\n').forEach((line, i) => {
     if (!/\b(?:animation|transition)(?:-duration|-delay)?\s*:/.test(line) && !/animation-delay/.test(line)) return;
     const lit = line.replace(/0\.01ms|\b0m?s\b/g, '').match(/\b\d+(?:\.\d+)?m?s\b/);
-    if (lit) problems.push(`${f}:${i + 1}: literal duration ${lit[0]} (use a --dur-* or --stagger* token)`);
+    if (lit) problem('hand-written motion uses tokens', `${f}:${i + 1}: literal duration ${lit[0]} (use a --dur-* or --stagger* token)`);
   });
 }
 
@@ -234,32 +233,32 @@ for (const f of LAYERS) {
     const lit = line.match(/#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{4}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![0-9a-fA-F])|\brgba?\(\s*\d|\bhsla?\(|(?<![\w.$])(?:oklch|oklab|lab|lch|color)\(/);
     // A comment line is words: "the focus left with no blur" names no class.
     const comment = /^\s*(\*|\/\/|\/\*)/.test(line);
-    if (lit && !comment && !(f === 'src/app.config.ts' && /^\s*iconGround\s*:/.test(line))) problems.push(`${at}: literal colour ${lit[0]} (use a role)`);
+    if (lit && !comment && !(f === 'src/app.config.ts' && /^\s*iconGround\s*:/.test(line))) problem('no literal colour', `${at}: literal colour ${lit[0]} (use a role)`);
     // Meridian resets Tailwind's scales; a utility outside them emits no CSS and fails silently.
     const dead = line.match(/\b(?:font-(?:normal|light|bold|extrabold|black|thin)|rounded-(?:2xl|3xl)|shadow-(?:sm|md|lg|xl|2xl)|text-(?:3xl|4xl|5xl))\b/);
-    if (dead && !comment) problems.push(`${at}: ${dead[0]} is outside Meridian's scale and renders nothing (use font-regular, rounded-xl, shadow-card…)`);
+    if (dead && !comment) problem('no Tailwind utility outside the reset scales', `${at}: ${dead[0]} is outside Meridian's scale and renders nothing (use font-regular, rounded-xl, shadow-card…)`);
     // Blur names its token (blur-md, blur-xl) or an arbitrary value; a bare or other name emits no filter.
     const blur = line.match(/\b(?:backdrop-)?blur(?:-(?!md\b|xl\b|\[|\()[a-z0-9]+)?(?![-\w[(])/);
-    if (blur && !comment && !/glow-blur/.test(blur.input!.slice(Math.max(0, blur.index! - 6), blur.index! + blur[0].length))) problems.push(`${at}: ${blur[0]} is outside Meridian's blur scale and renders nothing (use backdrop-blur-md or -xl)`);
+    if (blur && !comment && !/glow-blur/.test(blur.input!.slice(Math.max(0, blur.index! - 6), blur.index! + blur[0].length))) problem('blur names a token', `${at}: ${blur[0]} is outside Meridian's blur scale and renders nothing (use backdrop-blur-md or -xl)`);
     // Motion is tokens: a literal duration or delay drifts from the system and ignores the reduced-motion collapse.
     const dur = line.match(/\b(?:duration|delay)-(?:\[\d[^\]]*\]|\d+)\b/);
-    if (dur) problems.push(`${at}: ${dur[0]} is a literal duration (use duration-(--dur-hover), --dur-enter, --dur-exit…)`);
+    if (dur) problem('no literal duration or delay', `${at}: ${dur[0]} is a literal duration (use duration-(--dur-hover), --dur-enter, --dur-exit…)`);
     // A pressed control eases down only if its transition includes transform; a colour-only list makes the press snap.
     if (/(?:^|[\s'"`])press(?=[\s'"`])/.test(line) && /\btransition(?:-colors|-shadow|-opacity|-\[[^\]]*\])/.test(line) && !/\btransition-\[[^\]]*transform/.test(line))
-      problems.push(`${at}: a press control's transition leaves out transform, so the press snaps (add transform to the list)`);
+      problem('a press control transitions transform', `${at}: a press control's transition leaves out transform, so the press snaps (add transform to the list)`);
     const pal = line.match(PALETTE);
-    if (pal) problems.push(`${at}: Tailwind palette class ${pal[0]} (use a role)`);
+    if (pal) problem('no Tailwind palette class', `${at}: Tailwind palette class ${pal[0]} (use a role)`);
   });
   for (const m of new Set([...src.matchAll(/var\(--([a-z0-9-]+)/g), ...src.matchAll(/\(--([a-z0-9-]+)\)/g)].map((x) => x[1]))) {
     if (m.endsWith('-')) continue; // a name built at run time: var(--series-${slot})
-    if (!defined.has(m) && !LOCAL.test(m)) problems.push(`${f}: uses --${m}, which is not defined`);
+    if (!defined.has(m) && !LOCAL.test(m)) problem('a variable used is defined', `${f}: uses --${m}, which is not defined`);
   }
 }
 
 // ── A day is the reporting timezone's day ────────────────────────────────────────────────────────────
 // A date is cut to its calendar day by `dayOf`/`dayOfValue`, never to ten characters — an instant's UTC day (issue #144).
 const dayCut = dayCutFiles(LAYERS);
-for (const p of dayCutProblems(dayCut, read)) problems.push(`${p.file}:${p.line}: ${p.message}`);
+problem('a day is not cut to a ten-character UTC date', dayCutProblems(dayCut, read).map((p) => `${p.file}:${p.line}: ${p.message}`));
 judged.push(['the day cut', dayCut.length]);
 
 // ── One implementation: a collection's rows are read through the collection ──────────────────────────
@@ -285,11 +284,11 @@ if (fs.existsSync(path.join(ROOT, COLLECTIONS))) {
     const src = read(f);
     for (const m of src.matchAll(FIXTURE_IMPORT)) {
       if (m[1]) continue;
-      for (const n of valueNames(m[2])) if (covered.has(n)) problems.push(`${f}: imports ${n} from the fixtures; read it through ${COLLECTIONS}`);
+      for (const n of valueNames(m[2])) if (covered.has(n)) problem('a collection fixture is read through the collection', `${f}: imports ${n} from the fixtures; read it through ${COLLECTIONS}`);
     }
     for (const m of src.matchAll(FIXTURE_WHOLE)) {
       const mod = fixtureModule(m[1]);
-      if (coveredModules.has(mod)) problems.push(`${f}: imports all of ${mod}, which holds ${[...covered].filter(([, x]) => x === mod).map(([n]) => n).join(', ')}; read it through ${COLLECTIONS}`);
+      if (coveredModules.has(mod)) problem('a whole fixture module is read through the collection', `${f}: imports all of ${mod}, which holds ${[...covered].filter(([, x]) => x === mod).map(([n]) => n).join(', ')}; read it through ${COLLECTIONS}`);
     }
   }
 }
@@ -300,10 +299,10 @@ if (fs.existsSync(path.join(ROOT, COLLECTIONS))) {
 {
   const pkg = JSON.parse(read('package.json'));
   for (const d of Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })) {
-    if (/^(rehype-raw|rehype-dangerous-html|remark-html)$/.test(d)) problems.push(`package.json depends on ${d}: raw HTML in rendered markdown would stop being inert`);
+    if (/^(rehype-raw|rehype-dangerous-html|remark-html)$/.test(d)) problem('no raw-HTML markdown dependency', `package.json depends on ${d}: raw HTML in rendered markdown would stop being inert`);
   }
   // Code only: a comment that names the plugin to explain why it is absent is not a use.
-  for (const f of LAYERS) if (/\brehype-?raw\b/i.test(blankedText(read(f)))) problems.push(`${f}: reaches for rehype-raw; render markdown with Prose, where raw HTML stays text`);
+  for (const f of LAYERS) if (/\brehype-?raw\b/i.test(blankedText(read(f)))) problem('no raw-HTML markdown plugin in source', `${f}: reaches for rehype-raw; render markdown with Prose, where raw HTML stays text`);
 }
 
 // ── A control a keyboard can use ─────────────────────────────────────────────────────────────────────
@@ -319,7 +318,7 @@ if (fs.existsSync(path.join(ROOT, COLLECTIONS))) {
     for (const m of src.matchAll(/<([a-z][a-z0-9]*)\b((?:=>|[^>])*)>/g)) {
       const [, tag, attrs] = m;
       const role = ROLES.exec(attrs)?.[1];
-      if (role && !NATIVE.has(tag) && !/\bonKeyDown\s*=/.test(attrs)) problems.push(`${f}: <${tag} role="${role}"> has no onKeyDown; use a <button>, or handle Enter and Space`);
+      if (role && !NATIVE.has(tag) && !/\bonKeyDown\s*=/.test(attrs)) problem('an element with a control role handles the keyboard', `${f}: <${tag} role="${role}"> has no onKeyDown; use a <button>, or handle Enter and Space`);
     }
   }
 }
@@ -331,7 +330,7 @@ if (fs.existsSync(path.join(ROOT, COLLECTIONS))) {
 for (const f of [APP_DIR, 'src'].flatMap((d) => walk(d, /\.tsx$/)).filter((x) => !/(^|\/)preview\.tsx$/.test(x) && !x.startsWith(`${APP_DIR}/system/`))) {
   const src = read(f);
   const at = [...src.matchAll(/<FeaturedMetric\b/g)].map((m) => src.slice(0, m.index).split('\n').length);
-  if (at.length > 1) problems.push(`${f}:${at[1]}: a second FeaturedMetric (the first is at line ${at[0]}); a page has one protagonist, so make the others Metric tiles or Cards`);
+  if (at.length > 1) problem('one protagonist a page', `${f}:${at[1]}: a second FeaturedMetric (the first is at line ${at[0]}); a page has one protagonist, so make the others Metric tiles or Cards`);
 }
 
 // ── A nav item asks its own need, and that need has a shape ───────────────────────────────────────────
@@ -361,7 +360,7 @@ const needProblem = (need: unknown): string | null => {
 
 for (const item of nav.flatMap((g) => g.items)) {
   const why = needProblem(item.needs);
-  if (why) problems.push(`src/app.config.ts: nav item ${item.href} ${why}`);
+  if (why) problem('a nav item needs a shape the rail can read', `src/app.config.ts: nav item ${item.href} ${why}`);
 }
 
 // ── A sub page names a parent the rail can draw ───────────────────────────────────────────────────────
@@ -369,10 +368,10 @@ for (const item of nav.flatMap((g) => g.items)) {
 // that names nothing of its group, the item itself, an item that is already a sub page (a fourth level), or an item of
 // another workspace has no place in that list, so the page would vanish from the rail or hang in the wrong one. A parent
 // with more than seven sub pages is a group of its own. The rule is pure and lives in scripts/lib/nav-under.ts.
-problems.push(...navUnderProblems(nav));
+problem('a sub page is under an item the rail can draw it under', navUnderProblems(nav));
 // A masthead trail names the page's own href, or a detail page's nearest item, which nothing else keeps true when the
 // route moves (#102).
-problems.push(...navTrailProblems(walk(APP_DIR, /^(page|loading)\.tsx$/).map((f) => ({ file: f, route: specRoute(f), src: blanked(f) })), nav.flatMap((g) => g.items.map((it) => it.href))));
+problem("a page's trail is its own route's", navTrailProblems(walk(APP_DIR, /^(page|loading)\.tsx$/).map((f) => ({ file: f, route: specRoute(f), src: blanked(f) })), nav.flatMap((g) => g.items.map((it) => it.href))));
 
 // ── The update session, the keep register and the logo ────────────────────────────────────────────────
 // A session under .meridian/update/ must be resolved before the gate passes. With one ready, its candidate manifest
@@ -392,12 +391,12 @@ let drift: string[] = [];
         const j = parseJournal(read(file));
         if (j.phase === 'complete') retirements.push(...verifiedRetirements(j));
       } catch (e) {
-        problems.push(`${file}: ${(e as Error).message}`);
+        problem('a completed history journal reads back', `${file}: ${(e as Error).message}`);
       }
     }
   }
   const sessions = dirsOf('.meridian/update').filter((n) => fs.existsSync(path.join(ROOT, '.meridian/update', n, 'state.json')));
-  if (sessions.length > 1) problems.push(`.meridian/update: ${sessions.length} update sessions (${sessions.join(', ')}); finish or abort all but one`);
+  if (sessions.length > 1) problem('one update session at most', `.meridian/update: ${sessions.length} update sessions (${sessions.join(', ')}); finish or abort all but one`);
   else if (sessions.length === 1) {
     const dir = `.meridian/update/${sessions[0]}`;
     const HINT = `resolve them as MERGE.md says, then run npx zz-meridian@${sessions[0]} update --finalize`;
@@ -405,20 +404,20 @@ let drift: string[] = [];
       const j = parseJournal(read(`${dir}/state.json`));
       const resFile = `${dir}/resolutions.json`;
       const open = unresolved(j, fs.existsSync(path.join(ROOT, resFile)) ? parseResolutions(read(resFile)) : [], sha256);
-      if (open.length) problems.push(...open.map((o) => `${dir}: ${o}`), `${dir}: ${HINT}`);
+      if (open.length) problem('an update session is resolved', [...open.map((o) => `${dir}: ${o}`), `${dir}: ${HINT}`]);
       else {
         effective = j.targetManifest;
         retirements.push(...verifiedRetirements(j));
       }
     } catch (e) {
-      problems.push(`${dir}/state.json: ${(e as Error).message}`, `${dir}: ${HINT}`);
+      problem('an update journal reads back', [`${dir}/state.json: ${(e as Error).message}`, `${dir}: ${HINT}`]);
     }
   }
   if (fs.existsSync(path.join(ROOT, '.meridian/keep.json'))) {
     try {
-      problems.push(...keepProblems(parseKeep(read('.meridian/keep.json')), { managed: new Set(Object.keys(effective?.files ?? {})), retired: retirements }).map((m) => `.meridian/keep.json: ${m}`));
+      problem('keep.json names managed or retired files', keepProblems(parseKeep(read('.meridian/keep.json')), { managed: new Set(Object.keys(effective?.files ?? {})), retired: retirements }).map((m) => `.meridian/keep.json: ${m}`));
     } catch (e) {
-      problems.push(`.meridian/keep.json: ${(e as Error).message}`);
+      problem('keep.json reads back', `.meridian/keep.json: ${(e as Error).message}`);
     }
   }
   // Between releases nothing else compares the managed files with their recorded hashes, so an edit nobody recorded a
@@ -428,12 +427,12 @@ let drift: string[] = [];
     try { kept = new Set(parseKeep(read('.meridian/keep.json')).map((k) => k.path)); } catch { /* no register, or one reported above */ }
     drift = Object.entries(effective.files).filter(([p, h]) => !kept.has(p) && sha256(p) !== h).map(([p]) => (sha256(p) === null ? `${p} (missing)` : p)).sort();
   }
-  problems.push(...appLogoProblems(ROOT, app as { logo?: unknown; icon?: unknown }));
-  problems.push(...appAccentProblems(ROOT, (app as { accent?: unknown }).accent));
+  problem('app.logo and app.icon are SVGs under public/', appLogoProblems(ROOT, app as { logo?: unknown; icon?: unknown }));
+  problem('app.accent names an accent that can be checked', appAccentProblems(ROOT, (app as { accent?: unknown }).accent));
 }
 
 const optional = optionalConfigImports({ root: ROOT, aliases: ALIASES }, effective?.files ?? null); judged.push(['managed files reading app.config', optional.judged]);
-for (const { file, line, name } of optional.problems) problems.push(`${file}:${line}: imports app.config export ${name} by name; it is optional and a project without it has no such export (read app.config through a namespace import and treat ${name} as optional)`);
+for (const { file, line, name } of optional.problems) problem('managed code reads an optional app.config export optionally', `${file}:${line}: imports app.config export ${name} by name; it is optional and a project without it has no such export (read app.config through a namespace import and treat ${name} as optional)`);
 // ── The template's request boundaries ────────────────────────────────────────────────────────────────
 // Three places read the request: the console layout, which hands the shell a promise, the not-found page, which streams
 // the address in, and the sign-in page's panel, which streams in as the demo's password or the product's sign-in, set by
@@ -445,7 +444,7 @@ if (!fs.existsSync(manifestFile)) {
   for (const f of sources) {
     if (BOUNDARIES.includes(f)) continue;
     blanked(f).split('\n').forEach((line, i) => {
-      if (/\bconnection\s*\(/.test(line)) problems.push(`${f}:${i + 1}: connection() outside the template's three request boundaries`);
+      if (/\bconnection\s*\(/.test(line)) problem('connection() only at the three boundaries', `${f}:${i + 1}: connection() outside the template's three request boundaries`);
     });
   }
   // A page, a view and a logic module read the sample through src/data, so the day it becomes an API is one file's
@@ -457,7 +456,7 @@ if (!fs.existsSync(manifestFile)) {
     for (const m of src.matchAll(/(?:\bfrom|\bimport\s*\(?)\s*['"]([^'"]+)['"]/g)) {
       const spec = m[1];
       const target = importTarget(f, spec, ALIASES) ?? '';
-      if (target === FIXTURES || target.startsWith(`${FIXTURES}/`)) problems.push(`${f}:${lineOf(src, m.index + m[0].lastIndexOf(spec))}: reads src/system/fixtures directly; go through src/data`);
+      if (target === FIXTURES || target.startsWith(`${FIXTURES}/`)) problem('pages read the sample through src/data', `${f}:${lineOf(src, m.index + m[0].lastIndexOf(spec))}: reads src/system/fixtures directly; go through src/data`);
     }
   }
   // The code that writes revalidates at once. 'max' keeps serving stale content, so the caller's own next read would
@@ -466,7 +465,7 @@ if (!fs.existsSync(manifestFile)) {
   for (const f of sources.filter((x) => WRITER.test(x))) {
     const src = blanked(f);
     for (const m of src.matchAll(/\b(?:revalidateTag|cacheLife)\s*\(((?:[^()]|\([^()]*\))*)\)/g)) {
-      if (/['"]max['"]/.test(m[1])) problems.push(`${f}:${lineOf(src, m.index)}: revalidates with 'max' on a writer path; use updateTag or { expire: 0 }`);
+      if (/['"]max['"]/.test(m[1])) problem("a writer path never revalidates with 'max'", `${f}:${lineOf(src, m.index)}: revalidates with 'max' on a writer path; use updateTag or { expire: 0 }`);
     }
   }
 }
@@ -486,9 +485,9 @@ const escaped = (rule: string, f: string, line: number, raw: string) => {
   return true;
 };
 if (fourLayers) {
-  for (const [rule, dir, forbidden, why] of [
-    ['data-imports-neither', 'src/data', /^src\/(?:logic|views)\//, 'the data layer imports neither src/logic nor src/views'],
-    ['logic-does-not-import-views', 'src/logic', /^src\/views\//, 'the logic layer imports no view'],
+  for (const [rule, id, dir, forbidden, why] of [
+    ['data-imports-neither', 'src/data imports neither logic nor views', 'src/data', /^src\/(?:logic|views)\//, 'the data layer imports neither src/logic nor src/views'],
+    ['logic-does-not-import-views', 'src/logic imports no view', 'src/logic', /^src\/views\//, 'the logic layer imports no view'],
   ] as const) {
     for (const f of walk(dir, /\.tsx?$/)) {
       const src = blanked(f);
@@ -499,7 +498,7 @@ if (fourLayers) {
         if (!forbidden.test(target)) continue;
         const line = lineOf(src, m.index + m[0].lastIndexOf(spec));
         if (escaped(rule, f, line, raw)) continue;
-        problems.push(`${f}:${line}: imports ${spec} from ${target}; ${why}`);
+        problem(id, `${f}:${line}: imports ${spec} from ${target}; ${why}`);
       }
     }
   }
@@ -519,7 +518,7 @@ if (fourLayers) {
     if (f === 'src/views/workspaces.ts') continue;
     const src = blanked(f);
     if (renderer(f, src) || escaped('views-produce-nothing', f, 1, read(f))) continue;
-    problems.push(`${f}: is not a renderer; a view is a .tsx that exports a component (a default export or a capitalised named export), or workspaces.ts`);
+    problem('a view is a renderer', `${f}: is not a renderer; a view is a .tsx that exports a component (a default export or a capitalised named export), or workspaces.ts`);
   }
 }
 
@@ -573,7 +572,7 @@ if (fourLayers) {
       if (escaped('client-does-not-import-a-reading-module', f, line, read(f))) continue;
       // Paths as an import writes them: the extension a resolution added is not what the reader is looking for.
       const bare = (m: string) => m.replace(/\.tsx?$/, '');
-      problems.push(`${f}:${line}: imports ${spec} from ${bare(target)}, whose imports reach ${bare(trail.at(-1)!)}, a module that reads (${trail.map(bare).join(' -> ')}); a client module imports no logic module that reads`);
+      problem('a client module imports no reading logic module', `${f}:${line}: imports ${spec} from ${bare(target)}, whose imports reach ${bare(trail.at(-1)!)}, a module that reads (${trail.map(bare).join(' -> ')}); a client module imports no logic module that reads`);
     }
   }
 }
@@ -585,13 +584,13 @@ if (fourLayers) {
 // `scripts/lib/layer-rules.ts`, beside the helpers they share with this file, so this managed file stays under the line
 // ceiling a project may enforce. Like the rules above, a line may state its escape and the check prints it.
 if (fourLayers) {
-  for (const [rule, scan] of [
-    ['presentation-does-not-read', presentationDoesNotRead],
-    ['no-direct-query', noDirectQuery],
+  for (const [rule, id, scan] of [
+    ['presentation-does-not-read', 'presentation does not read', presentationDoesNotRead],
+    ['no-direct-query', 'no direct query', noDirectQuery],
   ] as const) {
     for (const p of scan({ root: ROOT, aliases: ALIASES })) {
       if (escaped(rule, p.file, p.line, read(p.file))) continue;
-      problems.push(`${p.file}:${p.line}: ${p.message}`);
+      problem(id, `${p.file}:${p.line}: ${p.message}`);
     }
   }
 }
@@ -602,7 +601,7 @@ if (fourLayers) {
 // A project without the Atlas (src/system) has no Atlas-only modules, and may not carry brand.ts at all.
 const hasAtlas = fs.existsSync(path.join(ROOT, 'src/system')) && fs.existsSync(path.join(ROOT, 'scripts/brand.ts'));
 const atlasOnly = hasAtlas ? [...read('scripts/brand.ts').matchAll(/const atlasOnly = \[([^\]]*)\]/g)].flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((x) => `src/system/${x[1]}`)) : [];
-if (hasAtlas && !atlasOnly.length) problems.push('scripts/brand.ts: no atlasOnly list found, so the dormant-code rule cannot tell what a product keeps');
+if (hasAtlas && !atlasOnly.length) problem('brand.ts lists what a product drops', 'scripts/brand.ts: no atlasOnly list found, so the dormant-code rule cannot tell what a product keeps');
 const SWEPT = /^src\/(lib|data)\//;
 /**
  * The modules Meridian ships as a TOOLKIT, whose exports are a product's to use or not.
@@ -651,7 +650,7 @@ for (const f of walk('src', /\.tsx?$/).filter((x) => SWEPT.test(x) && !TOOLKIT.t
   for (const m of src.matchAll(/^export\s+(?:type\s+)?\{([^}]*)\}/gm)) for (const part of m[1].split(',').map((s) => s.trim()).filter(Boolean)) names.add(part.replace(/^type\s+/, '').split(/\s+as\s+/).pop()!);
   const u = used.get(f);
   if (u?.has('*')) continue;
-  for (const n of names) if (!u?.has(n)) problems.push(`${f}: exports ${n}, which nothing a product keeps imports`);
+  for (const n of names) if (!u?.has(n)) problem('no dormant export', `${f}: exports ${n}, which nothing a product keeps imports`);
 }
 
 // ── The agent context: the brief, and what the instruction documents point at ──────────────────────────
@@ -663,7 +662,7 @@ for (const f of walk('src', /\.tsx?$/).filter((x) => SWEPT.test(x) && !TOOLKIT.t
   if (has('docs/brief.md')) {
     const { errors, warnings } = checkBrief(read('docs/brief.md'));
     for (const w of warnings) console.log(`docs/brief.md: warning: ${w}`);
-    for (const e of errors) problems.push(`docs/brief.md: ${e}`);
+    for (const e of errors) problem('the brief has its five sections', `docs/brief.md: ${e}`);
   } else if (has('.meridian/manifest.json')) {
     console.log("docs/brief.md is missing: write it with the skill's brief template from the person's own answers");
   }
@@ -680,19 +679,22 @@ for (const f of walk('src', /\.tsx?$/).filter((x) => SWEPT.test(x) && !TOOLKIT.t
   }
   if (has('docs/brief.md')) docs.push({ file: 'docs/brief.md', text: read('docs/brief.md') });
   const scripts = new Set(Object.keys(JSON.parse(read('package.json')).scripts ?? {}));
-  problems.push(...scanReferences(docs, has, scripts), ...staleClaims([...STALE_SURFACES, ...SKILL_TREES.flatMap((d) => walk(d, /\.md$/))].filter(has).map((f) => ({ file: f.split(path.sep).join('/'), text: read(f) }))));
+  problem('a path and a package script a document names exist', scanReferences(docs, has, scripts));
+  problem('no surface names a removed entry point', staleClaims([...STALE_SURFACES, ...SKILL_TREES.flatMap((d) => walk(d, /\.md$/))].filter(has).map((f) => ({ file: f.split(path.sep).join('/'), text: read(f) }))));
 }
 
 judged.push(['a collection\'s rows read through it', collectionRows]);
 // The ownership guide's block must be the rule's own rendering (scripts/lib/ownership-guide.ts).
-problems.push(...ownershipGuideProblems(ROOT));
+problem("the ownership guide is the rule's rendering", ownershipGuideProblems(ROOT));
 
-console.log(problems.join('\n') || 'check: ok');
+const { blocking, reported } = partition(problems);
+console.log(blocking.join('\n') || 'check: ok');
+if (reported.length) console.log(`reported, not failed:\n${reported.join('\n')}`);
 const none = judged.filter(([, n]) => n === 0).map(([rule]) => rule);
 if (none.length) console.log(`judged nothing: ${none.join(', ')}`);
 if (escapes.length) console.log(escapes.join('\n'));
 if (fourLayersNote) console.log(fourLayersNote);
 if (drift.length) console.log(`drift: ${drift.length} managed ${drift.length === 1 ? 'file differs from the release and is' : 'files differ from the release and are'} not in .meridian/keep.json: ${drift.slice(0, 8).join(', ')}${drift.length > 8 ? `, and ${drift.length - 8} more` : ''}. The next update asks about each, and tells a file whose imports are only spelled differently from one you changed; restore a file to the release, or name it in .meridian/keep.json with the reason it differs.`);
-console.log(`${problems.length} problems · ${cards().length} cards · ${PAGE_SPECS.length} page specs · ${LAYERS.length} source files`);
-process.exit(problems.length ? 1 : 0);
+console.log(`${blocking.length} problems · ${reported.length} reported · ${cards().length} cards · ${PAGE_SPECS.length} page specs · ${LAYERS.length} source files`);
+process.exit(blocking.length ? 1 : 0);
 

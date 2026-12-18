@@ -31,7 +31,8 @@
  * - Only Tier 1 turns a run red. Lint and the type check are Tier 3 and the contrast pairs are Tier 2, so they run, what
  *   they find is named in the closing line as "reported, not failed", and nothing exits on it: `record` in
  *   `scripts/lib/summary.ts` decides, once. The audit's own findings are sorted the same way
- *   (`scripts/lib/audit-findings.ts`). Compilation is still Tier 1: `next build` fails on anything that cannot compile,
+ *   (`scripts/lib/audit-findings.ts`), and the gate's writing rules report too (`scripts/lib/check-findings.ts`), named
+ *   as `specifications: <n> findings`. Compilation is still Tier 1: `next build` fails on anything that cannot compile,
  *   and that is the build below, never the type check beside it. `test:t1` runs no deep test and no contrast.
  */
 import { spawn, spawnSync } from 'node:child_process';
@@ -49,6 +50,7 @@ import { isTier2, perfTestFiles, readLastTier2, slowerSinceLast, tier2ClosingLin
 import { seedValues } from './lib/tier2-seed.ts';
 import { record, summaryLine } from './lib/summary.ts';
 import { runAuditGate } from './lib/audit-gate.ts';
+import { checkReported } from './lib/check-findings.ts';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const MARKER = path.join(ROOT, 'out', 'last-green');
 const REPORT = path.join(ROOT, 'out', 'test-run.json');
@@ -186,11 +188,24 @@ function vitest(mode: 'related' | 'run', filters: string[], withTier2: boolean, 
   return { status, ...r };
 }
 
+/** `scripts/check.ts` prints reported findings and still passes: read its closing line so the run can name their count. */
+function checkStep(label: string, args: string[], into: { failed: string[]; reported: string[] }): void {
+  const t = Date.now();
+  const r = spawnSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8', env: process.env, maxBuffer: 16 * 1024 * 1024 });
+  if (r.stdout) process.stdout.write(r.stdout);
+  if (r.stderr) process.stderr.write(r.stderr);
+  const status = r.status ?? 1;
+  console.log(`${status === 0 ? 'ok      ' : 'FAIL    '} ${label} (${((Date.now() - t) / 1000).toFixed(1)}s)`);
+  record(status, label, 1, into);
+  into.reported.push(...checkReported(r.stdout ?? ''));
+}
+
 /**
  * The static checks that read the whole tree: cheap enough to run on every tier, and the contract they hold (the tokens,
  * the registry, the card and page specifications, contrast) is affected by almost any change. They take no selection:
- * there is no import graph to narrow them with. Each carries its own tier: a token, registry or specification that is
- * out of date is a contract broken (Tier 1), and contrast is a pair that is hard to read (Tier 2).
+ * there is no import graph to narrow them with. Each carries its own tier: a token or registry that is out of date, or
+ * a rule of `scripts/check.ts` that finds something broken (Tier 1), fails; the gate's writing findings and contrast
+ * (Tier 2) report.
  */
 function staticChecks(into: { failed: string[]; reported: string[] }, { contrast = true }: { contrast?: boolean } = {}): void {
   const steps: [string, string[], 1 | 2][] = [
@@ -201,7 +216,10 @@ function staticChecks(into: { failed: string[]; reported: string[] }, { contrast
     ...(contrast ? [['contrast holds in every theme and accent', ['scripts/contrast.ts'], 2] as [string, string[], 1 | 2]] : []),
   ];
   // Every step runs: a red in the first must not hide the second (no fail-fast anywhere in these commands).
-  for (const [label, [script, ...args], tier] of steps) record(run(label, process.execPath, [script, ...args], process.env, tier), label, tier, into);
+  for (const [label, [script, ...args], tier] of steps) {
+    if (script === 'scripts/check.ts') checkStep(label, [script, ...args], into);
+    else record(run(label, process.execPath, [script, ...args], process.env, tier), label, tier, into);
+  }
 }
 
 /** The type check every tier runs: the routes are generated, then TypeScript compiles the tree. Tier 3, so it reports. */

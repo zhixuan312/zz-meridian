@@ -40,7 +40,7 @@ switch is one exported declaration in the team's own `optional:scripts/check.loc
 says nothing about the layers and runs exactly as it did before. The switch is described under "The two places you may
 deviate".
 
-| Rule | Refuses | Shipped in |
+| Rule | Finds | Shipped in |
 |---|---|---|
 | `data-imports-neither` | an import in `optional:src/data/**` that resolves into `optional:src/logic/` or `src/views/` | `scripts/check.ts` |
 | `logic-does-not-import-views` | an import in `optional:src/logic/**` that resolves into `src/views/` | `scripts/check.ts` |
@@ -48,6 +48,8 @@ deviate".
 | `presentation-does-not-read` | a value import from `@/data` in `src/views/**` or `src/components/**` naming any module but the five vocabulary modules — `roles.ts`, `features.ts`, `sample.ts`, `request-methods.ts`, `live-actions.ts` | `scripts/lib/layer-rules.ts` |
 | `no-direct-query` | a `.query(` call on a collection in `app/**`, `optional:src/logic/**`, `src/views/**` or `src/lib/**`, except on a line that states `allow-no-direct-query: <why>`, as the five sites below do — the other two of the seven direct reads live in `optional:src/data/access.ts`, which this rule does not govern | `scripts/lib/layer-rules.ts` |
 | `client-does-not-import-a-reading-module` | a `'use client'` module that value-imports a logic module whose own imports reach a module that reads (`read(`, `readAll(`, `aggregate(`, `collectionFor(`, `resolveAccess(` or `can(`) | `scripts/check.ts` |
+
+`data-imports-neither`, `logic-does-not-import-views` and `views-produce-nothing` report (`reported, not failed`) and exit nothing; `presentation-does-not-read`, `no-direct-query` and `client-does-not-import-a-reading-module` fail the check. The sort is in `scripts/lib/check-findings.ts`.
 
 A type import is erased before anything runs, so it is not a value import. Comments are blanked before a scan, so a call
 a document quotes in prose is not a violation. A `'use server'` module is a reference in the browser and not its body, so
@@ -191,7 +193,7 @@ every rule.
 ### The two places you may deviate
 
 1. **On the line.** Write `allow-<rule>: <reason>` on the offending line, with the rule's own name. For
-   `views-produce-nothing`, which refuses a file rather than a line, it goes on the file's first line. An **escape** is
+   `views-produce-nothing`, which names a file rather than a line, it goes on the file's first line. An **escape** is
    that named exception, written with its reason. The check prints it as `escape  <file>:<line>: <rule> — <reason>`
    after its problem list, leaves the exit status and the `n problems` summary unchanged, and the run passes. The reason
    is a sentence the next reader can check, and the deviation is visible on every run — which is the difference between
@@ -275,7 +277,7 @@ answers rows with a total, a marker and a moment, and refuses a read the scope m
 suite and `pnpm typecheck`. *Left alone:* your schema, your migrations, your ORM and your API's shape. None of them
 changes, and nothing in this path asks you to reshape a table.
 
-`node scripts/check.ts` refuses a **dormant export**: one no file you keep imports. So a scope-taking form your product
+`node scripts/check.ts` reports (`reported, not failed`) a **dormant export**: one no file you keep imports. So a scope-taking form your product
 never calls is un-exported, not kept for a later caller. The rule exempts Meridian's own modules — every path in
 `optional:.meridian/manifest.json`, and the toolkit `src/lib/format.ts`, `color.ts`, `collection.ts`, `explore.ts`, `live.ts` and
 `contrast-pairs.ts` — and it sweeps everything else under `optional:src/data/` and `optional:src/lib/`, the sample's own
