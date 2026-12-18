@@ -40,8 +40,8 @@ import { APP_DIR, agentPageSpec, agentSection, specRoute, viewToolPages } from '
 import { keepProblems, unresolved, parseJournal, parseKeep, parseResolutions, verifiedRetirements, type Hash, type Retirement } from './lib/update-session.ts';
 import { cards } from './registry.ts';
 import { app, nav } from '../src/app.config.ts';
-import { logoSource } from '../src/lib/logo.ts';
 import { ownershipGuideProblems } from './lib/ownership-guide.ts';
+import { appAccentProblems, appLogoProblems } from './lib/app-config.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 /** The project's import aliases, from its tsconfig: `@/` is `src/` in the template and the team's root in an adopted project. */
@@ -428,22 +428,8 @@ let drift: string[] = [];
     try { kept = new Set(parseKeep(read('.meridian/keep.json')).map((k) => k.path)); } catch { /* no register, or one reported above */ }
     drift = Object.entries(effective.files).filter(([p, h]) => !kept.has(p) && sha256(p) !== h).map(([p]) => (sha256(p) === null ? `${p} (missing)` : p)).sort();
   }
-  for (const key of ['logo', 'icon'] as const) { const value = (app as { logo?: unknown; icon?: unknown })[key]; if (value === undefined) continue;
-    const source = logoSource(value); if (!source) problems.push(`src/app.config.ts: app.${key} ${JSON.stringify(value)} is not a root-relative SVG path such as "/${key === 'icon' ? 'app-icon' : 'logo'}.svg"`);
-    else if (!fs.existsSync(path.join(ROOT, 'public', source))) problems.push(`src/app.config.ts: app.${key} is ${source}, but public${source} does not exist`);
-  }
-  {
-    const accent = (app as { accent?: unknown }).accent;
-    try {
-      const r = JSON.parse(read('tokens/zz-meridian.resolver.json'));
-      const ids = Object.keys(r?.modifiers?.accent?.contexts ?? {});
-      if (typeof accent === 'string' && !ids.includes(accent)) {
-        problems.push(`src/app.config.ts: app.accent ${JSON.stringify(accent)} names no accent of this project (${ids.length ? `tokens/zz-meridian.resolver.json has ${ids.join(', ')}` : 'tokens/zz-meridian.resolver.json has no accents'})`);
-      }
-    } catch (e) {
-      problems.push(`tokens/zz-meridian.resolver.json: ${(e as Error).message}; app.accent ${JSON.stringify(accent)} cannot be checked`);
-    }
-  }
+  problems.push(...appLogoProblems(ROOT, app));
+  problems.push(...appAccentProblems(ROOT, (app as { accent?: unknown }).accent));
 }
 
 const optional = optionalConfigImports({ root: ROOT, aliases: ALIASES }, effective?.files ?? null); judged.push(['managed files reading app.config', optional.judged]);
