@@ -2,7 +2,7 @@
 
 Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very large feature release, is a major. Whatever the number, an entry says under Breaking what breaks and what to do instead.
 
-## [Unreleased]
+## [0.44.0] · 2026-12-18
 
 ### Changed
 
@@ -15,6 +15,10 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 ### Fixed
 
 - Embedded pages no longer carry install entries — the launch pictures, the apple-web-app tags and the manifest link — so their HTML is smaller: `/embed/now` falls from 85,277 to 67,339 bytes and from 66 launch-picture references to none; every other page keeps them.
+
+### Breaking
+
+- `update` on a created project now writes files under `app/`: it replaces a shell file that is still as `create` wrote it. To keep one as it is, list its path, with a reason, in `.meridian/keep.json`.
 
 ## [0.43.1] · 2026-12-18
 
