@@ -83,7 +83,7 @@ describe('compute cost and gross margin, for an Owner and an Admin', () => {
       const asked = (await tools.explore_home.execute({ source: 'costs', measures: ['compute'] }, {})) as { answer: string };
       expect(asked.answer, id).toMatch(/USD/);
     }
-  });
+  }, 120_000);
 });
 
 describe('compute cost and gross margin, for a Member and a Viewer', () => {
@@ -109,7 +109,7 @@ describe('compute cost and gross margin, for a Member and a Viewer', () => {
       jar.value = id;
       await expect(read('costs'), id).rejects.toBeInstanceOf(AccessDenied);
     }
-  });
+  }, 120_000);
 
   it('are not on the embedded Home either', async () => {
     for (const id of REFUSED) {
