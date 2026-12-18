@@ -428,7 +428,7 @@ let drift: string[] = [];
     try { kept = new Set(parseKeep(read('.meridian/keep.json')).map((k) => k.path)); } catch { /* no register, or one reported above */ }
     drift = Object.entries(effective.files).filter(([p, h]) => !kept.has(p) && sha256(p) !== h).map(([p]) => (sha256(p) === null ? `${p} (missing)` : p)).sort();
   }
-  problems.push(...appLogoProblems(ROOT, app));
+  problems.push(...appLogoProblems(ROOT, app as { logo?: unknown; icon?: unknown }));
   problems.push(...appAccentProblems(ROOT, (app as { accent?: unknown }).accent));
 }
 
