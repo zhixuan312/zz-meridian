@@ -102,9 +102,10 @@ describe('classifyStarted', () => {
     [{ recorded: A, target: B, disk: A, kept: true }, 'kept', 'leave'],
     [{ recorded: null, target: B, disk: null }, 'added', 'write'],
     [{ recorded: null, target: B, disk: B }, 'added', 'leave'],
-    [{ recorded: null, target: B, disk: C }, 'collision', 'stage'],
+    [{ recorded: null, target: B, disk: C }, 'kept', 'leave'],
     [{ recorded: A, target: B, disk: null }, 'team-preserved', 'leave'],
-    [{ recorded: A, target: B, disk: C }, 'edited', 'stage'],
+    [{ recorded: A, target: B, disk: C }, 'kept', 'leave'],
+    [{ recorded: A, target: A, disk: C }, 'kept', 'leave'],
     [{ recorded: A, target: B, disk: B }, 'edited', 'leave'],
     [{ recorded: A, target: null, disk: A }, 'untouched', 'leave'],
     [{ recorded: A, target: null, disk: C }, 'team-preserved', 'leave'],
@@ -134,35 +135,73 @@ describe('started files on update', () => {
     expect(merge).not.toContain('migration:launch-picture');
   }, 60_000);
 
-  it('leaves a started file the team changed, stages it, and abort restores the original', () => {
+  it('leaves a started file the team changed when the release did not change it, silently', () => {
+    const team = `${OLD_EMBED}// the team edit\n`;
+    const root = created('0.42.2', { ...OLD, 'app/embed/layout.tsx': team });
+    const target = { ...NEW, 'app/embed/layout.tsx': OLD_EMBED };
+    const { c, lines } = ctx(root, { base: release('0.42.2', OLD), target: release('0.44.0', target) });
+    expect(start(c, { ...OPTS, install: false })).toBe(2);
+    expect(read(root, 'app/embed/layout.tsx')).toBe(team);
+    expect(state(root).operations.find((x) => x.path === 'app/embed/layout.tsx')).toMatchObject({ disposition: 'kept', action: 'leave' });
+    const out = lines.join('\n');
+    expect(out).toMatch(/^summary: 0 conflicts/m);
+    expect(out).not.toContain('app/embed/layout.tsx');
+    expect(out).not.toContain('yours; this release changed its own copy');
+    const merge = read(session(root), 'MERGE.md');
+    expect(merge).not.toContain('### file:app/embed/layout.tsx');
+    expect(merge).not.toContain('yours; this release changed its own copy');
+    expect(merge).not.toContain('## Kept started files');
+    expect(has(session(root), 'base/app/embed/layout.tsx')).toBe(false);
+    expect(has(session(root), 'ours/app/embed/layout.tsx')).toBe(false);
+    const again = ctx(root, { base: release('0.42.2', OLD), target: release('0.44.0', target) });
+    expect(resume(again.c, { install: true, verbose: false })).toBe(0);
+    expect(read(root, 'app/embed/layout.tsx')).toBe(team);
+  }, 60_000);
+
+  it('leaves a started file both sides changed, prints one information line, and finalizes without it', () => {
     const team = `${OLD_EMBED}// the team edit\n`;
     const root = created('0.42.2', { ...OLD, 'app/embed/layout.tsx': team });
     const { c, lines } = ctx(root, { base: release('0.42.2', OLD), target: release('0.44.0', NEW) });
     expect(start(c, { ...OPTS, install: false })).toBe(2);
     expect(read(root, 'app/embed/layout.tsx')).toBe(team);
-    const op = state(root).operations.find((x) => x.path === 'app/embed/layout.tsx');
-    expect(op).toMatchObject({ disposition: 'edited', action: 'stage' });
-    expect(read(session(root), 'base/app/embed/layout.tsx')).toBe(OLD_EMBED);
-    expect(read(session(root), 'ours/app/embed/layout.tsx')).toBe(team);
-    expect(read(session(root), 'new/app/embed/layout.tsx')).toBe(NEW_EMBED);
-    expect(read(session(root), 'MERGE.md')).toContain('### file:app/embed/layout.tsx');
-    expect(lines.join('\n')).not.toContain('replaced        app/embed/layout.tsx');
-    expect(abort(ctx(root, { base: release('0.42.2', OLD), target: release('0.44.0', NEW) }).c)).toBe(0);
+    expect(state(root).operations.find((x) => x.path === 'app/embed/layout.tsx')).toMatchObject({ disposition: 'kept', action: 'leave' });
+    const out = lines.join('\n');
+    expect(out).toContain('kept  app/embed/layout.tsx  yours; this release changed its own copy');
+    expect(out.match(/yours; this release changed its own copy/g)).toHaveLength(1);
+    expect(out).toMatch(/^summary: 0 conflicts/m);
+    const merge = read(session(root), 'MERGE.md');
+    expect(merge).toContain('kept  app/embed/layout.tsx  yours; this release changed its own copy');
+    expect(merge).not.toContain('### file:app/embed/layout.tsx');
+    expect(has(session(root), 'base/app/embed/layout.tsx')).toBe(false);
+    expect(has(session(root), 'ours/app/embed/layout.tsx')).toBe(false);
+    const again = ctx(root, { base: release('0.42.2', OLD), target: release('0.44.0', NEW) });
+    expect(resume(again.c, { install: true, verbose: false })).toBe(0);
     expect(read(root, 'app/embed/layout.tsx')).toBe(team);
-    expect(manifest(root).version).toBe('0.42.2');
+    expect(manifest(root).version).toBe('0.44.0');
+    expect(MERGE(root)).toContain('kept  app/embed/layout.tsx  yours; this release changed its own copy');
   }, 60_000);
 
-  it('stages a collision when another file already stands where the new release adds a started file', () => {
+  it('leaves the team\'s own file where the new release adds a started file, prints one information line, and finalizes without it', () => {
     const ours = '// the team already keeps a launch route here\nexport default function GET() { return null; }\n';
     const root = created('0.42.2', { ...OLD, 'app/launch/[image]/route.tsx': ours });
-    const { c } = ctx(root, { base: release('0.42.2', OLD), target: release('0.44.0', NEW) });
+    const { c, lines } = ctx(root, { base: release('0.42.2', OLD), target: release('0.44.0', NEW) });
     expect(start(c, { ...OPTS, install: false })).toBe(2);
     expect(read(root, 'app/launch/[image]/route.tsx')).toBe(ours);
-    expect(state(root).operations.find((x) => x.path === 'app/launch/[image]/route.tsx')).toMatchObject({ disposition: 'collision', action: 'stage' });
+    expect(state(root).operations.find((x) => x.path === 'app/launch/[image]/route.tsx')).toMatchObject({ disposition: 'kept', action: 'leave' });
+    const out = lines.join('\n');
+    expect(out).toContain('kept  app/launch/[image]/route.tsx  yours; this release changed its own copy');
+    expect(out.match(/yours; this release changed its own copy/g)).toHaveLength(1);
+    expect(out).toMatch(/^summary: 0 conflicts/m);
+    const merge = read(session(root), 'MERGE.md');
+    expect(merge).toContain('kept  app/launch/[image]/route.tsx  yours; this release changed its own copy');
+    expect(merge).not.toContain('### file:app/launch/[image]/route.tsx');
     expect(has(session(root), 'base/app/launch/[image]/route.tsx')).toBe(false);
-    expect(read(session(root), 'ours/app/launch/[image]/route.tsx')).toBe(ours);
-    expect(read(session(root), 'new/app/launch/[image]/route.tsx')).toBe(LAUNCH_ROUTE);
-    expect(read(session(root), 'MERGE.md')).toContain('### file:app/launch/[image]/route.tsx');
+    expect(has(session(root), 'ours/app/launch/[image]/route.tsx')).toBe(false);
+    const again = ctx(root, { base: release('0.42.2', OLD), target: release('0.44.0', NEW) });
+    expect(resume(again.c, { install: true, verbose: false })).toBe(0);
+    expect(read(root, 'app/launch/[image]/route.tsx')).toBe(ours);
+    expect(manifest(root).version).toBe('0.44.0');
+    expect(MERGE(root)).toContain('kept  app/launch/[image]/route.tsx  yours; this release changed its own copy');
   }, 60_000);
 
   it('leaves absent a started file the team deleted, without asking or recording a keep entry', () => {
@@ -206,6 +245,25 @@ describe('started files on update', () => {
     expect(read(root, 'app/layout.tsx')).toBe(OLD_LAYOUT);
     expect(has(root, 'app/launch/[image]/route.tsx')).toBe(false);
     expect(read(session(root), 'MERGE.md')).toContain('### migration:launch-picture');
+  }, 60_000);
+
+  it('writes no started file under app/ when the project keeps its app under src/app, and launch-picture asks as today', () => {
+    const root = created('0.42.2', {
+      'src/app/layout.tsx': OLD_LAYOUT,
+      'src/app/page.tsx': 'export default function Page() { return null; }\n',
+    });
+    const { c, lines } = ctx(root, { base: release('0.42.2', OLD), target: release('0.44.0', NEW) });
+    expect(start(c, { ...OPTS, install: false })).toBe(2);
+    expect(has(root, 'app')).toBe(false);
+    expect(has(root, 'app/layout.tsx')).toBe(false);
+    expect(has(root, 'app/launch/[image]/route.tsx')).toBe(false);
+    expect(read(root, 'src/app/layout.tsx')).toBe(OLD_LAYOUT);
+    expect(state(root).operations.filter((x) => x.path.startsWith('app/'))).toEqual([]);
+    expect(lines.join('\n')).not.toMatch(/^(?:replaced|added)\s+app\//m);
+    const merge = read(session(root), 'MERGE.md');
+    const launch = merge.match(/^### migration:launch-picture\n([\s\S]*?)(?=\n### |\n## |(?![\s\S]))/m)?.[0] ?? '';
+    expect(launch).toContain('src/app/layout.tsx');
+    expect(launch).toContain('src/app/launch/[image]/route.tsx');
   }, 60_000);
 
   it('replaces untouched started files on two updates in a row', () => {
@@ -253,12 +311,15 @@ describe('started files on update', () => {
   it('leaves the changed layout byte for byte and names it in launch-picture, while adding the untouched route', () => {
     const team = `${OLD_LAYOUT}// the team keeps its own launch settings\n`;
     const root = created('0.42.2', { ...OLD, 'app/layout.tsx': team });
-    const { c } = ctx(root, { base: release('0.42.2', OLD), target: release('0.44.0', NEW) });
+    const { c, lines } = ctx(root, { base: release('0.42.2', OLD), target: release('0.44.0', NEW) });
     expect(start(c, { ...OPTS, install: false })).toBe(2);
     expect(read(root, 'app/layout.tsx')).toBe(team);
     expect(read(root, 'app/launch/[image]/route.tsx')).toBe(LAUNCH_ROUTE);
+    expect(state(root).operations.find((x) => x.path === 'app/layout.tsx')).toMatchObject({ disposition: 'kept', action: 'leave' });
+    expect(lines.join('\n')).toContain('kept  app/layout.tsx  yours; this release changed its own copy');
     const merge = read(session(root), 'MERGE.md');
-    expect(merge).toContain('### file:app/layout.tsx');
+    expect(merge).not.toContain('### file:app/layout.tsx');
+    expect(merge).toContain('kept  app/layout.tsx  yours; this release changed its own copy');
     const launch = merge.match(/^### migration:launch-picture\n([\s\S]*?)(?=\n### |\n## |(?![\s\S]))/m)?.[0] ?? '';
     expect(launch).toContain('Paths: `app/layout.tsx`');
     expect(launch).not.toMatch(/Paths:.*app\/launch/);
@@ -277,10 +338,14 @@ describe('started files on update', () => {
 
     const teamIcon = `${oldIcon}// the team edit\n`;
     const changed = created('0.42.2', files(teamIcon, OLD_LAYOUT));
-    expect(start(ctx(changed, { base: release('0.42.2', files(oldIcon, OLD_LAYOUT)), target: release('0.44.0', target) }).c, { ...OPTS, install: false })).toBe(2);
+    const run = ctx(changed, { base: release('0.42.2', files(oldIcon, OLD_LAYOUT)), target: release('0.44.0', target) });
+    expect(start(run.c, { ...OPTS, install: false })).toBe(2);
     expect(read(changed, 'app/icon.ts')).toBe(teamIcon);
+    expect(state(changed).operations.find((x) => x.path === 'app/icon.ts')).toMatchObject({ disposition: 'kept', action: 'leave' });
+    expect(run.lines.join('\n')).toContain('kept  app/icon.ts  yours; this release changed its own copy');
     const merge = read(session(changed), 'MERGE.md');
-    expect(merge).toContain('### file:app/icon.ts');
+    expect(merge).not.toContain('### file:app/icon.ts');
+    expect(merge).toContain('kept  app/icon.ts  yours; this release changed its own copy');
     const tab = merge.match(/^### migration:tab-icon-logo\n([\s\S]*?)(?=\n### |\n## |(?![\s\S]))/m)?.[0] ?? '';
     expect(tab).toContain('`app/icon.ts`');
   }, 60_000);

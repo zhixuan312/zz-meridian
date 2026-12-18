@@ -65,14 +65,33 @@ export function importSpecifiers(text: string): string[] {
 const EXTENSIONS = ['', '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.mts', '.cts', '.json', '.css'];
 const JS_EXT = /\.(?:jsx?|mjs|cjs)$/;
 
+/** The project paths an import specifier may resolve to, in the order TypeScript tries extensions and index files. */
+function resolutionCandidates(from: string, spec: string, aliases: [string, string][]): string[] | null {
+  if (!spec.startsWith('.') && !aliases.some(([alias]) => spec.startsWith(alias))) return null;
+  const base = importTarget(from, spec, aliases);
+  if (base === null) return null;
+  const roots = [...new Set([base, base.replace(JS_EXT, '')])];
+  const out: string[] = [];
+  for (const root of roots) {
+    for (const ext of EXTENSIONS) out.push(root + ext);
+    for (const ext of EXTENSIONS) out.push(`${root}/index${ext}`);
+  }
+  return out;
+}
+
 /** Whether an import specifier in `from` names `target`, trying the extensions and index files TypeScript resolves. */
 export function resolvesTo(from: string, spec: string, aliases: [string, string][], target: string): boolean {
-  if (!spec.startsWith('.') && !aliases.some(([alias]) => spec.startsWith(alias))) return false;
-  const base = importTarget(from, spec, aliases);
-  if (base === null) return false;
-  const roots = [base, base.replace(JS_EXT, '')];
-  for (const root of roots) for (const ext of EXTENSIONS) if (root + ext === target || `${root}/index${ext}` === target) return true;
-  return false;
+  return resolutionCandidates(from, spec, aliases)?.includes(target) ?? false;
+}
+
+/** The file on disk an import specifier actually resolves to now, or null when nothing it can name exists. */
+function resolvesOnDisk(root: string, from: string, spec: string, aliases: [string, string][]): string | null {
+  for (const candidate of resolutionCandidates(from, spec, aliases) ?? []) {
+    try {
+      if (fs.statSync(path.join(root, candidate)).isFile()) return candidate;
+    } catch { /* absent */ }
+  }
+  return null;
 }
 
 function importers(root: string, entries: [string, string][], targets: string[], aliases: [string, string][]): Map<string, string[]> {
@@ -120,15 +139,25 @@ export function importersAtRef(root: string, ref: string, targets: string[], ali
   return importers(root, blobs(root, ref, files), targets, aliases);
 }
 
-/** Files in the working tree that import each target path now. */
+/** Files in the working tree that still import each deleted target path: a specifier that names it and resolves to it
+ *  or to no file on disk. A rename to another extension or an index file the specifier resolves to is not an import. */
 export function importersOnDisk(root: string, targets: string[], aliases: [string, string][] = projectAliases(root)): Map<string, string[]> {
   const r = spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], { cwd: root, encoding: 'utf8' });
   const files = r.status === 0 ? [...new Set((r.stdout ?? '').split('\0').filter((f) => f && isSource(f) && fs.existsSync(path.join(root, f)) && fs.statSync(path.join(root, f)).isFile()))].sort() : [];
-  const entries: [string, string][] = [];
+  const found = new Map<string, Set<string>>(targets.map((t) => [t, new Set<string>()]));
   for (const file of files) {
-    try { entries.push([file, fs.readFileSync(path.join(root, file), 'utf8')]); } catch { /* unreadable: not an importer we can prove */ }
+    if (targets.includes(file)) continue;
+    let text: string;
+    try { text = fs.readFileSync(path.join(root, file), 'utf8'); } catch { continue; /* unreadable: not an importer we can prove */ }
+    for (const spec of importSpecifiers(text)) {
+      const existing = resolvesOnDisk(root, file, spec, aliases);
+      for (const target of targets) {
+        if (!resolvesTo(file, spec, aliases, target)) continue;
+        if (existing === null || existing === target) found.get(target)!.add(file);
+      }
+    }
   }
-  return importers(root, entries, targets, aliases);
+  return new Map([...found].map(([target, files]) => [target, [...files].sort()]));
 }
 
 /** What deleted source files select: surviving baseline importers and tests naming the path, plus any surviving file

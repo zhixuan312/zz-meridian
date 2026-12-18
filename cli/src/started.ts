@@ -10,9 +10,10 @@ const HASH = /^sha256-[0-9a-f]{64}$/;
 /**
  * The started-file rule. A kept path is left. A file the recorded release made and the team left untouched is replaced
  * (or left when the release's bytes did not change); one the new release adds where nothing stood is added; one the
- * team deleted stays absent and is not asked about; one the team changed, or an unrelated file in its place, stays
- * exactly as it is and is staged for the same decision as a managed file. A path the new release no longer ships is
- * never deleted, because after the update it is the project's own.
+ * team deleted stays absent and is not asked about; one the team changed, or its own file where the new release adds
+ * one, stays exactly as it is and is kept with no conflict to resolve. The report names a kept file for information
+ * only when the release changed or added its own copy. A path the new release no longer ships is never deleted,
+ * because after the update it is the project's own.
  */
 export function classifyStarted(i: { recorded: Hash; target: Hash; disk: Hash; kept?: boolean }): { disposition: Disposition; action: Action } {
   const { recorded, target, disk, kept = false } = i;
@@ -27,9 +28,9 @@ export function classifyStarted(i: { recorded: Hash; target: Hash; disk: Hash; k
   if (recorded === null && disk === null) return out('added', 'write');
   // Absent because the team deleted it: their decision stays, and no keep entry is written for a started file.
   if (recorded !== null && disk === null) return out('team-preserved', 'leave');
-  if (recorded !== null && disk === recorded) {
-    return target === recorded ? out('untouched', 'leave') : out('untouched', 'write');
-  }
+  if (recorded !== null && recorded === target) return disk === recorded ? out('untouched', 'leave') : out('kept', 'leave');
+  if (recorded !== null && disk === recorded) return out('untouched', 'write');
   if (disk === target) return out(recorded !== null ? 'edited' : 'added', 'leave');
-  return out(recorded !== null ? 'edited' : 'collision', 'stage');
+  // The release changed or added its copy and the team has different bytes: the team's file stays, unstaged.
+  return out('kept', 'leave');
 }

@@ -17,7 +17,7 @@ import { hasPprFlags } from './next-config.js';
 import { STARTED, classify, isStartedPath, managedPaths, parseManifest } from './ownership.js';
 import { FRAMEWORK, alreadyAnswered, legacySection, needOf, planAgents, reconcilePackage, satisfies, type AnsweredSession } from './reconcile.js';
 import { classifyStarted } from './started.js';
-import { dirtyNote, formatReport, isNewer, supportsSource } from './update.js';
+import { dirtyNote, formatReport, isNewer, keptChangedByRelease, supportsSource } from './update.js';
 import {
   isSafePath, keepProblems, parseJournal, parseKeep, parseResolutions, planHash, unresolved, verifiedRetirements,
   type FileOperation, type FileSide, type Hash, type KeepEntry, type Manifest, type Migration, type Retirement, type UpdateJournal, type ValidationResult,
@@ -315,7 +315,10 @@ function plan(ctx: Context, manifest: Manifest, startedAt: Date): Plan {
   const drift = Object.entries(manifest.files).filter(([p, h]) => baseManaged.has(p) && source.hashes.get(p) !== h).map(([p]) => p).sort();
   if (drift.length) throw new Refusal(`the recorded files do not match a replay of ${manifest.version}, so nothing can be trusted; nothing was written:\n${drift.map((p) => `  ${p}`).join('\n')}`);
 
-  const startedPaths = manifest.route === 'create'
+  // A created project that keeps its app under src/app/ has no root layout under app/: writing a started file into
+  // app/ would make Next take that folder and ignore src/app/, so no started file is replaced or added there.
+  const rootLayout = ['tsx', 'ts', 'jsx', 'js'].some((ext) => fs.existsSync(inside(root, `app/layout.${ext}`)));
+  const startedPaths = manifest.route === 'create' && rootLayout
     ? STARTED.filter((p) => source.hashes.has(p) || target.hashes.has(p) || keep.some((k) => k.path === p))
     : [];
   const invalid = keepProblems(keep, { managed: new Set([...baseManaged, ...targetManaged, ...(manifest.route === 'create' ? STARTED : [])]), retired: history.retired });
@@ -469,7 +472,7 @@ const pin = (version: string, flag: string) => `npx zz-meridian@${version} updat
 /** The conflict list, the migrations, the timings and, unless `next` is null, the outcome and the next command. */
 function report(ctx: Context, j: UpdateJournal, o: { verbose: boolean; keptDeletions: string[]; packageChanges?: string[]; answered?: string[] }, outcome: string, times: string, next: string | null) {
   const { log } = ctx;
-  for (const line of formatReport(j.operations.map((x) => ({ path: x.path, disposition: x.disposition, action: x.action })), { verbose: o.verbose }).split('\n')) {
+  for (const line of formatReport(j.operations.map((x) => ({ path: x.path, disposition: x.disposition, action: x.action, keptChanged: keptChangedByRelease(j.route, x) })), { verbose: o.verbose }).split('\n')) {
     if (line.startsWith('summary:')) {
       for (const d of o.keptDeletions) log(`kept deleted     ${d}`);
       for (const x of j.operations.filter((y) => y.disposition === 'retired-kept')) log(`retired-kept     ${x.path}  left in place; the new release removed it`);

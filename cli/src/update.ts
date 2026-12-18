@@ -11,8 +11,22 @@ import { VERSION, accentNames, run, sha256 } from './files.js';
 import { isStartedPath, type Action, type Disposition } from './ownership.js';
 import { fetchRelease, localRelease, replayRelease, runningRelease } from './replay.js';
 import { abort, finalize, resume, start, type Context } from './session.js';
+import type { FileOperation } from './update-session.js';
 
-export type Row = { path: string; disposition: Disposition; action: Action };
+export type Row = { path: string; disposition: Disposition; action: Action; keptChanged?: boolean };
+
+/** The single information line for a started file the team keeps when the release changed or added its own copy. */
+export const keptChangedLine = (path: string) => `kept  ${path}  yours; this release changed its own copy`;
+
+/**
+ * Whether a kept started file is named for information only: the team changed it (or has its own file where the release
+ * adds one) and this release's copy differs from the recorded release's. It is not a conflict and changes no exit code.
+ */
+export function keptChangedByRelease(route: string, o: Pick<FileOperation, 'path' | 'disposition' | 'action' | 'base' | 'ours' | 'target'>): boolean {
+  if (route !== 'create' || !isStartedPath(o.path) || o.disposition !== 'kept' || o.action !== 'leave') return false;
+  if (!o.target.exists || o.target.hash === o.base.hash) return false;
+  return o.base.exists ? o.ours.exists && o.ours.hash !== o.base.hash : o.ours.exists;
+}
 
 const parts = (v: string) => v.split('.').map(Number);
 
@@ -36,6 +50,7 @@ export function formatReport(rows: Row[], { verbose }: { verbose: boolean }): st
     // A started shell file the update replaces, or adds from the new release, is named in plain words.
     const replaced = isStartedPath(r.path) && r.disposition === 'untouched' && r.action === 'write';
     const added = isStartedPath(r.path) && r.disposition === 'added' && r.action === 'write';
+    const keptChanged = r.keptChanged === true;
     if (staged) conflicts++;
     else if (replaced) count.replaced++;
     else if (r.disposition === 'kept' || r.disposition === 'retired-kept') count.kept++;
@@ -44,10 +59,12 @@ export function formatReport(rows: Row[], { verbose }: { verbose: boolean }): st
     if (verbose) {
       if (replaced) lines.push(`${'replaced'.padEnd(15)}  ${r.path}  with the new release's copy`);
       else if (added) lines.push(`${'added'.padEnd(15)}  ${r.path}  new from this release`);
+      else if (keptChanged) lines.push(keptChangedLine(r.path));
       else lines.push(`${r.disposition.padEnd(15)}  ${r.path}  ${r.action}`);
     } else if (staged) lines.push(`${r.disposition.padEnd(15)}  ${r.path}  ${r.disposition === 'local-deletion' ? 'decide: delete or restore' : 'merge required'}`);
     else if (replaced) lines.push(`${'replaced'.padEnd(15)}  ${r.path}  with the new release's copy`);
     else if (added) lines.push(`${'added'.padEnd(15)}  ${r.path}  new from this release`);
+    else if (keptChanged) lines.push(keptChangedLine(r.path));
   }
   lines.push(`summary: ${conflicts} ${conflicts === 1 ? 'conflict' : 'conflicts'} · aggregated: untouched ${count.untouched}, edited ${count.edited}, added ${count.added}, removed ${count.removed}, team-preserved ${count['team-preserved']}, kept ${count.kept}, replaced ${count.replaced}`);
   return lines.join('\n');

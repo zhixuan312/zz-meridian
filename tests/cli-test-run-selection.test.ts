@@ -159,6 +159,55 @@ describe('a deleted source file', () => {
     }
   });
 
+  it('does not fail when the deleted module was renamed to a .tsx file the import still resolves to', () => {
+    const f = fixture({
+      'tsconfig.json': TS_CONFIG,
+      'src/lib/old.ts': 'export const old = 1;\n',
+      'src/lib/uses.ts': "import { old } from './old';\nexport const uses = old;\n",
+      'src/app/page.tsx': "import { old } from '@/lib/old';\nexport const page = old;\n",
+    });
+    try {
+      f.remove('src/lib/old.ts');
+      f.write('src/lib/old.tsx', 'export const old = 1;\n');
+      const s = select(f, ['src/lib/old.tsx'], ['src/lib/old.ts']);
+      expect(s.failures).toEqual([]);
+      expect(s.filters).toContain('src/lib/uses.ts');
+      expect(s.filters).toContain('src/app/page.tsx');
+    } finally {
+      fs.rmSync(f.dir, { recursive: true, force: true });
+    }
+  });
+
+  it('does not fail when the deleted module became an index file the import still resolves to', () => {
+    const f = fixture({
+      'src/lib/mod.ts': 'export const mod = 1;\n',
+      'src/lib/uses.ts': "import { mod } from './mod';\nexport const uses = mod;\n",
+    });
+    try {
+      f.remove('src/lib/mod.ts');
+      f.write('src/lib/mod/index.ts', 'export const mod = 1;\n');
+      const s = select(f, ['src/lib/mod/index.ts'], ['src/lib/mod.ts']);
+      expect(s.failures).toEqual([]);
+      expect(s.filters).toContain('src/lib/uses.ts');
+    } finally {
+      fs.rmSync(f.dir, { recursive: true, force: true });
+    }
+  });
+
+  it('still fails on a dangling import of a deleted module no file replaces', () => {
+    const f = fixture({
+      'src/lib/old.ts': 'export const old = 1;\n',
+      'src/lib/uses.ts': "import { old } from './old';\nexport const uses = old;\n",
+    });
+    try {
+      f.remove('src/lib/old.ts');
+      const s = select(f, [], ['src/lib/old.ts']);
+      expect(s.failures).toEqual(['`src/lib/uses.ts` still imports the deleted `src/lib/old.ts`']);
+    } finally {
+      fs.rmSync(f.dir, { recursive: true, force: true });
+    }
+  });
+
   it('selects nothing and runs no whole tier for a deleted source no test knows', () => {
     const f = fixture({ 'src/lib/alone.ts': 'export const alone = 1;\n', 'tests/other.test.ts': 'export const other = true;\n' });
     try {

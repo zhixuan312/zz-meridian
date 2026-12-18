@@ -127,16 +127,20 @@ three edits named below. It needs a project that adopted or created Meridian 0.3
    shell file of `app/` — one that imports only packages, managed modules, `src/app.config.ts`, the other started files
    and the shipped fonts and styles, such as `app/layout.tsx`, `app/manifest.ts`, `app/icon.ts`, the icons, launch and
    offline routes — when it is still exactly what the recorded release wrote, adds one the new release ships where none
-   stood, and leaves one the team changed or deleted; a keep entry for one is valid. They stay the project's and are
-   never recorded in the manifest, so the next update compares them again with what its release wrote. An adopted
-   project's `app/` is untouched. The only team files it edits are `package.json` (missing
+   stood, and leaves one the team changed or deleted byte for byte with no conflict to resolve; a keep entry for one is
+   valid. When the team changed one, or has its own file where the release adds one, and the release changed or added
+   its own copy, the report and `MERGE.md` name it for information only: `kept  <path>  yours; this release changed its
+   own copy`. When the release did not change the file, nothing is said. A project that keeps its app under `src/app/`
+   gets no started file under `app/`, replaced or added. They stay the project's and are never recorded in the
+   manifest, so the next update compares them again with what its release wrote. An adopted project's `app/` is untouched. The only team files it edits are `package.json` (missing
    dependencies and scripts, older ones of the same major, and entries still exactly as the earlier release wrote them;
    the framework `next`, `react` and `react-dom` is always among them), the managed block in `AGENTS.md`, and the
    lockfile the install rewrites. Everything else in `MERGE.md` is advice.
 3. **The report.** `MERGE.md` lists every staged item as `file:<path>` and every change beyond copying files as
    `migration:<id>` (a dependency the team pinned itself, a script, a release's own migration), with the paths of the
-   copies and a resolution stub. Exit codes: `0` finalized in the same command (nothing was pending), `2` applied with
-   work pending, `1` a refusal, failure or interruption.
+   copies and a resolution stub. A kept started file the release changed or added is named for information only, with
+   the same line as the report, and is not an item to resolve. Exit codes: `0` finalized in the same command (nothing
+   was pending), `2` applied with work pending, `1` a refusal, failure or interruption.
 4. **Resolutions.** The team (or its agent) makes each decision in the project's own file, then records it in
    `resolutions.json`: one object per item, with the item id, `resolved` (or `not-applicable` for a migration), a
    reason, and the SHA-256 each named file has now. While the session is open, `node scripts/check.ts` (and so every test command)

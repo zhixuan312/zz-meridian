@@ -28,6 +28,20 @@ describe('formatReport', () => {
     const out = formatReport([...rows], { verbose: true });
     for (const r of rows) expect(out).toContain(r.path);
   });
+  it('names a kept started file the release changed once, for information only, and stays silent otherwise', () => {
+    const changed = [{ path: 'app/embed/layout.tsx', disposition: 'kept', action: 'leave', keptChanged: true }] as const;
+    for (const verbose of [false, true]) {
+      const out = formatReport([...changed], { verbose });
+      expect(out).toContain('kept  app/embed/layout.tsx  yours; this release changed its own copy');
+      expect(out.match(/yours; this release changed its own copy/g)).toHaveLength(1);
+      expect(out).toMatch(/^summary: 0 conflicts/m);
+      expect(out).toContain('kept 1');
+    }
+    const silent = [{ path: 'app/embed/layout.tsx', disposition: 'kept', action: 'leave' }] as const;
+    const quiet = formatReport([...silent], { verbose: false });
+    expect(quiet).not.toContain('app/embed/layout.tsx');
+    expect(quiet).not.toContain('yours; this release changed its own copy');
+  });
   it('names a replaced started file and an added one in plain words, with and without verbose', () => {
     const started = [
       { path: 'app/layout.tsx', disposition: 'untouched', action: 'write' },

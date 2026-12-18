@@ -28,8 +28,12 @@ recorded, what the running release has, what is on disk now), and acts on the re
   so no generator runs in the project. On the `create` route this includes a *started* shell file of `app/` (the files
   that import only packages, managed modules, `src/app.config.ts`, each other and the shipped fonts and styles, listed
   in `ownership.md`): one still exactly as the recorded release wrote it is replaced, or added when the new release ships
-  it where none stood; one the team changed or deleted is left as it is, and a keep entry for one is valid. They stay the
-  project's and are not recorded in the manifest. An adopted project's `app/` is never written.
+  it where none stood; one the team changed or deleted is left as it is, and a keep entry for one is valid. A started
+  file the team changed, or its own file where the new release adds one, stays byte for byte with no conflict to
+  resolve; when the release changed or added its own copy the report and `MERGE.md` name it for information only
+  (`kept  <path>  yours; this release changed its own copy`), and when the release did not change it nothing is said.
+  They stay the project's and are not recorded in the manifest. An adopted project's `app/` is never written, and a
+  project that keeps its app under `src/app/` gets no started file under `app/`, replaced or added.
 - **Staged**: every file the team changed, deleted or collided with, as exact copies for a three-way merge.
 - **Tests**: only `tests/setup.ts` is Meridian's in a created project; `optional:tests/examples/` is the team's starting point and
   stays the team's. A test an earlier release shipped is deleted when the team left it untouched and staged when it
@@ -85,6 +89,9 @@ Next: resolve the items in .meridian/update/0.5.0/MERGE.md, then npx zz-meridian
 - **`migration`**: a change beyond copying files that the team must make (a dependency, a script, a release's own
   migration). `MERGE.md` holds the instructions and the checks.
 - **`kept` and `retired-kept`**: a kept file that is missing, or one the new release removed and the update left in place.
+  A kept started file the release changed or added is shown for information only as
+  `kept  <path>  yours; this release changed its own copy`; it needs no resolution, does not count as a conflict and
+  changes no exit code. When the release did not change the file, it is not shown.
 - **`replaced`** (and `added`) in plain words: a started shell file the update replaced with the new release's copy, or
   added from it. The report and `--dry-run` name them without `--verbose` too.
 - **`summary`**: the conflicts, then the counts of the files that need nothing. `kept` counts files left as the team has them; `replaced` counts the started files replaced.
@@ -99,7 +106,8 @@ applied with work pending, `1` for a refusal, a failure or an interruption.
 ## Resolving: `MERGE.md` and `resolutions.json`
 
 `MERGE.md` lists every staged item as `file:<path>` and every migration as `migration:<id>`, with the paths of its copies
-and a resolution stub:
+and a resolution stub. A kept started file the release changed or added appears under `Kept started files` for
+information only, with no item to resolve:
 
 ```json
 { "id": "file:src/components/ui/card/index.tsx", "status": "resolved", "reason": "", "files": { "src/components/ui/card/index.tsx": "sha256-..." } }

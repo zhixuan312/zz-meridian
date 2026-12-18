@@ -773,6 +773,7 @@ function changedLayoutCreate(version: string) {
   const up = zz(tarball, proj, ['update', '--no-install'], `${label} update`);
   check(read(proj, 'app/layout.tsx') === layout, `${label}: the update leaves the changed app/layout.tsx byte for byte`, said(up));
   const merge = read(proj, `.meridian/update/${VERSION}/MERGE.md`);
+  check(!merge.includes('### file:app/layout.tsx'), `${label}: the changed app/layout.tsx is not staged as a conflict`, merge);
   const section = merge.match(/^### migration:launch-picture\n([\s\S]*?)(?=\n### |\n## |(?![\s\S]))/m)?.[0] ?? '';
   check(section.includes('`app/layout.tsx`'), `${label}: the launch-picture item names app/layout.tsx`, merge);
   done(proj);

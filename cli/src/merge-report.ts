@@ -3,7 +3,7 @@
  * session always renders the same report.
  */
 import { isStartedPath } from './ownership.js';
-import { isNewer } from './update.js';
+import { isNewer, keptChangedByRelease, keptChangedLine } from './update.js';
 import type { FileOperation, FileSide, Hash, UpdateJournal } from './update-session.js';
 
 export type ReportInput = {
@@ -78,6 +78,12 @@ export function renderMergeReport(i: ReportInput): string {
     out.push(`### migration:${m.id}`, '', m.summary, '', `Paths: ${m.paths.map((p) => `\`${p}\``).join(', ') || 'none'}`, '', m.instructions, '');
     if (m.checks.length) out.push('Checks:', '', ...m.checks.map((c) => `- \`${c}\``), '');
     out.push('Resolve with `resolved` or `not-applicable`:', '', json({ id: `migration:${m.id}`, status: 'resolved', reason: '', files: Object.fromEntries(m.paths.map((p) => [p, i.hashOf(p)])) }), '');
+  }
+
+  const keptChanged = j.operations.filter((o) => keptChangedByRelease(j.route, o));
+  if (keptChanged.length) {
+    out.push('## Kept started files', '', 'For information only: these are yours and stay byte for byte, and nothing here needs resolving.', '');
+    out.push(...keptChanged.map((o) => keptChangedLine(o.path)), '');
   }
 
   if (i.packageChanges.length) {
