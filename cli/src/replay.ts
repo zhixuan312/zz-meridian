@@ -105,7 +105,7 @@ function extractTarball(tarball: string, scratch: string): string {
 
 /** The smallest Next.js App Router project `adopt` accepts. */
 const synthetic = (moduleType: boolean): Record<string, string> => ({
-  'package.json': `{"name":"replay","private":true${moduleType ? ',"type":"module"' : ''},"dependencies":{"next":"16.3.8","react":"19.3.0","react-dom":"19.3.0"}}`,
+  'package.json': `{"name":"replay","private":true${moduleType ? ',"type":"module"' : ''},"dependencies":{"next":"16.4.5","react":"19.3.0","react-dom":"19.3.0"}}`,
   'tsconfig.json': '{"compilerOptions":{"target":"ES2022","jsx":"preserve","paths":{"@/*":["./*"]}}}',
   'app/layout.tsx': "import './globals.css';\nexport default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang=\"en\">\n      <body>{children}</body>\n    </html>\n  );\n}\n",
   'app/page.tsx': 'export default function Page() {\n  return <main>Replay</main>;\n}\n',
