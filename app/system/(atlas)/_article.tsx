@@ -120,7 +120,9 @@ type ReadingProps = { section: string; params: Promise<{ id: string }> };
 
 /**
  * A route for the entries of one section that is only reading: no stage, so none of the stages' code rides along with
- * it. The entry is resolved before the boundary, so an unknown one answers 404 rather than a streamed 200.
+ * it. The entry is resolved before the boundary so an unknown one interrupts a direct render with `notFound()`. With
+ * Cache Components the prerendered shell has already been sent with status 200, so the browser shows the not-found
+ * screen while the status stays 200.
  */
 export async function ReadingPage({ section, params }: ReadingProps) {
   const { id } = await params;

@@ -43,8 +43,9 @@ type EntryProps = { params: Promise<{ section: string; id: string }> };
 type AtlasEntry = NonNullable<ReturnType<typeof entry>>;
 
 export default async function EntryPage({ params }: EntryProps) {
-  // The entry is resolved, and an unknown one answered 404, before any boundary: `notFound()` thrown inside a Suspense
-  // after the shell flushed reached the client as a 200 with the not-found screen, so a dead Atlas URL looked healthy.
+  // The entry is resolved before any boundary, so an unknown one interrupts a direct render with `notFound()` rather
+  // than drawing an article. With Cache Components the prerendered shell has already been sent with status 200, so the
+  // browser shows the not-found screen while the status stays 200.
   const { section, id } = await params;
   const e = entry(section, id);
   if (!e) notFound();
