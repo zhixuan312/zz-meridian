@@ -39,13 +39,14 @@ function AskToLeave() {
 export default function ShellPreview() {
   return (
     <>
-      <Specimen label="The frame, as a diagram" note="A diagram of the frame's regions, not the shell itself: every console page of the product is the shell drawn for real. One scroller per page. The rail keeps its own scroll; the top bar stays; the masthead scrolls away.">
+      <Specimen label="The frame, as a diagram" note="A diagram of the frame's regions, not the shell itself: every console page of the product is the shell drawn for real. One scroller per page. The rail keeps its own scroll; the top bar stays; the masthead scrolls away. In the top bar the assistant's place stands first, left of Search, so the bell always ends the row on the cards' right edge; an empty place stays hidden at the left.">
         <div className="grid h-80 w-full grid-cols-[7rem_1fr] overflow-hidden rounded-xl border border-line">
           <div className="border-r border-line bg-frame p-3"><p className="t-eyebrow">Rail</p></div>
           <div className="flex min-w-0 flex-col">
             <div className="flex h-11 items-center gap-2 border-b border-line bg-ground/72 px-4 backdrop-blur-xl">
               <span className="text-xs font-semibold">Home</span>
-              <span className="ml-auto h-6 w-28 rounded-full border border-line-strong" />
+              <span className="ml-auto size-6 rounded-full border border-dashed border-line-strong" />
+              <span className="h-6 w-28 rounded-full border border-line-strong" />
               <span className="size-6 rounded-full border border-line-strong" />
             </div>
             <div className="flex-1 overflow-hidden p-4">

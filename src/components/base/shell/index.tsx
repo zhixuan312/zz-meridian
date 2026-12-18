@@ -134,9 +134,11 @@ export function useAssistantAvailable(): Promise<boolean> {
 }
 
 /**
- * Where the launcher goes, and the room it takes, whether or not there is one. It is in the page from the first byte, the
- * launcher's size and without a control, so the row of tools never shifts when the answer arrives; only `true` puts the
- * launcher in it, and until then, and for `false`, it is hidden from assistive technology and holds nothing focusable.
+ * Where the launcher goes, and the room it takes, whether or not there is one. It stands first in the row of tools, left
+ * of Search, so the row always ends on the bell, on the cards' right edge, and an empty place sits at the left where it
+ * is not seen. It is in the page from the first byte, the launcher's size and without a control, so nothing in the row
+ * moves when the answer arrives; only `true` puts the launcher in it, and until then, and for `false`, it is hidden from
+ * assistive technology and holds nothing focusable. Keyboard order follows the row as drawn: assistant, Search, bell.
  */
 function AssistantSlot({ children }: { children?: ReactNode }) {
   return (
@@ -251,10 +253,10 @@ export function AppShell({
       assistant,
       tools: (
         <>
-          {tools}
           <Suspense fallback={<AssistantSlot />}>
             <ResolvedLauncher assistant={assistant} open={assistantOpen} onClick={() => { setAssistantUsed(true); setAssistantOpen((o) => !o); }} />
           </Suspense>
+          {tools}
         </>
       ),
     }),
