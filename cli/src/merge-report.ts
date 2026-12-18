@@ -49,10 +49,6 @@ const WHAT: Record<string, string> = {
   removed: 'Meridian removed this file, and you edited it. Decide whether to delete it or keep it.',
   'local-deletion': 'You deleted this managed file and Meridian still ships it. Decide whether it stays out or comes back.',
 };
-const STARTED_WHAT: Record<string, string> = {
-  edited: 'You changed this started shell file and Meridian changed it too. Combine the two versions.',
-  collision: 'Meridian now ships this started shell file and you already have a different file there. Decide which one stays, or combine them.',
-};
 /** A started shell file the update replaces is shown as `replaced`, not as an untouched managed write. */
 const replaced = (o: FileOperation) => isStartedPath(o.path) && o.disposition === 'untouched' && o.action === 'write';
 const label = (o: FileOperation) => (replaced(o) ? 'replaced' : o.disposition);
@@ -118,10 +114,9 @@ export function renderMergeReport(i: ReportInput): string {
 
 function stagedItem(i: ReportInput, o: FileOperation): string[] {
   const s = i.session;
-  const what = i.journal.route === 'create' && isStartedPath(o.path) ? STARTED_WHAT[o.disposition] : undefined;
   return [
     `### file:${o.path}`, '',
-    `${o.disposition}: ${what ?? WHAT[o.disposition] ?? 'Review this file.'}`, '',
+    `${o.disposition}: ${WHAT[o.disposition] ?? 'Review this file.'}`, '',
     `- base: ${copy(s, 'base', o.base, o.path)}`,
     `- ours: ${copy(s, 'ours', o.ours, o.path)}`,
     `- new: ${copy(s, 'new', o.target, o.path)}`, '',

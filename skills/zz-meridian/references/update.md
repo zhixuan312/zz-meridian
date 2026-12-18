@@ -33,7 +33,7 @@ recorded, what the running release has, what is on disk now), and acts on the re
   resolve; when the release changed or added its own copy the report and `MERGE.md` name it for information only
   (`kept  <path>  yours; this release changed its own copy`), and when the release did not change it nothing is said.
   They stay the project's and are not recorded in the manifest. An adopted project's `app/` is never written, and a
-  project that keeps its app under `src/app/` gets no started file under `app/`, replaced or added.
+  project that keeps its app under `optional:src/app/` gets no started file under `app/`, replaced or added.
 - **Staged**: every file the team changed, deleted or collided with, as exact copies for a three-way merge.
 - **Tests**: only `tests/setup.ts` is Meridian's in a created project; `optional:tests/examples/` is the team's starting point and
   stays the team's. A test an earlier release shipped is deleted when the team left it untouched and staged when it
