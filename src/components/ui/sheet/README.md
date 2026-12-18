@@ -43,7 +43,7 @@ When an agent opens a record for a person ("show me the slowest request"), the r
 ## Accessibility
 
 - Radix Dialog: `role="dialog"`, `aria-modal`, labelled by the title.
-- Title `ink` on `surface-raised` 18.5:1; description `ink-2` 7.1:1 (light, cobalt).
+- Title `ink` on `surface-raised` 18.54:1; description `ink-2` 6.86:1 (light, meridian).
 
 ## Content
 

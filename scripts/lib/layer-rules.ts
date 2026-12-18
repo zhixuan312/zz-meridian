@@ -163,7 +163,7 @@ export function noDirectQuery(tree: LayerTree): RuleProblem[] {
 const OPTIONAL_CONFIG_EXPORTS = new Set(['workspaces', 'WorkspaceId']);
 export const TEMPLATE_MANAGED = /^(?:(?:tokens|src\/styles|src\/components|scripts|src\/lib|\.agents|\.claude)\/.+|(?:src\/views\/console-chrome\.tsx|tests\/setup\.ts|public\/sw\.js|src\/logic\/(?:after-start|derivations|summarise)\.ts))$/;
 export const TEMPLATE_TEAM_OWNED = /^(?:scripts\/verify\.config\.ts|scripts\/verify\.baseline\.json|scripts\/check\.local\.ts)$/;
-export const OFFLINE_INSTALL_APP = /^app\/(?:manifest\.ts|icons\/\[icon\]\/route\.tsx|offline\/(?:page|kept-list|try-again)\.tsx)$/;
+export const OFFLINE_INSTALL_APP = /^app\/(?:manifest\.ts|icons\/\[icon\]\/route\.tsx|launch\/\[image\]\/route\.tsx|offline\/(?:page|kept-list|try-again)\.tsx)$/;
 
 /**
  * Named imports of an optional `src/app.config.ts` export from the project's managed files — in the template, its

@@ -234,6 +234,11 @@
       "$value": 1,
       "$description": "Chroma of accent text, as a share of the preset chroma."
     },
+    "accent-sweep": {
+      "$type": "number",
+      "$value": 1,
+      "$description": "How far the accent's gradients turn in hue and lightness: 1 as drawn, 0 flat at one hue."
+    },
     "accent-a-tint": {
       "$type": "number",
       "$value": 0.1,
@@ -359,6 +364,16 @@
       "$value": "{palette.neutral.100}",
       "$description": "Text and icons on an accent fill."
     },
+    "on-fill": {
+      "$type": "color",
+      "$value": "{accent.on-accent}",
+      "$description": "Text and icons on accent-fill. Defaults to on-accent.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--on-accent)"
+        }
+      }
+    },
     "accent-fill": {
       "$type": "gradient",
       "$value": [
@@ -374,7 +389,7 @@
       "$description": "The primary action: the accent turning a few degrees toward violet, top to bottom. Text sits on the darker end.",
       "$extensions": {
         "dev.zz.meridian": {
-          "css": "linear-gradient(180deg, oklch(calc(var(--accent-l) + 0.03) var(--accent-c) var(--accent-h)), oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 16)))"
+          "css": "linear-gradient(180deg, oklch(calc(var(--accent-l) + 0.03 * var(--accent-sweep)) var(--accent-c) var(--accent-h)), oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 16 * var(--accent-sweep))))"
         }
       }
     },
@@ -393,7 +408,7 @@
       "$description": "A lit edge: a hairline that is brightest where the light comes from (top right) and fades away from it.",
       "$extensions": {
         "dev.zz.meridian": {
-          "css": "linear-gradient(215deg, oklch(var(--accent-l-ink) var(--accent-c) var(--accent-h) / var(--accent-a-edge)), oklch(var(--accent-l-ink) var(--accent-c) calc(var(--accent-h) + 30) / calc(var(--accent-a-edge) * 0.4)) 40%, transparent 72%)"
+          "css": "linear-gradient(215deg, oklch(var(--accent-l-ink) var(--accent-c) var(--accent-h) / var(--accent-a-edge)), oklch(var(--accent-l-ink) var(--accent-c) calc(var(--accent-h) + 30 * var(--accent-sweep)) / calc(var(--accent-a-edge) * 0.4)) 40%, transparent 72%)"
         }
       }
     },
@@ -432,7 +447,7 @@
       "$description": "A lit card's halo: the accent and its violet neighbour, very faint.",
       "$extensions": {
         "dev.zz.meridian": {
-          "css": "0 0 28px -6px oklch(var(--accent-l) var(--accent-c) var(--accent-h) / var(--accent-a-halo)), 0 0 60px -20px oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 20) / calc(var(--accent-a-halo) * 0.8))"
+          "css": "0 0 28px -6px oklch(var(--accent-l) var(--accent-c) var(--accent-h) / var(--accent-a-halo)), 0 0 60px -20px oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 20 * var(--accent-sweep)) / calc(var(--accent-a-halo) * 0.8))"
         }
       }
     },
@@ -451,7 +466,7 @@
       "$description": "The light on the ground: the accent from the top right, a trace of teal from the top left. Fixed behind the page.",
       "$extensions": {
         "dev.zz.meridian": {
-          "css": "radial-gradient(64vw 44vw at 82% -8%, oklch(var(--accent-l) var(--accent-c) var(--accent-h) / var(--accent-a-glow)), transparent 70%), radial-gradient(42vw 30vw at 6% 2%, oklch(0.72 0.12 175 / calc(var(--accent-a-glow) * 0.3)), transparent 70%), radial-gradient(50vw 40vw at 70% 105%, oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 22) / calc(var(--accent-a-glow) * 0.45)), transparent 70%)"
+          "css": "radial-gradient(64vw 44vw at 82% -8%, oklch(var(--accent-l) var(--accent-c) var(--accent-h) / var(--accent-a-glow)), transparent 70%), radial-gradient(42vw 30vw at 6% 2%, oklch(0.72 0.12 175 / calc(var(--accent-a-glow) * 0.3)), transparent 70%), radial-gradient(50vw 40vw at 70% 105%, oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 22 * var(--accent-sweep)) / calc(var(--accent-a-glow) * 0.45)), transparent 70%)"
         }
       }
     },

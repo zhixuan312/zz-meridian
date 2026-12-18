@@ -17,3 +17,4 @@ A template is rebranded more often than it is redesigned. Rebranding by swapping
 
 - Four presets ship (indigo, cobalt, jade, graphite); a fifth is a small JSON file and a gate run.
 - Any subtree can carry its own accent (a customer's workspace, a preview).
+- The default preset is `meridian` since 2026-12-18 (see `decisions/0018-meridian-is-the-default-accent.md`).

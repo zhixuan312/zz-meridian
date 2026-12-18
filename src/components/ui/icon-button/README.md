@@ -56,7 +56,7 @@ Not applicable.
 ## Accessibility
 
 - The `label` is required by the type: an icon names nothing.
-- Icon `ink-3` on `surface` 5.3:1 (light, cobalt); it clears 3:1 as a graphic in every theme.
+- Icon `ink-3` on `surface` 5.13:1 (light, meridian); it clears 3:1 as a graphic in every theme.
 - Use `tooltip` whenever the icon is not universally understood (refresh, copy); close and more need none.
 
 ## Content

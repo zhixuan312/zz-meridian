@@ -47,7 +47,7 @@ Not applicable: appearance is the person's own choice.
 
 ## Content
 
-- Name presets by what they look like (Indigo, Cobalt, Jade, Graphite), never by a brand.
+- Name presets by what they look like (Indigo, Azurite, Verdigris, Cobalt violet, Ink), never by a brand.
 
 ## Do and do not
 

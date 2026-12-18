@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { AccentSwatches, RadioGroup } from '@/components/ui/radio-group';
 
-const ACCENTS = ['indigo', 'cobalt', 'jade'] as const;
+const ACCENTS = ['meridian', 'azurite', 'verdigris'] as const;
 
 /**
  * The accent picker is a radio group, and the radio contract is not the look of it: the row is one Tab stop, the arrow
@@ -12,7 +12,7 @@ const ACCENTS = ['indigo', 'cobalt', 'jade'] as const;
 describe('the accent picker', () => {
   it('moves the choice with the arrow keys and keeps the row one Tab stop', () => {
     const onChange = vi.fn();
-    render(<AccentSwatches value="indigo" onChange={onChange} accents={ACCENTS} />);
+    render(<AccentSwatches value="meridian" onChange={onChange} accents={ACCENTS} />);
     // The group is the stop, and its swatches are reached from inside it: three hand-built buttons were three stops.
     const group = screen.getByRole('radiogroup', { name: 'Accent' });
     expect(group.getAttribute('tabindex')).toBe('0');
@@ -22,9 +22,15 @@ describe('the accent picker', () => {
   });
 
   it('announces the chosen one, and names each swatch with its colour', () => {
-    render(<AccentSwatches value="jade" onChange={() => {}} accents={ACCENTS} />);
-    expect(screen.getByRole('radio', { name: 'jade' }).getAttribute('aria-checked')).toBe('true');
+    render(<AccentSwatches value="verdigris" onChange={() => {}} accents={ACCENTS} />);
+    expect(screen.getByRole('radio', { name: 'Verdigris' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByRole('radiogroup', { name: 'Accent' })).toBeTruthy();
+  });
+
+  it('shows a preset by its name and a project accent with its id capitalized', () => {
+    render(<AccentSwatches value="meridian" onChange={() => {}} accents={['meridian', 'brand_2']} />);
+    expect(screen.getByRole('radio', { name: 'Indigo' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Brand_2' })).toBeTruthy();
   });
 
   it('is the same contract as any other radio group', () => {

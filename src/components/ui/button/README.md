@@ -15,7 +15,7 @@ Status: beta
 
 | Variant | Use | Fill | Border | Label |
 |---|---|---|---|---|
-| Primary | The one main action of a view | `accent` | none, `shadow-accent` | `on-accent` |
+| Primary | The one main action of a view | `accent-fill` | none, `shadow-accent` | `on-fill` |
 | Secondary (default) | Any other action | `surface` | `line-strong`, `shadow-control` | `ink` |
 | Ghost | A low-emphasis action beside another: Cancel, a toolbar action | transparent | none | `ink-2` |
 | Danger | An action that destroys: Revoke, Delete | `critical-fill` | none, `shadow-accent` | `on-critical` |
@@ -63,7 +63,7 @@ Not applicable: a button is how a person acts. When an agent proposes an action,
 
 ## Accessibility
 
-- Contrast (light, cobalt): `on-accent` on `accent` 5.6:1, on `accent-hover` 6.6:1; `on-critical` on `critical-fill` 6.4:1; secondary label 18.1:1. Every accent preset holds 4.5:1 in both themes (`pnpm contrast`).
+- Contrast (light, meridian): `on-fill` on `accent-fill` 5.64:1 at both ends; `on-accent` on `accent-hover` 7.31:1; `on-critical` on `critical-fill` 6.53:1; secondary label 17.93:1. All five accents hold 4.5:1 in both themes (`pnpm contrast`).
 - The default 38px meets the 24px minimum target; `lg` is 46px, over the 44px touch target.
 - An icon-only action uses an Icon button with an `aria-label`, not Button.
 

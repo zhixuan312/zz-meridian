@@ -1,0 +1,49 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+  "$description": "Meridian accent preset: ink. A near-neutral ink, dark in the light theme and light in the dark.",
+  "accent": {
+    "$description": "The two numbers a preset owns.",
+    "accent-h": {
+      "$type": "number",
+      "$value": 275,
+      "$description": "Hue, in OKLCH degrees."
+    },
+    "accent-c": {
+      "$type": "number",
+      "$value": 0.012,
+      "$description": "Chroma, in OKLCH."
+    }
+  },
+  "$extensions": {
+    "dev.zz.meridian": {
+      "overrides": {
+        "light": {
+          "accent-c": 0.012,
+          "accent-l": 0.26,
+          "accent-l-hover": 0.36,
+          "accent-l-ink": 0.26,
+          "accent-k-ink": 1,
+          "accent-sweep": 0,
+          "on-accent": "#FFFFFF",
+          "accent-a-tint": 0.07,
+          "accent-a-glow": 0.05,
+          "accent-a-feature": 0.03,
+          "accent-a-halo": 0.06
+        },
+        "dark": {
+          "accent-c": 0.012,
+          "accent-l": 0.93,
+          "accent-l-hover": 0.85,
+          "accent-l-ink": 0.93,
+          "accent-k-ink": 1,
+          "accent-sweep": 0,
+          "on-accent": "#0B0C12",
+          "accent-a-tint": 0.1,
+          "accent-a-glow": 0.07,
+          "accent-a-feature": 0.07,
+          "accent-a-halo": 0.07
+        }
+      }
+    }
+  }
+}

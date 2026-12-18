@@ -43,7 +43,7 @@ Every card's README follows the same order, so a reader always knows where to lo
 5. **Behaviour**: interaction, keyboard, timing.
 6. **Surfaces**: console, mobile (under 1024px) and embed (an MCP App): what changes on each, or "same", and why.
 7. **Agents**: what an agent may read here, what it may do (and through which proposal), and how its work is marked. Write "Not applicable" for purely presentational parts. A page or a view that shares a context (`useShareView`, decision 0011) adds **What the agent reads** under it: what its context says, with a real line of it, and what each consumer receives (the MCP App through `ui/update-model-context`, the console's assistant in its prompt). A page with a view tool also adds **What the agent does here**: a line `Protagonist: <name>.` naming the card worth asking about, then at least three items `- "<question>" — <what the prepared query is asked>`, each a question a person on the page asks that its context does not answer alone. The page marks that card `data-protagonist="<name>"`, on a wrapper whose display is `contents` (in a `2/3` or `1/3` row, where the row gives its first or last card the wider span, the wrapper is itself that grid item, `flex min-w-0 flex-col` with its card stretched to fill it: a `contents` wrapper draws no box, so the span would land on nothing), and gives it an Ask. Settings, the Atlas, Docs and the embed views have no view tool of their own and carry none.
-8. **Accessibility**: roles, names, keyboard, and contrast quoted from `node scripts/contrast.ts --all` (the dark theme and the indigo accent, the defaults; add light where it differs in kind).
+8. **Accessibility**: roles, names, keyboard, and contrast quoted from `node scripts/contrast.ts --all` (the dark theme and the meridian accent, the defaults; add light where it differs in kind).
 9. **Content**: copy rules with real strings.
 10. **Do and do not.**
 11. **Implementation**: the import, the props that matter, and an example.
@@ -72,7 +72,7 @@ Write the status on the line under the title: `Status: beta`.
 ## Done means
 
 - Every state is specified and previewed: rest, hover, pressed, focus, selected, disabled, loading, empty, error.
-- It holds in both themes, all four accents and both densities, with contrast computed in each by `pnpm contrast`: text 4.5:1, focus rings, control outlines and chart marks 3:1. A new pair goes into `src/lib/contrast-pairs.ts`, which the checks and the Atlas colour page both read.
+- It holds in both themes, every accent and both densities, with contrast computed in each by `pnpm contrast`: text 4.5:1, focus rings, control outlines and chart marks 3:1. A new pair goes into `src/lib/contrast-pairs.ts`, which the checks and the Atlas colour page both read.
 - It holds at the widths `node scripts/audit.ts` measures, 2560, 1440, 1024, 768, 390 and 320px, and in an embed at 720 and 420px, inline and in fullscreen.
 - Nothing scrolls sideways, nothing clips, and no label shrinks to fit (cut words instead).
 - Under reduced motion it shows its final state with nothing moving.

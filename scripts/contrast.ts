@@ -10,7 +10,7 @@
  */
 import { load, resolver, tokensOf, cssValue, NS } from './tokens.ts';
 import { parse, over, ratio, simulate, deltaE, oklchOf, hex, rgbToOklab, oklchToRgb } from '../src/lib/color.ts';
-import { PAIRS, MIXES } from '../src/lib/contrast-pairs.ts';
+import { PAIRS, MIXES, TEXT } from '../src/lib/contrast-pairs.ts';
 
 /**
  * A token file, parsed once. Every theme x accent reads the same sets, so parsing them again for each of the eight was
@@ -34,15 +34,110 @@ function context(theme: string, accent: string): Record<string, string> {
   return env;
 }
 
+/** A small arithmetic evaluator for the numbers a CSS custom property expresses with calc(). NaN on anything else. */
+function evalCalc(expr: string): number {
+  let i = 0;
+  const ws = () => { while (/\s/.test(expr[i] ?? '')) i++; };
+  const factor = (): number => {
+    ws();
+    if (expr[i] === '+') { i++; return factor(); }
+    if (expr[i] === '-') { i++; return -factor(); }
+    if (expr[i] === '(') { i++; const v = sum(); ws(); if (expr[i] === ')') i++; return v; }
+    const m = /^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/i.exec(expr.slice(i));
+    if (!m) return NaN;
+    i += m[0].length;
+    return Number(m[0]);
+  };
+  const product = (): number => {
+    let v = factor();
+    for (ws(); expr[i] === '*' || expr[i] === '/'; ws()) {
+      const op = expr[i++]!;
+      const r = factor();
+      v = op === '*' ? v * r : v / r;
+    }
+    return v;
+  };
+  const sum = (): number => {
+    let v = product();
+    for (ws(); expr[i] === '+' || expr[i] === '-'; ws()) {
+      const op = expr[i++]!;
+      const r = product();
+      v = op === '+' ? v + r : v - r;
+    }
+    return v;
+  };
+  const v = sum();
+  ws();
+  return i === expr.length ? v : NaN;
+}
+
+/** Replace every calc() in a resolved CSS value, innermost first. */
+function resolveCalc(v: string): string {
+  let prev = '';
+  for (let n = 0; n < 16 && v !== prev; n++) {
+    prev = v;
+    v = v.replace(/calc\(([^()]*)\)/g, (_, e: string) => String(evalCalc(e)));
+  }
+  return v;
+}
+
 function resolve(env: Record<string, string>, name: string, depth = 0): string {
   if (depth > 8) throw new Error(`cycle at --${name}`);
   let v = env[name];
   if (v === undefined) throw new Error(`--${name} is not defined`);
   v = v.replace(/var\(--([a-z0-9-]+)\)/g, (_, n) => resolve(env, n, depth + 1));
-  return v.replace(/calc\(([\d.]+)\s*\*\s*([\d.]+)\)/g, (_, x, y) => String(Number(x) * Number(y)));
+  return resolveCalc(v);
 }
 
 const colorOf = (env: Record<string, string>, name: string) => parse(resolve(env, name));
+
+/** Split a CSS value at top-level separators, leaving commas inside functions alone. */
+function splitTop(s: string, sep: string): string[] {
+  const out: string[] = [];
+  let depth = 0, start = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]!;
+    if (c === '(') depth++;
+    else if (c === ')') depth--;
+    else if (c === sep && depth === 0) { out.push(s.slice(start, i)); start = i + 1; }
+  }
+  out.push(s.slice(start));
+  return out;
+}
+
+/** The colours of a gradient's stops, or the single colour of a solid override. */
+function gradientColours(css: string): string[] {
+  const value = css.trim();
+  if (!/(?:linear|radial|conic)-gradient\(/.test(value)) return [value];
+  const open = value.indexOf('('), close = value.lastIndexOf(')');
+  const inner = value.slice(open + 1, close);
+  const out: string[] = [];
+  for (const part of splitTop(inner, ',')) {
+    const t = part.trim();
+    if (/^(?:to\s|[+-]?[\d.]+(?:deg|rad|turn|grad)\b)/.test(t)) continue;
+    const at = t.search(/(?:oklch|rgba?|hsla?|lab)\(|#/);
+    if (at < 0) continue;
+    if (t[at] === '#') {
+      const m = /^#[0-9a-fA-F]{3,8}/.exec(t.slice(at));
+      if (m) out.push(m[0]);
+      continue;
+    }
+    const par = t.indexOf('(', at);
+    let depth = 0, end = -1;
+    for (let i = par; i < t.length; i++) {
+      if (t[i] === '(') depth++;
+      else if (t[i] === ')') { depth--; if (depth === 0) { end = i + 1; break; } }
+    }
+    if (end > 0) out.push(t.slice(at, end));
+  }
+  return out;
+}
+
+/** A colour measured on a background that is itself composited over the ground. */
+function measureOn(env: Record<string, string>, fg: [number, number, number, number], bg: [number, number, number, number]) {
+  const back = over(bg, colorOf(env, 'ground'));
+  return ratio(over(fg, back), back);
+}
 
 function measure(env: Record<string, string>, fg: string, bg: string | string[]) {
   let back = colorOf(env, 'ground');
@@ -96,6 +191,17 @@ function main() {
       };
       for (const [fg, bg, min, what] of PAIRS) report(measure(env, fg, bg), min, `${fg} on ${[bg].flat().join('+')}: ${what}`);
       for (const [fg, share, bg, min, what] of MIXES) report(measureMix(env, fg, share, bg), min, `${fg} at ${share} on ${bg}: ${what}`);
+      // The label on the primary fill sits on a gradient: hold it to 4.5:1 at every stop, both ends included.
+      // A preset marked legacy keeps its old values unchanged and is not held to this newer pair.
+      if (!parsed(mods.accent.contexts[accent]!).$extensions?.[NS]?.legacy) {
+        const fill = gradientColours(resolve(env, 'accent-fill'));
+        const onFill = colorOf(env, 'on-fill');
+        const fallback = resolve(env, 'on-fill') === resolve(env, 'on-accent') ? ' (on-accent on accent)' : '';
+        fill.forEach((c, i) => {
+          const where = fill.length === 2 ? (i === 0 ? 'top end' : 'bottom end') : `stop ${i + 1} of ${fill.length}`;
+          report(measureOn(env, onFill, parse(c)), TEXT, `on-fill on accent-fill at the ${where}: primary button label${fallback}`);
+        });
+      }
     }
     const p = palette(theme);
     fails += p.fails.length;

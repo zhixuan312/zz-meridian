@@ -26,7 +26,7 @@ Status: beta
 | `surface-inverse` | `#E9EBF3` | `#121319` |
 | Light | accent at 17%, teal at 5% | accent at 12%, teal at 4% |
 
-The neutral leans indigo (275°) at low chroma, so the dark ground reads as night sky rather than grey.
+The neutral leans blue-violet (275°) at low chroma, so the dark ground reads as night sky rather than grey.
 
 ## Behaviour
 

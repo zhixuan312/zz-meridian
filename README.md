@@ -6,7 +6,7 @@ ZZ Meridian (Meridian, for short) is the ZZ family's design system for dashboard
 
 It is written so a new dashboard starts from a running product, not a blank page: clone it, rename it in one command, add one data module, and the rails, charts, tables, states, themes and the agent surface are already there and already consistent. The Design Atlas at `/system` is the specification, read from this repository; the template at `/` is the proof.
 
-**See it running:** [meridian.zz.place](https://meridian.zz.place) is the open, read-only demo of this repository: the template at `/` and the Design Atlas at `/system`. Pick who to view it as, try it at a desk and on a phone, and install it like an app.
+**See it running:** [meridian.zz.place](https://meridian.zz.place) is the open, read-only demo of this repository: the template at `/` and the Design Atlas at `/system`. Pick who to view it as, try it at a desk and on a phone, and install it like an app. Installed on iPhone, the app opens on its own icon on the page's ground.
 
 ## Principles
 
@@ -59,14 +59,14 @@ The console has its own assistant: one panel in the dashboard shell that reads w
 
 ## Themes, accents and density
 
-Dark is the default, written on `:root`; the light theme follows the operating system or an explicit choice. Four accent presets (indigo, cobalt, jade, graphite) each set only a hue and a chroma; the theme owns lightness, so contrast holds by construction. Two densities (comfortable, compact) change the control heights and the rhythm, never the type. All three are attributes (`data-theme`, `data-accent`, `data-density`) on the root or on any subtree.
+Dark is the default, written on `:root`; the light theme follows the operating system or an explicit choice. Five accent presets — Indigo (`meridian`, the default), Azurite, Verdigris, Cobalt violet and Ink — each set a hue and a chroma, and may override the theme's lightness and opacity where their hue needs it. `meridian` is a calm blue-violet without gradients, the same as the product's own mark; `accent-sweep` sets how far an accent's gradients turn in hue and lightness (1 as drawn, 0 flat at one hue), and `on-fill` is the text and icon colour on `accent-fill` (default `on-accent`). Two densities (comfortable, compact) change the control heights and the rhythm, never the type. All three are attributes (`data-theme`, `data-accent`, `data-density`) on the root or on any subtree.
 
 ## This repository
 
 | Path | What it holds |
 |---|---|
 | `README.md` | This page |
-| `tokens/` | Layer 0: palette, core, the two themes, four accents, the compact density, and the resolver |
+| `tokens/` | Layer 0: palette, core, the two themes, the accents, the compact density, and the resolver |
 | `src/styles/` | `tokens.css` and `theme.css` (generated), `base.css`, `motion.css` |
 | `src/components/{base,ui,patterns,charts}/` | Layers 1 to 3: one folder per card, holding the component, its `README.md` specification and its `preview.tsx` |
 | `src/components/templates/` | Layer 4: the arrangements pages share (the Records template), one folder per template with its `README.md` and `preview.tsx` |

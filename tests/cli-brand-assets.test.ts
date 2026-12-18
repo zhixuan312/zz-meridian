@@ -31,7 +31,7 @@ const MERIDIAN_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 6
 /** A copy whose app config and public/ hold a new project's Meridian logo and icon, the way a release's template does. */
 function withDefaultBrand(c: string) {
   const config = read(c, 'src/app.config.ts');
-  const next = config.replace(/(  accent: 'indigo' as const,\n)/, "$1  logo: '/logo.svg',\n  icon: '/app-icon.svg',\n  iconGround: '#5d6499',\n");
+  const next = config.replace(/(  accent: 'meridian' as const,\n)/, "$1  logo: '/logo.svg',\n  icon: '/app-icon.svg',\n  iconGround: '#5d6499',\n");
   if (next === config) throw new Error('the template app config has no accent line to add the defaults after');
   fs.writeFileSync(path.join(c, 'src/app.config.ts'), next);
   fs.mkdirSync(path.join(c, 'public'), { recursive: true });

@@ -42,7 +42,7 @@ Not applicable.
 
 ## Accessibility
 
-- Contrast (light, cobalt): `positive-ink` on `positive-tint` 5.2:1, `warning-ink` on `warning-tint` 5.6:1, `critical-ink` on `critical-tint` 5.8:1, `accent-ink` on `accent-tint` 5.7:1. Every tone holds 4.5:1 in both themes.
+- Contrast (light, meridian): `positive-ink` on `positive-tint` 5.20:1, `warning-ink` on `warning-tint` 5.31:1, `critical-ink` on `critical-tint` 5.56:1, `accent-ink` on `accent-tint` 4.94:1. Every tone holds 4.5:1 in both themes.
 - Colour is never the only signal: the word states the state.
 
 ## Content

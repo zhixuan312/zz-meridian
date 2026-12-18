@@ -3,6 +3,7 @@
 import { RadioGroup as R } from 'radix-ui';
 import { forwardRef, useId, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { accentName } from '@/lib/preferences';
 
 export type RadioOption = { value: string; label: ReactNode; description?: ReactNode; disabled?: boolean };
 
@@ -90,8 +91,8 @@ export function AccentSwatches({ value, onChange, accents, size = 'md', label = 
         <R.Item
           key={a}
           value={a}
-          aria-label={a}
-          title={a[0].toUpperCase() + a.slice(1)}
+          aria-label={accentName(a)}
+          title={accentName(a)}
           className={cn('press hit grid shrink-0 place-items-center rounded-full ring-offset-2 ring-offset-surface data-[state=checked]:ring-2 data-[state=checked]:ring-ink-2', size === 'sm' ? 'size-7' : 'size-8')}
         >
           <span data-accent={a} data-swatch className={cn('rounded-full bg-accent ring-1 ring-line', size === 'sm' ? 'size-4' : 'size-5.5')} />

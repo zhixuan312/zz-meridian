@@ -92,7 +92,7 @@ An embed that shows this list shares the summary, the affected services and the 
 
 - The summary has `role="status"`, so a change of state is announced.
 - State is said in words beside every dot; colour repeats it, never carries it alone.
-- Contrast (dark, indigo): `ink` on `surface` 16.9:1; state words: `positive-ink` 11.8:1, `warning-ink` 12.0:1, `critical-ink` 9.5:1; dots against `surface`: positive 8.6:1, warning 9.1:1, critical 5.9:1.
+- Contrast (dark, meridian): `ink` on `surface` 16.9:1; state words: `positive-ink` 11.8:1, `warning-ink` 12.0:1, `critical-ink` 9.5:1; dots against `surface`: positive 8.6:1, warning 9.1:1, critical 5.9:1.
 - Each Uptime bars figure carries a screen-reader sentence, and one more for each day that has a mark.
 - A run is a sentence of text in its row, read after the strip it counts; nothing about it is carried by colour. Its words are `ink-3` 6.4:1 and its figure `ink-2` 8.0:1.
 

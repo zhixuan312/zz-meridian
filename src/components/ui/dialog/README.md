@@ -61,7 +61,7 @@ When an agent proposes a write, it arrives as a Proposal on the page, not as a d
 ## Accessibility
 
 - Radix Dialog: `role="dialog"`, `aria-modal`, labelled by the title and described by the description.
-- Title `ink` on `surface-raised` 18.5:1; description `ink-2` 7.1:1 (light, cobalt).
+- Title `ink` on `surface-raised` 18.54:1; description `ink-2` 6.86:1 (light, meridian).
 
 ## Content
 

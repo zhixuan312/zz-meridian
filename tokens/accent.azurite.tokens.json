@@ -1,0 +1,48 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+  "$description": "Meridian accent preset: azurite. A calm blue with a touch of violet.",
+  "accent": {
+    "$description": "The two numbers a preset owns.",
+    "accent-h": {
+      "$type": "number",
+      "$value": 241,
+      "$description": "Hue, in OKLCH degrees."
+    },
+    "accent-c": {
+      "$type": "number",
+      "$value": 0.132,
+      "$description": "Chroma, in OKLCH."
+    }
+  },
+  "$extensions": {
+    "dev.zz.meridian": {
+      "overrides": {
+        "light": {
+          "accent-c": 0.105,
+          "accent-l": 0.52,
+          "accent-l-hover": 0.46,
+          "accent-l-ink": 0.498,
+          "accent-k-ink": 1,
+          "accent-sweep": 0,
+          "on-accent": "#FFFFFF",
+          "accent-a-tint": 0.13,
+          "accent-a-feature": 0.036,
+          "accent-a-glow": 0.097,
+          "accent-a-halo": 0.097
+        },
+        "dark": {
+          "accent-c": 0.132,
+          "accent-l": 0.555,
+          "accent-l-hover": 0.495,
+          "accent-l-ink": 0.8,
+          "accent-k-ink": 0.75,
+          "accent-sweep": 0,
+          "on-accent": "#FFFFFF",
+          "accent-a-glow": 0.161,
+          "accent-a-feature": 0.114,
+          "accent-a-halo": 0.152
+        }
+      }
+    }
+  }
+}

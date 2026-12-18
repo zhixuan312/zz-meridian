@@ -65,7 +65,7 @@ A card is the unit an agent is asked about: on the embed surface a card's header
 
 - A card with a title is a region of its page: the title is an `h2` (`t-card`) so headings outline the page.
 - A cut title's whole text is its `title`, for a pointer. A screen reader reads the heading's own text, which is whole however it is drawn.
-- Contrast (light, cobalt): title `ink` on `surface` 18.1:1; description `ink-3` on `surface` 5.3:1.
+- Contrast (light, meridian): title `ink` on `surface` 17.93:1; description `ink-3` on `surface` 5.13:1.
 - The border and the highlight are decorative; the title and spacing carry the grouping.
 
 ## Content

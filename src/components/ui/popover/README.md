@@ -46,7 +46,7 @@ Not applicable. An agent sets filters through the view's address.
 ## Accessibility
 
 - Radix Popover: `role="dialog"`; the trigger carries `aria-expanded`. Radix names the dialog by nothing, so `PopoverContent` takes `aria-label` ("Status filter") or `aria-labelledby`, and is not written without one.
-- Text `ink` on `surface-raised` 18.5:1 (light, cobalt).
+- Text `ink` on `surface-raised` 18.54:1 (light, meridian).
 
 ## Content
 

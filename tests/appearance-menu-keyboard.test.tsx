@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Providers } from '@/components/base/providers';
 import { AppearanceMenu } from '@/components/patterns/appearance-menu';
-import { ACCENTS, STORAGE_KEY } from '@/lib/preferences';
+import { ACCENTS, STORAGE_KEY, accentName } from '@/lib/preferences';
 
 beforeEach(() => localStorage.removeItem(STORAGE_KEY));
 
@@ -13,13 +13,13 @@ describe('appearance choices through the menu keyboard contract', () => {
       fireEvent.keyDown(screen.getByRole('button', { name: 'Appearance' }), { key: 'Enter' });
       await screen.findByRole('menu');
       await waitFor(() => expect(document.activeElement?.getAttribute('role')).toBe('menuitemradio'));
-      for (let step = 0; step < 12 && document.activeElement?.getAttribute('aria-label') !== accent; step++) {
+      for (let step = 0; step < 20 && document.activeElement?.getAttribute('aria-label') !== accentName(accent); step++) {
         await act(async () => {
           fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
           await new Promise((resolve) => setTimeout(resolve, 0));
         });
       }
-      expect(document.activeElement?.getAttribute('aria-label')).toBe(accent);
+      expect(document.activeElement?.getAttribute('aria-label')).toBe(accentName(accent));
       fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
       await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
       expect(document.documentElement.getAttribute('data-accent')).toBe(accent);

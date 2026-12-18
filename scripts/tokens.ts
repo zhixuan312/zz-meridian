@@ -112,7 +112,7 @@ const BRIDGE: Record<string, string> = {
   'radius-md': '--border-radius-md',
 };
 
-const isRole = (t: Token) => /var\(--accent-[hc]\)/.test(t.css ?? '');
+const isRole = (t: Token) => t.name !== 'accent-fill' && /var\(--accent-[hc]\)/.test(t.css ?? '');
 
 /**
  * The generated file's header. It is written into a project's own `src/styles/tokens.css`, so it names only what holds in
@@ -147,53 +147,117 @@ function header(mods: ReturnType<typeof resolver>['mods']): string {
 `;
 }
 
-function buildCss(): string {
+export function buildCss(): string {
   const { sets, mods } = resolver();
   const core = sets.flatMap((f) => (f.startsWith('palette') ? [] : tokensOf(load(f))));
   const theme = (n: string) => tokensOf(load(mods.theme.contexts[n]!));
   const first = mods.theme.default;
   const second = Object.keys(mods.theme.contexts).find((n) => n !== first)!;
-  const main = theme(first), other = theme(second);
+  const themes: Record<string, Token[]> = { [first]: theme(first), [second]: theme(second) };
+  const main = themes[first]!, other = themes[second]!;
   const roles = main.filter(isRole);
-  const accents = Object.entries(mods.accent.contexts).map(([n, f]) => ({ n, file: load(f!) }));
+  const hasOwn = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
+  const accents = Object.entries(mods.accent.contexts).map(([n, f]) => {
+    const file = load(f!);
+    return {
+      n, file, tokens: tokensOf(file),
+      overrides: Object.fromEntries([first, second].map((t) => [t, (file.$extensions?.[NS]?.overrides?.[t] ?? {}) as Json])),
+    };
+  });
   const def = accents.find((a) => a.n === mods.accent.default)!;
+
+  // Every accent scope owns every accent value, not only the ones it changes: custom properties inherit from the
+  // ancestor that declared them, so an accent nested in another would otherwise keep its neighbour's lightness,
+  // opacity, sweep or on-accent. The values are merged per theme, with the preset's overrides winning over its own
+  // tokens and the theme's values.
+  const accentValues = (ts: Token[]) => ts.filter((t) => t.group === 'accent' && !isRole(t));
+  const keys = [...new Set([
+    ...Object.values(themes).flatMap((ts) => accentValues(ts).map((t) => t.name)),
+    ...accents.flatMap((a) => a.tokens.map((t) => t.name)),
+    ...accents.flatMap((a) => [first, second].flatMap((t) => Object.keys(a.overrides[t] ?? {}))),
+  ])];
+  const valueCache = new Map<string, Record<string, string>>();
+  // An override is either a CSS value (a number, a hex colour, a gradient string) or, for accent-fill, the token's own
+  // DTCG gradient: a list of colour stops. Both reduce to the CSS the custom property holds.
+  const overrideValue = (k: string, v: unknown): string => {
+    if (typeof v === 'string') return v;
+    if (k === 'accent-fill' && Array.isArray(v)) {
+      const stops = v.map((s: Json) => {
+        const raw = s.color;
+        const c = typeof raw === 'string' && !raw.startsWith('{') ? raw : color(raw);
+        return typeof s.position === 'number' ? `${c} ${num(s.position * 100)}%` : c;
+      });
+      return `linear-gradient(180deg, ${stops.join(', ')})`;
+    }
+    return String(v);
+  };
+  const values = (a: (typeof accents)[number], t: string): Record<string, string> => {
+    const id = `${a.n}\0${t}`;
+    const cached = valueCache.get(id);
+    if (cached) return cached;
+    const fromTheme = new Map(accentValues(themes[t]!).map((x) => [x.name, cssValue(x)]));
+    const fromPreset = new Map(a.tokens.map((x) => [x.name, cssValue(x)]));
+    const ov = a.overrides[t] ?? {};
+    const out: Record<string, string> = {};
+    for (const k of keys) {
+      const v = hasOwn(ov, k) ? overrideValue(k, ov[k]) : fromPreset.get(k) ?? fromTheme.get(k);
+      if (v === undefined) throw new Error(`accent "${a.n}" has no value for --${k} in the ${t} theme`);
+      out[k] = v;
+    }
+    valueCache.set(id, out);
+    return out;
+  };
+
+  // The root and the theme scopes carry the default accent's values: a page without data-accent must get all of them,
+  // including the default preset's per-theme overrides.
+  const themeWithDefault = (t: string): Token[] => {
+    const vals = values(def, t);
+    const seen = new Set<string>();
+    const out = themes[t]!.map((tok) => {
+      if (tok.group === 'accent' && !isRole(tok) && hasOwn(vals, tok.name)) {
+        seen.add(tok.name);
+        return { ...tok, css: vals[tok.name] };
+      }
+      return tok;
+    });
+    const extra: Token[] = Object.keys(vals).filter((k) => !seen.has(k)).map((k) => ({
+      name: k, group: 'accent', type: 'number', value: vals[k], description: '', css: vals[k], raw: {},
+    }));
+    if (extra.length) {
+      const at = out.findIndex((tok) => tok.group === 'accent' && isRole(tok));
+      out.splice(at < 0 ? out.length : at, 0, ...extra);
+    }
+    return out;
+  };
+
   const L: string[] = [header(mods)];
 
-  L.push(...block(':root', [...decls(core, '  '), ...decls(main, '  '), '  /* accent preset */', ...decls(tokensOf(def.file), '  ')], first), '');
+  L.push(...block(':root', [...decls(core, '  '), ...decls(themeWithDefault(first), '  ')], first), '');
   L.push(`/* The ${second} theme, when the operating system asks for it and the page has not chosen. */`);
-  L.push(`@media (prefers-color-scheme:${second}){`, ...block(`:root:not([data-theme="${first}"])`, decls(other, '    '), second).map((l) => '  ' + l), '}');
+  L.push(`@media (prefers-color-scheme:${second}){`, ...block(`:root:not([data-theme="${first}"])`, decls(themeWithDefault(second), '    '), second).map((l) => '  ' + l), '}');
   L.push('/* A theme chosen explicitly, on the root or on any subtree. */');
-  L.push(...block(`[data-theme="${second}"]`, decls(other, '  '), second));
-  L.push(...block(`[data-theme="${first}"]`, decls(main, '  '), first), '');
+  L.push(...block(`[data-theme="${second}"]`, decls(themeWithDefault(second), '  '), second));
+  L.push(...block(`[data-theme="${first}"]`, decls(themeWithDefault(first), '  '), first), '');
 
-  L.push('/* Accent presets. A preset sets two numbers; the roles are declared again on every scope that changes them,');
-  L.push('   because a custom property resolves its var() where it is declared, not where it is used. */');
+  L.push('/* Accent presets. Each scope declares every accent value and repeats the roles, because a custom property');
+  L.push('   resolves its var() where it is declared, not where it is used. */');
   for (const a of accents) {
-    L.push(...block(`[data-accent="${a.n}"]`, decls(tokensOf(a.file), '  ')));
-    const ov = a.file.$extensions?.[NS]?.overrides;
-    if (ov) {
-      // Every rule declares every key either theme overrides, a missing one at that theme's own value: the cascade is
-      // per property, so a key set for one theme only would otherwise leak into a nested scope of the other.
-      const keys = [...new Set([first, second].flatMap((t) => Object.keys(ov[t] ?? {})))];
-      const base = (t: string, k: string) => cssValue((t === first ? main : other).find((x) => x.name === k)!);
-      const vals = (t: string) => Object.fromEntries(keys.map((k) => [k, (ov[t] as Json | undefined)?.[k] ?? base(t, k)]));
-      const o = (t: string) => Object.entries(vals(t)).map(([k, v]) => `  --${k}:${v};`);
-      const s = `[data-accent="${a.n}"]`, sys = `:root:not([data-theme="${first}"])`;
-      const at = (sel: string, t: string) => block(sel, o(t)).map((l) => '  ' + l);
-      // A preset's values differ by theme, and both are set on any subtree, so the nearest theme scope must decide.
-      // Ancestor selectors cannot say "nearest"; @scope can, by proximity. The unscoped rules first, all at the
-      // specificity of one attribute so proximity outranks them, are what a browser without @scope gets.
-      L.push(...block(s, o(first)));
-      // The root itself keeps the full selector: it must outrank the system theme's own `${sys}` block, and can
-      // match nothing nested.
-      L.push(`@media (prefers-color-scheme:${second}){`, ...at(`${sys}${s},:where(${sys}) ${s}`, second), '}');
-      L.push(...block(`:where([data-theme="${second}"])${s},:where([data-theme="${second}"]) ${s}`, o(second)));
-      // A scoped selector matches the scope's root only through :scope; :where() keeps it at one attribute.
-      const self = (sel: string) => `:where(:scope)${sel},${sel}`;
-      for (const t of [first, second]) L.push(`@scope ([data-theme="${t}"]){`, ...at(self(s), t), '}');
-      L.push(`@media (prefers-color-scheme:${second}){`, `  @scope (${sys}){`, ...at(self(s), second).map((l) => '  ' + l), '  }', '}');
-      L.push(`@scope (${s}) to ([data-accent]:not(${s})){`, ...at(self(`[data-theme="${first}"]`), first), ...at(self(`[data-theme="${second}"]`), second), '}');
-    }
+    const body = (t: string) => Object.entries(values(a, t)).map(([k, v]) => `  --${k}:${v};`);
+    const s = `[data-accent="${a.n}"]`, sys = `:root:not([data-theme="${first}"])`;
+    const at = (sel: string, t: string) => block(sel, body(t)).map((l) => '  ' + l);
+    // A preset's values differ by theme, and both are set on any subtree, so the nearest theme scope must decide.
+    // Ancestor selectors cannot say "nearest"; @scope can, by proximity. The unscoped rules first, all at the
+    // specificity of one attribute so proximity outranks them, are what a browser without @scope gets.
+    L.push(...block(s, body(first)));
+    // The root itself keeps the full selector: it must outrank the system theme's own `${sys}` block, and can
+    // match nothing nested.
+    L.push(`@media (prefers-color-scheme:${second}){`, ...at(`${sys}${s},:where(${sys}) ${s}`, second), '}');
+    L.push(...block(`:where([data-theme="${second}"])${s},:where([data-theme="${second}"]) ${s}`, body(second)));
+    // A scoped selector matches the scope's root only through :scope; :where() keeps it at one attribute.
+    const self = (sel: string) => `:where(:scope)${sel},${sel}`;
+    for (const t of [first, second]) L.push(`@scope ([data-theme="${t}"]){`, ...at(self(s), t), '}');
+    L.push(`@media (prefers-color-scheme:${second}){`, `  @scope (${sys}){`, ...at(self(s), second).map((l) => '  ' + l), '  }', '}');
+    L.push(`@scope (${s}) to ([data-accent]:not(${s})){`, ...at(self(`[data-theme="${first}"]`), first), ...at(self(`[data-theme="${second}"]`), second), '}');
   }
   L.push(...block('[data-theme],[data-accent]', decls(roles, '  ')), '');
 
@@ -213,7 +277,7 @@ function buildCss(): string {
 }
 
 /** Tailwind v4 bridge: reset Tailwind's scales, then expose only Meridian's names as utilities. */
-function buildTheme(): string {
+export function buildTheme(): string {
   const { sets, mods } = resolver();
   const core = sets.flatMap((f) => (f.startsWith('palette') ? [] : tokensOf(load(f))));
   const light = tokensOf(load(mods.theme.contexts.light!));

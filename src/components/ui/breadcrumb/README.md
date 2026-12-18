@@ -48,7 +48,7 @@ Not applicable.
 ## Accessibility
 
 - `nav` labelled "Breadcrumb" holding an ordered list; separators are hidden from assistive technology.
-- Ancestor `ink-2` on `ground` 6.2:1; separator `ink-3` is decorative (light, cobalt).
+- Ancestor `ink-2` on `ground` 6.22:1; separator `ink-3` is decorative (light, meridian).
 
 ## Content
 

@@ -57,7 +57,7 @@ Not applicable. An agent reads the content whether the disclosure is open or not
 
 - The native `<details>` and `<summary>`: a screen reader announces the summary as a button with its expanded state, and the keyboard is the browser's own.
 - The chevron is `aria-hidden`; the summary text is the name.
-- Contrast (dark, indigo): summary `ink` on `surface` 16.89:1, on `ground` 18.13:1; chevron `ink-3` on `surface` 6.39:1; focus ring `accent` on `surface` 3.71:1, on `ground` 3.98:1.
+- Contrast (dark, meridian): summary `ink` on `surface` 16.89:1, on `ground` 18.13:1; chevron `ink-3` on `surface` 6.39:1; focus ring `accent` on `surface` 3.89:1, on `ground` 4.18:1.
 - Under forced colours the ring is the system's own `Highlight` outline and the chevron takes the text colour.
 
 ## Content

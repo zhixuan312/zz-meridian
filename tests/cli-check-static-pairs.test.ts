@@ -194,8 +194,8 @@ const journal = (id: string) => JSON.stringify({
 });
 const BADGE = 'src/components/ui/badge/index.tsx';
 const manifest = (files: Record<string, string>) => put('.meridian/manifest.json', JSON.stringify({ version: '0.31.2', route: 'create', brand: {}, files }));
-const logo = (value: string) => edit('src/app.config.ts', (t) => t.replace("accent: 'indigo' as const,", `accent: 'indigo' as const,\n  logo: '${value}',`));
-const icon = (value: string) => edit('src/app.config.ts', (t) => t.replace("accent: 'indigo' as const,", `accent: 'indigo' as const,\n  icon: '${value}',`));
+const logo = (value: string) => edit('src/app.config.ts', (t) => t.replace("accent: 'meridian' as const,", `accent: 'meridian' as const,\n  logo: '${value}',`));
+const icon = (value: string) => edit('src/app.config.ts', (t) => t.replace("accent: 'meridian' as const,", `accent: 'meridian' as const,\n  icon: '${value}',`));
 
 /** The edits of each batch. T is the template as it is; M1..M3 are an adopted project, where the update rules speak. */
 const EDITS: Record<Batch | 'M0', () => void> = {

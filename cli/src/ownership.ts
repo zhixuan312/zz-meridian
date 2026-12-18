@@ -14,7 +14,13 @@ const HASH = /^sha256-[0-9a-f]{64}$/;
 const SEMVER = /^\d+\.\d+\.\d+$/;
 
 /** The library modules Meridian's components and checks import; the rest of src/lib belongs to the template's pages. */
-export const LIB = ['cn', 'format', 'format-date', 'calendar-date', 'period', 'color', 'host', 'preferences', 'csv', 'safe-markdown', 'logo', 'install-icon', 'collection', 'explore', 'live', 'shared-context', 'agent-guidance', 'insight', 'facts', 'rank', 'sort', 'contrast-pairs', 'app-contract', 'kept', 'kept-nav', 'kept-cookie', 'kept-server'].map((n) => `src/lib/${n}.ts`);
+export const LIB = ['app-icon', 'launch', 'cn', 'format', 'format-date', 'calendar-date', 'period', 'color', 'host', 'preferences', 'csv', 'safe-markdown', 'logo', 'collection', 'explore', 'live', 'shared-context', 'agent-guidance', 'insight', 'facts', 'rank', 'sort', 'contrast-pairs', 'app-contract', 'kept', 'kept-nav', 'kept-cookie', 'kept-server'].map((n) => `src/lib/${n}.ts`);
+
+/**
+ * Library modules an older release shipped that this one no longer carries. A payload that holds one keeps it managed
+ * for that release, so an update removes the file the release replaced rather than leaving it behind as the team's.
+ */
+const RETIRED_LIB = ['src/lib/install-icon.ts'];
 
 /**
  * The single files adopt copies besides the folders and the library: all of them must be in a payload that is whole.
@@ -30,7 +36,7 @@ export const FIXED = [
 export const OWNERSHIP: readonly string[] = [
   'Managed: the payload files under `tokens/`, `src/styles/` and `src/components/`, except each component\'s `preview.tsx`; each card\'s README is Meridian\'s too, next to its component.',
   'Managed: the distributed scripts under `scripts/`, except `scripts/verify.config.ts`, the size baseline `optional:scripts/verify.baseline.json` (first-load JS and the HTML of each page) and a team-local `optional:scripts/check.local.ts`.',
-  'Managed: the library helpers `src/lib/cn.ts`, `src/lib/format.ts`, `src/lib/format-date.ts`, `src/lib/calendar-date.ts`, `src/lib/period.ts`, `src/lib/color.ts`, `src/lib/host.ts`, `src/lib/preferences.ts`, `src/lib/csv.ts`, `src/lib/safe-markdown.ts`, `src/lib/logo.ts`, `src/lib/install-icon.ts` (what the install icons are drawn from), `src/lib/collection.ts`, `src/lib/explore.ts`, `src/lib/live.ts`, `src/lib/shared-context.ts`, `src/lib/agent-guidance.ts`, `src/lib/insight.ts`, `src/lib/facts.ts`, `src/lib/rank.ts`, `src/lib/sort.ts`, `src/lib/contrast-pairs.ts`, `src/lib/app-contract.ts` (the types `src/app.config.ts` is checked against), `src/lib/kept.ts`, `src/lib/kept-nav.ts`, `src/lib/kept-cookie.ts` and `src/lib/kept-server.ts` (offline reading and clearing kept pages), and the assistant prompt `src/lib/assistant/prompt.ts`.',
+  'Managed: the library helpers `src/lib/cn.ts`, `src/lib/format.ts`, `src/lib/format-date.ts`, `src/lib/calendar-date.ts`, `src/lib/period.ts`, `src/lib/color.ts`, `src/lib/host.ts`, `src/lib/preferences.ts`, `src/lib/csv.ts`, `src/lib/safe-markdown.ts`, `src/lib/logo.ts`, `src/lib/collection.ts`, `src/lib/explore.ts`, `src/lib/live.ts`, `src/lib/shared-context.ts`, `src/lib/agent-guidance.ts`, `src/lib/insight.ts`, `src/lib/facts.ts`, `src/lib/rank.ts`, `src/lib/sort.ts`, `src/lib/contrast-pairs.ts`, `src/lib/app-contract.ts` (the types `src/app.config.ts` is checked against), `src/lib/kept.ts`, `src/lib/kept-nav.ts`, `src/lib/kept-cookie.ts` and `src/lib/kept-server.ts` (offline reading and clearing kept pages), `src/lib/app-icon.ts` (the shared drawing for the install icons and the launch picture) and `src/lib/launch.ts` (the iPhone launch screens), and the assistant prompt `src/lib/assistant/prompt.ts`.',
   'Managed: the three `src/logic/` helpers a shipped component imports — `src/logic/after-start.ts`, `src/logic/derivations.ts` and `src/logic/summarise.ts` — so a payload\'s cards build in an adopted project; every other module under `src/logic/` is the team\'s.',
   'Managed: `src/views/console-chrome.tsx`, `tests/setup.ts` and `public/sw.js` (the offline service worker); and, on the `create` route, every top-level test file a release ships. This release ships only `tests/setup.ts`, so in a project it set up `optional:tests/examples/` and every test the team writes are the team\'s; a test an older release shipped is removed by an update because that release made it Meridian\'s.',
   'Managed: `optional:scripts/package.json`, only when the adopt or create that set the project up generated it for this project shape.',
@@ -77,7 +83,7 @@ export function parseManifest(text: string): Manifest {
 /** What adopt copies from the template, as payload paths: its rule applied to one release's file list, sorted. */
 export function adoptSetOf(payloadFiles: readonly string[]): string[] {
   const own = (f: string) => !/(^|\/)preview\.tsx$/.test(f);
-  const fixed = new Set(FIXED);
+  const fixed = new Set([...FIXED, ...RETIRED_LIB]);
   return payloadFiles
     .filter((f) => f.startsWith('tokens/') || f.startsWith('src/styles/')
       || (f.startsWith('src/components/') && own(f))

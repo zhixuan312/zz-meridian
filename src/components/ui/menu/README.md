@@ -55,7 +55,7 @@ Not applicable. An agent never opens a menu: it calls the tool the menu item wou
 ## Accessibility
 
 - Radix DropdownMenu: `role="menu"`, `menuitem`, `menuitemradio` with `aria-checked`; the trigger carries `aria-expanded`.
-- Item text `ink` on `surface-raised` 18.5:1; shortcut `ink-3` 5.3:1 (light, cobalt).
+- Item text `ink` on `surface-raised` 18.54:1; shortcut `ink-3` 5.31:1 (light, meridian).
 - An icon-only trigger has an `aria-label`.
 
 ## Content

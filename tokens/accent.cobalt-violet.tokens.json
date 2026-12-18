@@ -1,0 +1,48 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+  "$description": "Meridian accent preset: cobalt-violet. A calm violet-magenta.",
+  "accent": {
+    "$description": "The two numbers a preset owns.",
+    "accent-h": {
+      "$type": "number",
+      "$value": 330,
+      "$description": "Hue, in OKLCH degrees."
+    },
+    "accent-c": {
+      "$type": "number",
+      "$value": 0.165,
+      "$description": "Chroma, in OKLCH."
+    }
+  },
+  "$extensions": {
+    "dev.zz.meridian": {
+      "overrides": {
+        "light": {
+          "accent-c": 0.13,
+          "accent-l": 0.52,
+          "accent-l-hover": 0.46,
+          "accent-l-ink": 0.503,
+          "accent-k-ink": 1,
+          "accent-sweep": 0,
+          "on-accent": "#FFFFFF",
+          "accent-a-tint": 0.13,
+          "accent-a-feature": 0.029,
+          "accent-a-glow": 0.078,
+          "accent-a-halo": 0.078
+        },
+        "dark": {
+          "accent-c": 0.165,
+          "accent-l": 0.565,
+          "accent-l-hover": 0.505,
+          "accent-l-ink": 0.8,
+          "accent-k-ink": 0.752,
+          "accent-sweep": 0,
+          "on-accent": "#FFFFFF",
+          "accent-a-glow": 0.129,
+          "accent-a-feature": 0.091,
+          "accent-a-halo": 0.121
+        }
+      }
+    }
+  }
+}

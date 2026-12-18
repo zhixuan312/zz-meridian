@@ -16,6 +16,7 @@
   },
   "$extensions": {
     "dev.zz.meridian": {
+      "legacy": true,
       "overrides": {
         "dark": {
           "accent-l": 0.52

@@ -39,6 +39,12 @@ describe('adoptSetOf', () => {
 });
 
 describe('managedPaths', () => {
+  it('keeps a retired library module managed for the payload that still ships it, so an update removes it', () => {
+    const older = [...payload, 'src/lib/install-icon.ts'];
+    expect(managedPaths(older, 'create').has('src/lib/install-icon.ts')).toBe(true);
+    expect(managedPaths(payload, 'create').has('src/lib/install-icon.ts')).toBe(false);
+  });
+
   // The consumer smoke checks a manifest read from a tarball, which it cannot enumerate, so it asks the rule as a path
   // pattern. That copy drifted the first time the rule changed — 0.29.0's tests became managed and the smoke called every
   // one of them unmanaged, failing the release twice. This holds the two together in the direction that matters: a path

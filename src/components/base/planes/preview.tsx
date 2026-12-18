@@ -1,6 +1,7 @@
 'use client';
 
 import { Specimen } from '@/system/specimen';
+import { ACCENTS, accentName } from '@/lib/preferences';
 
 
 /** The whole stack of planes, as a page sees it, in one theme. */
@@ -47,10 +48,10 @@ export default function PlanesPreview() {
       </Specimen>
       <Specimen label="Accents light the ground" note="The light is made of the accent, so a rebrand relights every page.">
         <div className="grid w-full gap-3 sm:grid-cols-4">
-          {(['indigo', 'cobalt', 'jade', 'graphite'] as const).map((a) => (
+          {ACCENTS.map((a) => (
             <div key={a} data-accent={a} className="relative isolate h-28 overflow-hidden rounded-lg border border-line bg-ground p-3">
               <div aria-hidden className="absolute inset-0 -z-10 bg-(image:--glow-ground)" />
-              <p className="t-eyebrow">{a}</p>
+              <p className="t-eyebrow">{accentName(a)}</p>
             </div>
           ))}
         </div>

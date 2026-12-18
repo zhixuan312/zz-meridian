@@ -37,9 +37,34 @@
       }
     },
     "accent": {
-      "description": "The brand hue: data-accent on the root or any subtree.",
-      "default": "indigo",
+      "description": "The brand hue: data-accent on the root or any subtree. meridian is the default.",
+      "default": "meridian",
       "contexts": {
+        "meridian": [
+          {
+            "$ref": "accent.meridian.tokens.json"
+          }
+        ],
+        "azurite": [
+          {
+            "$ref": "accent.azurite.tokens.json"
+          }
+        ],
+        "verdigris": [
+          {
+            "$ref": "accent.verdigris.tokens.json"
+          }
+        ],
+        "cobalt-violet": [
+          {
+            "$ref": "accent.cobalt-violet.tokens.json"
+          }
+        ],
+        "ink": [
+          {
+            "$ref": "accent.ink.tokens.json"
+          }
+        ],
         "indigo": [
           {
             "$ref": "accent.indigo.tokens.json"

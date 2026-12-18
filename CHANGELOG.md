@@ -6,9 +6,18 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 ### Added
 
+- Five accents to choose from, flat and calm: Indigo (the default, `meridian`), Azurite, Verdigris, Cobalt violet and Ink.
+- `on-fill`: the word and icon colour on `accent-fill`, defaulting to `on-accent`.
+- An installed app opens on iPhone with its own icon on the page's ground.
+- `accent-sweep`: set it to 0 for an accent without gradients.
 - `zz-meridian brand` sets the logo and the installed icon as well: `--logo`, `--icon` and `--icon-ground`.
 - `zz-meridian brand` with no flag shows the project's brand and how to change each part.
 - A new project starts with Meridian's own logo and icon; giving `--logo` without `--icon` while the icon is still Meridian's drawing removes the icon file and fields so the installed icon is drawn from the project's logo.
+
+### Changed
+
+- A new project starts in Meridian's own colour, a calm blue-violet without gradients. Set `app.accent` to another preset, or use your own colour with `--hex`.
+- An updated project keeps its colour; set `accent: 'meridian'` to take the new one.
 
 ### Fixed
 

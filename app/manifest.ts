@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { app } from '@/app.config';
-import { installIcon } from '@/lib/install-icon';
+import { installIcon } from '@/lib/app-icon';
 import dark from '../tokens/theme.dark.tokens.json';
 import light from '../tokens/theme.light.tokens.json';
 import palette from '../tokens/palette.tokens.json';

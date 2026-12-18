@@ -208,7 +208,7 @@
   }
   .btn:disabled { pointer-events: none; }
   .btn[aria-busy="true"] { cursor: progress; }
-  .btn-primary { @apply bg-accent bg-(image:--accent-fill) text-on-accent shadow-accent hover:brightness-[0.94]; }
+  .btn-primary { @apply bg-accent bg-(image:--accent-fill) text-on-fill shadow-accent hover:brightness-[0.94]; }
   .btn-secondary { @apply bg-surface text-ink border border-line-strong shadow-control hover:bg-surface-sunk hover:border-line-control/40; }
   .btn-ghost { @apply text-ink-2 hover:bg-fill-hover hover:text-ink; }
   .btn-danger { @apply bg-critical-fill text-on-critical shadow-accent hover:brightness-95; }

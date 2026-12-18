@@ -1,11 +1,27 @@
 /** Appearance preferences: theme, accent and density, stored on the device and applied as attributes on <html>. */
 import { app, slug } from '@/app.config';
 
-const PRESET_ACCENTS = ['indigo', 'cobalt', 'jade', 'graphite'];
+const PRESET_ACCENTS: readonly { id: string; name: string }[] = [
+  { id: 'meridian', name: 'Indigo' },
+  { id: 'azurite', name: 'Azurite' },
+  { id: 'verdigris', name: 'Verdigris' },
+  { id: 'cobalt-violet', name: 'Cobalt violet' },
+  { id: 'ink', name: 'Ink' },
+  { id: 'indigo', name: 'Indigo (old)' },
+  { id: 'cobalt', name: 'Cobalt' },
+  { id: 'jade', name: 'Jade' },
+  { id: 'graphite', name: 'Graphite' },
+];
+const PRESET_IDS = PRESET_ACCENTS.map((a) => a.id);
+const PRESET_NAMES = new Map(PRESET_ACCENTS.map((a) => [a.id, a.name]));
 // The optional keys are read through a widened type, so an app configuration without them still type checks.
 const cfg: { accent: string; theme?: 'dark' | 'light' } = app;
-/** The four presets, plus the product's own accent when `app.accent` is not one of them. */
-export const ACCENTS: readonly string[] = PRESET_ACCENTS.includes(cfg.accent) ? PRESET_ACCENTS : [...PRESET_ACCENTS, cfg.accent];
+/** The presets in order, plus the product's own accent when `app.accent` is not one of them. */
+export const ACCENTS: readonly string[] = PRESET_IDS.includes(cfg.accent) ? PRESET_IDS : [...PRESET_IDS, cfg.accent];
+/** The name people see for an accent: the preset's own name, or the product's id with a capital. */
+export function accentName(id: string): string {
+  return PRESET_NAMES.get(id) ?? id[0].toUpperCase() + id.slice(1);
+}
 type ThemePref = 'system' | 'dark' | 'light';
 type Accent = string;
 type Density = 'comfortable' | 'compact';

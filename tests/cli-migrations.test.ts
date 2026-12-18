@@ -993,3 +993,70 @@ describe('the 0.42.0 offline and install migration', () => {
     expect(proxy("if (!ok) return NextResponse.redirect('/login');\n// /manifest.webmanifest /icons /sw.js /offline\n")).toBeNull();
   });
 });
+
+// 0.43.0: the launch picture. An existing project adds the launch route and, where its root layout is its own, the
+// `startupImage` line in `metadata.appleWebApp` and the Apple-named web app capable meta tag.
+describe('the 0.43.0 launch picture migration', () => {
+  const id = 'launch-picture';
+  const route = (app: string) => `${app}/launch/[image]/route.tsx`;
+  const layout = (body: string) => `import type { Metadata } from 'next';\nexport const metadata: Metadata = { ${body} };\nexport default function L() { return null; }\n`;
+  const capable = "other: { 'apple-mobile-web-app-capable': 'yes' }";
+
+  it('is declared for 0.43.0 and keeps reporting while the launch route, startupImage or the Apple meta tag is missing', () => {
+    expect(byId(id).since).toBe('0.43.0');
+    const old = project({ 'app/layout.tsx': layout("appleWebApp: { capable: true, statusBarStyle: 'default' }") });
+    expect(releaseMigrations(old, '0.42.0', '0.43.0').map((m) => m.id)).toContain(id);
+    expect(releaseMigrations(old, '0.43.0', '0.43.1').map((m) => m.id)).toContain(id);
+    const imagesOnly = project({
+      'app/layout.tsx': layout("appleWebApp: { capable: true, statusBarStyle: 'default', startupImage: startupImages() }"),
+      [route('app')]: 'export function GET() { return new Response(); }\n',
+    });
+    expect(releaseMigrations(imagesOnly, '0.43.0', '0.43.1').map((m) => m.id)).toContain(id);
+  });
+
+  it.each(['app', 'src/app'])('names the missing launch route and layout lines under %s and clears once all are there', (app) => {
+    const old = project({
+      [`${app}/layout.tsx`]: layout("appleWebApp: { capable: true, statusBarStyle: 'default' }"),
+    });
+    expect(byId(id).applies(old, '0.42.0')).toEqual([`${app}/layout.tsx`, route(app)].sort());
+    const withRoute = project({
+      [`${app}/layout.tsx`]: layout("appleWebApp: { capable: true, statusBarStyle: 'default' }"),
+      [route(app)]: 'export function GET() { return new Response(); }\n',
+    });
+    expect(byId(id).applies(withRoute, '0.42.0')).toEqual([`${app}/layout.tsx`]);
+    const imagesOnly = project({
+      [`${app}/layout.tsx`]: layout("appleWebApp: { capable: true, statusBarStyle: 'default', startupImage: startupImages() }"),
+      [route(app)]: 'export function GET() { return new Response(); }\n',
+    });
+    expect(byId(id).applies(imagesOnly, '0.42.0')).toEqual([`${app}/layout.tsx`]);
+    const fixed = project({
+      [`${app}/layout.tsx`]: layout(`appleWebApp: { capable: true, statusBarStyle: 'default', startupImage: startupImages() }, ${capable}`),
+      [route(app)]: 'export function GET() { return new Response(); }\n',
+    });
+    expect(byId(id).applies(fixed, '0.42.0')).toBeNull();
+  });
+
+  it('reports only the route when the layout already sets both layout lines, treats a commented tag as missing, and leaves a project with no app folder alone', () => {
+    const routeOnly = project({
+      'src/app/layout.tsx': layout(`appleWebApp: { startupImage: startupImages() }, ${capable}`),
+    });
+    expect(byId(id).applies(routeOnly, '0.42.0')).toEqual([route('src/app')]);
+    const commented = project({
+      'src/app/layout.tsx': layout("appleWebApp: { startupImage: startupImages() } // other: { 'apple-mobile-web-app-capable': 'yes' }"),
+    });
+    expect(byId(id).applies(commented, '0.42.0')).toEqual([route('src/app'), 'src/app/layout.tsx'].sort());
+    expect(byId(id).applies(project({ 'package.json': '{}' }), '0.42.0')).toBeNull();
+    expect(byId(id).applies(path.resolve(import.meta.dirname, '..'), '0.42.0')).toBeNull();
+  });
+
+  it('tells the team to add the route, the startup images and the Apple meta tag to its own layout, with the adopted alias and the new icon module', () => {
+    const text = byId(id).instructions;
+    expect(text).toContain('launch/[image]/route.tsx');
+    expect(text).toContain('startupImage: startupImages()');
+    expect(text).toContain("other: { 'apple-mobile-web-app-capable': 'yes' }");
+    expect(text).toContain('@meridian/lib/launch');
+    expect(text).toContain('src/app.config.ts');
+    expect(text).toContain("take the release's `app/manifest.ts` icons and `app/icons/[icon]/route.tsx`, so an installed app can get a new icon");
+    expect(text).toContain('`@/lib/install-icon` to `@/lib/app-icon`');
+  });
+});

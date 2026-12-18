@@ -18,3 +18,4 @@ The first rendering of Meridian used a neutral light canvas, a 28px page title a
 
 - The system shares that family resemblance; its own identity is the Meridian cursor, the three surfaces and the agentic layer.
 - Every component is checked in both themes, as before; the dark theme is the one quoted in specifications.
+- The default accent is `meridian` since 2026-12-18 (see `decisions/0018-meridian-is-the-default-accent.md`).

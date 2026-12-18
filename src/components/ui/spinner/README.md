@@ -11,7 +11,7 @@ Status: beta
 
 ## Variants
 
-One variant; it takes the colour of its context (`ink-2` in a caption, `accent-ink` beside an accent label, `on-accent` inside a primary Button).
+One variant; it takes the colour of its context (`ink-2` in a caption, `accent-ink` beside an accent label, `on-fill` inside a primary Button).
 
 `label={null}` makes it **decorative**: the ring is drawn and nothing is announced, for a spinner inside a control that already says it is busy — `Button`'s `busy` passes it, because `aria-busy` on the button is the announcement and a second one is noise.
 

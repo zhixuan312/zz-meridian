@@ -59,7 +59,7 @@ describe('the web app manifest', () => {
 
   it('lists the four manifest icons: 192 and 512 in any and maskable form, each at its picture version', async () => {
     const m = await load();
-    const { installIcon } = await import('../src/lib/install-icon');
+    const { installIcon } = await import('../src/lib/app-icon');
     const at = (name: string) => `/icons/${name}?v=${installIcon(name)!.version}`;
     expect(m.icons).toEqual([
       { src: at('any-192'), sizes: '192x192', type: 'image/png', purpose: 'any' },

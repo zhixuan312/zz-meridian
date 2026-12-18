@@ -2,7 +2,7 @@
 
 import { Check, Monitor, Moon, Sun } from 'lucide-react';
 import { Specimen, State } from '@/system/specimen';
-import { ACCENTS } from '@/lib/preferences';
+import { ACCENTS, accentName } from '@/lib/preferences';
 import { AppearanceMenu } from '.';
 import { MENU_CONTENT, MENU_ITEM } from '@/components/ui/menu';
 
@@ -22,7 +22,7 @@ export default function AppearanceMenuPreview() {
           {ACCENTS.map((accent, i) => (
             <div key={accent} className={`${row} pr-8`}>
               <span data-accent={accent} data-swatch className="size-4 rounded-full bg-accent" />
-              {accent[0].toUpperCase() + accent.slice(1)}
+              {accentName(accent)}
               {i === 0 ? <Check className="absolute right-2 !size-4 !text-accent" strokeWidth={2.25} /> : null}
             </div>
           ))}

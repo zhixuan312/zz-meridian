@@ -17,7 +17,7 @@ export const app = {
   /** The environment this product runs as: every page's kicker, and the line under the name in a rail that has one navigation. */
   workspace: 'Production',
   /** The accent preset the product ships with; a person can still change it in Settings. */
-  accent: 'indigo' as const,
+  accent: 'meridian' as const,
   // Optional keys, left unset so the template stays on the system theme with the default mark:
   //   theme: 'dark' | 'light'  the theme a person gets until they choose one (`node scripts/brand.ts --theme dark|light`)
   //   logo: '/logo.svg'        a root-relative local SVG served from public/; the rail, sign-in, embed frame and install icons show it

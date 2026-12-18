@@ -45,7 +45,7 @@ export default function AtlasHome() {
               Tokens, components, patterns, pages and a product’s workspaces, in a working template that holds at a desk, on a phone, and inside the conversation where an agent reads the dashboard with you.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Link href="/system/tokens/colour" className="press group inline-flex h-(--control-lg) items-center gap-2 rounded-lg bg-accent bg-(image:--accent-fill) px-5 text-base font-medium text-on-accent shadow-accent hover:brightness-[0.94]">
+              <Link href="/system/tokens/colour" className="press group inline-flex h-(--control-lg) items-center gap-2 rounded-lg bg-accent bg-(image:--accent-fill) px-5 text-base font-medium text-on-fill shadow-accent hover:brightness-[0.94]">
                 Start with the tokens <ArrowRight className="size-[18px] transition-transform group-hover:translate-x-0.5" />
               </Link>
               <Link href="/" className="press inline-flex h-(--control-lg) items-center gap-2 rounded-lg border border-line-strong bg-surface/60 px-5 text-base font-medium shadow-control backdrop-blur-md hover:bg-surface">

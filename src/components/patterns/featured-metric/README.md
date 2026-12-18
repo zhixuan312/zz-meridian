@@ -108,7 +108,7 @@ The featured number is one of the facts an embed view shares with the model. A f
 - The kicker names the number; the figure is text; the chart carries its own table for screen readers. The reading order is the visual order: kicker, actions, figure, change, caption, finding, chart, then the foot; with two figures, the whole of the first half and then the whole of the second.
 - The finding's dot is decoration (`aria-hidden`); its text is the finding. The Delta says "up" or "down" to a screen reader, so the change never rests on colour or on an arrow.
 - The foot's supporting figures are a description list (`dl`): each label is the `dt` of its figure, so a screen reader reads "Error rate, 0.90%".
-- Contrast (dark, indigo, from `node scripts/contrast.ts --all`): the figure and the foot's figures, `ink` on `surface`, 16.89:1; the kicker, `accent-ink` on `surface`, 9.50:1; the caption, the finding and the foot's labels, `ink-2` on `surface`, 7.96:1, and 6.87:1 on an accent wash, which is why none of them is `ink-3`; the point pill, `ink-inverse` on `surface-inverse`, 16.31:1.
+- Contrast (dark, meridian, from `node scripts/contrast.ts --all`): the figure and the foot's figures, `ink` on `surface`, 16.89:1; the kicker, `accent-ink` on `surface`, 9.70:1; the caption, the finding and the foot's labels, `ink-2` on `surface`, 7.96:1, and 6.79:1 on an accent wash, which is why none of them is `ink-3`; the point pill, `ink-inverse` on `surface-inverse`, 16.31:1.
 
 ## Content
 

@@ -54,7 +54,7 @@ When an agent's approved proposal applies, the toast names the agent: "Rate limi
 
 - Positive and neutral announce politely (`role="status"`), critical assertively (`role="alert"`).
 - A toast never holds the only copy of important information; the change is visible on the page too.
-- Title `ink` on `surface-raised` 18.5:1; action `accent-ink` 6.6:1 (light, cobalt).
+- Title `ink` on `surface-raised` 18.54:1; action `accent-ink` 5.87:1 (light, meridian).
 
 ## Content
 

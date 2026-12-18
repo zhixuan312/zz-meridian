@@ -78,7 +78,7 @@ An agent never edits a form section. A change it wants (a rate limit, a notifica
 - A real `<form>` with a `fieldset`; disabling the fieldset disables every control at once and says so to assistive technology.
 - The save bar's buttons leave the tab order when the bar is closed.
 - The error banner has `role="alert"`.
-- Contrast (dark, indigo): head text `ink-2` 8.0:1; critical title `critical-ink` 9.6:1; primary label 5.0:1.
+- Contrast (dark, meridian): head text `ink-2` 8.0:1; critical title `critical-ink` 9.5:1; primary label 4.73:1.
 
 ## Content
 

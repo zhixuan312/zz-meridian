@@ -40,7 +40,7 @@ This card is how agents are marked. Wherever an agent acted, the mark appears wi
 ## Accessibility
 
 - The mark is hidden from assistive technology; the agent's name is read.
-- Glyph contrast (light, cobalt): `accent-ink` on `accent-tint` 5.7:1.
+- Glyph contrast (light, meridian): `accent-ink` on `accent-tint` 4.94:1.
 
 ## Content
 

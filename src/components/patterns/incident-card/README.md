@@ -80,7 +80,7 @@ An agent reads incidents through the shared context of Services and Now (title, 
 - The timeline is an ordered list labelled "Updates"; each time is a `<time>` element whose `datetime` is the update's own instant and whose text is the time since the start.
 - The owner is plain text after the word "Owner". The ticket is a link named by the ticket's title, after the word "Ticket", and is the card's only Tab stop.
 - State and severity are words, not colours alone.
-- Contrast (dark, indigo): title `ink` 16.9:1; the meta line and each update's time `ink-3` 6.4:1; update text and the owner `ink-2` 8.0:1; the ticket's link `accent-ink` 9.5:1; badges 8.2:1 and up.
+- Contrast (dark, meridian): title `ink` 16.9:1; the meta line and each update's time `ink-3` 6.4:1; update text and the owner `ink-2` 8.0:1; the ticket's link `accent-ink` 9.70:1; badges 8.1:1 and up.
 
 ## Content
 

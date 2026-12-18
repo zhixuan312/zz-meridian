@@ -13,5 +13,10 @@
       "$value": 0.17,
       "$description": "Chroma, in OKLCH."
     }
+  },
+  "$extensions": {
+    "dev.zz.meridian": {
+      "legacy": true
+    }
   }
 }

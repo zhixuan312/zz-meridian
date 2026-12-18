@@ -21,7 +21,7 @@ Status: beta
 
 ## Behaviour
 
-- The tile is the accent, so the mark follows a preset (graphite gives an ink tile with a dark trend on dark).
+- The tile is the accent, so the mark follows a preset and its `on-accent`; a preset whose `on-accent` is dark draws the trend dark on a light tile.
 - `app.logo` in `src/app.config.ts` replaces the tile with the product's logo: a root-relative local SVG path such as `/logo.svg`, served from `public/`. It renders as an `<img>` at 20, 24, 28 or 32 pixels. A value that is not such a path (a URL, a relative path, another file type) renders the default mark.
 
 ## Surfaces

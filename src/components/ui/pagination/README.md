@@ -52,7 +52,7 @@ An agent reads any page by its address; it never pages through the interface.
 ## Accessibility
 
 - `nav` labelled "Pagination"; page buttons named "Page 3"; the arrows "Previous page" and "Next page".
-- Range `ink-2` on `surface` 7.1:1 (light, cobalt).
+- Range `ink-2` on `surface` 6.86:1 (light, meridian).
 
 ## Content
 

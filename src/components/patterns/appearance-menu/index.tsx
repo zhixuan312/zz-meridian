@@ -1,7 +1,7 @@
 'use client';
 
 import { Monitor, Moon, Settings2, Sun } from 'lucide-react';
-import { ACCENTS } from '@/lib/preferences';
+import { ACCENTS, accentName } from '@/lib/preferences';
 import { cn } from '@/lib/cn';
 import { usePreferences } from '@/components/base/providers';
 import { Menu, MenuContent, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu';
@@ -26,9 +26,9 @@ export function AppearanceMenu({ className }: { className?: string }) {
         <MenuLabel>Accent</MenuLabel>
         <MenuRadioGroup value={prefs.accent} onValueChange={(accent) => set({ accent })}>
           {ACCENTS.map((accent) => (
-            <MenuRadioItem key={accent} value={accent} aria-label={accent}>
+            <MenuRadioItem key={accent} value={accent} aria-label={accentName(accent)}>
               <span data-accent={accent} data-swatch className="size-4 rounded-full bg-accent" />
-              {accent[0].toUpperCase() + accent.slice(1)}
+              {accentName(accent)}
             </MenuRadioItem>
           ))}
         </MenuRadioGroup>

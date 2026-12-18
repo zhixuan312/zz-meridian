@@ -319,6 +319,27 @@ function offlineInstallApplies(root: string): string[] | null {
   return hits.size > 0 ? [...hits].sort() : null;
 }
 
+/** The files the 0.43.0 release adds to a project's app folder: the launch pictures route. */
+const LAUNCH_APP_FILES = ['launch/[image]/route.tsx'];
+
+/** A migration's `applies` for release 0.43.0: the launch route and the root layout's startup images. */
+function launchPictureApplies(root: string): string[] | null {
+  const hits = new Set<string>();
+  const app = appDirOf(root);
+  if (app !== null) {
+    for (const rel of LAUNCH_APP_FILES) {
+      if (text(root, `${app}/${rel}`) === null) hits.add(`${app}/${rel}`);
+    }
+    for (const ext of ['tsx', 'ts', 'jsx', 'js']) {
+      const src = text(root, `${app}/layout.${ext}`);
+      if (src === null) continue;
+      const live = uncommented(src);
+      if (!/\bstartupImage\s*:/.test(live) || !/apple-mobile-web-app-capable/.test(live)) hits.add(`${app}/layout.${ext}`);
+    }
+  }
+  return hits.size > 0 ? [...hits].sort() : null;
+}
+
 const APP_DIRS = ['app', 'src/app'];
 /** The route's path within either supported App Router folder, or null outside one. */
 const appPath = (rel: string): string | null => rel.startsWith('app/') ? rel.slice(4) : rel.startsWith('src/app/') ? rel.slice(8) : null;
@@ -563,6 +584,15 @@ const importsAMovedModule = (root: string): string[] | null =>
     || REMOVED_CARD_EXPORTS.some(([module, symbol]) => readsRemovedExport(rel, src, module, [symbol])));
 
 export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
+  {
+    id: 'launch-picture',
+    since: '0.43.0',
+    recurring: true,
+    applies: launchPictureApplies,
+    summary: 'iPhone launch pictures: `app/launch/[image]/route.tsx`, `metadata.appleWebApp.startupImage` and the `apple-mobile-web-app-capable` meta tag in the root layout.',
+    instructions: 'Add the release\'s `app/launch/[image]/route.tsx` under your app folder (`app/` or `src/app/`); the update writes the managed `src/lib/app-icon.ts` and `src/lib/launch.ts` it imports. In `app/layout.tsx`, import `startupImages` from `@/lib/launch` (`@meridian/lib/launch` in an adopted project) and add `startupImage: startupImages()` inside `metadata.appleWebApp`; if the layout has no `appleWebApp` yet, set `appleWebApp: { capable: true, title: app.name, statusBarStyle: \'default\', startupImage: startupImages() }` there. Also add `other: { \'apple-mobile-web-app-capable\': \'yes\' }` to `metadata`: Next writes only the generic `mobile-web-app-capable` tag for `appleWebApp.capable`, and iOS shows the startup images only with the Apple-named tag. The layout is the project\'s own, so these lines are yours to add; an updated project keeps the accent its `src/app.config.ts` names. Where the project owns `app/manifest.ts` and `app/icons/[icon]/route.tsx`, take the release\'s `app/manifest.ts` icons and `app/icons/[icon]/route.tsx`, so an installed app can get a new icon, and change `@/lib/install-icon` to `@/lib/app-icon` in a copy of those files that imports the old module.',
+    checks: TEST_AND_BUILD,
+  },
   {
     id: 'offline-install',
     since: '0.42.0',

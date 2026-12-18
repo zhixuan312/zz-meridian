@@ -45,7 +45,7 @@ This is the person-to-agent handoff. The view has already shared its context (`u
 ## Accessibility
 
 - Named by its question ("Ask: Why did requests fall on 27 September?").
-- Contrast (dark, indigo): `accent-ink` on surface 9.6:1.
+- Contrast (dark, meridian): `accent-ink` on surface 9.70:1.
 
 ## Content
 

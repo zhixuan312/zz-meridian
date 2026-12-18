@@ -17,7 +17,7 @@ const settings = vi.hoisted(() => ({ name: 'Test', accent: 'indigo' } as {
 vi.mock('@/app.config', () => ({ app: settings }));
 
 import manifest from '../app/manifest';
-import { installIcon } from '../src/lib/install-icon';
+import { installIcon } from '../src/lib/app-icon';
 
 let root = '';
 let dir = '';

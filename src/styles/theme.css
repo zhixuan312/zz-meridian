@@ -53,6 +53,7 @@
   --color-accent-tint: var(--accent-tint);
   --color-accent-line: var(--accent-line);
   --color-on-accent: var(--on-accent);
+  --color-on-fill: var(--on-fill);
   --color-positive: var(--positive);
   --color-positive-ink: var(--positive-ink);
   --color-positive-tint: var(--positive-tint);

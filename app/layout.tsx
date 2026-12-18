@@ -4,6 +4,7 @@ import localFont from 'next/font/local';
 import { app } from '@/app.config';
 import { PREPAINT } from '@/lib/preferences';
 import { KeptRuntime } from '@/lib/kept';
+import { startupImages } from '@/lib/launch';
 import { Providers } from '@/components/base/providers';
 import './globals.css';
 
@@ -20,7 +21,9 @@ export const metadata: Metadata = {
   title: { default: app.name, template: `%s · ${app.name}` },
   description: `${app.name}: ${app.description}`,
   manifest: '/manifest.webmanifest',
-  appleWebApp: { capable: true, title: app.name, statusBarStyle: 'default' }
+  appleWebApp: { capable: true, title: app.name, statusBarStyle: 'default', startupImage: startupImages() },
+  // Next maps appleWebApp.capable to the generic tag only; iOS reads its startup images with the Apple-named tag.
+  other: { 'apple-mobile-web-app-capable': 'yes' },
 };
 
 /* The browser chrome's colour is a meta tag, which cannot read a CSS variable: these are the two grounds, by hand. */

@@ -2,6 +2,7 @@
 
 import { app } from '@/app.config';
 import { Specimen, State } from '@/system/specimen';
+import { ACCENTS, accentName } from '@/lib/preferences';
 import { AppMark } from '.';
 
 const SIZES = [20, 24, 28, 32] as const;
@@ -32,8 +33,8 @@ export default function AppMarkPreview() {
         </Specimen>
       ))}
       <Specimen label="Accents" note="The tile is the accent, so the mark follows a rebrand.">
-        {(['indigo', 'cobalt', 'jade', 'graphite'] as const).map((a) => (
-          <State key={a} label={a}><span data-accent={a}><AppMark size={32} /></span></State>
+        {ACCENTS.map((a) => (
+          <State key={a} label={accentName(a)}><span data-accent={a}><AppMark size={32} /></span></State>
         ))}
       </Specimen>
     </>
