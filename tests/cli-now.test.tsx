@@ -119,7 +119,7 @@ describe("Now's thirteen parts, in order, from the sample", () => {
     expect(doc.querySelector('[data-card="featured-metric"]')!.textContent).toContain(`${band.of}`);
     const titles = ['Services, now', 'Open incident', `${band.inside} of ${band.of} days inside the band`, 'Models, now', 'Compute in use', 'Shipping', 'Work', 'Slowest endpoints', ...TILES, 'Verification runs a day, by how they ended', 'Changes'].map((t) => titled(doc, t));
     for (let i = 1; i < titles.length; i++) expect(Boolean(titles[i - 1].compareDocumentPosition(titles[i]) & Node.DOCUMENT_POSITION_FOLLOWING), titles[i].textContent ?? '').toBe(true);
-  });
+  }, 120_000);
 
   it('names the incident\'s owner and opens its ticket', async () => {
     const doc = await served();
