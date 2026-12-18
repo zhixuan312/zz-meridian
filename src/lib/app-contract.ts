@@ -7,7 +7,7 @@ import type { Need } from './collection.ts';
  * and a field the managed code reads that the configuration lacks fails the project's type check.
  */
 
-/** The product's identity: the fields of `app`. `theme`, `logo`, `icon` and `iconGround` are optional and left unset in the template. */
+/** The product's identity: the fields of `app`. `theme`, `logo`, `icon`, `iconGround` and `offlineDays` are optional; the template sets Meridian's own logo and icon, and leaves `theme` unset. */
 export type AppIdentity = {
   name: string;
   description: string;

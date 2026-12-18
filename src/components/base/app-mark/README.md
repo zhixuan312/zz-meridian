@@ -1,10 +1,13 @@
 # App mark
 
-The app mark is the product's sign: the template ships a neutral one, an accent tile holding a trend crossed by the line that reads it, which a product replaces with its own logo.
+The app mark is the product's sign: a new project starts with Meridian's own logo in `public/logo.svg`, and a project changes it for its own with `app.logo` or `--logo`. With `app.logo` unset, the mark is the neutral one: an accent tile holding a trend crossed by the line that reads it.
 
 Status: beta
 
 ## Anatomy
+
+With `app.logo` set, the mark is that drawing, drawn at the requested size. With `app.logo` unset, it is the neutral
+mark:
 
 1. **Tile**: a 24-unit square with a 6.5-unit radius, filled with `accent` and a soft sheen from the top.
 2. **Trend**: a 1.7-unit `on-accent` polyline.
@@ -22,7 +25,7 @@ Status: beta
 ## Behaviour
 
 - The tile is the accent, so the mark follows a preset and its `on-accent`; a preset whose `on-accent` is dark draws the trend dark on a light tile.
-- `app.logo` in `src/app.config.ts` replaces the tile with the product's logo: a root-relative local SVG path such as `/logo.svg`, served from `public/`. It renders as an `<img>` at 20, 24, 28 or 32 pixels. A value that is not such a path (a URL, a relative path, another file type) renders the default mark.
+- `app.logo` in `src/app.config.ts` sets the product's logo, replacing the neutral tile: a root-relative local SVG path such as `/logo.svg`, served from `public/`. It renders as an `<img>` at 20, 24, 28 or 32 pixels. A value that is not such a path (a URL, a relative path, another file type), or an unset `app.logo`, renders the neutral mark.
 
 ## Surfaces
 
@@ -40,7 +43,7 @@ Not applicable.
 
 ## Do and do not
 
-- Do set `app.logo` for your logo and keep the four size steps.
+- Do set `app.logo` for your logo, replacing Meridian's default `public/logo.svg`, and keep the four size steps.
 - Do not stretch it, outline it, or set it on a fill that is the accent.
 
 ## Implementation

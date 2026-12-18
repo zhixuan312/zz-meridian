@@ -15,20 +15,17 @@ afterEach(() => {
   for (const dir of temps.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
 
-/** A temporary copy of the files `apply.sh` touches, optionally with its accent or name line removed from app.config.ts. */
-function copyForApply({ withAccent = true, withName = true } = {}): string {
+/** A temporary copy of the files `apply.sh` touches, optionally with its name line removed from app.config.ts. */
+function copyForApply({ withName = true } = {}): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'meridian-demo-image-'));
   temps.push(dir);
-  for (const f of ['.github/demo/icon.svg', '.github/demo/icon-full.svg', '.github/demo/apply.sh', 'src/app.config.ts', 'app/icon.ts']) {
+  for (const f of ['.github/demo/apply.sh', 'src/app.config.ts', 'app/icon.ts', 'public/logo.svg', 'public/app-icon.svg']) {
     fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
     fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
   }
-  if (!withAccent || !withName) {
+  if (!withName) {
     const config = path.join(dir, 'src/app.config.ts');
-    let text = fs.readFileSync(config, 'utf8');
-    if (!withAccent) text = text.replace(/^  accent: .*\n/m, '');
-    if (!withName) text = text.replace(/^  name: 'ZZ Meridian',\n/m, '');
-    fs.writeFileSync(config, text);
+    fs.writeFileSync(config, fs.readFileSync(config, 'utf8').replace(/^  name: 'ZZ Meridian',\n/m, ''));
   }
   return dir;
 }
@@ -36,38 +33,19 @@ function copyForApply({ withAccent = true, withName = true } = {}): string {
 const runApply = (cwd: string) => spawnSync('sh', ['.github/demo/apply.sh'], { cwd, encoding: 'utf8' });
 
 describe('the demo image mark', () => {
-  it('apply.sh gives the copy the icons, the logo and icon config, the demo name and no generated icon route', () => {
+  it('apply.sh only renames the app to Meridian and leaves the logo, icons and tab route as the template has them', () => {
     const dir = copyForApply();
-    const icon = fs.readFileSync(path.join(ROOT, '.github/demo/icon.svg'));
-    const full = fs.readFileSync(path.join(ROOT, '.github/demo/icon-full.svg'));
-    const run = runApply(dir);
-    expect(run.status, run.stderr).toBe(0);
-    expect(fs.readFileSync(path.join(dir, 'public/logo.svg')).equals(icon)).toBe(true);
-    expect(fs.readFileSync(path.join(dir, 'app/icon.svg')).equals(icon)).toBe(true);
-    expect(fs.readFileSync(path.join(dir, 'public/app-icon.svg')).equals(full)).toBe(true);
-    expect(fs.existsSync(path.join(dir, 'app/icon.ts'))).toBe(false);
-
-    const config = fs.readFileSync(path.join(dir, 'src/app.config.ts'), 'utf8');
-    const lines = config.split('\n');
-    const accent = lines.findIndex((l) => /^  accent: /.test(l));
-    expect(accent).toBeGreaterThan(-1);
-    const logo = lines[accent + 1]!.match(/^  logo: '([^']+)',$/);
-    expect(logo, lines[accent + 1]).toBeTruthy();
-    expect(logoSource(logo![1])).toBe('/logo.svg');
-    const appIcon = lines[accent + 2]!.match(/^  icon: '([^']+)',$/);
-    expect(appIcon, lines[accent + 2]).toBeTruthy();
-    expect(logoSource(appIcon![1])).toBe('/app-icon.svg');
-    expect(lines[accent + 3]).toBe("  iconGround: '#5d6499',");
-    expect(lines.filter((l) => /^  name: /.test(l))).toEqual(["  name: 'Meridian',"]);
-  });
-
-  it('apply.sh exits non-zero when the config has no accent line', () => {
-    const dir = copyForApply({ withAccent: false });
     const before = fs.readFileSync(path.join(dir, 'src/app.config.ts'), 'utf8');
     const run = runApply(dir);
-    expect(run.status).not.toBe(0);
-    expect(run.stderr.trim().split('\n')).toHaveLength(1);
-    expect(fs.readFileSync(path.join(dir, 'src/app.config.ts'), 'utf8')).toBe(before);
+    expect(run.status, run.stderr).toBe(0);
+    const after = fs.readFileSync(path.join(dir, 'src/app.config.ts'), 'utf8');
+    expect(after).toBe(before.replace("  name: 'ZZ Meridian',", "  name: 'Meridian',"));
+    expect(fs.readFileSync(path.join(dir, 'public/logo.svg')).equals(fs.readFileSync(path.join(ROOT, 'public/logo.svg')))).toBe(true);
+    expect(fs.readFileSync(path.join(dir, 'public/app-icon.svg')).equals(fs.readFileSync(path.join(ROOT, 'public/app-icon.svg')))).toBe(true);
+    expect(fs.existsSync(path.join(dir, 'app/icon.ts'))).toBe(true);
+    expect(fs.existsSync(path.join(dir, 'app/icon.svg'))).toBe(false);
+    expect(fs.existsSync(path.join(dir, '.github/demo/icon.svg'))).toBe(false);
+    expect(fs.existsSync(path.join(dir, '.github/demo/icon-full.svg'))).toBe(false);
   });
 
   it('apply.sh exits non-zero when the config has no name line to rename', () => {
@@ -79,17 +57,35 @@ describe('the demo image mark', () => {
     expect(fs.readFileSync(path.join(dir, 'src/app.config.ts'), 'utf8')).toBe(before);
   });
 
-  it('the template keeps its neutral mark and name', () => {
-    expect((app as { logo?: unknown; icon?: unknown }).logo).toBeUndefined();
-    expect((app as { logo?: unknown; icon?: unknown }).icon).toBeUndefined();
+  it('the template carries Meridian\'s logo, icon and tab route as its defaults', () => {
+    expect((app as { logo?: unknown; icon?: unknown; iconGround?: unknown }).logo).toBe('/logo.svg');
+    expect((app as { logo?: unknown; icon?: unknown; iconGround?: unknown }).icon).toBe('/app-icon.svg');
+    expect((app as { logo?: unknown; icon?: unknown; iconGround?: unknown }).iconGround).toBe('#5d6499');
     expect((app as { name: string }).name).toBe('ZZ Meridian');
     expect(fs.existsSync(path.join(ROOT, 'app/icon.ts'))).toBe(true);
-    expect(fs.existsSync(path.join(ROOT, 'public/logo.svg'))).toBe(false);
     expect(fs.existsSync(path.join(ROOT, 'app/icon.svg'))).toBe(false);
-    expect(fs.existsSync(path.join(ROOT, 'public/app-icon.svg'))).toBe(false);
-    expect(PAYLOAD_EXCLUDE.test('.github/demo/icon.svg')).toBe(true);
-    expect(PAYLOAD_EXCLUDE.test('.github/demo/icon-full.svg')).toBe(true);
+    for (const file of ['public/logo.svg', 'public/app-icon.svg']) {
+      expect(fs.existsSync(path.join(ROOT, file)), file).toBe(true);
+      expect(fs.readFileSync(path.join(ROOT, file), 'utf8')).toContain('#5d6499');
+    }
+    expect(PAYLOAD_EXCLUDE.test('public/logo.svg')).toBe(false);
+    expect(PAYLOAD_EXCLUDE.test('public/app-icon.svg')).toBe(false);
     expect(PAYLOAD_EXCLUDE.test('.github/demo/apply.sh')).toBe(true);
+    expect(fs.existsSync(path.join(ROOT, '.github/demo/icon.svg'))).toBe(false);
+    expect(fs.existsSync(path.join(ROOT, '.github/demo/icon-full.svg'))).toBe(false);
+  });
+
+  it('the demo keeps the four manifest icon versions it had in 0.42.2', async () => {
+    const { installIcon } = await import('../src/lib/app-icon.ts');
+    const versions = Object.fromEntries(
+      ['any-192', 'maskable-192', 'any-512', 'maskable-512'].map((name) => [name, installIcon(name)!.version]),
+    );
+    expect(versions).toEqual({
+      'any-192': '23d75524',
+      'maskable-192': 'e0718e71',
+      'any-512': '4cb73396',
+      'maskable-512': 'd07be1ac',
+    });
   });
 
   it('the Dockerfile applies the mark before the build and serves public in the runtime image', () => {

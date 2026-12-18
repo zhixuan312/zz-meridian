@@ -178,7 +178,6 @@ const reset = () => {
   }
   touched.clear();
   fs.rmSync(path.join(dir, '.meridian'), { recursive: true, force: true });
-  fs.rmSync(path.join(dir, 'public'), { recursive: true, force: true });
 };
 const run = () => {
   const r = spawnSync(process.execPath, ['scripts/check.ts'], { cwd: dir, encoding: 'utf8' });
@@ -194,8 +193,9 @@ const journal = (id: string) => JSON.stringify({
 });
 const BADGE = 'src/components/ui/badge/index.tsx';
 const manifest = (files: Record<string, string>) => put('.meridian/manifest.json', JSON.stringify({ version: '0.31.2', route: 'create', brand: {}, files }));
-const logo = (value: string) => edit('src/app.config.ts', (t) => t.replace("accent: 'meridian' as const,", `accent: 'meridian' as const,\n  logo: '${value}',`));
-const icon = (value: string) => edit('src/app.config.ts', (t) => t.replace("accent: 'meridian' as const,", `accent: 'meridian' as const,\n  icon: '${value}',`));
+const configLine = (key: string, value: string) => edit('src/app.config.ts', (t) => t.replace(new RegExp(`^  ${key}: '[^']*',$`, 'm'), `  ${key}: '${value}',`));
+const logo = (value: string) => configLine('logo', value);
+const icon = (value: string) => configLine('icon', value);
 
 /** The edits of each batch. T is the template as it is; M1..M3 are an adopted project, where the update rules speak. */
 const EDITS: Record<Batch | 'M0', () => void> = {
@@ -244,10 +244,6 @@ const EDITS: Record<Batch | 'M0', () => void> = {
   M0: () => {
     manifest({ [BADGE]: hash(BADGE) });
     put('.meridian/keep.json', JSON.stringify([{ path: BADGE, reason: 'our own badge' }]));
-    put('public/logo.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>\n');
-    put('public/app-icon.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>\n');
-    logo('/logo.svg');
-    icon('/app-icon.svg');
   },
   M1: () => {
     manifest({});

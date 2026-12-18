@@ -100,8 +100,24 @@ describe('install icons', () => {
     expect((await icon('maskable-1024')).status).toBe(404);
   });
 
+  it('draws the template\'s 32px icon as Meridian\'s logo on a transparent ground', async () => {
+    const res = await icon('any-32');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('image/png');
+    const png = decodePng(new Uint8Array(await res.arrayBuffer()));
+    expect([png.width, png.height]).toEqual([32, 32]);
+    for (const [x, y] of [[0, 0], [31, 0], [0, 31], [31, 31]] as const) {
+      const i = (y * png.width + x) * png.channels;
+      expect(png.channels).toBe(4);
+      expect(png.pixels[i + 3]).toBe(0);
+    }
+    const box = markBounds(png);
+    expect(box.maxX - box.minX).toBeGreaterThan(32 * 0.9);
+    expect(box.maxY - box.minY).toBeGreaterThan(32 * 0.9);
+  });
+
   it.each([
-    ['any-32', 32], ['any-180', 180], ['any-192', 192], ['any-512', 512], ['maskable-192', 192], ['maskable-512', 512],
+    ['any-180', 180], ['any-192', 192], ['any-512', 512], ['maskable-192', 192], ['maskable-512', 512],
   ] as const)('draws %s as a %ix%i PNG with the mark inside the safe zone', async (name, size) => {
     const res = await icon(name);
     expect(res.status).toBe(200);

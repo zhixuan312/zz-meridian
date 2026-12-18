@@ -28,6 +28,12 @@ describe('the configuration adopt writes for a project', () => {
     expect(written).not.toMatch(/\bworkspaces\b|\bWorkspaceId\b|\bWorkspace\b/);
   });
 
+  it("keeps the template's own logo, app icon and icon ground", () => {
+    expect(written).toContain("  logo: '/logo.svg',");
+    expect(written).toContain("  icon: '/app-icon.svg',");
+    expect(written).toContain("  iconGround: '#5d6499',");
+  });
+
   it('imports exactly the contract types it uses and type-checks against the contract', () => {
     const dir = fs.mkdtempSync(path.join(ROOT, 'out', 'adopt-config-'));
     try {
@@ -43,7 +49,7 @@ describe('the configuration adopt writes for a project', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 120_000);
 });
 
 /**

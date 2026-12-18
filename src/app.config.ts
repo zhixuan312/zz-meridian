@@ -18,12 +18,16 @@ export const app = {
   workspace: 'Production',
   /** The accent preset the product ships with; a person can still change it in Settings. */
   accent: 'meridian' as const,
-  // Optional keys, left unset so the template stays on the system theme with the default mark:
+  /** Meridian's own logo, a root-relative local SVG served from public/; the rail, sign-in, embed frame, browser tab and install icons show it. Set yours with `--logo`. */
+  logo: '/logo.svg',
+  /** Meridian's own finished square app icon, a root-relative local SVG under public/ with its ground drawn to the edge and no rounded corners. Set yours with `--icon`. */
+  icon: '/app-icon.svg',
+  /** The colour behind the mark on the install icons; a logo or icon that already brings its own ground sets this to that ground's colour. Set yours with `--icon-ground`. */
+  iconGround: '#5d6499',
+  // Optional keys, left unset so the template follows the system theme:
   //   theme: 'dark' | 'light'  the theme a person gets until they choose one (`node scripts/brand.ts --theme dark|light`)
-  //   logo: '/logo.svg'        a root-relative local SVG served from public/; the rail, sign-in, embed frame and install icons show it
-  //   icon: '/app-icon.svg'    a finished square app icon, a root-relative local SVG under public/ with its ground drawn to the edge and no rounded corners; unset draws the icon from the logo
   //   offlineDays: 7           days a page a person read stays on this device for offline reading; 0 keeps nothing
-  //   iconGround: '#10131c'    the colour behind the mark on the install icons; unset is the accent, and a logo or icon that already brings its own ground sets this to that ground's colour
+  // Unset `logo` draws the neutral mark; unset `icon` draws the install icons from the logo or the neutral mark, and unset `iconGround` uses the accent.
   /** Every date is shown in this zone, and every daily bucket is cut on its midnight. */
   timezone: 'UTC',
   /** ISO 4217 code for every money figure: tiles, tables, chart axes. */

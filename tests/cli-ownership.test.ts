@@ -71,6 +71,15 @@ describe('managedPaths', () => {
     expect(tests('adopt')).toEqual(['tests/setup.ts']);
   });
 
+  it('leaves the template\'s logo and app icon unmanaged, so an update never adds them to a project that has none', () => {
+    const branded = [...payload, 'public/logo.svg', 'public/app-icon.svg'];
+    for (const route of ['adopt', 'create'] as const) {
+      const s = managedPaths(branded, route);
+      expect(s.has('public/logo.svg'), route).toBe(false);
+      expect(s.has('public/app-icon.svg'), route).toBe(false);
+    }
+  });
+
   for (const route of ['adopt', 'create'] as const) {
     it(`gives the canonical managed set for ${route}`, () => {
       const s = managedPaths(payload, route);

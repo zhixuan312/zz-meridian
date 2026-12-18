@@ -1,5 +1,11 @@
 import { render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/app.config', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/app.config')>();
+  return { ...real, app: { ...real.app, logo: undefined } };
+});
+
 import { AppMark } from '@/components/base/app-mark';
 
 /**

@@ -1,14 +1,16 @@
-import { accentColours } from '@/lib/app-icon';
+import { accentColours, projectLogo } from '@/lib/app-icon';
 
 /**
- * The browser tab's icon: the App mark in the product's accent, read from the tokens at build time, so a new brand
- * (`scripts/brand.ts`) repaints it with nothing else to change. The accent is `app.accent` — the one line a product
- * picks its accent on — and not the resolver's default, which is the same preset only until somebody changes one of
- * them by hand. Dark theme values: tabs sit on browser chrome.
+ * The browser tab's icon: the project's `app.logo` when it is set, so the tab follows the logo when it changes, and
+ * otherwise the neutral App mark in the product's accent, read from the tokens at build time. The accent is
+ * `app.accent` — the one line a product picks its accent on — and not the resolver's default, which is the same preset
+ * only until somebody changes one of them by hand. Dark theme values: tabs sit on browser chrome.
  */
 export const contentType = 'image/svg+xml';
 
 export default function Icon() {
+  const logo = projectLogo();
+  if (logo) return new Response(logo, { headers: { 'Content-Type': contentType } });
   const { fill, ink } = accentColours();
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
   <rect width="24" height="24" rx="6.5" fill="${fill}"/>

@@ -8,9 +8,9 @@ import { logoSource } from '@/lib/logo';
 const cfg: { name: string; logo?: string } = app;
 
 /**
- * The product's mark: `app.logo` when it is a root-relative local SVG path, otherwise the template's neutral mark, an
- * accent tile holding a meridian, a trend crossed by the line that reads it. Beside the app name it is decorative (no
- * `label`); on its own, pass the app name as `label`. Sizes are 20, 24, 28 and 32.
+ * The product's mark: `app.logo` when it is a root-relative local SVG path, otherwise the neutral mark, an accent tile
+ * holding a meridian, a trend crossed by the line that reads it. Beside the app name it is decorative (no `label`); on
+ * its own, pass the app name as `label`. Sizes are 20, 24, 28 and 32.
  */
 export function AppMark({ size = 24, className, label }: { size?: 20 | 24 | 28 | 32; className?: string; label?: string }) {
   // The sheen is one gradient per mark, and a page holds more than one mark: the Atlas draws one in the phone's bar and

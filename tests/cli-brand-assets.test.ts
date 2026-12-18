@@ -30,10 +30,15 @@ const MERIDIAN_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 6
 
 /** A copy whose app config and public/ hold a new project's Meridian logo and icon, the way a release's template does. */
 function withDefaultBrand(c: string) {
-  const config = read(c, 'src/app.config.ts');
-  const next = config.replace(/(  accent: 'meridian' as const,\n)/, "$1  logo: '/logo.svg',\n  icon: '/app-icon.svg',\n  iconGround: '#5d6499',\n");
-  if (next === config) throw new Error('the template app config has no accent line to add the defaults after');
-  fs.writeFileSync(path.join(c, 'src/app.config.ts'), next);
+  let config = read(c, 'src/app.config.ts');
+  const set = (key: string, value: string) => {
+    const re = new RegExp(`^  ${key}: '[^']*',$`, 'm');
+    config = re.test(config) ? config.replace(re, `  ${key}: '${value}',`) : config.replace(/(  accent: 'meridian' as const,\n)/, `$1  ${key}: '${value}',\n`);
+  };
+  set('logo', '/logo.svg');
+  set('icon', '/app-icon.svg');
+  set('iconGround', '#5d6499');
+  fs.writeFileSync(path.join(c, 'src/app.config.ts'), config);
   fs.mkdirSync(path.join(c, 'public'), { recursive: true });
   fs.writeFileSync(path.join(c, 'public/logo.svg'), MERIDIAN_LOGO);
   fs.writeFileSync(path.join(c, 'public/app-icon.svg'), MERIDIAN_ICON);
@@ -94,6 +99,8 @@ describe('brand assets in the standalone script', () => {
 
   it('refuses a missing file, a non-SVG, a non-square icon and an icon with no ground before writing anything', () => {
     const c = copyOf();
+    // A project that has no iconGround yet: the template starts with one, so remove it for the icon-ground refusal.
+    fs.writeFileSync(path.join(c, 'src/app.config.ts'), read(c, 'src/app.config.ts').replace(/^  iconGround: .*\n/m, ''));
     fs.writeFileSync(path.join(c, 'not-svg.txt'), 'hello');
     fs.writeFileSync(path.join(c, 'wide.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 32"><rect width="64" height="32"/></svg>');
     fs.writeFileSync(path.join(c, 'icon.svg'), SVG_ICON);

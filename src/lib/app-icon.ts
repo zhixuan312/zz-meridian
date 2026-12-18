@@ -1,8 +1,8 @@
 /**
- * Drawing shared by the install icons (`app/icons/[icon]`) and the iPhone launch pictures (`app/launch/[image]`): the
- * accent's fill and ink, the template's neutral mark, the project's logo or finished icon, and the theme's ground. One
- * copy, so the launch picture is the any-512 icon drawn on the page's ground rather than a second drawing that can
- * drift from it.
+ * Drawing shared by the install icons (`app/icons/[icon]`), the browser tab (`app/icon.ts`) and the iPhone launch
+ * pictures (`app/launch/[image]`): the accent's fill and ink, the neutral mark, the project's logo or finished icon,
+ * and the theme's ground. One copy, so the launch picture is the any-512 icon drawn on the page's ground rather than a
+ * second drawing that can drift from it.
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -69,7 +69,7 @@ export function themeGround(theme: 'dark' | 'light'): string {
   return value;
 }
 
-/** The template's neutral mark: the trend crossed by the line that reads it, drawn in the ink colour. */
+/** The neutral mark, drawn when `logo` is unset: the trend crossed by the line that reads it, in the ink colour. */
 function neutralMark(ink: string) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
   <path d="M3.2 15.9 7.7 11.1l3.6 2.8 4.9-6.5 4.6 4.2" fill="none" stroke="${ink}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
@@ -87,6 +87,11 @@ function svgAt(value: string | undefined): string | null {
   } catch {
     return null;
   }
+}
+
+/** The project's `app.logo` drawing when it is set and readable from `public/`, otherwise null. */
+export function projectLogo(): string | null {
+  return svgAt(cfg.logo);
 }
 
 function background(): string {

@@ -72,6 +72,7 @@ Dark is the default, written on `:root`; the light theme follows the operating s
 | `src/components/templates/` | Layer 4: the arrangements pages share (the Records template), one folder per template with its `README.md` and `preview.tsx` |
 | `app/(dashboard)/`, `app/embed/`, `app/sign-in/` | Layer 4: the template's routes, each with its page specification |
 | `src/app.config.ts`, `src/views/workspaces.ts`, `src/views/workspace-chrome.tsx`, `docs/product-workspaces.md` | Layer 5: how a product is assembled from its pages, declared in the configuration and written down in the product's guide |
+| `public/` | Meridian's own logo and app icon, which a new project starts with (`--logo`, `--icon` set your own), and `sw.js` |
 | `app/system/` | The Design Atlas |
 | `src/data/` | Your product's data seam: `collections.ts` is where pages, actions and the assistant read and change records |
 | `src/system/fixtures/` | The sample: ZZ Meridian's own dashboard, which the Atlas, the previews and the sample pages read |
