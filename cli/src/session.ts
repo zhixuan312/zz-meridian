@@ -161,15 +161,22 @@ function targetBrandFor(root: string, manifest: Manifest, shipped: string[] | un
   return manifest.brand;
 }
 
-/** The one command that keeps a project's hue and chroma with the flat rule when its exact button cannot pass contrast. */
-function fixColourCommand(root: string, version: string, brand: Record<string, string>, fallbackName: string | null): string {
+/** `--accent-name` arrived in this release; an older CLI refuses it, and the project on an older release runs that CLI. */
+const ACCENT_NAME_SINCE = '0.43.0';
+
+/**
+ * The one command that keeps a project's hue and chroma with the flat rule when its exact button cannot pass contrast.
+ * It names the CLI the project's manifest already runs, because `brand` refuses any version but the manifest's: the
+ * command has to run on the project as it stands, before the update.
+ */
+function fixColourCommand(root: string, cliVersion: string, brand: Record<string, string>, fallbackName: string | null): string {
   const name = brand['accent-name'] ?? fallbackName ?? 'brand';
   let hue = brand.hue, chroma = brand.chroma;
   if (hue === undefined) {
-    try { ({ hue, chroma } = accentColour(root, name)); } catch { return `npx zz-meridian@${version} brand --accent meridian`; }
+    try { ({ hue, chroma } = accentColour(root, name)); } catch { return `npx zz-meridian@${cliVersion} brand --accent meridian`; }
   }
-  const suffix = name !== 'brand' ? ` --accent-name ${name}` : '';
-  return `npx zz-meridian@${version} brand --hue ${hue} --chroma ${chroma ?? '0.16'}${suffix}`;
+  const suffix = name !== 'brand' && !isNewer(ACCENT_NAME_SINCE, cliVersion) ? ` --accent-name ${name}` : '';
+  return `npx zz-meridian@${cliVersion} brand --hue ${hue} --chroma ${chroma ?? '0.16'}${suffix}`;
 }
 
 const sameSide = (a: FileSide, b: FileSide) => a.exists === b.exists && a.hash === b.hash;
@@ -271,7 +278,7 @@ function plan(ctx: Context, manifest: Manifest, startedAt: Date): Plan {
     const message = (e as Error).message ?? String(e);
     const fails = [...message.matchAll(/^FAIL .*$/gm)].map((m) => m[0]);
     if (!fails.length) throw e;
-    const command = fixColourCommand(root, ctx.version, targetBrand, manifest.brand.accent ?? null);
+    const command = fixColourCommand(root, manifest.version, targetBrand, manifest.brand.accent ?? null);
     throw new Refusal(`the project's own colour cannot pass the contrast gate in ${ctx.version}; nothing was written:\n${fails.join('\n')}\nRun \`${command}\` to keep its hue and chroma with the flat rule, then run update again.`);
   }
   const baseManaged = managedPaths(source.payload, manifest.route, [...source.hashes.keys()]);

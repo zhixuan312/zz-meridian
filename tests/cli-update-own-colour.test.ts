@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { sha256 } from '../cli/src/files.ts';
+import { rebrand } from '../cli/src/rebrand.ts';
 import { start, type Context, type Release } from '../cli/src/session.ts';
 
 const SHIPPED = ['meridian', 'azurite', 'verdigris', 'cobalt-violet', 'ink'];
@@ -27,32 +28,66 @@ const token = (h: number, c: number) => JSON.stringify({
 }, null, 2) + '\n';
 
 /** A project on the recorded version with its own token file for the accent it uses; returns the root and the brand the target replay was asked for. */
-function project(o: { name: string; recorded: Record<string, string>; config: string; tokens?: Record<string, string> }) {
+function project(o: { name: string; recorded: Record<string, string>; config: string; tokens?: Record<string, string>; version?: string }) {
   const root = mk();
   put(root, {
-    '.meridian/manifest.json': JSON.stringify({ version: '0.42.1', route: 'create', brand: o.recorded, files: {} }, null, 2) + '\n',
+    '.meridian/manifest.json': JSON.stringify({ version: o.version ?? '0.42.1', route: 'create', brand: o.recorded, files: {} }, null, 2) + '\n',
     'src/app.config.ts': `export const app = {\n  name: 'Acme',\n  accent: '${o.config}' as const,\n};\n`,
   });
   if (o.tokens) put(root, o.tokens);
   return root;
 }
 
-function run(root: string, o: { mode?: 'dry-run' | 'update'; target?: (brand: Record<string, string>) => Release; shipped?: string[] | undefined } = {}) {
+function run(root: string, o: { mode?: 'dry-run' | 'update'; target?: (brand: Record<string, string>) => Release; shipped?: string[] | undefined; sourceVersion?: string; version?: string } = {}) {
   const lines: string[] = [];
   let asked: Record<string, string> | undefined;
-  const base = release('0.42.1');
+  const sourceVersion = o.sourceVersion ?? '0.42.1';
+  const version = o.version ?? '0.43.0';
+  const base = release(sourceVersion);
   const ctx: Context = {
     root,
-    version: '0.43.0',
+    version,
     targetIntegrity: 'sha512-test',
     targetAccents: () => o.shipped ?? SHIPPED,
     source: () => base,
-    target: (m) => { asked = m.brand; return o.target ? o.target(m.brand) : release('0.43.0'); },
+    target: (m) => { asked = m.brand; return o.target ? o.target(m.brand) : release(version); },
     run: () => ({ status: 0, output: '' }),
     log: (l) => lines.push(l),
   };
   const code = start(ctx, { dryRun: o.mode !== 'update', allowDirty: true, install: false, verbose: false });
   return { code, lines, asked };
+}
+
+const commandOf = (lines: string[]) => {
+  const m = /Run `([^`]+)`/.exec(lines.join('\n'));
+  if (!m) throw new Error(`no command in:\n${lines.join('\n')}`);
+  return m[1]!;
+};
+
+/** Runs the named command's version and flags through `brand`'s real version guard; throws only past it. */
+function passesVersionGuard(root: string, command: string) {
+  const parts = command.split(' ');
+  const at = parts.indexOf('brand');
+  expect(at).toBeGreaterThan(0);
+  const version = parts[1]!.replace(/^zz-meridian@/, '');
+  const change: Record<string, string> = {};
+  for (let i = at + 1; i < parts.length; i += 2) change[parts[i]!.replace(/^--/, '')] = parts[i + 1]!;
+  const lines: string[] = [];
+  const ctx = {
+    root,
+    version,
+    log: (l: string) => lines.push(l),
+    replay: () => { throw new Error('past the version guard'); },
+    brandConfig: (t: string) => t,
+    defaults: { logo: null, icon: null },
+  };
+  try {
+    rebrand(ctx, change, { allowDirty: true });
+  } catch (e) {
+    if ((e as Error).message === 'past the version guard') return { version, change };
+    throw e;
+  }
+  throw new Error(`refused before the guard's replay: ${lines.join('\n')}`);
 }
 
 describe('an update carries a dropped accent over as the project’s own', () => {
@@ -77,8 +112,12 @@ describe('an update carries a dropped accent over as the project’s own', () =>
     expect(r.code).toBe(1);
     const text = r.lines.join('\n');
     expect(text).toContain('FAIL light jade 4.40:1 (needs 4.5)  on-fill on accent-fill at the stop 0: primary button label');
-    expect(text).toContain('npx zz-meridian@0.43.0 brand --hue 162 --chroma 0.11 --accent-name jade');
+    const command = commandOf(r.lines);
+    expect(command).toBe('npx zz-meridian@0.42.1 brand --hue 162 --chroma 0.11');
+    expect(text).toContain(`Run \`${command}\``);
     expect(text).toContain('nothing was written');
+    // 0.42.1 brands with hue and chroma; it refuses --accent-name, and brand refuses any version but the manifest's.
+    expect(passesVersionGuard(root, command)).toEqual({ version: '0.42.1', change: { hue: '162', chroma: '0.11' } });
     expect(read(root, 'src/app.config.ts')).toBe(config);
     expect(fs.existsSync(path.join(root, '.meridian/update'))).toBe(false);
   });
@@ -87,8 +126,28 @@ describe('an update carries a dropped accent over as the project’s own', () =>
     const root = project({ name: 'hex', recorded: { name: 'Acme', hex: '#C040C0' }, config: 'brand', tokens: { 'tokens/accent.brand.tokens.json': token(330, 0.2) } });
     const r = run(root, { mode: 'update', target: () => { throw new Error('replayed create exited with 1: the accent still fails contrast:\nFAIL light brand 4.40:1 (needs 4.5)  on-fill on accent-fill at the stop 0: primary button label'); } });
     expect(r.code).toBe(1);
-    expect(r.lines.join('\n')).toContain('npx zz-meridian@0.43.0 brand --hue 330 --chroma 0.2');
+    const command = commandOf(r.lines);
+    expect(command).toBe('npx zz-meridian@0.42.1 brand --hue 330 --chroma 0.2');
+    expect(passesVersionGuard(root, command)).toEqual({ version: '0.42.1', change: { hue: '330', chroma: '0.2' } });
     expect(fs.existsSync(path.join(root, '.meridian/update'))).toBe(false);
+  });
+
+  it('names the fallback preset on the installed CLI when there is no colour to read', () => {
+    const root = project({ name: 'fallback', recorded: { name: 'Acme', hex: '#C040C0' }, config: 'brand' });
+    const r = run(root, { mode: 'update', target: () => { throw new Error('replayed create exited with 1: the accent still fails contrast:\nFAIL light brand 4.40:1 (needs 4.5)  on-fill on accent-fill at the stop 0: primary button label'); } });
+    expect(r.code).toBe(1);
+    const command = commandOf(r.lines);
+    expect(command).toBe('npx zz-meridian@0.42.1 brand --accent meridian');
+    expect(passesVersionGuard(root, command)).toEqual({ version: '0.42.1', change: { accent: 'meridian' } });
+  });
+
+  it('names --accent-name on a project whose CLI already has it', () => {
+    const root = project({ name: 'newer', version: '0.43.0', recorded: { name: 'Acme', accent: 'jade' }, config: 'jade', tokens: { 'tokens/accent.jade.tokens.json': token(162, 0.11) } });
+    const r = run(root, { mode: 'update', sourceVersion: '0.43.0', version: '0.44.0', target: () => { throw new Error('replayed create exited with 1: the accent still fails contrast:\nFAIL light jade 4.40:1 (needs 4.5)  on-fill on accent-fill at the stop 0: primary button label'); } });
+    expect(r.code).toBe(1);
+    const command = commandOf(r.lines);
+    expect(command).toBe('npx zz-meridian@0.43.0 brand --hue 162 --chroma 0.11 --accent-name jade');
+    expect(passesVersionGuard(root, command)).toEqual({ version: '0.43.0', change: { hue: '162', chroma: '0.11', 'accent-name': 'jade' } });
   });
 
   it('replays a carried accent unchanged on the next update, without reading its token file', () => {
