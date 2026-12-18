@@ -12,7 +12,7 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 - `accent-sweep`: set it to 0 for an accent without gradients.
 - `zz-meridian brand` sets the logo and the installed icon as well: `--logo`, `--icon` and `--icon-ground`.
 - `zz-meridian brand` with no flag shows the project's brand and how to change each part.
-- A new project starts with Meridian's own logo and icon; giving `--logo` without `--icon` while the icon is still Meridian's drawing removes the icon file and fields so the installed icon is drawn from the project's logo.
+- Giving `--logo` without `--icon` while the icon is still Meridian's drawing removes the icon file and fields so the installed icon is drawn from the project's logo.
 
 ### Changed
 
@@ -28,7 +28,7 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 ### Fixed
 
 - Pressing More in the phone bar no longer restyles the whole page behind the sheet, so the sheet opens without a dropped frame on a phone.
-- A customer's page loads less on its first visit: the loading state carries only the trail and facts room, not a second copy of the page view's code.
+- A customer's page loads less code on its first visit.
 - A browser profile is removed when its test worker is terminated, so no profile folder is left in the temp folder.
 
 ## [0.42.2] · 2026-12-18
