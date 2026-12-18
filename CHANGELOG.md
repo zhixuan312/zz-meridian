@@ -27,7 +27,7 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 ### Breaking
 
-- The accents indigo, cobalt, jade and graphite are gone; Indigo (`meridian`), Azurite, Verdigris, Cobalt violet and Ink replace them. An updated project keeps its colour as its own accent, without gradients. `npx zz-meridian brand --accent meridian` takes the new default.
+- The accents indigo, cobalt, jade and graphite are gone; Indigo (`meridian`), Azurite, Verdigris, Cobalt violet and Ink replace them. An updated project keeps its colour as its own accent, without gradients. `npx zz-meridian brand --accent meridian` takes the new default. In a project named Acme the carried-over indigo is listed as Acme indigo.
 
 ### Fixed
 
