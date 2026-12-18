@@ -25,15 +25,15 @@ brand and shape, so no file differs for a reason of the replay), compares every 
 recorded, what the running release has, what is on disk now), and acts on the result:
 
 - **Applied**: untouched replacements, additions and untouched removals. Generated files come from the replayed target,
-  so no generator runs in the project. On the `create` route this includes a *started* shell file of `app/` (the files
+  so no generator runs in the project. On the `create` route this includes a *started* shell file of `optional:app/` (the files
   that import only packages, managed modules, `src/app.config.ts`, each other and the shipped fonts and styles, listed
   in `ownership.md`): one still exactly as the recorded release wrote it is replaced, or added when the new release ships
   it where none stood; one the team changed or deleted is left as it is, and a keep entry for one is valid. A started
   file the team changed, or its own file where the new release adds one, stays byte for byte with no conflict to
   resolve; when the release changed or added its own copy the report and `MERGE.md` name it for information only
   (`kept  <path>  yours; this release changed its own copy`), and when the release did not change it nothing is said.
-  They stay the project's and are not recorded in the manifest. An adopted project's `app/` is never written, and a
-  project that keeps its app under `optional:src/app/` gets no started file under `app/`, replaced or added.
+  They stay the project's and are not recorded in the manifest. An adopted project's `optional:app/` is never written, and a
+  project that keeps its app under `optional:src/app/` gets no started file under `optional:app/`, replaced or added.
 - **Staged**: every file the team changed, deleted or collided with, as exact copies for a three-way merge.
 - **Tests**: only `tests/setup.ts` is Meridian's in a created project; `optional:tests/examples/` is the team's starting point and
   stays the team's. A test an earlier release shipped is deleted when the team left it untouched and staged when it

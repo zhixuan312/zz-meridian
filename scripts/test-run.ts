@@ -515,7 +515,7 @@ async function affected(): Promise<number> {
   if (mode === 'whole') console.log(`test:t1: ${selected.wholeTier}, so the whole tier runs`);
   let saidUnreached = false;
   if (mode === 'none' && liveCode.length) { console.log(noTestReachesLine(liveCode)); saidUnreached = true; }
-  let first = mode === 'skip' || mode === 'none'
+  const first = mode === 'skip' || mode === 'none'
     ? { status: 0, files: 0, tests: 0, failed: [] as string[] }
     : mode === 'whole'
       ? vitest('run', [], false, 'tier 1 tests (whole tier)')

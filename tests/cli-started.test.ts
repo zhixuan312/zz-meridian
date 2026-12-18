@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { sha256 } from '../cli/src/files.ts';
-import { abort, finalize, resume, start, type Context, type Release } from '../cli/src/session.ts';
+import { abort, resume, start, type Context, type Release } from '../cli/src/session.ts';
 import { classifyStarted } from '../cli/src/started.ts';
 import { parseJournal } from '../cli/src/update-session.ts';
 
