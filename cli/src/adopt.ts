@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  VERSION, brandArgs, checkIconGround, checkSkill, effectiveBrand, hasConfigIconGround, inside, installArgs, installSkill, jsoncExtras, manifestBrand, packageManager, payloadBytes, payloadFiles, readJsonc, readPayload, relativeImports, resolveBrandAssets,
+  VERSION, brandArgs, brandDefaults, checkIconGround, checkSkill, configString, effectiveBrand, hasConfigIconGround, inside, installArgs, installSkill, jsoncExtras, manifestBrand, packageManager, payloadBytes, payloadFiles, readJsonc, readPayload, relativeImports, resolveBrandAssets,
   run, runTool, sha256, writeIn, writeManifest,
 } from './files.js';
 import { BRIEF_TEMPLATE, managedBlock, upsertManagedBlock } from './context.js';
@@ -334,12 +334,31 @@ https://github.com/zhixuan312/zz-meridian/blob/master/skills/zz-meridian/referen
     own(rel, TS.test(rel) ? exactImports(rel, raw.toString('utf8'), known) : raw);
   }
   let config: string;
+  const defaults = brandDefaults();
+  let dropDefaultIcon = false;
   try {
     config = projectConfig(readPayload('src/app.config.ts'), routes(root, dir));
     brand = resolveBrandAssets(brand, root);
     checkIconGround(brand, hasConfigIconGround(config));
   } catch (e) { return fail((e as Error).message); }
   own('src/app.config.ts', exactImports('src/app.config.ts', config, known));
+  // A new logo replaces the template's own icon, while an icon of the project's own stays. The template's own logo and
+  // icon are copied as project-owned files only where the project has none, so update never manages them.
+  if (defaults.icon) {
+    const rel = `public/${defaults.icon.path.replace(/^\/+/, '')}`;
+    const abs = path.join(root, rel);
+    const st = fs.lstatSync(abs, { throwIfNoEntry: false });
+    const stillDefault = configString(config, 'icon') === defaults.icon.path
+      && (!st || (st.isFile() && fs.readFileSync(abs).equals(defaults.icon.bytes)));
+    dropDefaultIcon = Boolean(brand.logo && !brand.icon && stillDefault);
+  }
+  for (const key of ['logo', 'icon'] as const) {
+    const def = defaults[key];
+    if (!def || brand[key] || (key === 'icon' && dropDefaultIcon)) continue;
+    if (configString(config, key) !== def.path) continue;
+    const rel = `public/${def.path.replace(/^\/+/, '')}`;
+    if (existingFile(path.join(root, rel), def.bytes) === 'absent') writes.set(rel, def.bytes);
+  }
   own('scripts/verify.config.ts', verifyConfig());
   // Meridian's scripts are ES modules; a project whose package.json is not "type": "module" gets that for scripts/ only.
   if (pkg.type !== 'module') own('scripts/package.json', '{\n  "type": "module"\n}\n');
@@ -462,7 +481,7 @@ Rename or move them, then run adopt again.`);
   // The brand outputs this run creates under tokens/ and src/styles/ (absent before it) are Meridian's, so the manifest records them.
   const brandDirs = () => ['tokens', 'src/styles'].flatMap((d) => listFiles(root, d));
   const existed = new Set(brandDirs());
-  const b = run(process.execPath, ['scripts/brand.ts', ...brandArgs(brand), '--existing'], root);
+  const b = run(process.execPath, ['scripts/brand.ts', ...brandArgs(brand), '--existing', ...(dropDefaultIcon ? ['--drop-default-icon'] : [])], root);
   if (b.status !== 0) {
     // From a clean tree, git takes back exactly what adopt wrote; with --allow-dirty it would take the team's changes too.
     const back = o.allowDirty ? 'remove what adopt wrote (git status shows it beside your own changes)' : 'put the tree back (git restore . && git clean -fd removes only what adopt wrote, since it started clean)';

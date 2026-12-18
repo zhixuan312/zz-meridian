@@ -43,7 +43,10 @@ Brand flags: `--name "Acme Ops"`, `--hex '#2E6BE4'` (or `--hue 250 --chroma 0.14
 `--workspace`, `--timezone`, `--currency`, `--user`, `--role`. `--logo` copies the SVG to `public/logo.svg` and sets
 `logo: '/logo.svg'` in `app`; `--icon` copies a square SVG to `public/app-icon.svg` and sets `icon: '/app-icon.svg'`.
 `--icon-ground` is the CSS colour the icon is drawn on; `--icon` without it is refused unless the project already has an
-`iconGround`. A logo or icon path is read from the folder the command runs in; a missing file, a file that is not an SVG
+`iconGround`. A new project starts with Meridian's own logo and icon (`logo: '/logo.svg'`, `icon: '/app-icon.svg'`,
+`iconGround: '#5d6499'`, both files in `public/`); giving `--logo` without `--icon` while the icon is still Meridian's
+drawing removes `public/app-icon.svg` and the `icon` and `iconGround` fields in the same step, so the installed icon is
+drawn from the project's logo, while an icon of the project's own stays. A logo or icon path is read from the folder the command runs in; a missing file, a file that is not an SVG
 or an icon that is not square is refused in one sentence before anything is written. `--workspace` sets `app.workspace`, the environment named
 in a page's kicker ("Production"); it does not touch the navigation workspaces.
 `--timezone` must be accepted by `Intl.DateTimeFormat`, for example `UTC` or `Europe/London`; an unsupported zone is refused rather than saved.
@@ -108,7 +111,10 @@ styles) and `src/app.config.ts` for the new flags, copies `--logo` to `public/lo
 manifest records the project's own `/logo.svg` and `/app-icon.svg`, never a path on your computer, and `src/app.config.ts`
 and `public/` are the project's own: an `update` keeps the logo and the icon without needing the original files. With no
 brand flag, `brand` changes nothing and prints the brand as it is now (name, colour, logo, icon, icon ground, theme),
-with the flag that changes each part and what an unset one uses instead; that needs no clean git tree. It refuses a
+with the flag that changes each part and what an unset one uses instead; a logo or icon nobody has changed prints
+`Meridian's own (the default)`. That needs no clean git tree. Giving `--logo` without `--icon`, while `public/app-icon.svg`
+is still Meridian's drawing, removes that file and the `icon` and `iconGround` fields in the same step, so the installed
+icon is drawn from the project's logo; an icon of the project's own stays. It refuses a
 change when a brand output was edited, while an update is open, or on a dirty tree (unless `--allow-dirty`). Run it with
 the version the manifest records. The project's own `pnpm brand` still works, but its changes count as your edits.
 If a write fails, rollback attempts every changed file, the copied logo and icon included. A failed restore names each

@@ -289,6 +289,41 @@ export function checkIconGround(brand: Record<string, string>, hasExisting: bool
   if (brand.icon && !brand['icon-ground'] && !hasExisting) throw new Error('--icon needs --icon-ground, the CSS colour the icon is drawn on');
 }
 
+/** One template default brand asset: the app config's project path and the drawing the release ships for it. */
+export type BrandDefault = { path: string; bytes: Buffer };
+/** The template's own logo and icon, or null where the release has none. */
+export type BrandDefaults = { logo: BrandDefault | null; icon: BrandDefault | null };
+
+/** One real string value under a key in an app config, unquoted; null when unset or only a comment. */
+export function configString(text: string, key: string): string | null {
+  const m = new RegExp(`^[ \\t]*${key}\\s*:\\s*(['"])((?:\\\\.|(?!\\1).)*)\\1`, 'm').exec(text);
+  return m ? m[2]!.replace(/\\(['"\\])/g, '$1') : null;
+}
+
+/** The template's own logo and icon, read from the running payload: the paths its app config sets and the SVG files it ships. */
+export function brandDefaults(): BrandDefaults {
+  let config = '';
+  try { config = readPayload('src/app.config.ts'); } catch { return { logo: null, icon: null }; }
+  const asset = (key: 'logo' | 'icon'): BrandDefault | null => {
+    const value = configString(config, key);
+    if (!value || !/^\/[^?#]+\.svg$/i.test(value) || value.split('/').includes('..')) return null;
+    try { return { path: value, bytes: payloadBytes(`public/${value.slice(1)}`) }; } catch { return null; }
+  };
+  return { logo: asset('logo'), icon: asset('icon') };
+}
+
+/** Whether a project still holds the template's own drawing for `key`: its config path and the file's bytes both match. */
+export function hasDefaultBrandAsset(root: string, configText: string, defaults: BrandDefaults, key: 'logo' | 'icon'): boolean {
+  const def = defaults[key];
+  if (!def || configString(configText, key) !== def.path) return false;
+  try {
+    const rel = `public/${def.path.replace(/^\/+/, '')}`;
+    const abs = inside(root, rel);
+    const st = fs.lstatSync(abs, { throwIfNoEntry: false });
+    return Boolean(st?.isFile()) && fs.readFileSync(abs).equals(def.bytes);
+  } catch { return false; }
+}
+
 /** Whether an app configuration declares `iconGround` (a real key, not the template's comment about it). */
 export const hasConfigIconGround = (text: string): boolean => /^[ \t]*iconGround\s*:/m.test(text);
 

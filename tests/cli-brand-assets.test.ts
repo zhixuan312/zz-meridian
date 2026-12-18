@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { checkIconGround, configIconGround, hasConfigIconGround, manifestBrand, resolveBrandAssets } from '../cli/src/files.ts';
+import { checkIconGround, configIconGround, configString, hasConfigIconGround, hasDefaultBrandAsset, manifestBrand, resolveBrandAssets } from '../cli/src/files.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const made: string[] = [];
@@ -25,6 +25,19 @@ const SVG_LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 12"><r
 const SVG_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#10131c"/><circle cx="32" cy="32" r="16" fill="#fff"/></svg>\n';
 const SVG_ICON_2 = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#202020"/></svg>\n';
 const read = (root: string, p: string) => fs.readFileSync(path.join(root, p), 'utf8');
+const MERIDIAN_LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="#5d6499"/></svg>\n';
+const MERIDIAN_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#5d6499"/></svg>\n';
+
+/** A copy whose app config and public/ hold a new project's Meridian logo and icon, the way a release's template does. */
+function withDefaultBrand(c: string) {
+  const config = read(c, 'src/app.config.ts');
+  const next = config.replace(/(  accent: 'indigo' as const,\n)/, "$1  logo: '/logo.svg',\n  icon: '/app-icon.svg',\n  iconGround: '#5d6499',\n");
+  if (next === config) throw new Error('the template app config has no accent line to add the defaults after');
+  fs.writeFileSync(path.join(c, 'src/app.config.ts'), next);
+  fs.mkdirSync(path.join(c, 'public'), { recursive: true });
+  fs.writeFileSync(path.join(c, 'public/logo.svg'), MERIDIAN_LOGO);
+  fs.writeFileSync(path.join(c, 'public/app-icon.svg'), MERIDIAN_ICON);
+}
 
 describe('brand assets in the standalone script', () => {
   it('copies the logo and the square icon, sets their config lines and keeps them across a second icon change', () => {
@@ -46,6 +59,37 @@ describe('brand assets in the standalone script', () => {
     expect(read(c, 'src/app.config.ts')).toContain("  iconGround: '#10131c',");
     // The logo path may be wide; only the icon must be square.
     expect(read(c, 'public/logo.svg')).toBe(SVG_LOGO);
+  });
+
+  it('removes Meridian\'s default icon file and fields when a logo is given with the internal drop flag', () => {
+    const c = copyOf();
+    withDefaultBrand(c);
+    fs.writeFileSync(path.join(c, 'my-logo.svg'), SVG_LOGO);
+    const r = brand(c, '--existing', '--logo', 'my-logo.svg', '--drop-default-icon');
+    expect(r.status, r.stderr).toBe(0);
+    expect(read(c, 'public/logo.svg')).toBe(SVG_LOGO);
+    expect(fs.existsSync(path.join(c, 'public/app-icon.svg'))).toBe(false);
+    const config = read(c, 'src/app.config.ts');
+    expect(config).not.toMatch(/^ {2}icon:/m);
+    expect(config).not.toMatch(/^ {2}iconGround:/m);
+    expect(config).toContain("  logo: '/logo.svg',");
+    expect(r.stdout).toContain('removed the default app icon');
+  });
+
+  it('keeps an explicit icon ground while dropping the default icon and leaves the icon when the flag is absent', () => {
+    const c = copyOf();
+    withDefaultBrand(c);
+    fs.writeFileSync(path.join(c, 'my-logo.svg'), SVG_LOGO);
+    const plain = brand(c, '--existing', '--logo', 'my-logo.svg');
+    expect(plain.status, plain.stderr).toBe(0);
+    expect(read(c, 'public/app-icon.svg')).toBe(MERIDIAN_ICON);
+    expect(read(c, 'src/app.config.ts')).toContain("  icon: '/app-icon.svg',");
+    const r = brand(c, '--existing', '--logo', 'my-logo.svg', '--drop-default-icon', '--icon-ground', '#10131c');
+    expect(r.status, r.stderr).toBe(0);
+    expect(fs.existsSync(path.join(c, 'public/app-icon.svg'))).toBe(false);
+    const config = read(c, 'src/app.config.ts');
+    expect(config).not.toMatch(/^ {2}icon:/m);
+    expect(config).toContain("  iconGround: '#10131c',");
   });
 
   it('refuses a missing file, a non-SVG, a non-square icon and an icon with no ground before writing anything', () => {
@@ -91,6 +135,22 @@ describe('brand helpers', () => {
     expect(() => checkIconGround({ icon: 'icon.svg' }, false)).toThrow(/CSS colour the icon is drawn on/);
     expect(() => checkIconGround({ icon: 'icon.svg', 'icon-ground': '#000' }, false)).not.toThrow();
     expect(() => checkIconGround({ icon: 'icon.svg' }, true)).not.toThrow();
+  });
+
+  it('reads a real config string, and matches Meridian\'s default asset only by its path and bytes', () => {
+    const c = tmp('zz-brand-defaults-');
+    fs.mkdirSync(path.join(c, 'public'));
+    fs.writeFileSync(path.join(c, 'public/logo.svg'), MERIDIAN_LOGO);
+    const config = "export const app = {\n  // logo: '/commented.svg',\n  logo: '/logo.svg',\n  icon: \"/app-icon.svg\",\n};\n";
+    expect(configString(config, 'logo')).toBe('/logo.svg');
+    expect(configString(config, 'icon')).toBe('/app-icon.svg');
+    expect(configString("  // logo: '/commented.svg',\n", 'logo')).toBeNull();
+    const defaults = { logo: { path: '/logo.svg', bytes: Buffer.from(MERIDIAN_LOGO) }, icon: null };
+    expect(hasDefaultBrandAsset(c, config, defaults, 'logo')).toBe(true);
+    expect(hasDefaultBrandAsset(c, config.replace("'/logo.svg'", "'/own.svg'"), defaults, 'logo')).toBe(false);
+    expect(hasDefaultBrandAsset(c, config, { ...defaults, logo: null }, 'logo')).toBe(false);
+    fs.writeFileSync(path.join(c, 'public/logo.svg'), MERIDIAN_ICON);
+    expect(hasDefaultBrandAsset(c, config, defaults, 'logo')).toBe(false);
   });
 
   it('reads only a real iconGround key from an app config, never the template comment', () => {

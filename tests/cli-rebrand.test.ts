@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { VERSION, sha256 } from '../cli/src/files.ts';
+import { VERSION, sha256, type BrandDefaults } from '../cli/src/files.ts';
 import { brandCommand, brandStatus, mergeBrand, rebrand, type RebrandContext } from '../cli/src/rebrand.ts';
 
 const tmp: string[] = [];
@@ -311,5 +311,124 @@ describe('brand with no flag and the copied logo and icon', () => {
     expect(calls.at(-1)).toMatchObject({ logo: '/logo.svg', icon: '/app-icon.svg', 'icon-ground': '#10131c' });
     expect(fs.readFileSync(path.join(root, 'public/logo.svg'), 'utf8')).toBe(SVG_LOGO);
     expect(fs.readFileSync(path.join(root, 'public/app-icon.svg'), 'utf8')).toBe(SVG_ICON);
+  });
+});
+
+
+describe('Meridian\'s own logo and icon in a new project', () => {
+  const DEFAULT_LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="#5d6499"/></svg>\n';
+  const DEFAULT_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#5d6499"/></svg>\n';
+  const OWN_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#E4572E"/></svg>\n';
+  const NEW_LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 12"><rect width="24" height="12" fill="#E4572E"/></svg>\n';
+  const DEFAULTS: BrandDefaults = {
+    logo: { path: '/logo.svg', bytes: Buffer.from(DEFAULT_LOGO) },
+    icon: { path: '/app-icon.svg', bytes: Buffer.from(DEFAULT_ICON) },
+  };
+  const DEFAULT_CONFIG = "export const app = {\n  name: 'Acme',\n  accent: 'indigo' as const,\n  logo: '/logo.svg',\n  icon: '/app-icon.svg',\n  iconGround: '#5d6499',\n};\n";
+  const defaultProject = (o: { icon?: string; config?: string } = {}) => project({
+    disk: {
+      'src/app.config.ts': o.config ?? DEFAULT_CONFIG,
+      'public/logo.svg': DEFAULT_LOGO,
+      'public/app-icon.svg': o.icon ?? DEFAULT_ICON,
+    },
+  });
+  const asset = (content: string) => {
+    const d = mk();
+    const p = path.join(d, 'logo.svg');
+    fs.writeFileSync(p, content);
+    return p;
+  };
+  const log = () => {
+    const lines: string[] = [];
+    return { lines, log: (line: string) => lines.push(line) };
+  };
+  /** The standalone branding script's real edit: update or remove strings in the app config. */
+  const editConfig = (text: string, change: Record<string, string>) => {
+    let out = text;
+    if (change.logo) out = out.replace(/^ {2}logo: '[^']*',\n/m, "  logo: '/logo.svg',\n");
+    return out;
+  };
+
+  it('says Meridian\'s own (the default) for a logo or icon nobody has changed, with the flags that change them', () => {
+    const root = defaultProject();
+    const lines: string[] = [];
+    expect(brandStatus(root, (line) => lines.push(line), DEFAULTS)).toBe(0);
+    const text = lines.join('\n');
+    expect(text).toMatch(/^logo: Meridian's own \(the default\)\n {2}change with: --logo <path to an SVG>/m);
+    expect(text).toMatch(/^icon: Meridian's own \(the default\)\n {2}change with: --icon <path to a square SVG>/m);
+    expect(text).toMatch(/^icon ground: #5d6499\n {2}change with: --icon-ground/m);
+  });
+
+  it('prints a hand-changed icon path or file as the project\'s own, not Meridian\'s default', () => {
+    const own = defaultProject({ icon: OWN_ICON });
+    let lines: string[] = [];
+    brandStatus(own, (line) => lines.push(line), DEFAULTS);
+    expect(lines.join('\n')).toMatch(/^icon: \/app-icon\.svg\n/m);
+    const changedPath = defaultProject({ config: DEFAULT_CONFIG.replace("icon: '/app-icon.svg'", "icon: '/own.svg'") });
+    lines = [];
+    brandStatus(changedPath, (line) => lines.push(line), DEFAULTS);
+    expect(lines.join('\n')).toMatch(/^icon: \/own\.svg\n/m);
+    lines = [];
+    brandStatus(changedPath, (line) => lines.push(line), DEFAULTS);
+    expect(lines.join('\n')).toMatch(/^logo: Meridian's own \(the default\)/m);
+  });
+
+  it('removes Meridian\'s default icon file and fields when --logo is given without --icon', () => {
+    const root = defaultProject();
+    const logo = asset(NEW_LOGO);
+    const out = log();
+    const r = rebrand(ctx(root, { defaults: DEFAULTS, brandConfig: editConfig, log: out.log }), { logo }, { allowDirty: false });
+    expect(r, out.lines.join('\n')).toBe(0);
+    expect(fs.readFileSync(path.join(root, 'public/logo.svg'), 'utf8')).toBe(NEW_LOGO);
+    expect(fs.existsSync(path.join(root, 'public/app-icon.svg'))).toBe(false);
+    const config = fs.readFileSync(path.join(root, 'src/app.config.ts'), 'utf8');
+    expect(config).not.toMatch(/^ {2}icon:/m);
+    expect(config).not.toMatch(/^ {2}iconGround:/m);
+    expect(config).toContain("logo: '/logo.svg'");
+    expect(manifest(root).brand).toEqual({ name: 'Acme', accent: 'indigo', logo: '/logo.svg' });
+    expect(out.lines.join('\n')).toContain('removed public/app-icon.svg');
+    expect(out.lines.join('\n')).toContain('updated public/logo.svg');
+  });
+
+  it('keeps an explicit new icon ground while removing the default icon and field', () => {
+    const root = defaultProject();
+    const logo = asset(NEW_LOGO);
+    const edit = (text: string, change: Record<string, string>) => editConfig(text, change).replace(/^ {2}iconGround: '[^']*',\n/m, `  iconGround: '${change['icon-ground']}',\n`);
+    const r = rebrand(ctx(root, { defaults: DEFAULTS, brandConfig: edit }), { logo, 'icon-ground': '#10131c' }, { allowDirty: false });
+    expect(r).toBe(0);
+    expect(fs.existsSync(path.join(root, 'public/app-icon.svg'))).toBe(false);
+    const config = fs.readFileSync(path.join(root, 'src/app.config.ts'), 'utf8');
+    expect(config).not.toMatch(/^ {2}icon:/m);
+    expect(config).toContain("iconGround: '#10131c'");
+    expect(manifest(root).brand).toEqual({ name: 'Acme', accent: 'indigo', logo: '/logo.svg', 'icon-ground': '#10131c' });
+  });
+
+  it('keeps an icon of the project\'s own, its file and its config fields', () => {
+    const root = defaultProject({ icon: OWN_ICON });
+    const logo = asset(NEW_LOGO);
+    const out = log();
+    const r = rebrand(ctx(root, { defaults: DEFAULTS, brandConfig: editConfig, log: out.log }), { logo }, { allowDirty: false });
+    expect(r, out.lines.join('\n')).toBe(0);
+    expect(fs.readFileSync(path.join(root, 'public/app-icon.svg'), 'utf8')).toBe(OWN_ICON);
+    const config = fs.readFileSync(path.join(root, 'src/app.config.ts'), 'utf8');
+    expect(config).toContain("icon: '/app-icon.svg'");
+    expect(config).toContain("iconGround: '#5d6499'");
+    expect(out.lines.join('\n')).not.toContain('removed public/app-icon.svg');
+  });
+
+  it('puts the removed default icon, new logo and config fields back when a later write fails', () => {
+    const root = defaultProject();
+    const before = snapshot(root);
+    const logo = asset(NEW_LOGO);
+    const rename = fs.renameSync;
+    let failed = false;
+    const spy = vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+      if (!failed && to === path.join(root, '.meridian/manifest.json')) { failed = true; throw new Error('manifest write refused'); }
+      return rename(from, to);
+    });
+    try {
+      expect(rebrand(ctx(root, { defaults: DEFAULTS, brandConfig: editConfig }), { logo }, { allowDirty: false })).toBe(1);
+    } finally { spy.mockRestore(); }
+    expect(snapshot(root)).toEqual(before);
   });
 });

@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { managedPaths } from './ownership.js';
 import { BRIEF_TEMPLATE, command, managedBlock, upsertManagedBlock } from './context.js';
-import { VERSION, brandArgs, checkIconGround, effectiveBrand, hasCommand, hasConfigIconGround, inside, installSkill, manifestBrand, payloadBytes, payloadFiles, resolveBrandAssets, run, sha256, writeIn, writeManifest } from './files.js';
+import { VERSION, brandArgs, brandDefaults, checkIconGround, effectiveBrand, hasCommand, hasConfigIconGround, hasDefaultBrandAsset, inside, installSkill, manifestBrand, payloadBytes, payloadFiles, resolveBrandAssets, run, sha256, writeIn, writeManifest } from './files.js';
 
 export type CreateOptions = { dir: string; brand: Record<string, string>; install: boolean };
 
@@ -40,7 +40,11 @@ export function create(o: CreateOptions): number {
 
   const name = brand.name ?? path.basename(root).replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   brand = effectiveBrand({ ...brand, name });
-  if (run(process.execPath, ['scripts/brand.ts', ...brandArgs(brand), '--product', '--package-manager', pm], root).status !== 0) {
+  // A new logo replaces the template's own icon: its file and fields go so the installed icon is drawn from the logo.
+  const configText = fs.readFileSync(path.join(root, 'src/app.config.ts'), 'utf8');
+  const dropDefaultIcon = Boolean(brand.logo && !brand.icon && hasDefaultBrandAsset(root, configText, brandDefaults(), 'icon'));
+  const args = ['scripts/brand.ts', ...brandArgs(brand), ...(dropDefaultIcon ? ['--drop-default-icon'] : []), '--product', '--package-manager', pm];
+  if (run(process.execPath, args, root).status !== 0) {
     return fail(`scripts/brand.ts failed (above). ${root} holds the unbranded template and nothing else: fix the cause, delete the folder and run zz-meridian create again with the same flags`);
   }
 

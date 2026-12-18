@@ -539,9 +539,12 @@ The layout hands the shell whether it is on as a promise it does not await, `ass
 To change the brand of an adopted or created project, run `npx zz-meridian@<installed version> brand [brand flags]` (the
 flags are the ones `adopt` takes: `--name`, `--hex` or `--hue`/`--chroma` or `--accent`, `--logo`, `--icon`,
 `--icon-ground`, `--theme`, for example `--hex '#2E6BE4' --logo logo.svg --icon app-icon.svg --icon-ground '#10131c'`).
-One command sets the name, colour, logo, installed icon and default theme together. Run `brand` with no flag to see the
-brand as it is now (name, colour, logo, icon, icon ground, theme), the flag that changes each part, and what an unset
-one uses instead; that prints without changing anything and needs no clean git tree. A change rewrites the brand outputs
+One command sets the name, colour, logo, installed icon and default theme together. A new project starts with
+Meridian's own logo and icon: `logo: '/logo.svg'` and `icon: '/app-icon.svg'` in `src/app.config.ts`,
+`iconGround: '#5d6499'`, and both SVG files in `public/`. Run `brand` with no flag to see the brand as it is now (name, colour, logo,
+icon, icon ground, theme), the flag that changes each part, and what an unset one uses instead; for a logo or icon
+nobody has changed it prints `Meridian's own (the default)` with the flag that changes it. That prints without changing
+anything and needs no clean git tree. A change rewrites the brand outputs
 under `tokens/` and `src/styles/`, copies `--logo` to `public/logo.svg` and `--icon` to `public/app-icon.svg`, and writes
 `src/app.config.ts`, the copied files and `optional:.meridian/manifest.json` together or changes nothing. The manifest
 records the project's own `/logo.svg` and `/app-icon.svg`, never a path on this computer, so later updates keep them
@@ -560,11 +563,15 @@ Branding is configuration, not source patching: `scripts/brand.ts` edits `src/ap
 never `src/lib/preferences.ts`, which reads the accent and theme defaults from the app configuration.
 Logo: `--logo <path to an SVG>` copies it to `public/logo.svg` and sets `logo: '/logo.svg'`, a root-relative local SVG
 served from `public/`. `AppMark` renders it at 20, 24, 28 and 32 pixels with an empty alt beside the app name, and with
-the app name as alt when given a `label`. Unset, the default mark is rendered.
+the app name as alt when given a `label`. A new project starts with Meridian's own logo in `public/logo.svg`; unset, the
+default mark is rendered.
 Installed icon: `--icon <path to a square SVG>` copies it to `public/app-icon.svg` and sets `icon: '/app-icon.svg'`; the
 file is a finished square SVG with its ground drawn to the edge and no rounded corners. With an icon set, the any sizes
 fill the square with the icon and the maskable pair sits at 80% on `iconGround`; without one, the icon is still drawn
-from the logo (and without a logo, from the default mark). `--icon-ground <CSS colour>` sets `iconGround`, the colour
+from the logo (and without a logo, from the default mark). A new project starts with Meridian's own icon and
+`iconGround: '#5d6499'`. Giving `--logo` without `--icon`, while `public/app-icon.svg` is still Meridian's drawing,
+removes that file and the `icon` and `iconGround` fields in the same step, so the installed icon is drawn from the
+project's logo; an icon of the project's own stays. `--icon-ground <CSS colour>` sets `iconGround`, the colour
 behind the mark on the install icons (the accent otherwise). If the logo or icon is already a tile with its own
 background, pass that background's colour as `--icon-ground` and open `/icons/any-512` and `/icons/maskable-512` once to
 see one ground and no inner tile.

@@ -8,6 +8,7 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 - `zz-meridian brand` sets the logo and the installed icon as well: `--logo`, `--icon` and `--icon-ground`.
 - `zz-meridian brand` with no flag shows the project's brand and how to change each part.
+- A new project starts with Meridian's own logo and icon; giving `--logo` without `--icon` while the icon is still Meridian's drawing removes the icon file and fields so the installed icon is drawn from the project's logo.
 
 ## [0.42.2] · 2026-12-18
 

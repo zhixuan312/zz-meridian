@@ -110,9 +110,12 @@ follow steps 1 to 8: the project is already built.
   say so in a one-line hand-over and stop. After an update that changed files, it is finished when the project meets
   the standard again (`references/standard.md`): run the loop on what it changed.
 - **Rebrand.** `npx zz-meridian@<the manifest's version> brand [brand flags]`, from a clean git tree; with no flag it
-  changes nothing and prints the brand as it is now and the flag that changes each part (that needs no clean tree). Use
+  changes nothing and prints the brand as it is now and the flag that changes each part (that needs no clean tree). It
+  prints `Meridian's own (the default)` for a logo or icon nobody has changed, with the flag that changes it. Use
   the same list as step 2: `--name`, `--hex` (or `--hue`/`--chroma`, or `--accent`), `--logo`, `--icon` with
   `--icon-ground`, and `--theme`. `--logo` and `--icon` copy the SVGs to `public/logo.svg` and `public/app-icon.svg`.
+  `--logo` without `--icon` removes `public/app-icon.svg` and the `icon` and `iconGround` fields while that icon is
+  still Meridian's own drawing, so the installed icon is drawn from the new logo; an icon of the project's own stays.
   Never hand-edit the brand outputs or set `logo`, `icon` or `iconGround` by hand; an edited brand output makes it
   refuse. Step 4's check applies to the new colour. The exact brand colour lives in the product's own logo (an SVG in
   `public/`, named by `logo` in `src/app.config.ts`), never in a token. The rebrand is finished when the project meets
@@ -140,11 +143,12 @@ The sentence is the whole brief you will get, so turn the homework into decision
    settings, sign-in), each with the question it answers.
 3. **Brand and surfaces.** Brand is one list: name, colour, logo, installed icon and default theme. Take what the
    person gave: their colour, their logo SVG, a square icon SVG with the CSS colour it is drawn on, and their theme.
-   With a logo and no colour, take the colour from the logo for `--hex`. With neither a logo nor a colour, keep the
-   default (`meridian`, the default mark and the system theme) and say in the hand-over that the brand can be changed
-   later, with the command. Never draw a logo. Under Meridian's register: dark first; MCP views only when they asked
-   for the agent surface. A project register that names its own brand route or theme default is followed instead
-   (`references/standard.md`, "The register").
+   A new project starts with Meridian's own logo and icon. When the person gave no logo, keep Meridian's own logo and
+   icon and say so in the hand-over, with the command to change them. With a logo and no colour, take the colour from
+   the logo for `--hex`. With neither a logo nor a colour, keep the default accent (`meridian`) and the system theme
+   too, and say in the hand-over that the brand can be changed later, with the command. Never draw a logo. Under
+   Meridian's register: dark first; MCP views only when they asked for the agent surface. A project register that names
+   its own brand route or theme default is followed instead (`references/standard.md`, "The register").
 4. **Place and units.** The timezone and currency from their materials, addresses or language, else this machine's
    zone and its currency: "today", "late" and every money figure depend on them. A currency is evidence of a place
    (a pound sign, a UK zone), stronger than the machine the run happens on. The person the rail shows signed in
@@ -180,8 +184,11 @@ The whole brand goes in this one command: `--logo` copies the SVG to `public/log
 to `public/app-icon.svg`, `--icon-ground` is the CSS colour the icon is drawn on (required with `--icon` unless the
 project already has an `iconGround`), and `--theme` is the default theme. A logo or icon path is read from the folder the
 command runs in; a missing file, a file that is not an SVG or an icon that is not square is refused in one sentence
-before anything is written. The manifest records `/logo.svg` and `/app-icon.svg`, and an update keeps them. With neither
-a logo nor a colour, the default (`meridian`, the default mark, the system theme) stays.
+before anything is written. The manifest records `/logo.svg` and `/app-icon.svg`, and an update keeps them. A new
+project starts with Meridian's own logo and icon. Giving `--logo` without `--icon`, while the icon is still Meridian's
+drawing, removes `public/app-icon.svg` and the `icon` and `iconGround` fields in the same step, so the installed icon is
+drawn from the project's logo; an icon of the project's own stays. With no logo given, Meridian's logo and icon stay;
+with neither a logo nor a colour, the default accent (`meridian`) and the system theme stay too.
 
 `--workspace` sets `app.workspace`, the environment line in a page's kicker ("Production"); it is not one of the navigation
 workspaces in `src/app.config.ts` (`references/customize.md`, "Navigation").
@@ -340,8 +347,10 @@ Next: <wiring their API in src/data/, and anything that waits on them>.
 Feedback: <the draft from step 8 and the question whether to open it, or "nothing about Meridian to report">.
 ```
 
-When the person gave neither a logo nor a colour, the hand-over keeps the default brand and says it can be changed
-later with `npx zz-meridian@<the manifest's version> brand`.
+When the person gave no logo, the hand-over keeps Meridian's own logo and icon and says so, with the command that
+changes them: `npx zz-meridian@<the manifest's version> brand --logo <path to an SVG>` (or `--icon <square SVG>`
+with `--icon-ground <CSS colour>`). With no colour given too, it also says the default accent and system theme can be
+changed with the same command.
 
 Show the renders of the main pages at 1440 and 390px in both themes, and for an existing product each page's "before"
 beside its "after" (`references/existing-project.md`). Say plainly what is sample data and what is not.

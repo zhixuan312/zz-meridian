@@ -33,7 +33,7 @@ import { holdArgs } from './lib/args.ts';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const argv = process.argv.slice(2);
 // A mistyped flag (--hu for --hue) stops the run before anything is written, rather than branding the rest without it.
-holdArgs('brand', argv, ['--name', '--workspace', '--timezone', '--package', '--accent', '--theme', '--currency', '--user', '--role', '--hex', '--hue', '--chroma', '--logo', '--icon', '--icon-ground', '--accent-name', '--package-manager', '--no-atlas', '--product', '--existing']);
+holdArgs('brand', argv, ['--name', '--workspace', '--timezone', '--package', '--accent', '--theme', '--currency', '--user', '--role', '--hex', '--hue', '--chroma', '--logo', '--icon', '--icon-ground', '--accent-name', '--package-manager', '--no-atlas', '--product', '--existing', '--drop-default-icon']);
 const opt = (k: string) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
 const has = (k: string) => argv.includes(k);
 const file = (p: string) => path.join(ROOT, p);
@@ -42,7 +42,7 @@ const write = (p: string, s: string) => fs.writeFileSync(file(p), s);
 const json = (p: string) => JSON.parse(read(p));
 // Check value syntax before any write: another flag is not a value, and backslashes or line breaks cannot enter literals.
 for (const [i, a] of argv.entries()) {
-  if (!a.startsWith('--') || a === '--no-atlas' || a === '--product' || a === '--existing') continue;
+  if (!a.startsWith('--') || a === '--no-atlas' || a === '--product' || a === '--existing' || a === '--drop-default-icon') continue;
   const value = argv[i + 1];
   if (value === undefined || value.startsWith('--')) throw new Error(`${a} needs a value`);
   if (/[\r\n\u2028\u2029]/.test(value)) throw new Error(`${a} may not contain a line break`);
@@ -161,6 +161,18 @@ function setOptionalConfig(key: (typeof OPTIONAL_CONFIG)[number], value: string)
   if (!anchor) throw new Error(`src/app.config.ts has no "accent" line to put ${key} after`);
   const at = anchor.index + anchor[0].length;
   write('src/app.config.ts', s.slice(0, at) + `  ${key}: '${esc(value)}',\n` + s.slice(at));
+}
+
+/** Removes one optional app config key written by this script; a hand-edited line it cannot edit is an error. */
+function removeOptionalConfig(key: (typeof OPTIONAL_CONFIG)[number]) {
+  const s = read('src/app.config.ts');
+  const line = new RegExp(`^ {2}${key}: (['"])(?:\\\\.|(?!\\1).)*\\1,?\\n?`, 'm');
+  if (line.test(s)) {
+    write('src/app.config.ts', s.replace(line, ''));
+    done.push(`removed ${key}`);
+    return;
+  }
+  if (new RegExp(`^[ \\t]*${key}\\s*:`, 'm').test(s)) throw new Error(`src/app.config.ts has an "${key}" line this script cannot edit`);
 }
 
 const theme = opt('--theme');
@@ -307,6 +319,13 @@ if (logo) {
   fs.writeFileSync(file('public/logo.svg'), logo.bytes);
   setOptionalConfig('logo', '/logo.svg');
   done.push('logo = /logo.svg');
+}
+// A new logo replaces Meridian's default icon so the installed icon is drawn from the project's logo.
+if (has('--drop-default-icon') && !icon) {
+  removeOptionalConfig('icon');
+  if (iconGround === undefined) removeOptionalConfig('iconGround');
+  fs.rmSync(file('public/app-icon.svg'), { force: true });
+  done.push('removed the default app icon');
 }
 if (icon) {
   fs.mkdirSync(file('public'), { recursive: true });

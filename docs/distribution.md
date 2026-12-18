@@ -50,7 +50,7 @@ rebuilding each page on Meridian's components, the fake API, and reading what th
 Copies the template (without `.git`, the Atlas, card previews and page specifications, `docs/`, `decisions/`,
 `CONTRIBUTING.md`, the changelog, and Meridian's own tests: of `tests/`, only `setup.ts`, which is Meridian's, and `examples/`, the team's starting
 point, ship), installs the skill into the new project (see below), writes the manifest, and prints the next step. Brand
-arguments (`--name`, `--hex`, `--logo`, `--icon`, `--icon-ground`, `--theme`, …) pass through to `scripts/brand.ts --product`; a logo or icon path is read from the folder the command runs in, and the manifest records the project's own `/logo.svg` and `/app-icon.svg`, not the source path. Replaces the skill's step that gets the
+arguments (`--name`, `--hex`, `--logo`, `--icon`, `--icon-ground`, `--theme`, …) pass through to `scripts/brand.ts --product`; a logo or icon path is read from the folder the command runs in, and the manifest records the project's own `/logo.svg` and `/app-icon.svg`, not the source path. A new project starts with Meridian's own logo and icon in `public/` (`logo: '/logo.svg'`, `icon: '/app-icon.svg'`, `iconGround: '#5d6499'`). Giving `--logo` without `--icon` while the icon is still Meridian's drawing removes `public/app-icon.svg` and the `icon` and `iconGround` fields in the same step, so the installed icon is drawn from the project's logo; an icon of the project's own stays. Replaces the skill's step that gets the
 template and deletes what a product does not need.
 
 ### `adopt`
@@ -78,7 +78,9 @@ Then, in this order:
    for the agent to port from.
 4. Runs `scripts/brand.ts --existing` with the brand arguments given (or the name from their `package.json`): the name,
    the accent, the logo, the icon, the icon ground, the theme and the contrast check; a logo or icon path is read from
-   the project folder, and the manifest records the project's own `/logo.svg` and `/app-icon.svg`. Then it writes Meridian's managed block into their `AGENTS.md`, and `docs/brief.md`
+   the project folder, and the manifest records the project's own `/logo.svg` and `/app-icon.svg`. The template's own
+   logo and icon are copied into `public/` where the project has none, and `--logo` without `--icon` removes Meridian's
+   default icon and its fields while that icon is still Meridian's drawing; an icon of the project's own stays. Then it writes Meridian's managed block into their `AGENTS.md`, and `docs/brief.md`
    when they have none.
 5. Installs the skill and writes the manifest.
 6. Runs their package manager's install (pnpm with `--no-frozen-lockfile`, since adopt has just changed `package.json`), `next typegen` and `tsc --noEmit`, and prints the result and the next step:
@@ -206,7 +208,7 @@ the kept-deletion entries it wrote, leaving the register as it found it.
 `npx zz-meridian@<installed version> brand [brand flags] [--allow-dirty]` shows or changes the brand of a project with
 no hand edits. With no brand flag it changes nothing and prints the brand as it is now, one line each for name, colour,
 logo, icon, icon ground and theme, with the flag that changes each part under it and what an unset one uses instead;
-that needs no clean git tree.
+a logo or icon nobody has changed prints `Meridian's own (the default)`. That needs no clean git tree.
 
 With flags it rebuilds the old and the new brand from the running release (never from the working copy), refuses when
 any brand output differs from what the release generated (so it cannot overwrite the team's work), and then writes the
@@ -214,6 +216,9 @@ copied logo (`public/logo.svg`) and icon (`public/app-icon.svg`), the brand outp
 together or changes nothing. `--logo` and `--icon` take paths from the folder the command runs in; a missing file, a
 file that is not an SVG or an icon that is not square is refused in one sentence before anything is written. `--icon`
 is refused without `--icon-ground`, the CSS colour the icon is drawn on, unless the project already has an `iconGround`.
+Giving `--logo` without `--icon`, while `public/app-icon.svg` is still Meridian's drawing, removes that file and the
+`icon` and `iconGround` fields in the same step, so the installed icon is drawn from the project's logo; an icon of the
+project's own stays.
 The manifest records `/logo.svg` and `/app-icon.svg`, the project's own paths, never a path on someone's computer, and
 `src/app.config.ts` and `public/` are the project's own: `update` never touches them and later updates do not need the
 original logo or icon file. If a write fails half way, every written file is put back, the copied logo and icon included.

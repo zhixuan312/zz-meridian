@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { BRAND_FLAGS, VERSION, accentNames, brandArgs, brandAsset, checkIconGround, configIconGround, effectiveBrand, hasConfigIconGround, inside, manifestBrand, manifestText, run, sha256, type Manifest } from './files.js';
+import { BRAND_FLAGS, VERSION, accentNames, brandArgs, brandAsset, brandDefaults, checkIconGround, configIconGround, configString, effectiveBrand, hasConfigIconGround, hasDefaultBrandAsset, inside, manifestBrand, manifestText, run, sha256, type BrandDefaults, type Manifest } from './files.js';
 import { managedPaths, parseManifest } from './ownership.js';
 import { replayRelease, runningRelease } from './replay.js';
 import { writeAtomic } from './session.js';
@@ -18,6 +18,8 @@ export type RebrandContext = {
   replay: (brand: Record<string, string>) => { tree: string; hashes: Map<string, string>; payload: string[] };
   /** The app configuration after the change; throws when it is unsupported. */
   brandConfig: (appConfig: string, change: Record<string, string>) => string;
+  /** The template's own logo and icon; the running release's when omitted. */
+  defaults?: BrandDefaults;
   log: (line: string) => void;
 };
 
@@ -50,14 +52,10 @@ function read(root: string, rel: string): Buffer | null {
 
 const hashOf = (b: Buffer | null) => (b ? sha256(b) : null);
 
-/** One app config string value under a real key, unquoted; null when unset or only a comment. */
-function configValue(text: string, key: string): string | null {
-  const m = new RegExp(`^[ \\t]*${key}\\s*:\\s*(['"])((?:\\\\.|(?!\\1).)*)\\1`, 'm').exec(text);
-  return m ? m[2]!.replace(/\\(['"\\])/g, '$1') : null;
-}
+const DEFAULT_BRAND = "Meridian's own (the default)";
 
 /** `brand` with no flag: the brand the project holds now and the flag that changes each part. Read-only; needs no clean tree. */
-export function brandStatus(root: string, log: (line: string) => void): number {
+export function brandStatus(root: string, log: (line: string) => void, defaults: BrandDefaults = brandDefaults()): number {
   let text: string;
   try { text = fs.readFileSync(inside(root, APP_CONFIG), 'utf8'); } catch (e) {
     log(`zz-meridian brand: ${APP_CONFIG} cannot be read (${(e as Error).message})`);
@@ -65,12 +63,14 @@ export function brandStatus(root: string, log: (line: string) => void): number {
   }
   let recorded: Record<string, string> = {};
   try { recorded = parseManifest(fs.readFileSync(inside(root, MANIFEST), 'utf8')).brand; } catch { /* the config says what it holds; the manifest only adds a colour */ }
-  const name = configValue(text, 'name');
-  const accent = configValue(text, 'accent');
-  const logo = configValue(text, 'logo');
-  const icon = configValue(text, 'icon');
-  const iconGround = configValue(text, 'iconGround');
-  const theme = configValue(text, 'theme');
+  const name = configString(text, 'name');
+  const accent = configString(text, 'accent');
+  const logo = configString(text, 'logo');
+  const icon = configString(text, 'icon');
+  const iconGround = configString(text, 'iconGround');
+  const theme = configString(text, 'theme');
+  const logoDefault = hasDefaultBrandAsset(root, text, defaults, 'logo');
+  const iconDefault = hasDefaultBrandAsset(root, text, defaults, 'icon');
   const presets = accentNames().join('|');
 
   let colour: string;
@@ -98,8 +98,8 @@ export function brandStatus(root: string, log: (line: string) => void): number {
   const rows: [string, string, string][] = [
     ['name', name ?? 'unset', name ? `--name ${JSON.stringify(name)}` : '--name "<Product>"'],
     ['colour', colour, colourFlag],
-    ['logo', logo ?? 'unset (the default mark is used)', '--logo <path to an SVG>'],
-    ['icon', icon ?? (logo ? 'unset (drawn from the logo)' : 'unset (drawn from the default mark)'), '--icon <path to a square SVG>'],
+    ['logo', logoDefault ? DEFAULT_BRAND : logo ?? 'unset (the default mark is used)', '--logo <path to an SVG>'],
+    ['icon', iconDefault ? DEFAULT_BRAND : icon ?? (logo ? 'unset (drawn from the logo)' : 'unset (drawn from the default mark)'), '--icon <path to a square SVG>'],
     ['icon ground', iconGround ?? 'unset (the accent colour is used)', '--icon-ground <CSS colour>'],
     ['theme', theme ?? 'unset (the system theme is used)', '--theme dark|light'],
   ];
@@ -156,7 +156,15 @@ function attempt(ctx: RebrandContext, change: Record<string, string>, allowDirty
     checkIconGround(resolvedChange, hasConfigIconGround(configText));
   } catch (e) { throw new Refusal((e as Error).message); }
 
+  // A new logo on a new project keeps the installed icon its own: while the icon is still Meridian's drawing, the
+  // icon file and fields go so the installed icon is drawn from the project's logo, in the same step.
+  const defaults = ctx.defaults ?? brandDefaults();
+  const dropDefaultIcon = Boolean(change.logo && !change.icon && hasDefaultBrandAsset(root, configText, defaults, 'icon'));
   const merged = mergeBrand(manifest.brand, resolvedChange);
+  if (dropDefaultIcon) {
+    delete merged.icon;
+    if (!resolvedChange['icon-ground']) delete merged['icon-ground'];
+  }
   if (change.icon && !change['icon-ground'] && !merged['icon-ground']) {
     const ground = configIconGround(configText);
     if (ground) merged['icon-ground'] = ground;
@@ -180,7 +188,17 @@ function attempt(ctx: RebrandContext, change: Record<string, string>, allowDirty
   if (edited.length) throw new Refusal(`these brand outputs differ from what the release generated, so a rebrand would overwrite your work:${listed(edited)}\nRevert them (or move the change somewhere else), then run brand again. Nothing was changed.`);
 
   let configAfter: string;
-  try { configAfter = ctx.brandConfig(configText, resolvedChange); } catch (e) { throw new Refusal(`${APP_CONFIG} cannot be rebranded: ${(e as Error).message}. Nothing was changed.`); }
+  try {
+    configAfter = ctx.brandConfig(configText, resolvedChange);
+    if (dropDefaultIcon) {
+      const drop = ['icon', ...(resolvedChange['icon-ground'] ? [] : ['iconGround'])];
+      for (const key of drop) {
+        const line = new RegExp(`^ {2}${key}: (['"])(?:\\\\.|(?!\\1).)*\\1,?\\n?`, 'm');
+        if (line.test(configAfter)) configAfter = configAfter.replace(line, '');
+        else if (new RegExp(`^[ \\t]*${key}\\s*:`, 'm').test(configAfter)) throw new Error(`src/app.config.ts has an "${key}" line this script cannot edit`);
+      }
+    }
+  } catch (e) { throw new Refusal(`${APP_CONFIG} cannot be rebranded: ${(e as Error).message}. Nothing was changed.`); }
 
   // The new bytes, checked against the replay's hashes before anything is written.
   const bytes = new Map<string, Buffer | null>();
@@ -196,8 +214,9 @@ function attempt(ctx: RebrandContext, change: Record<string, string>, allowDirty
   for (const p of affected) { const h = next.hashes.get(p); if (h === undefined) delete files[p]; else files[p] = h; }
   const manifestAfter = manifestText({ ...manifest, brand: recorded, files });
 
-  // Check the copied files' destinations before writing: a directory or link there is a refusal, not a write failure.
-  const copyBefore = new Map(copies.map((c) => [c.rel, read(root, c.rel)]));
+  // Check the copied files' and removed file's destinations before writing: a directory or link there is a refusal, not a write failure.
+  const removals = dropDefaultIcon && defaults.icon ? [`public/${defaults.icon.path.replace(/^\/+/, '')}`] : [];
+  const copyBefore = new Map([...copies.map((c) => c.rel), ...removals].map((rel) => [rel, read(root, rel)]));
 
   // Write everything, the manifest last; any failure puts every preimage back, copied logo and icon included.
   const touched: { rel: string; was: Buffer | null; mode?: number }[] = [];
@@ -210,6 +229,7 @@ function attempt(ctx: RebrandContext, change: Record<string, string>, allowDirty
   };
   try {
     for (const c of copies) put(c.rel, c.src);
+    for (const rel of removals) if (copyBefore.get(rel) !== null) put(rel, null);
     for (const p of affected) put(p, bytes.get(p)!);
     if (configAfter !== configText) put(APP_CONFIG, configAfter);
     put(MANIFEST, manifestAfter);
@@ -233,6 +253,7 @@ function attempt(ctx: RebrandContext, change: Record<string, string>, allowDirty
     const was = copyBefore.get(c.rel) ?? null;
     if (hashOf(was) !== hashOf(c.src)) log(`  ${was === null ? 'added' : 'updated'} ${c.rel}`);
   }
+  for (const rel of removals) if (copyBefore.get(rel) !== null) log(`  removed ${rel}`);
   if (configAfter !== configText) log(`  updated ${APP_CONFIG}`);
   log(`  updated ${MANIFEST}`);
   return 0;
