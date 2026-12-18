@@ -98,8 +98,9 @@ type VerifyConfig = {
    */
   browserChecks?: (string | { script: string; browsers: number })[];
   /**
-   * The product's own browser checks that judge a time, run one at a time, on a quiet machine, each with `--base <url>`
-   * like `browserChecks`. A check that judges a time under other load judges the load, not the page.
+   * The product's own browser checks that judge a time, run one at a time, each with `--base <url>` like `browserChecks`.
+   * A quiet machine gives truer figures, nobody waits for one, and each figure is reported with the conditions it was
+   * taken in and never blocks. A check that judges a time under other load judges the load, not the page.
    */
   timedChecks?: string[];
   /**

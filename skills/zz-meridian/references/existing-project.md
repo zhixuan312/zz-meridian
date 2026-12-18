@@ -136,7 +136,8 @@ project's sweeps are reported not run and the browser evidence is missing for ev
 instead of being measured as the not-found screen. A not-found screen of your own carries `data-missing-page` on its
 root, as `MissingPage` does, since inside a streamed shell a missing record has already answered 200. Map their main
 routes in `navigationChecks` (a ready selector and one harmless probe each) so the navigation suite covers data
-and interaction, not only the shell. Run `pnpm test:release` until it passes; its timed suites want a quiet machine.
+and interaction, not only the shell. Run `pnpm test:release` until it passes; its timed suites give truer figures on a
+quiet machine, but nobody waits for one, and a timed figure is reported with the conditions it was taken in and never blocks.
 
 **The four layers, when the project already has a backend of its own.** Route A keeps their data layer, so the four
 layers are a destination rather than a condition. `data-layers.md` holds the ordered path from where their project is —

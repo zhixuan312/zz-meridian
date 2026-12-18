@@ -1,7 +1,8 @@
 /**
  * Live data in the browser, checked end to end against the built app: two tabs on /members, a write in one and the other
  * showing it, and every way the stream can go quiet (hints suppressed, a server restart, a hidden tab, a tab offline) or
- * loud (a burst). scripts/browser.ts --depth timed runs it, alone on a quiet machine, under `pnpm test:release`.
+ * loud (a burst). scripts/browser.ts --depth timed runs it, alone, under `pnpm test:release`; a quiet machine gives truer
+ * figures, nobody waits for one, and its figures are reported with the conditions they were taken in and never block.
  *
  *   node scripts/live.ts --base http://127.0.0.1:3000 [--drop-base <url>] [--poll-ms 3000] [--only <case>,<case>]
  *

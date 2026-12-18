@@ -19,10 +19,11 @@
  * weighted by the `browsers` it declares. A check that watches a wall-clock window otherwise judges the machine, not the
  * product — the same page that settles in 12.5 s alone takes 25.4 s beside a dozen browsers.
  *
- * `timed` is what judges a time and belongs on a quiet machine: the navigation of every rail route with its budgets
+ * `timed` is what judges a time: the navigation of every rail route with its budgets
  * judged, the live-data checks (scripts/live.ts), the product's own `timedChecks` and the Web Vitals floors
- * (scripts/vitals.ts). It runs last, alone. It is Tier 2: a suite that prints FAIL is listed under `reported` and leaves
- * the run green; a suite that could not run is `not run`, never ok.
+ * (scripts/vitals.ts). A quiet machine gives truer figures, nobody waits for one, and each timed figure is reported with
+ * the conditions it was taken in and never blocks. It runs last, alone. It is Tier 2: a suite that prints FAIL is listed
+ * under `reported` and leaves the run green; a suite that could not run is `not run`, never ok.
  *
  * `--no-navigation` leaves the timed navigation out of the run; the other timed suites, the function navigation and the
  * persona checks still run. The after-release Tier 2 comparison asks for the timed depth this way because navigation

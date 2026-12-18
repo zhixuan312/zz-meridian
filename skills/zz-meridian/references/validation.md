@@ -43,7 +43,9 @@ flags at the top of the script:
 | `node scripts/vitals.ts [--atlas]` | LCP, INP, CLS and dropped frames on a mid-range phone. |
 | `node scripts/sizes.ts` | First-load JS and served HTML of a production build. |
 
-A run that judges a time needs a quiet machine; nothing else does. Nothing that did not run is reported as passed: a
+Only a run that judges a time cares about a quiet machine: a quiet machine gives truer figures for such a run, nobody
+waits for one, and a timed figure is reported with the conditions it was taken in and never blocks. Nothing that did not
+run is reported as passed: a
 diagnostic says `not run` with the reason (no Chrome, no backend, no service) and never `ok`. A browser that stops
 answering partway through a sweep is that case too, and it says so once: three pages in a row whose DevTools commands
 timed out, plus a fresh tab that does not answer, end the sweep as one `not run` line with the count and the last error,
@@ -134,8 +136,9 @@ Steps in order:
    ms between animation frames, read in the tap's own window and no other, so one page's line is a count as well as a
    verdict: the floor is met when it reads `0 of N`. A page that drops one frame is measured a second time before it is
    failed — one frame in two hundred is inside the noise of a host the throttle is measuring too — and a page that drops
-   one twice is a page that stutters. It runs alone, after the others, since throttling measures the machine too: on a
-   busy machine, run it again before believing a near miss.
+   one twice is a page that stutters. It runs alone, after the others, since throttling measures the machine too: a
+   quiet machine gives truer figures, nobody waits for one, and on a busy machine run it again before believing a near
+   miss.
 
 A diagnostic that passes leaving less than a fifth of its limit (a navigation time, LCP, INP, CLS, the longest frame)
 prints a `warn` line: it passed, near its line. A slower machine fails such a pass, so before trusting it run the
@@ -152,8 +155,8 @@ more faithful, never looser.
 - **The cause is named, and the fix is proven.** A red is fixed when its cause is named and a test that failed on the
   old code passes, at the lowest layer that can show it: a unit test before a browser sweep, a component test before
   either.
-- **A measurement no test can reproduce** (a time, a dropped frame) is fixed after three consecutive passes on a quiet
-  machine. One pass of a measurement is not evidence.
+- **A measurement no test can reproduce** (a time, a dropped frame) is fixed after three consecutive passes, with the
+  conditions stated. One pass of a measurement is not evidence.
 - **A red whose cause is not named**, after a run narrowed to its route or page with the render instrumented, goes to
   the person with what was measured, before any limit is touched.
 - **A flaky Tier 1 check is a red**, fixed like any other; a retry that passes does not clear it.

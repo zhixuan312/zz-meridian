@@ -79,7 +79,7 @@ Each floor is measured by a command, and its evidence is the line the command pr
 | Every control pressed and every link followed, mouse at 1440px and taps at 390px, controls inside open shadow roots included; nothing does nothing | `node scripts/interactions.ts` |
 | The whole keyboard path, a visible focus ring (a change on focus) at every stop, and the same stops in reverse with Shift+Tab | `node scripts/keyboard.ts` |
 | The assistant off and on, when the project has it | `node scripts/assistant.ts`; a step it prints as `n/a`, with its reason, is not applicable and does not count against the outcome |
-| Each rail route's shell, data and first interaction arrive within their budgets, on desktop and through the phone drawer | `node scripts/navigate.ts --timing on` (needs a quiet machine) |
+| Each rail route's shell, data and first interaction arrive within their budgets, on desktop and through the phone drawer | `node scripts/navigate.ts --timing on` (a quiet machine gives truer figures; nobody waits for one; figures are reported with the conditions they were taken in and never block) |
 | Live data across tabs, restarts and offline, while the sample Members page it drives is there | `node scripts/live.ts`; a step it prints as `n/a`, with its reason, is not applicable and does not count against the outcome |
 | LCP under 2.5 s, INP under 200 ms, CLS under 0.1 on a mid-range phone | `node scripts/vitals.ts` |
 | Reduced motion shows the final state at once | motion only through `src/styles/motion.css`, whose reduced-motion rule covers it; nothing animates outside it |
@@ -147,8 +147,9 @@ Run rounds until the stop condition holds. Order matters here, because each step
    `node scripts/audit.ts`, `node scripts/interactions.ts` and `node scripts/keyboard.ts`, each with
    `--routes <the views you changed>`; a change to the shell, a shared component, the tokens or the data touches every
    view. The timed diagnostics (`node scripts/navigate.ts --timing on`, `node scripts/live.ts`, `node scripts/vitals.ts`)
-   run once more at the end, over everything, alone on a quiet machine. Fix the cause of every failure, never the check
-   (`validation.md`).
+   run once more at the end, over everything, alone. A quiet machine gives truer figures; nobody waits for one, and a
+   timed figure is reported with the conditions it was taken in and never blocks. Fix the cause of every failure, never the
+   check (`validation.md`).
 4. **Look and score.** Render, open every PNG, and score every view with its evidence, looks judged against the register in force.
 5. **Commit** each verified change on its own, staging the paths you changed by name, with a message that says what a
    person will notice. Commit locally only; pushing, releasing and deploying are the person's call.

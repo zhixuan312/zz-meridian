@@ -96,7 +96,7 @@ Write the status on the line under the title: `Status: beta`.
 | `node scripts/check.ts` | Every card's README follows the anatomy, no literal colour in components, every token a spec names exists, every embed view is a route, an element that claims a control's role has a key handler, and every page with a view tool has its **What the agent does here** | Every test command |
 | `pnpm typecheck`, `pnpm lint` | TypeScript and ESLint | Inside `pnpm test:release` |
 | `node scripts/audit.ts [--atlas]` | Diagnostic, with the app running: every page and embed view at six widths in both themes, for layout and accessibility defects | Directly, when a question is about the component surface |
-| `node scripts/vitals.ts [--atlas]` | Diagnostic, with a production build running: LCP, INP, CLS and dropped frames on a mid-range phone | Directly, on a quiet machine |
+| `node scripts/vitals.ts [--atlas]` | Diagnostic, with a production build running: LCP, INP, CLS and dropped frames on a mid-range phone | Directly; a quiet machine gives truer figures, nobody waits for one, and the figures are reported with the conditions they were taken in and never block |
 | `node scripts/interactions.ts` | Diagnostic, with the app running: presses every control and follows every link | Directly, after a change that could break a control |
 | `node scripts/keyboard.ts` | Diagnostic, with the app running: Tab through each page and back | Directly, after a change to focus or order |
 | `pnpm exec vitest run tests/deep- --no-file-parallelism` | The browser-fixture tests of the check scripts: each planted defect is found and each corrected twin passes | Its own stage of `pnpm test:release`, and the after-release `deep` job; Meridian's repository only |

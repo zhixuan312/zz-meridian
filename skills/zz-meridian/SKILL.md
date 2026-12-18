@@ -318,9 +318,10 @@ clip and nothing to contrast. Stop the server before `pnpm test:release`, which 
 started, by its id, never by a name or a pattern, since other servers on the machine may be someone else's. Start Next
 itself, not through `pnpm dev`, whose id is the package manager's and leaves the server running when it is stopped. The default
 `test:release` takes several minutes; the browser sweeps take about a quarter of an hour for a dozen routes, and the
-timed ones several minutes more. The timed suites judge time, so run them alone on a quiet machine: nothing else
-building, testing or rendering beside it. Each suite prints one line per case and a final line that says what it
-reached; nothing it could not measure is reported as passed. A full run refuses, listing every gap, until
+timed ones several minutes more. The timed suites judge time, so run them alone: nothing else
+building, testing or rendering beside it. A quiet machine gives truer figures; nobody waits for one, and a timed figure is
+reported with the conditions it was taken in and never blocks. Each suite prints one line per case and a final line that
+says what it reached; nothing it could not measure is reported as passed. A full run refuses, listing every gap, until
 `scripts/verify.config.ts` describes the product you built (`references/standard.md`, "The floors"). When something
 fails, `references/validation.md` names the diagnostic that isolates it and what its line means: fix the cause,
 never the check, and run it again. Its "When a red is fixed, and when a limit may move" says when a red is fixed,

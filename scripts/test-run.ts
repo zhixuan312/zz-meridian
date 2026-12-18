@@ -25,8 +25,9 @@
  *   are Tier 1 and fail the run. They run where a build and Chrome exist: test:release and the after-release sweep jobs.
  *   test:t1 and test:t2 do not run them. `--only <audit|interactions|keyboard|rest>` runs one sweep by hand.
  * - Tier 2 is the performance convention `*.perf.test.ts(x)`, the sizes, the contrast pairs and the timed browser suites:
- *   on a quiet machine, the timed runs (--depth timed). `pnpm test:t2` measures them only, compares with the last run and
- *   always exits 0. Size values are reported, never a gate.
+ *   the timed runs (--depth timed). A quiet machine gives truer figures, nobody waits for one, and each timed figure is
+ *   reported with the conditions it was taken in and never blocks. `pnpm test:t2` measures them only, compares with the
+ *   last run and always exits 0. Size values are reported, never a gate.
  * - Only Tier 1 turns a run red. Lint and the type check are Tier 3 and the contrast pairs are Tier 2, so they run, what
  *   they find is named in the closing line as "reported, not failed", and nothing exits on it: `record` in
  *   `scripts/lib/summary.ts` decides, once. The audit's own findings are sorted the same way
@@ -344,8 +345,9 @@ async function release(): Promise<number> {
   // inside the browser suites below, once, against the app they start.
   if (productionBuild() !== 0) failed.push('the production build');
   routePolicy(declared, failed);
-  // The browser suites against that build: the sweeps first, then the timed runs alone on the quiet machine. The parts
-  // dir is cleared first, so values the browser-fixture tests recorded into the same out/ are not this run's.
+  // The browser suites against that build: the sweeps first, then the timed runs alone; a quiet machine gives truer
+  // figures, nobody waits for one, and each figure is reported with the conditions it was taken in and never blocks. The
+  // parts dir is cleared first, so values the browser-fixture tests recorded into the same out/ are not this run's.
   clearParts(ROOT);
   // Every Tier 2 measurement this command carries: the performance tests record their values into the parts the
   // browser's finish gathers, and the browser's timed suites and sizes record theirs there too.
