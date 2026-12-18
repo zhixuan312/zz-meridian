@@ -5,7 +5,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-const settings = vi.hoisted(() => ({ name: 'Test', accent: 'indigo' } as {
+const settings = vi.hoisted(() => ({ name: 'Test', accent: 'meridian' } as {
   name: string;
   accent: string;
   logo?: string;

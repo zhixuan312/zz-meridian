@@ -38,7 +38,7 @@ npx zz-meridian@<version> brand [brand flags]     # show the brand, or change it
 npx zz-meridian@latest skill [--global]           # install only the agent skill
 ```
 
-Brand flags: `--name "Acme Ops"`, `--hex '#2E6BE4'` (or `--hue 250 --chroma 0.14`, or `--accent meridian|indigo|cobalt|jade|graphite`), `--theme dark|light`,
+Brand flags: `--name "Acme Ops"`, `--hex '#2E6BE4'` (or `--hue 250 --chroma 0.14`, or `--accent meridian|azurite|verdigris|cobalt-violet|ink`), `--theme dark|light`,
 `--logo <path to an SVG>`, `--icon <path to a square SVG>`, `--icon-ground <CSS colour>`,
 `--workspace`, `--timezone`, `--currency`, `--user`, `--role`. `--logo` copies the SVG to `public/logo.svg` and sets
 `logo: '/logo.svg'` in `app`; `--icon` copies a square SVG to `public/app-icon.svg` and sets `icon: '/app-icon.svg'`.

@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/app.config', async () => {
   const { Home, Wrench } = await import('lucide-react');
   return {
-    app: { name: 'Acme Ops', workspace: 'Workshop', accent: 'indigo', timezone: 'UTC', currency: 'USD', user: { name: 'Dana Ortiz', role: 'Admin' } },
+    app: { name: 'Acme Ops', workspace: 'Workshop', accent: 'meridian', timezone: 'UTC', currency: 'USD', user: { name: 'Dana Ortiz', role: 'Admin' } },
     nav: [
       { items: [{ href: '/', label: 'Home', icon: Home, needs: 'public' }] },
       { label: 'Work', items: [{ href: '/jobs', label: 'Jobs', icon: Wrench, needs: 'public' }] },

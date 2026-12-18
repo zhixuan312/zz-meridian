@@ -9,7 +9,7 @@ function ShowTheme() {
   return <span data-testid="theme">{prefs.theme}</span>;
 }
 
-const write = (theme: string) => localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme, accent: 'indigo', density: 'comfortable', assistant: true }));
+const write = (theme: string) => localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme, accent: 'meridian', density: 'comfortable', assistant: true }));
 
 afterEach(() => {
   localStorage.clear();

@@ -30,7 +30,7 @@ function diagnostics(source: string): string[] {
 }
 
 const app = (fields: string) => `import type { AppIdentity } from ${JSON.stringify(CONTRACT)};\nexport const app = { ${fields} } as const satisfies AppIdentity;\n`;
-const FIELDS = "name: 'A', description: 'B', workspace: 'C', accent: 'indigo', timezone: 'UTC', user: { name: 'D', role: 'E' }";
+const FIELDS = "name: 'A', description: 'B', workspace: 'C', accent: 'meridian', timezone: 'UTC', user: { name: 'D', role: 'E' }";
 
 describe('the application configuration meets one typed contract', () => {
   it('accepts an app with every field the contract names', () => {

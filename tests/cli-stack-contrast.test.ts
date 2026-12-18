@@ -25,8 +25,8 @@ describe('the contrast gate and the part a stack stands on', () => {
       expect(line, `${theme} ${accent}`).toBeTruthy();
       expect(Number(line!.match(/([\d.]+):1 \(needs 3\)/)?.[1]), line).toBeGreaterThanOrEqual(3);
     }
-    // Mixed in OKLab, as the browser mixes it: the same two colours mixed in sRGB would read 3.35.
-    expect(lines.find((l) => /^ok\s+light\s+jade\s/.test(l))).toMatch(/ 3\.28:1 /);
+    // Mixed in OKLab, as the browser mixes it: sRGB mixing would not match this figure.
+    expect(lines.find((l) => /^ok\s+light\s+azurite\s/.test(l))).toMatch(/ 3\.44:1 /);
   });
 
   it('fails when a theme mixes too little accent into it', () => {

@@ -23,6 +23,7 @@
  * - An update session is resolved, `.meridian/keep.json` names managed files (a kept file that is absent is a deletion the team kept), and `app.logo` and
  *   `app.icon` are SVGs under public/. A managed file whose bytes are not the release's and that keep.json does not keep is named on a
  *   `drift:` line, a warning the gate carries: nothing else says so between releases.
+ * - `app.accent` names a context in the project's accent resolver, so the accent the app asks for exists.
  * - Every nav item's `needs` has the shape the rail can read: 'public', a grant `object:read|create|update|remove`, or an
  *   `{ allOf: [...] }` of them.
  * - Every nav item's `under` names an item of its own group that is not itself under another, in the same workspace, and
@@ -430,6 +431,18 @@ let drift: string[] = [];
   for (const key of ['logo', 'icon'] as const) { const value = (app as { logo?: unknown; icon?: unknown })[key]; if (value === undefined) continue;
     const source = logoSource(value); if (!source) problems.push(`src/app.config.ts: app.${key} ${JSON.stringify(value)} is not a root-relative SVG path such as "/${key === 'icon' ? 'app-icon' : 'logo'}.svg"`);
     else if (!fs.existsSync(path.join(ROOT, 'public', source))) problems.push(`src/app.config.ts: app.${key} is ${source}, but public${source} does not exist`);
+  }
+  {
+    const accent = (app as { accent?: unknown }).accent;
+    try {
+      const r = JSON.parse(read('tokens/zz-meridian.resolver.json'));
+      const ids = Object.keys(r?.modifiers?.accent?.contexts ?? {});
+      if (typeof accent === 'string' && !ids.includes(accent)) {
+        problems.push(`src/app.config.ts: app.accent ${JSON.stringify(accent)} names no accent of this project (${ids.length ? `tokens/zz-meridian.resolver.json has ${ids.join(', ')}` : 'tokens/zz-meridian.resolver.json has no accents'})`);
+      }
+    } catch (e) {
+      problems.push(`tokens/zz-meridian.resolver.json: ${(e as Error).message}; app.accent ${JSON.stringify(accent)} cannot be checked`);
+    }
   }
 }
 

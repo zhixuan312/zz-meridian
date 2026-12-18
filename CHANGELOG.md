@@ -19,11 +19,17 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 - A new project starts in Meridian's own colour, a calm blue-violet without gradients. Set `app.accent` to another preset, or use your own colour with `--hex`.
 - An updated project keeps its colour; set `accent: 'meridian'` to take the new one.
 - A new project starts with Meridian's logo and icon. `npx zz-meridian brand --logo --icon --icon-ground` sets your own. An updated project keeps the mark it has.
+- A colour given with `--hex` stays closer to your brand: the main button wears it exactly in the light theme, and only lightness moves where reading needs it.
+
+### Breaking
+
+- The accents indigo, cobalt, jade and graphite are gone; Indigo (`meridian`), Azurite, Verdigris, Cobalt violet and Ink replace them. An updated project keeps its colour as its own accent, without gradients. `npx zz-meridian brand --accent meridian` takes the new default.
 
 ### Fixed
 
 - Pressing More in the phone bar no longer restyles the whole page behind the sheet, so the sheet opens without a dropped frame on a phone.
 - A customer's page loads less on its first visit: the loading state carries only the trail and facts room, not a second copy of the page view's code.
+- A browser profile is removed when its test worker is terminated, so no profile folder is left in the temp folder.
 
 ## [0.42.2] · 2026-12-18
 

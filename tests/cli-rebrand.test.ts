@@ -22,7 +22,7 @@ const snapshot = (root: string) => Object.fromEntries(walk(root).map((p) => [p, 
 
 /** What a replay of this release writes for a brand: the accent decides the resolver and the stylesheet; hex adds a preset file. */
 function files(brand: Record<string, string>): Record<string, string> {
-  const accent = brand.hex ? 'brand' : brand.accent ?? 'indigo';
+  const accent = brand.hex ? 'brand' : brand.accent ?? 'meridian';
   return {
     'tokens/zz-meridian.resolver.json': `{"default":"${accent}"}\n`,
     'src/styles/tokens.css': `--accent: ${accent};\n`,
@@ -36,7 +36,7 @@ const replay = (brand: Record<string, string>) => {
   put(tree, f);
   return { tree, hashes: new Map(Object.entries(f).map(([p, c]) => [p, sha256(c)])), payload: ['tokens/zz-meridian.resolver.json', 'src/styles/tokens.css', 'src/components/ui/a/index.tsx'] };
 };
-const OLD = { name: 'Acme', accent: 'indigo' };
+const OLD = { name: 'Acme', accent: 'meridian' };
 
 function project(o: { disk?: Record<string, string>; recorded?: Record<string, string> } = {}) {
   const root = mk();
@@ -63,8 +63,8 @@ const manifest = (root: string) => JSON.parse(fs.readFileSync(path.join(root, '.
 
 describe('mergeBrand', () => {
   it('replaces the whole accent choice and keeps the rest', () => {
-    expect(mergeBrand({ name: 'Acme', accent: 'jade' }, { hex: '#2E6BE4' })).toEqual({ name: 'Acme', hex: '#2E6BE4' });
-    expect(mergeBrand({ name: 'Acme', hex: '#111111' }, { accent: 'jade' })).toEqual({ name: 'Acme', accent: 'jade' });
+    expect(mergeBrand({ name: 'Acme', accent: 'azurite' }, { hex: '#2E6BE4' })).toEqual({ name: 'Acme', hex: '#2E6BE4' });
+    expect(mergeBrand({ name: 'Acme', hex: '#111111' }, { accent: 'azurite' })).toEqual({ name: 'Acme', accent: 'azurite' });
     expect(mergeBrand({ name: 'Acme', theme: 'dark' }, { name: 'Beta' })).toEqual({ name: 'Beta', theme: 'dark' });
   });
 });
@@ -125,7 +125,7 @@ describe('rebrand', () => {
   it('does nothing when the brand is already the one asked for', () => {
     const root = project();
     const before = snapshot(root);
-    expect(rebrand(ctx(root), { accent: 'indigo' }, { allowDirty: false })).toBe(0);
+    expect(rebrand(ctx(root), { accent: 'meridian' }, { allowDirty: false })).toBe(0);
     expect(snapshot(root)).toEqual(before);
   });
 });
@@ -168,7 +168,7 @@ describe('brand with no flag and the copied logo and icon', () => {
 
   it('prints the default brand for a fresh config and needs no manifest or clean tree', () => {
     const root = mk();
-    put(root, { 'src/app.config.ts': "export const app = {\n  name: 'Acme Ops',\n  accent: 'indigo' as const,\n};\n", 'dirty.txt': 'uncommitted\n' });
+    put(root, { 'src/app.config.ts': "export const app = {\n  name: 'Acme Ops',\n  accent: 'meridian' as const,\n};\n", 'dirty.txt': 'uncommitted\n' });
     const lines: string[] = [];
     const spy = vi.spyOn(console, 'log').mockImplementation((l: unknown) => void lines.push(String(l)));
     let code: number | undefined;
@@ -176,7 +176,7 @@ describe('brand with no flag and the copied logo and icon', () => {
     expect(code).toBe(0);
     const text = lines.join('\n');
     expect(text).toMatch(/^name: Acme Ops\n {2}change with: --name/m);
-    expect(text).toMatch(/^colour: indigo\n {2}change with: --accent /m);
+    expect(text).toMatch(/^colour: meridian\n {2}change with: --accent /m);
     expect(text).toMatch(/^logo: unset \(the default mark is used\)\n {2}change with: --logo <path to an SVG>/m);
     expect(text).toMatch(/^icon: unset \(drawn from the default mark\)\n {2}change with: --icon <path to a square SVG>/m);
     expect(text).toMatch(/^icon ground: unset \(the accent colour is used\)\n {2}change with: --icon-ground <CSS colour>/m);
@@ -199,10 +199,10 @@ describe('brand with no flag and the copied logo and icon', () => {
 
   it('reads a config edited by hand, with no manifest, and says what an unset icon uses', () => {
     const root = mk();
-    put(root, { 'src/app.config.ts': 'export const app = {\n  name: "Hand Co",\n  accent: \'jade\' as const,\n  logo: "/brand/logo.svg",\n  iconGround: "#222222",\n};\n' });
+    put(root, { 'src/app.config.ts': 'export const app = {\n  name: "Hand Co",\n  accent: \'azurite\' as const,\n  logo: "/brand/logo.svg",\n  iconGround: "#222222",\n};\n' });
     const text = status(root);
     expect(text).toContain('name: Hand Co');
-    expect(text).toContain('colour: jade');
+    expect(text).toContain('colour: azurite');
     expect(text).toContain('logo: /brand/logo.svg');
     expect(text).toMatch(/icon: unset \(drawn from the logo\)/);
     expect(text).toContain('icon ground: #222222');
@@ -238,7 +238,7 @@ describe('brand with no flag and the copied logo and icon', () => {
     expect(seen?.logo).toBe(logo);
     expect(seen?.icon).toBe(icon);
     const m = manifest(root);
-    expect(m.brand).toEqual({ name: 'Acme', accent: 'indigo', logo: '/logo.svg', icon: '/app-icon.svg', 'icon-ground': '#10131c' });
+    expect(m.brand).toEqual({ name: 'Acme', accent: 'meridian', logo: '/logo.svg', icon: '/app-icon.svg', 'icon-ground': '#10131c' });
     expect(Object.keys(m.files).filter((p) => p.startsWith('public/'))).toEqual([]);
     expect(JSON.stringify(m)).not.toContain(logo);
     expect(said.join('\n')).toContain('added public/logo.svg');
@@ -324,7 +324,7 @@ describe('Meridian\'s own logo and icon in a new project', () => {
     logo: { path: '/logo.svg', bytes: Buffer.from(DEFAULT_LOGO) },
     icon: { path: '/app-icon.svg', bytes: Buffer.from(DEFAULT_ICON) },
   };
-  const DEFAULT_CONFIG = "export const app = {\n  name: 'Acme',\n  accent: 'indigo' as const,\n  logo: '/logo.svg',\n  icon: '/app-icon.svg',\n  iconGround: '#5d6499',\n};\n";
+  const DEFAULT_CONFIG = "export const app = {\n  name: 'Acme',\n  accent: 'meridian' as const,\n  logo: '/logo.svg',\n  icon: '/app-icon.svg',\n  iconGround: '#5d6499',\n};\n";
   const defaultProject = (o: { icon?: string; config?: string } = {}) => project({
     disk: {
       'src/app.config.ts': o.config ?? DEFAULT_CONFIG,
@@ -385,7 +385,7 @@ describe('Meridian\'s own logo and icon in a new project', () => {
     expect(config).not.toMatch(/^ {2}icon:/m);
     expect(config).not.toMatch(/^ {2}iconGround:/m);
     expect(config).toContain("logo: '/logo.svg'");
-    expect(manifest(root).brand).toEqual({ name: 'Acme', accent: 'indigo', logo: '/logo.svg' });
+    expect(manifest(root).brand).toEqual({ name: 'Acme', accent: 'meridian', logo: '/logo.svg' });
     expect(out.lines.join('\n')).toContain('removed public/app-icon.svg');
     expect(out.lines.join('\n')).toContain('updated public/logo.svg');
   });
@@ -400,7 +400,7 @@ describe('Meridian\'s own logo and icon in a new project', () => {
     const config = fs.readFileSync(path.join(root, 'src/app.config.ts'), 'utf8');
     expect(config).not.toMatch(/^ {2}icon:/m);
     expect(config).toContain("iconGround: '#10131c'");
-    expect(manifest(root).brand).toEqual({ name: 'Acme', accent: 'indigo', logo: '/logo.svg', 'icon-ground': '#10131c' });
+    expect(manifest(root).brand).toEqual({ name: 'Acme', accent: 'meridian', logo: '/logo.svg', 'icon-ground': '#10131c' });
   });
 
   it('keeps an icon of the project\'s own, its file and its config fields', () => {

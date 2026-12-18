@@ -23,7 +23,7 @@ export type RebrandContext = {
   log: (line: string) => void;
 };
 
-const ACCENT = ['accent', 'hex', 'hue', 'chroma'];
+const ACCENT = ['accent', 'hex', 'hue', 'chroma', 'accent-name'];
 const APP_CONFIG = 'src/app.config.ts';
 const SESSION = '.meridian/update';
 const LOCK = '.meridian/update.lock';

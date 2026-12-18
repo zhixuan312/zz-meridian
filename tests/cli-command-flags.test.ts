@@ -34,7 +34,7 @@ describe('a flag outside its command', () => {
     expect(misapplied('create', { name: 'Acme', 'no-install': true })).toBeNull();
     expect(misapplied('update', { 'dry-run': true, 'allow-dirty': true, 'no-install': true, verbose: true })).toBeNull();
     expect(misapplied('update', { finalize: true, verbose: true })).toBeNull();
-    expect(misapplied('brand', { accent: 'jade', 'allow-dirty': true })).toBeNull();
+    expect(misapplied('brand', { accent: 'azurite', 'allow-dirty': true })).toBeNull();
     expect(misapplied('skill', { global: true, version: true })).toBeNull();
   });
 

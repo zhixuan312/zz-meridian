@@ -22,7 +22,7 @@ To keep the Atlas while you build, clone this repository instead (`git clone htt
 
 - `app.name`, `app.workspace`: the rail, the document title, the sign-in screen.
 - `app.description`: the line a search engine and a link preview show under the name.
-- `app.accent`: `meridian` (the default), `indigo`, `cobalt`, `jade` or `graphite`. A person can still change it in Settings.
+- `app.accent`: `meridian` (the default), `azurite`, `verdigris`, `cobalt-violet` or `ink`. A person can still change it in Settings.
 - `app.timezone`: every date and every daily bucket is cut on it.
 - `nav`: the rail. Adding a page is a route file plus a line here, with the `needs` of its feature. ZZ Meridian's own dashboard also declares `workspaces` and gives each entry a `workspace`; a product with one navigation needs neither, but while `workspaces` is declared, as it is in a new project, an entry without a `workspace` is drawn by no rail and no palette (`skills/zz-meridian/references/customize.md`, "Navigation", has both ways forward).
 - `facts`: what the rules behind a page's facts are handed: how many periods of history a record needs (`recordNeedsPeriods`), the thresholds whose first crossing is a fact (`firsts`), the band a steady day stays inside (`band`), and the share of the revenue of the last 30 complete days that makes a customer worth knowing across the company (`concentrationAt`). The values are the sample company's; set your own, and delete a key none of your pages passes to a rule (`docs/data-display.md`, "Facts").
@@ -38,7 +38,7 @@ pnpm tokens          # regenerate the CSS
 node scripts/contrast.ts   # every pair, every theme, your accent included
 ```
 
-If a pair fails, lower the chroma, or give the preset a lightness override for that theme (see `accent.jade.tokens.json`).
+If a pair fails, adjust the hue or chroma, or give the preset a lightness override for that theme (see `tokens/accent.meridian.tokens.json`). The colour rule solves contrast before writing: `--hex` keeps your colour and moves only lightness as far as reading needs, with no gradients. In the light theme the main button wears the colour exactly with white or dark words; dark uses the marks' colour.
 
 The script names a new preset `brand` by default. `--accent-name Brand_2-blue` chooses another name using only ASCII letters, numbers, hyphens and underscores. The name becomes a filename, resolver key and configuration literal; empty names, paths and punctuation are refused before any files are changed. Product names and user names may still contain quoted text, and timezone values still use IANA names such as `Europe/London`.
 

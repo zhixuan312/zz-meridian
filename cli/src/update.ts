@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { VERSION, run, sha256 } from './files.js';
+import { VERSION, accentNames, run, sha256 } from './files.js';
 import type { Action, Disposition } from './ownership.js';
 import { fetchRelease, localRelease, replayRelease, runningRelease } from './replay.js';
 import { abort, finalize, resume, start, type Context } from './session.js';
@@ -146,6 +146,7 @@ export function update({ root, mode, flags }: { root: string; mode: Mode; flags:
         return replayRelease(fetchRelease(m.version, dir).pkgRoot, m, sub());
       },
       target: (m) => replayRelease(runningRelease(), m, sub()),
+      targetAccents: () => accentNames(),
       run: (cmd, args, cwd) => {
         const r = run(cmd, args, cwd, true);
         return { status: r.status ?? 1, output: `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? `\n${r.error.message}` : ''}` };

@@ -12,7 +12,7 @@ The first rendering of Meridian used a neutral light canvas, a 28px page title a
 - The ground is lit: a radial light in the accent from the top right, a trace of teal from the top left. Cards are hairlines with a lit top edge. (Amended by 0006: no grain, translucent surfaces, the glow in the frame.)
 - Geist and Geist Mono. A 52px page title, a 76px hero figure, 40px metric figures, mono uppercase kickers.
 - One protagonist per view: the featured card carries the accent's light; every other card is the supporting cast.
-- An electric indigo accent by default.
+- A calm blue-violet accent by default.
 
 ## Consequences
 

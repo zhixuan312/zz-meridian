@@ -194,7 +194,7 @@ export function installSkill(root: string, record?: Record<string, string>) {
 }
 
 /** Brand flags passed through to scripts/brand.ts, in the order it reads them. */
-export const BRAND_FLAGS = ['name', 'workspace', 'timezone', 'currency', 'user', 'role', 'theme', 'accent', 'hex', 'hue', 'chroma', 'logo', 'icon', 'icon-ground'] as const;
+export const BRAND_FLAGS = ['name', 'workspace', 'timezone', 'currency', 'user', 'role', 'theme', 'accent', 'hex', 'hue', 'chroma', 'accent-name', 'logo', 'icon', 'icon-ground'] as const;
 export const brandArgs = (brand: Record<string, string>) => BRAND_FLAGS.flatMap((k) => (brand[k] ? [`--${k}`, brand[k]] : []));
 
 /** The brand a run effectively applied: one accent choice (hex over hue over a preset), flags in order, empty ones dropped. */
@@ -213,7 +213,7 @@ export function accentNames(): string[] {
     const def = r?.modifiers?.accent?.default;
     if (ids.length) return typeof def === 'string' && ids.includes(def) ? [def, ...ids.filter((id) => id !== def)] : ids;
   } catch { /* the payload is not built in a source checkout; the fallback keeps --help working */ }
-  return ['meridian', 'indigo', 'cobalt', 'jade', 'graphite'];
+  return ['meridian', 'azurite', 'verdigris', 'cobalt-violet', 'ink'];
 }
 
 /** The root `<svg>` of a file after its BOM, comments, processing instructions and doctype, or null when it is not SVG. */

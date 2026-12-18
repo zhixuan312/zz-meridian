@@ -7,10 +7,6 @@ const PRESET_ACCENTS: readonly { id: string; name: string }[] = [
   { id: 'verdigris', name: 'Verdigris' },
   { id: 'cobalt-violet', name: 'Cobalt violet' },
   { id: 'ink', name: 'Ink' },
-  { id: 'indigo', name: 'Indigo (old)' },
-  { id: 'cobalt', name: 'Cobalt' },
-  { id: 'jade', name: 'Jade' },
-  { id: 'graphite', name: 'Graphite' },
 ];
 const PRESET_IDS = PRESET_ACCENTS.map((a) => a.id);
 const PRESET_NAMES = new Map(PRESET_ACCENTS.map((a) => [a.id, a.name]));

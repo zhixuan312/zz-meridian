@@ -175,7 +175,7 @@ with the step-2 decisions as flags:
 ```sh
 npx zz-meridian@latest create <target> --name "<Product>" --workspace "<Workspace>" --timezone "<IANA zone>" \
   [--currency <ISO 4217>] [--user "<Name>" --role "<Role>"] \
-  [--accent meridian|indigo|cobalt|jade|graphite | --hex '#RRGGBB' | --hue <0-360> --chroma <0-0.24, typically 0.12-0.18>] \
+  [--accent meridian|azurite|verdigris|cobalt-violet|ink | --hex '#RRGGBB' | --hue <0-360> --chroma <0-0.24, typically 0.12-0.18>] \
   [--logo <path to an SVG>] [--icon <path to a square SVG> --icon-ground "<CSS colour>"] [--theme dark|light]
 cd <target>
 ```
@@ -201,10 +201,13 @@ its own README next to its component. To look a component up while building, rea
 `src/components/<layer>/<card>/README.md` in the project, the specification of the version it has, not the one on GitHub.
 
 Every product name, sample address and MCP tool name follows `--name`, so nothing of the template's own name is left
-behind. A brand colour goes in as `--hex`: the OKLCH hue and chroma are derived (chroma capped at 0.18; the theme sets
-lightness so contrast holds), registered everywhere, and checked by the contrast gate in every theme. Its output names
-the hue; when it warns that the hue is near a status hue, step 4 says what to run next. To
-change the brand later, run `npx zz-meridian@<the manifest's version> brand` with the new flags; never `node scripts/brand.ts` by hand: the script is Meridian's and an update re-syncs it, but the edit it makes is in the team's own files, which nothing records.
+behind. A brand colour goes in as `--hex` and stays your colour: only lightness moves, and only as far as reading needs
+(it solves contrast before writing), with no gradients. In the light theme the main button wears the colour exactly,
+with white or dark words whichever reads; only a colour too pale to stand off the card takes the marks' colour. A
+near-neutral colour (chroma under 0.06) takes Ink's lightness, and `--hue`/`--chroma` alone starts at lightness 0.52 in
+light and 0.565 in dark, or at Ink's lightness when the chroma is under 0.06. The accent is registered everywhere and
+checked by the contrast gate in every theme. Its output names the hue; when it warns that the hue is near a status hue,
+the warning never blocks and step 4 says what to run next. To change the brand later, run `npx zz-meridian@<the manifest's version> brand` with the new flags; never `node scripts/brand.ts` by hand: the script is Meridian's and an update re-syncs it, but the edit it makes is in the team's own files, which nothing records.
 
 Requirements: Node 22.18 or newer. A new project uses pnpm when it is installed or corepack can run it, npm otherwise;
 an existing one keeps the package manager its lockfile names, and one with no lockfile gets npm, as `adopt` chooses. The
@@ -251,11 +254,12 @@ This step applies under Meridian's register; a project register that names its o
 
 Status colours own three hues: critical near 22°, warning near 68°, positive near 158°. A brand hue within 20° of one
 (a red, amber or green brand) makes every button and selection read as an alert or as "healthy", and the script prints
-a warning when it happens. Run `brand` again with `--hue <the nearest hue 20° or more away> --chroma <the same
-chroma>` (or `--accent graphite` when no nearby hue suits the brand), and record it in the brief's Decisions and the
-hand-over: it is one `brand` command to reverse. The exact colour stays in their logo when they have one; Meridian does
-not draw a logo for them. If the person later keeps the original, keep the accent off figures and statuses: no
-`emphasis` on Metric tiles, and accent only on actions and selection.
+a warning when it happens; the warning never blocks the colour. Ask whether to move the hue: if they agree, run
+`brand` again with `--hue <the nearest hue 20° or more away> --chroma <the same chroma>` (or `--accent ink` when no
+nearby hue suits the brand), and record it in the brief's Decisions and the hand-over: it is one `brand` command to
+reverse. The exact colour stays in their logo when they have one; Meridian does not draw a logo for them. If the
+person keeps the original, keep the accent off figures and statuses: no `emphasis` on Metric tiles, and accent only on
+actions and selection.
 
 ## 5. Build the product
 

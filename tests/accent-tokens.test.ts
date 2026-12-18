@@ -103,7 +103,7 @@ describe('the accent tokens written to src/styles/tokens.css', () => {
       expect(roles[t], `--${t}`).toBeTypeOf('string');
     }
     expect(declsOf('[data-accent="meridian"]')['accent-sweep']).toBe('0');
-    expect(declsOf('[data-accent="indigo"]')['accent-sweep']).toBe('1');
+    expect(declsOf('[data-accent="azurite"]')['accent-sweep']).toBe('0');
   });
 
   it('lets a preset override accent-fill and on-fill per theme and repeats both in every accent and theme scope', () => {
@@ -155,7 +155,7 @@ describe('the accent tokens written to src/styles/tokens.css', () => {
       { id: 'cobalt-violet', name: 'Cobalt violet' },
       { id: 'ink', name: 'Ink' },
     ]);
-    expect(entries.find((x) => x.id === 'indigo')?.name).toBe('Indigo (old)');
+    expect(entries.find((x) => x.id === 'indigo')).toBeUndefined();
     expect(/accent:\s*'([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'src/app.config.ts'), 'utf8'))?.[1]).toBe(defaultName);
     const sources: string[] = [];
     const walk = (dir: string) => {

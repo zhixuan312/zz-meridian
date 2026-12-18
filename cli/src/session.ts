@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { managedBlock } from './context.js';
-import { inside, installArgs, manifestText, packageManager, payloadBytes, run as spawn, sha256 } from './files.js';
+import { configString, inside, installArgs, manifestText, packageManager, payloadBytes, run as spawn, sha256 } from './files.js';
 import { aliasesOf, canonicalImports } from './imports.js';
 import { changedPaths, takeInventory } from './inventory.js';
 import { renderMergeReport } from './merge-report.js';
@@ -40,6 +40,8 @@ export type Context = {
   run: Run;
   log: (line: string) => void;
   interruptAfter?: number;
+  /** The accent ids the running release ships, when known: an update carries any other accent the project uses as its own. */
+  targetAccents?: () => string[];
 };
 export type StartOptions = { dryRun: boolean; allowDirty: boolean; install: boolean; verbose: boolean };
 
@@ -113,6 +115,62 @@ const readText = (root: string, rel: string): string | null => {
   const p = probe(root, rel);
   return p.side.exists ? fs.readFileSync(path.join(root, rel), 'utf8') : null;
 };
+
+/** Hue and chroma from a project's own accent token file, as strings for --hue/--chroma. */
+function accentColour(root: string, name: string): { hue: string; chroma: string } {
+  if (!/^[A-Za-z0-9_-]+$/.test(name)) throw new Refusal(`the project uses accent ${JSON.stringify(name)}, which this release does not ship, and its name is not a valid accent id; nothing was written`);
+  const rel = `tokens/accent.${name}.tokens.json`;
+  const text = readText(root, rel);
+  if (text === null) throw new Refusal(`the project uses accent "${name}", which this release does not ship, and ${rel} is missing, so the colour cannot be carried over; nothing was written`);
+  let j: { accent?: Record<string, { $value?: unknown }> };
+  try { j = JSON.parse(text); } catch (e) { throw new Refusal(`${rel} is not valid JSON, so accent "${name}" cannot be carried over: ${(e as Error).message}; nothing was written`); }
+  const h = j?.accent?.['accent-h']?.$value, c = j?.accent?.['accent-c']?.$value;
+  if (typeof h !== 'number' || !Number.isFinite(h) || typeof c !== 'number' || !Number.isFinite(c)) {
+    throw new Refusal(`${rel} has no numeric accent-h and accent-c, so accent "${name}" cannot be carried over; nothing was written`);
+  }
+  return { hue: String(h), chroma: String(c) };
+}
+
+/**
+ * The brand the running release should be replayed with. An accent the project uses (recorded in the manifest, or named
+ * by app.accent) that the running release no longer ships is carried over as the project's own: its hue and chroma come
+ * from the project's own token file, under the same name, recorded in the manifest so later updates replay it.
+ */
+function targetBrandFor(root: string, manifest: Manifest, shipped: string[] | undefined): Record<string, string> {
+  if (!shipped || manifest.brand.hex !== undefined || manifest.brand.hue !== undefined) return manifest.brand;
+  const config = readText(root, 'src/app.config.ts');
+  const named = config === null ? null : configString(config, 'accent');
+  const recorded = manifest.brand.accent;
+  const used = named ?? recorded ?? null;
+  if (used && !shipped.includes(used)) {
+    const { hue, chroma } = accentColour(root, used);
+    const brand = { ...manifest.brand };
+    delete brand.accent; delete brand.hex; delete brand.hue; delete brand.chroma; delete brand['accent-name'];
+    brand.hue = hue;
+    brand.chroma = chroma;
+    brand['accent-name'] = used;
+    return brand;
+  }
+  // A manifest records an accent the project no longer names, and the release has dropped it: replay without it.
+  if (recorded && !shipped.includes(recorded)) {
+    const brand = { ...manifest.brand };
+    delete brand.accent;
+    if (used && shipped.includes(used)) brand.accent = used;
+    return brand;
+  }
+  return manifest.brand;
+}
+
+/** The one command that keeps a project's hue and chroma with the flat rule when its exact button cannot pass contrast. */
+function fixColourCommand(root: string, version: string, brand: Record<string, string>, fallbackName: string | null): string {
+  const name = brand['accent-name'] ?? fallbackName ?? 'brand';
+  let hue = brand.hue, chroma = brand.chroma;
+  if (hue === undefined) {
+    try { ({ hue, chroma } = accentColour(root, name)); } catch { return `npx zz-meridian@${version} brand --accent meridian`; }
+  }
+  const suffix = name !== 'brand' ? ` --accent-name ${name}` : '';
+  return `npx zz-meridian@${version} brand --hue ${hue} --chroma ${chroma ?? '0.16'}${suffix}`;
+}
 
 const sameSide = (a: FileSide, b: FileSide) => a.exists === b.exists && a.hash === b.hash;
 const sideOf = (hash: string | null | undefined): FileSide => (hash ? { exists: true, hash: hash as Hash } : ABSENT);
@@ -204,8 +262,18 @@ function plan(ctx: Context, manifest: Manifest, startedAt: Date): Plan {
   }
   const history = historical(root);
 
+  const targetBrand = targetBrandFor(root, manifest, ctx.targetAccents?.());
   const source = ctx.source(manifest);
-  const target = ctx.target(manifest);
+  let target: Release;
+  try {
+    target = ctx.target({ ...manifest, brand: targetBrand });
+  } catch (e) {
+    const message = (e as Error).message ?? String(e);
+    const fails = [...message.matchAll(/^FAIL .*$/gm)].map((m) => m[0]);
+    if (!fails.length) throw e;
+    const command = fixColourCommand(root, ctx.version, targetBrand, manifest.brand.accent ?? null);
+    throw new Refusal(`the project's own colour cannot pass the contrast gate in ${ctx.version}; nothing was written:\n${fails.join('\n')}\nRun \`${command}\` to keep its hue and chroma with the flat rule, then run update again.`);
+  }
   const baseManaged = managedPaths(source.payload, manifest.route, [...source.hashes.keys()]);
   const targetManaged = managedPaths(target.payload, manifest.route, [...target.hashes.keys()]);
 
@@ -301,7 +369,7 @@ function plan(ctx: Context, manifest: Manifest, startedAt: Date): Plan {
     targetVersion: ctx.version,
     route: manifest.route,
     originalManifest: manifest,
-    targetManifest: { version: ctx.version, route: manifest.route, brand: manifest.brand, files: targetFiles },
+    targetManifest: { version: ctx.version, route: manifest.route, brand: targetBrand, files: targetFiles },
     targetIntegrity: ctx.targetIntegrity,
     planHash: 'sha256-' as Hash,
     phase: 'prepared',

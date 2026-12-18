@@ -47,9 +47,9 @@ describe('classify with the keep register', () => {
 
 describe('the effective brand', () => {
   it('records one accent choice', () => {
-    expect(effectiveBrand({ name: 'Acme', hex: '#2E6BE4', accent: 'jade', hue: '10', chroma: '0.1' })).toEqual({ name: 'Acme', hex: '#2E6BE4' });
-    expect(effectiveBrand({ hue: '25', chroma: '0.16', accent: 'jade' })).toEqual({ hue: '25', chroma: '0.16' });
-    expect(effectiveBrand({ accent: 'jade', name: 'Acme' })).toEqual({ name: 'Acme', accent: 'jade' });
+    expect(effectiveBrand({ name: 'Acme', hex: '#2E6BE4', accent: 'azurite', hue: '10', chroma: '0.1' })).toEqual({ name: 'Acme', hex: '#2E6BE4' });
+    expect(effectiveBrand({ hue: '25', chroma: '0.16', accent: 'azurite' })).toEqual({ hue: '25', chroma: '0.16' });
+    expect(effectiveBrand({ accent: 'azurite', name: 'Acme' })).toEqual({ name: 'Acme', accent: 'azurite' });
   });
   it('keeps the order brand.ts reads them in and drops empty values', () => {
     expect(Object.keys(effectiveBrand({ theme: 'dark', name: 'Acme', role: '', user: 'Ada' }))).toEqual(['name', 'user', 'theme']);

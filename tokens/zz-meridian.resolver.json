@@ -64,26 +64,6 @@
           {
             "$ref": "accent.ink.tokens.json"
           }
-        ],
-        "indigo": [
-          {
-            "$ref": "accent.indigo.tokens.json"
-          }
-        ],
-        "cobalt": [
-          {
-            "$ref": "accent.cobalt.tokens.json"
-          }
-        ],
-        "jade": [
-          {
-            "$ref": "accent.jade.tokens.json"
-          }
-        ],
-        "graphite": [
-          {
-            "$ref": "accent.graphite.tokens.json"
-          }
         ]
       }
     },

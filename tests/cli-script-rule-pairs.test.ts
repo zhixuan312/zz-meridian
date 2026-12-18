@@ -401,14 +401,14 @@ const CONTRAST: Rule[] = [
     },
     pass: () => contrastPasses(/^FAIL .* on /m) },
   { id: 'a failure prints as a FAIL line with the measured ratio and what it needs', source: "${ok ? 'ok  ' : 'FAIL'}",
-    fail: async () => expect((await contrastDark()).out).toMatch(/^FAIL dark\s+indigo\s+\s*\d+\.\d\d:1 \(needs 4\.5\)\s+ink-2 on ground/m),
+    fail: async () => expect((await contrastDark()).out).toMatch(/^FAIL dark\s+meridian\s+\d+\.\d\d:1 \(needs 4\.5\)\s+ink-2 on ground/m),
     pass: async () => {
       const r = await contrastRun([], ['--all']);
-      expect(r.out).toMatch(/^ok\s+dark\s+indigo\s+\s*\d+\.\d\d:1 \(needs 4\.5\)\s+ink on ground/m);
+      expect(r.out).toMatch(/^ok\s+dark\s+meridian\s+\d+\.\d\d:1 \(needs 4\.5\)\s+ink on ground/m);
       expect(r.out).not.toMatch(/^FAIL/m);
     } },
   { id: 'a mixed mark under its contrast fails', source: 'of MIXES) report(measureMix(',
-    fail: async () => expect((await contrastDark()).out).toMatch(/^FAIL dark\s+indigo\s+\s*\d+\.\d\d:1 \(needs 3\)\s+accent at chart-stack-hi on surface: the deepest part of a stack/m),
+    fail: async () => expect((await contrastDark()).out).toMatch(/^FAIL dark\s+meridian\s+\d+\.\d\d:1 \(needs 3\)\s+accent at chart-stack-hi on surface: the deepest part of a stack/m),
     pass: () => contrastPasses(/the deepest part of a stack/) },
   { id: 'a chart slot outside the lightness band fails', source: 'lightness ${L.toFixed(3)} outside',
     fail: async () => expect((await contrastDark()).out).toMatch(/^FAIL dark chart palette: series-1 #ffffff lightness 1\.000 outside 0\.48-0\.67$/mi),

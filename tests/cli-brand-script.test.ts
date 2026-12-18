@@ -83,7 +83,7 @@ async function everyRun(): Promise<Results> {
   const refusalArgs: Record<string, string[]> = {
     theme: ['--existing', '--theme', 'blue'],
     timezone: ['--existing', '--timezone', 'Not/AZone'],
-    presetColour: ['--existing', '--accent', 'jade', '--hex', '#E4572E'],
+    presetColour: ['--existing', '--accent', 'azurite', '--hex', '#E4572E'],
     timezoneFirst: ['--existing', '--name', 'Uncommitted name', '--workspace', 'Uncommitted workspace', '--timezone', 'Not/AZone'],
     followingFlag: ['--existing', '--name', '--theme', 'dark'],
   };
@@ -236,11 +236,11 @@ describe('scripts/brand.ts', () => {
     expect(r.tokensEmpty).toBe(true);
     expect(r.escaped).toBe(false);
   });
-  it('keeps the step that fixed a failing accent, and does not refuse it with the failure before it', () => {
-    // #0E8A5F fails white on its dark fill at the start and passes one step darker; the command refused it with the
-    // first step's failure, which no longer held.
+  it('gives a colour that needs a contrast fix a passing value at once, and measures it', () => {
+    // The own-colour rule solves contrast before writing, so #0E8A5F passes on its first value; the gate still runs.
     expect(R.stepped.run.failed).toBe(false);
-    expect(R.stepped.accentL).toBeLessThan(0.56);
+    expect(R.stepped.accentL).toBeGreaterThan(0.2);
+    expect(R.stepped.accentL).toBeLessThan(0.8);
     expect(R.stepped.contrast).not.toMatch(/FAIL.* stepped /);
   });
   it('refuses a brand it could not check, instead of reading a crashed contrast run as no failures', () => {

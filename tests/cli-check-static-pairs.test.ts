@@ -14,7 +14,7 @@ import { templateCopy } from './cli-template-copy';
  * is how an adopter learns their project breaks the contract, so each rule here has both. The rules tests/cli-check-rules.test.ts
  * and tests/cli-check-agent-section.test.ts already pair are listed with the file that does (`pairedIn`).
  */
-type Batch = 'T' | 'M1' | 'M2' | 'M3';
+type Batch = 'T' | 'A' | 'B' | 'M1' | 'M2' | 'M3';
 type Match = string | RegExp;
 type Rule = {
   id: string;
@@ -83,6 +83,8 @@ const RULES: Rule[] = [
   { id: 'app.logo names a file that exists', source: 'but public${source} does not exist', batch: 'M1', fails: ['src/app.config.ts: app.logo is /ghost.svg, but public/ghost.svg does not exist'] },
   { id: 'app.icon is a root-relative SVG path', source: 'is not a root-relative SVG path', batch: 'M3', fails: ['src/app.config.ts: app.icon "ghost.png" is not a root-relative SVG path'] },
   { id: 'app.icon names a file that exists', source: 'but public${source} does not exist', batch: 'M1', fails: ['src/app.config.ts: app.icon is /ghost.svg, but public/ghost.svg does not exist'] },
+  { id: 'app.accent names an accent of the project', source: 'names no accent of this project', batch: 'A', fails: [/src\/app\.config\.ts: app\.accent "ghost" names no accent of this project/], twin: /app\.accent "meridian" names no accent/ },
+  { id: 'an app.accent that cannot be checked is reported', source: 'cannot be checked', batch: 'B', fails: [/tokens\/zz-meridian\.resolver\.json: .*cannot be checked/] },
   // The template's request boundaries.
   { id: 'connection() only at the three boundaries', source: 'connection() outside the template', pairedIn: { file: RULE_TESTS, needle: 'connection\\(\\)' } },
   { id: 'pages read the sample through src/data', source: 'reads src/system/fixtures directly', pairedIn: { file: RULE_TESTS, needle: 'reads src\\/system\\/fixtures directly' } },
@@ -240,6 +242,12 @@ const EDITS: Record<Batch | 'M0', () => void> = {
       '# Brief', '', '## Product', 'x', '', '## Users', 'x', '', '## Users', 'x', '', '## Data', 'x', '', '## Decisions',
       'See `docs/nope-planted.md`, `optional:docs/optional-planted.md` and `pnpm nopescript`, and `pnpm run check`.', '',
     ].join('\n'));
+  },
+  A: () => {
+    edit('src/app.config.ts', (t) => t.replace("accent: 'meridian' as const,", "accent: 'ghost' as const,"));
+  },
+  B: () => {
+    put('tokens/zz-meridian.resolver.json', '{ broken');
   },
   M0: () => {
     manifest({ [BADGE]: hash(BADGE) });
