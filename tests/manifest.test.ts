@@ -57,13 +57,16 @@ describe('the web app manifest', () => {
     expect(chosen.theme_color).toBe(groundHex(light as Theme));
   });
 
-  it('lists the four manifest icons: 192 and 512 in any and maskable form', async () => {
+  it('lists the four manifest icons: 192 and 512 in any and maskable form, each at its picture version', async () => {
     const m = await load();
+    const { installIcon } = await import('../src/lib/install-icon');
+    const at = (name: string) => `/icons/${name}?v=${installIcon(name)!.version}`;
     expect(m.icons).toEqual([
-      { src: '/icons/any-192', sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: '/icons/maskable-192', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
-      { src: '/icons/any-512', sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: '/icons/maskable-512', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: at('any-192'), sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: at('maskable-192'), sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+      { src: at('any-512'), sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: at('maskable-512'), sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ]);
+    for (const icon of m.icons ?? []) expect(icon.src, icon.src ?? '').toMatch(/^\/icons\/(?:any|maskable)-(?:192|512)\?v=[0-9a-f]{8}$/);
   });
 });

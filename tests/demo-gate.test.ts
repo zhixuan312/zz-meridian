@@ -84,6 +84,11 @@ describe('the paths the gate leaves open', () => {
     for (const path of ['/manifest.webmanifest.map', '/manifest.json', '/sw.js.map', '/sw.js/x', '/offline/x', '/offline.html', '/icons/any-64', '/icons/any-192.png', '/icons/maskable-1024', '/icons/']) expect(open(path), path).toBe(false);
   });
 
+  it('compare the path without the query, so a versioned icon address is still left open', () => {
+    for (const path of ['/icons/any-192?v=0123abcd', '/icons/maskable-192?v=0123abcd', '/icons/any-512?v=0123abcd', '/icons/maskable-512?v=0123abcd']) expect(open(path), path).toBe(true);
+    for (const path of ['/icons/any-64?v=0123abcd', '/icons/any-192.png?v=0123abcd', '/icons/?v=0123abcd']) expect(open(path), path).toBe(false);
+  });
+
   it("include the product's mark (app.logo) by its exact path when it is local, leaving /logos and /logo.svg.map closed", () => {
     expect(open('/logo.svg')).toBe(true);
     for (const path of ['/logos', '/logo.svg.map', '/logo.svg/x', '/brand/logo.svg']) expect(open(path), path).toBe(false);

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { app } from '@/app.config';
+import { installIcon } from '@/lib/install-icon';
 import dark from '../tokens/theme.dark.tokens.json';
 import light from '../tokens/theme.light.tokens.json';
 import palette from '../tokens/palette.tokens.json';
@@ -30,7 +31,7 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: surface,
     icons: [192, 512].flatMap((size) =>
       (['any', 'maskable'] as const).map((purpose) => ({
-        src: `/icons/${purpose}-${size}`,
+        src: `/icons/${purpose}-${size}?v=${installIcon(`${purpose}-${size}`)!.version}`,
         sizes: `${size}x${size}`,
         type: 'image/png',
         purpose,
