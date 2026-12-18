@@ -40,8 +40,7 @@ The whole route inside the shell is held still at [/system/states/loading](/syst
 
 ## Behaviour
 
-React can hold content for up to 300 ms after the last placeholder, though not always:
-in 5 of 40 desktop openings, data showed 92–211 ms after the placeholder.
+React can hold content for up to 300 ms after the last placeholder, though not always.
 
 ## Surfaces
 
