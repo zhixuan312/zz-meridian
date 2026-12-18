@@ -120,6 +120,7 @@ describe('an update carries a dropped accent over as the project’s own', () =>
     const command = commandOf(r.lines);
     expect(command).toBe('npx zz-meridian@0.42.1 brand --hue 162 --chroma 0.11');
     expect(text).toContain(`Run \`${command}\``);
+    expect(text).toContain('The command renames the accent to `brand`.');
     expect(text).toContain('nothing was written');
     // 0.42.1 brands with hue and chroma; it refuses --accent-name, and brand refuses any version but the manifest's.
     expect(passesVersionGuard(root, command)).toEqual({ version: '0.42.1', change: { hue: '162', chroma: '0.11' } });
@@ -134,6 +135,7 @@ describe('an update carries a dropped accent over as the project’s own', () =>
     const command = commandOf(r.lines);
     expect(command).toBe('npx zz-meridian@0.42.1 brand --hue 330 --chroma 0.2');
     expect(passesVersionGuard(root, command)).toEqual({ version: '0.42.1', change: { hue: '330', chroma: '0.2' } });
+    expect(r.lines.join('\n')).not.toContain('renames the accent');
     expect(fs.existsSync(path.join(root, '.meridian/update'))).toBe(false);
   });
 
@@ -162,6 +164,7 @@ describe('an update carries a dropped accent over as the project’s own', () =>
     const command = commandOf(r.lines);
     expect(command).toBe('npx zz-meridian@0.43.0 brand --hue 162 --chroma 0.11 --accent-name jade');
     expect(passesVersionGuard(root, command)).toEqual({ version: '0.43.0', change: { hue: '162', chroma: '0.11', 'accent-name': 'jade' } });
+    expect(r.lines.join('\n')).not.toContain('renames the accent');
   });
 
   it('replays a carried accent unchanged on the next update, without reading its token file', () => {
