@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ChartSkeleton, LoadingPage, TableSkeleton, TilesSkeleton } from '@/components/patterns/page-loading';
 import { gatedLoading } from '@/data/refusal';
-import { CustomerTrail, FactsRoom } from '@/views/customer';
+import { CustomerTrail, FactsRoom } from '@/views/customer-trail';
 
 /**
  * A customer on its way: the masthead as the page will have it (its trail, the block its title's sentence will take

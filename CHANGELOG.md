@@ -23,6 +23,7 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 ### Fixed
 
 - Pressing More in the phone bar no longer restyles the whole page behind the sheet, so the sheet opens without a dropped frame on a phone.
+- A customer's page loads less on its first visit: the loading state carries only the trail and facts room, not a second copy of the page view's code.
 
 ## [0.42.2] · 2026-12-18
 
