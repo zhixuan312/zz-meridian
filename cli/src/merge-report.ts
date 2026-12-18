@@ -2,6 +2,7 @@
  * `MERGE.md`: the report a person (or their agent) reads to finish an update. Pure text out of the journal, so the same
  * session always renders the same report.
  */
+import { isStartedPath } from './ownership.js';
 import { isNewer } from './update.js';
 import type { FileOperation, FileSide, Hash, UpdateJournal } from './update-session.js';
 
@@ -48,6 +49,13 @@ const WHAT: Record<string, string> = {
   removed: 'Meridian removed this file, and you edited it. Decide whether to delete it or keep it.',
   'local-deletion': 'You deleted this managed file and Meridian still ships it. Decide whether it stays out or comes back.',
 };
+const STARTED_WHAT: Record<string, string> = {
+  edited: 'You changed this started shell file and Meridian changed it too. Combine the two versions.',
+  collision: 'Meridian now ships this started shell file and you already have a different file there. Decide which one stays, or combine them.',
+};
+/** A started shell file the update replaces is shown as `replaced`, not as an untouched managed write. */
+const replaced = (o: FileOperation) => isStartedPath(o.path) && o.disposition === 'untouched' && o.action === 'write';
+const label = (o: FileOperation) => (replaced(o) ? 'replaced' : o.disposition);
 
 export function renderMergeReport(i: ReportInput): string {
   const j = i.journal;
@@ -89,9 +97,9 @@ export function renderMergeReport(i: ReportInput): string {
   out.push(...(team.length ? team.map((p) => `- \`${p}\``) : ['None.']), '', 'Meridian changes a team file only where it says so here: `package.json` (dependencies and scripts), `AGENTS.md` (the managed block) and the lockfile after an install. Everything else is advice in the items above.', '');
 
   const counts = new Map<string, number>();
-  for (const o of j.operations) counts.set(`${o.disposition}/${o.action}`, (counts.get(`${o.disposition}/${o.action}`) ?? 0) + 1);
+  for (const o of j.operations) counts.set(`${label(o)}/${o.action}`, (counts.get(`${label(o)}/${o.action}`) ?? 0) + 1);
   out.push('## Every disposition', '', ...[...counts].sort().map(([k, n]) => `- ${k}: ${n}`), '', '<details><summary>Every path</summary>', '', '```');
-  for (const o of j.operations) out.push(`${o.disposition.padEnd(15)}  ${o.action.padEnd(6)}  ${o.path}`);
+  for (const o of j.operations) out.push(`${label(o).padEnd(15)}  ${o.action.padEnd(6)}  ${o.path}`);
   out.push('```', '', '</details>', '');
 
   out.push('## Verify', '', 'Finalizing runs `test:t1` — the Tier 1 tests affected by the change, the static checks and the type check — then a production build, the route policy and the size checks. The last two judge the project, not the release: the route policy needs `cacheComponents` and `partialPrefetching` in your Next config, and the size growth needs a `scripts/verify.baseline.json` you recorded (`node scripts/sizes.ts --write-baseline`); without them finalize reports that check `not run` with the reason, and never fails on it. `test:release` is the team\'s own gate before a release. To check by hand first:', '', '```', `${i.pm} run test:t1`, 'node node_modules/next/dist/bin/next build', 'node scripts/route-policy.ts', 'node scripts/sizes.ts', '```', '');
@@ -104,9 +112,10 @@ export function renderMergeReport(i: ReportInput): string {
 
 function stagedItem(i: ReportInput, o: FileOperation): string[] {
   const s = i.session;
+  const what = i.journal.route === 'create' && isStartedPath(o.path) ? STARTED_WHAT[o.disposition] : undefined;
   return [
     `### file:${o.path}`, '',
-    `${o.disposition}: ${WHAT[o.disposition] ?? 'Review this file.'}`, '',
+    `${o.disposition}: ${what ?? WHAT[o.disposition] ?? 'Review this file.'}`, '',
     `- base: ${copy(s, 'base', o.base, o.path)}`,
     `- ours: ${copy(s, 'ours', o.ours, o.path)}`,
     `- new: ${copy(s, 'new', o.target, o.path)}`, '',

@@ -1,6 +1,11 @@
 // @vitest-environment node
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { adoptSetOf, classify, MANAGED_PATH, managedPaths, NEVER_MANAGED, parseManifest } from '../cli/src/ownership.ts';
+import { aliasesOf } from '../cli/src/imports.ts';
+import { adoptSetOf, classify, isStartedPath, MANAGED_PATH, managedPaths, NEVER_MANAGED, parseManifest, STARTED, startedImportProblems } from '../cli/src/ownership.ts';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
 
 const h = (c: string) => `sha256-${c.repeat(64)}` as const;
 const A = h('a'), B = h('b'), C = h('c');
@@ -109,4 +114,34 @@ describe('classify', () => {
     expect(classify(input)).toEqual({ disposition, action });
   });
   it('refuses a malformed hash', () => expect(() => classify({ recorded: 'x' as never, target: A, disk: A, managed: true })).toThrow());
+});
+
+describe('the started shell files', () => {
+  const aliases = aliasesOf(fs.readFileSync(path.join(ROOT, 'tsconfig.json'), 'utf8'));
+
+  it('names only the shell files the import rule allows, never a sample page, a view, data, proxy, globals or the config', () => {
+    expect(isStartedPath('app/layout.tsx')).toBe(true);
+    expect(isStartedPath('app/(dashboard)/page.tsx')).toBe(false);
+    expect(isStartedPath('src/app.config.ts')).toBe(false);
+    for (const bad of ['app/(dashboard)/page.tsx', 'app/globals.css', 'proxy.ts', 'src/app.config.ts', 'src/views/home.tsx', 'src/data/collections.ts']) expect(STARTED, bad).not.toContain(bad);
+  });
+
+  it('proves every listed file in the repository imports only packages, managed modules, app.config, each other and shipped fonts and styles', () => {
+    expect(STARTED.length).toBeGreaterThan(0);
+    for (const rel of STARTED) {
+      const file = path.join(ROOT, rel);
+      expect(fs.existsSync(file), rel).toBe(true);
+      expect(startedImportProblems(rel, fs.readFileSync(file, 'utf8'), aliases), rel).toEqual([]);
+    }
+  });
+
+  it.each([
+    ['app/(dashboard)/page.tsx', "import { Home } from '@/views/home';\n"],
+    ['app/health/route.ts', "import pkg from '../../package.json';\n"],
+    ['app/(dashboard)/layout.tsx', "import { orders } from '../data/orders';\n"],
+    ['app/layout.tsx', "import { thing } from './anything';\n"],
+    ['app/layout.tsx', "import { thing } from '@/logic/team-figures';\n"],
+  ])('rejects %s importing %s', (rel, source) => {
+    expect(startedImportProblems(rel, source, aliases).length).toBeGreaterThan(0);
+  });
 });

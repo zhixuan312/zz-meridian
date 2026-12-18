@@ -25,11 +25,17 @@ brand and shape, so no file differs for a reason of the replay), compares every 
 recorded, what the running release has, what is on disk now), and acts on the result:
 
 - **Applied**: untouched replacements, additions and untouched removals. Generated files come from the replayed target,
-  so no generator runs in the project.
+  so no generator runs in the project. On the `create` route this includes a *started* shell file of `app/` (the files
+  that import only packages, managed modules, `src/app.config.ts`, each other and the shipped fonts and styles, listed
+  in `ownership.md`): one still exactly as the recorded release wrote it is replaced, or added when the new release ships
+  it where none stood; one the team changed or deleted is left as it is, and a keep entry for one is valid. They stay the
+  project's and are not recorded in the manifest. An adopted project's `app/` is never written.
 - **Staged**: every file the team changed, deleted or collided with, as exact copies for a three-way merge.
 - **Tests**: only `tests/setup.ts` is Meridian's in a created project; `optional:tests/examples/` is the team's starting point and
   stays the team's. A test an earlier release shipped is deleted when the team left it untouched and staged when it
   edited it.
+- **Migrations** are judged on the project as it will be after the applied writes, so a started file or managed module
+  this update replaces already reads as the new release's bytes and an item is listed only when something remains.
 - **Never touched**: files in the keep register, team-owned files, and a file the recorded release shipped that a
   created project never received — `create` removes the Atlas after copying, so an update leaves it out
   rather than reading its absence as a deletion to restore. The only team files an update edits are
@@ -79,7 +85,9 @@ Next: resolve the items in .meridian/update/0.5.0/MERGE.md, then npx zz-meridian
 - **`migration`**: a change beyond copying files that the team must make (a dependency, a script, a release's own
   migration). `MERGE.md` holds the instructions and the checks.
 - **`kept` and `retired-kept`**: a kept file that is missing, or one the new release removed and the update left in place.
-- **`summary`**: the conflicts, then the counts of the files that need nothing. `kept` counts files left as the team has them.
+- **`replaced`** (and `added`) in plain words: a started shell file the update replaced with the new release's copy, or
+  added from it. The report and `--dry-run` name them without `--verbose` too.
+- **`summary`**: the conflicts, then the counts of the files that need nothing. `kept` counts files left as the team has them; `replaced` counts the started files replaced.
 - **`outcome`**: `dry-run`, `migration-required` (items to resolve), `install-pending` (the install was skipped with
   `--no-install`), `ready-to-finalize`, `complete` (finalize passed), `needs-resolution` (resolve what `MERGE.md` lists, then finalize
   again), `aborted` (the update was undone) or `failed`.

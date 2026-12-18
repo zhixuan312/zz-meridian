@@ -28,6 +28,22 @@ describe('formatReport', () => {
     const out = formatReport([...rows], { verbose: true });
     for (const r of rows) expect(out).toContain(r.path);
   });
+  it('names a replaced started file and an added one in plain words, with and without verbose', () => {
+    const started = [
+      { path: 'app/layout.tsx', disposition: 'untouched', action: 'write' },
+      { path: 'app/launch/[image]/route.tsx', disposition: 'added', action: 'write' },
+      { path: 'app/embed/layout.tsx', disposition: 'edited', action: 'stage' },
+    ] as const;
+    for (const verbose of [false, true]) {
+      const out = formatReport([...started], { verbose });
+      expect(out).toMatch(/replaced\s+app\/layout\.tsx\s+with the new release's copy/);
+      expect(out).toMatch(/added\s+app\/launch\/\[image\]\/route\.tsx\s+new from this release/);
+      expect(out).toContain('replaced 1');
+      expect(out).toContain('untouched 0');
+      expect(out).toContain('added 1');
+    }
+    expect(formatReport([...started], { verbose: false })).toMatch(/edited\s+app\/embed\/layout\.tsx\s+merge required/);
+  });
 });
 
 describe('versions', () => {

@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { VERSION, accentNames, run, sha256 } from './files.js';
-import type { Action, Disposition } from './ownership.js';
+import { isStartedPath, type Action, type Disposition } from './ownership.js';
 import { fetchRelease, localRelease, replayRelease, runningRelease } from './replay.js';
 import { abort, finalize, resume, start, type Context } from './session.js';
 
@@ -29,18 +29,27 @@ export const supportsSource = (version: string) => !isNewer('0.3.0', version);
 /** The staged rows (every row with `verbose`), then the summary line. */
 export function formatReport(rows: Row[], { verbose }: { verbose: boolean }): string {
   const lines: string[] = [];
-  const count = { untouched: 0, edited: 0, added: 0, removed: 0, 'team-preserved': 0, kept: 0 };
+  const count = { untouched: 0, edited: 0, added: 0, removed: 0, 'team-preserved': 0, kept: 0, replaced: 0 };
   let conflicts = 0;
   for (const r of rows) {
     const staged = r.action === 'stage';
+    // A started shell file the update replaces, or adds from the new release, is named in plain words.
+    const replaced = isStartedPath(r.path) && r.disposition === 'untouched' && r.action === 'write';
+    const added = isStartedPath(r.path) && r.disposition === 'added' && r.action === 'write';
     if (staged) conflicts++;
+    else if (replaced) count.replaced++;
     else if (r.disposition === 'kept' || r.disposition === 'retired-kept') count.kept++;
     // An edited file counted here already holds the release's bytes; one that needs merging is a conflict above.
     else if (r.disposition in count) count[r.disposition as keyof typeof count]++;
-    if (verbose) lines.push(`${r.disposition.padEnd(15)}  ${r.path}  ${r.action}`);
-    else if (staged) lines.push(`${r.disposition.padEnd(15)}  ${r.path}  ${r.disposition === 'local-deletion' ? 'decide: delete or restore' : 'merge required'}`);
+    if (verbose) {
+      if (replaced) lines.push(`${'replaced'.padEnd(15)}  ${r.path}  with the new release's copy`);
+      else if (added) lines.push(`${'added'.padEnd(15)}  ${r.path}  new from this release`);
+      else lines.push(`${r.disposition.padEnd(15)}  ${r.path}  ${r.action}`);
+    } else if (staged) lines.push(`${r.disposition.padEnd(15)}  ${r.path}  ${r.disposition === 'local-deletion' ? 'decide: delete or restore' : 'merge required'}`);
+    else if (replaced) lines.push(`${'replaced'.padEnd(15)}  ${r.path}  with the new release's copy`);
+    else if (added) lines.push(`${'added'.padEnd(15)}  ${r.path}  new from this release`);
   }
-  lines.push(`summary: ${conflicts} ${conflicts === 1 ? 'conflict' : 'conflicts'} · aggregated: untouched ${count.untouched}, edited ${count.edited}, added ${count.added}, removed ${count.removed}, team-preserved ${count['team-preserved']}, kept ${count.kept}`);
+  lines.push(`summary: ${conflicts} ${conflicts === 1 ? 'conflict' : 'conflicts'} · aggregated: untouched ${count.untouched}, edited ${count.edited}, added ${count.added}, removed ${count.removed}, team-preserved ${count['team-preserved']}, kept ${count.kept}, replaced ${count.replaced}`);
   return lines.join('\n');
 }
 

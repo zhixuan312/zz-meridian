@@ -8,6 +8,8 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 - The design system's place is named Design wherever a person reads it as a place — the rail, the phone bar, More, the command palette, refusals and the sample footer's link. Its label stands whole in the phone bar at 390px and 360px; the phone bar's README and the customize guide now give the measured room for a name (68px of text at 390px, 62px at 360px) and say a longer one ends in an ellipsis on the bar and stands whole in More.
 - The assistant's button stands first in the top bar's row of tools, left of Search, so the row always ends on the bell at the cards' right edge at every width. Its empty place is kept from the first byte and is hidden when there is no assistant or it is switched off, so Search and the bell do not move when an assistant arrives; the keyboard order follows the row as drawn.
+- On the `create` route, `update` replaces a started shell file of `app/` (`app/layout.tsx`, `app/manifest.ts`, `app/icon.ts`, the icons, launch and offline files, `app/embed/layout.tsx`) that is still exactly what the recorded release wrote, and adds one the new release ships where none stood; a file the team changed or deleted stays as it is. Started files stay the project's and are not recorded in the manifest, and the report names each one replaced.
+- Release migrations are judged on the project as it will be after the update's writes, so an untouched created project no longer gets a launch-picture or offline-install item for files the update has just brought over.
 
 ### Fixed
 

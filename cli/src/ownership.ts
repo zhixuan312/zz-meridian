@@ -2,6 +2,7 @@
  * Which files Meridian manages in a project, and what `update` does with each: pure functions over text, file lists and
  * hashes, with no I/O, so the same answer comes back on every run and the rule can be tested without a project.
  */
+import path from 'node:path';
 import type { Manifest } from './files.js';
 
 /** A content hash as the manifest records it, or null for a file that is absent. */
@@ -32,6 +33,70 @@ export const FIXED = [
   'src/logic/after-start.ts', 'src/logic/derivations.ts', 'src/logic/summarise.ts',
 ];
 
+/**
+ * A created project's started shell files: the files under `app/` that import only packages, managed modules,
+ * `src/app.config.ts`, each other, and the shipped fonts and styles. An update on the create route replaces one that is
+ * still exactly what the recorded release wrote, adds one the new release ships where none stood, and leaves one the
+ * team changed or deleted. They stay the project's and are never recorded in the manifest.
+ */
+export const STARTED: readonly string[] = [
+  'app/embed/layout.tsx',
+  'app/icon.ts',
+  'app/icons/[icon]/route.tsx',
+  'app/layout.tsx',
+  'app/launch/[image]/route.tsx',
+  'app/manifest.ts',
+  'app/offline/kept-list.tsx',
+  'app/offline/page.tsx',
+  'app/offline/try-again.tsx',
+];
+
+export const isStartedPath = (p: string): boolean => STARTED.includes(p);
+
+const SCRIPT = /\.(?:[mc]?[jt]sx?)$/;
+const withoutScript = (p: string) => p.replace(SCRIPT, '').replace(/\/index$/, '');
+
+/** Whether an import from a started file may land on `rel`: a managed module, `src/app.config.ts`, another started file, or a shipped font or stylesheet. */
+function startedTargetAllowed(rel: string): boolean {
+  const base = withoutScript(rel);
+  if (rel === 'app/globals.css' || base === 'src/app.config') return true;
+  if (rel.startsWith('src/styles/') || rel.startsWith('tokens/')) return true;
+  if (rel.startsWith('src/components/') && !/(^|\/)preview\.tsx$/.test(rel)) return true;
+  if (STARTED.some((s) => withoutScript(s) === base)) return true;
+  return FIXED.some((f) => withoutScript(f) === base);
+}
+
+/** Every module specifier a source file imports or re-exports, static or dynamic. */
+function importSpecifiers(source: string): string[] {
+  const out: string[] = [];
+  const re = /(?:^|[\s;])(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
+  for (const m of source.matchAll(re)) out.push(m[1] ?? m[2]!);
+  return out;
+}
+
+/**
+ * The imports of a started file that break the rule: each specifier must name a package, a managed module,
+ * `src/app.config.ts`, another started file, or a shipped font or stylesheet. `aliases` maps an alias prefix (`@/`) to
+ * its project folder; without a tsconfig it is `@/` -> `src/`.
+ */
+export function startedImportProblems(rel: string, source: string, aliases: Map<string, string> = new Map([['@/', 'src/']])): string[] {
+  const bad: string[] = [];
+  for (const spec of importSpecifiers(source)) {
+    if (spec.startsWith('.')) {
+      if (!startedTargetAllowed(path.posix.normalize(path.posix.join(path.posix.dirname(rel), spec)))) bad.push(spec);
+      continue;
+    }
+    let mapped: string | null = null;
+    for (const [alias, dir] of aliases) {
+      if (spec.startsWith(alias)) { mapped = `${dir}${spec.slice(alias.length)}`; break; }
+      if (spec === alias.slice(0, -1)) { mapped = dir.replace(/\/$/, ''); break; }
+    }
+    if (mapped !== null && !startedTargetAllowed(mapped)) bad.push(spec);
+    // Any specifier that matches no alias is an npm package.
+  }
+  return bad;
+}
+
 /** The one rule, a plain-English line per clause. `references/ownership.md` renders it, so the guidance cannot drift. */
 export const OWNERSHIP: readonly string[] = [
   'Managed: the payload files under `tokens/`, `src/styles/` and `src/components/`, except each component\'s `preview.tsx`; each card\'s README is Meridian\'s too, next to its component.',
@@ -42,6 +107,7 @@ export const OWNERSHIP: readonly string[] = [
   'Managed: `optional:scripts/package.json`, only when the adopt or create that set the project up generated it for this project shape.',
   'Managed: both installed skill trees, `optional:.agents/skills/zz-meridian/` and `optional:.claude/skills/zz-meridian/`, taken from the release\'s skill payload.',
   'Managed: the brand token and stylesheet paths under `tokens/` and `src/styles/` that the release generated from the recorded brand.',
+  'Started, on the `create` route only: the shell files of `app/` that import only packages, managed modules, `src/app.config.ts`, each other, and the shipped fonts and styles — `app/layout.tsx`, `app/manifest.ts`, `app/icon.ts`, `app/icons/[icon]/route.tsx`, `app/launch/[image]/route.tsx`, `app/embed/layout.tsx` and the `app/offline/` files. An update replaces one that is still exactly what the recorded release wrote, adds one the new release ships where none stood, and leaves one the team changed or deleted; a keep entry for one is valid. They stay the project\'s and are never recorded in the manifest.',
   'Team-owned: every other product path, for example `src/app.config.ts`, `optional:src/views/`, `optional:src/data/`, `optional:src/logic/`, `optional:app/`, `optional:docs/`, `AGENTS.md` and `package.json`.',
   'Team-preserved: a path that was once recorded but is no longer managed, and any team file inside a managed folder, is never changed or deleted by an update.',
   'Kept: a path in the keep register (`optional:.meridian/keep.json`) is left as the team has it. When the new release removes it, it is retired-kept: still left, and recorded as retired.',

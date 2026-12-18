@@ -12,9 +12,11 @@ import { aliasesOf, canonicalImports } from './imports.js';
 import { changedPaths, takeInventory } from './inventory.js';
 import { renderMergeReport } from './merge-report.js';
 import { releaseMigrations } from './migrations.js';
+import { plannedView } from './planned-view.js';
 import { hasPprFlags } from './next-config.js';
-import { classify, managedPaths, parseManifest } from './ownership.js';
+import { STARTED, classify, isStartedPath, managedPaths, parseManifest } from './ownership.js';
 import { FRAMEWORK, alreadyAnswered, legacySection, needOf, planAgents, reconcilePackage, satisfies, type AnsweredSession } from './reconcile.js';
+import { classifyStarted } from './started.js';
 import { dirtyNote, formatReport, isNewer, supportsSource } from './update.js';
 import {
   isSafePath, keepProblems, parseJournal, parseKeep, parseResolutions, planHash, unresolved, verifiedRetirements,
@@ -313,11 +315,14 @@ function plan(ctx: Context, manifest: Manifest, startedAt: Date): Plan {
   const drift = Object.entries(manifest.files).filter(([p, h]) => baseManaged.has(p) && source.hashes.get(p) !== h).map(([p]) => p).sort();
   if (drift.length) throw new Refusal(`the recorded files do not match a replay of ${manifest.version}, so nothing can be trusted; nothing was written:\n${drift.map((p) => `  ${p}`).join('\n')}`);
 
-  const invalid = keepProblems(keep, { managed: new Set([...baseManaged, ...targetManaged]), retired: history.retired });
+  const startedPaths = manifest.route === 'create'
+    ? STARTED.filter((p) => source.hashes.has(p) || target.hashes.has(p) || keep.some((k) => k.path === p))
+    : [];
+  const invalid = keepProblems(keep, { managed: new Set([...baseManaged, ...targetManaged, ...(manifest.route === 'create' ? STARTED : [])]), retired: history.retired });
   if (invalid.length) throw new Refusal(`invalid keep entry; nothing was written:\n${invalid.map((p) => `  ${p}`).join('\n')}`);
   const keptReason = new Map(keep.map((k) => [k.path, k.reason]));
 
-  const paths = [...new Set([...Object.keys(manifest.files), ...targetManaged, ...keep.map((k) => k.path)])].sort(compact);
+  const paths = [...new Set([...Object.keys(manifest.files), ...targetManaged, ...keep.map((k) => k.path), ...startedPaths])].sort(compact);
   for (const p of paths) if (!isSafePath(p) || FORBIDDEN.test(p)) throw new Refusal(`unsafe path ${JSON.stringify(p)}; nothing was written`);
   const sourcePayload = new Set(source.payload);
   const aliases = aliasesOf(readText(root, 'tsconfig.json'));
@@ -327,6 +332,21 @@ function plan(ctx: Context, manifest: Manifest, startedAt: Date): Plan {
   const keptDeletions: KeepEntry[] = [];
   const targetFiles: Record<string, string> = {};
   for (const p of paths) {
+    if (manifest.route === 'create' && isStartedPath(p)) {
+      const disk = probe(root, p);
+      if (disk.unsafe) throw new Refusal(`${p} is a symbolic link or not a regular file; nothing was written`);
+      const recorded = source.hashes.get(p) ?? null;
+      const targetHash = target.hashes.get(p) ?? null;
+      let diskHash = disk.side.hash;
+      if (recorded && diskHash && diskHash !== recorded && /\.(?:tsx?|jsx?|mjs)$/.test(p) && fs.existsSync(inside(source.tree, p))) {
+        const ours = readText(root, p);
+        const base = fs.readFileSync(inside(source.tree, p), 'utf8');
+        if (ours !== null && canonicalImports(p, ours, aliases) === canonicalImports(p, base, aliases)) diskHash = recorded as Hash;
+      }
+      const { disposition, action } = classifyStarted({ recorded: recorded as Hash | null, target: targetHash as Hash | null, disk: diskHash, kept: keptReason.has(p) });
+      operations.push({ path: p, disposition, action, base: sideOf(recorded), ours: disk.side, target: sideOf(targetHash), applied: false, appliedHash: null });
+      continue;
+    }
     const inBase = baseManaged.has(p);
     const inTarget = targetManaged.has(p);
     const managed = inBase || inTarget;
@@ -398,7 +418,8 @@ function plan(ctx: Context, manifest: Manifest, startedAt: Date): Plan {
   const agents = planAgents(readText(root, 'AGENTS.md'), managedBlock(ctx.version, packageManager(root)), legacySection(source.agents, manifest.route));
   shared('AGENTS.md', agents.text);
   if (agents.migration) migrations.push(agents.migration);
-  migrations.push(...releaseMigrations(root, manifest.version, ctx.version));
+  const viewManifest: Manifest = { ...manifest, files: { ...manifest.files, ...targetFiles } };
+  migrations.push(...plannedView(root, operations, texts, target.tree, viewManifest, (view) => releaseMigrations(view, manifest.version, ctx.version)));
   operations.sort((a, b) => compact(a.path, b.path));
 
   const journal: UpdateJournal = {

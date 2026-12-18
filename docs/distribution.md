@@ -123,7 +123,13 @@ three edits named below. It needs a project that adopted or created Meridian 0.3
    and `new/` copies of every staged file, and a `backup/` preimage of every path it changes), then applies the safe
    changes, then runs the install (pnpm with `--no-frozen-lockfile`, which CI would otherwise refuse after the edit to
    `package.json`). Applied: untouched replacements, additions and untouched removals. Staged: every
-   managed file the team changed or deleted, or collided with. The only team files it edits are `package.json` (missing
+   managed file the team changed or deleted, or collided with. On the `create` route an update also replaces a *started*
+   shell file of `app/` — one that imports only packages, managed modules, `src/app.config.ts`, the other started files
+   and the shipped fonts and styles, such as `app/layout.tsx`, `app/manifest.ts`, `app/icon.ts`, the icons, launch and
+   offline routes — when it is still exactly what the recorded release wrote, adds one the new release ships where none
+   stood, and leaves one the team changed or deleted; a keep entry for one is valid. They stay the project's and are
+   never recorded in the manifest, so the next update compares them again with what its release wrote. An adopted
+   project's `app/` is untouched. The only team files it edits are `package.json` (missing
    dependencies and scripts, older ones of the same major, and entries still exactly as the earlier release wrote them;
    the framework `next`, `react` and `react-dom` is always among them), the managed block in `AGENTS.md`, and the
    lockfile the install rewrites. Everything else in `MERGE.md` is advice.
@@ -180,7 +186,9 @@ until the team rewrites it, wherever it sits.
 Route, page, layout and page-spec migrations recognize both `app/` and `src/app/`, and report the actual project paths.
 The direct-query migration and layer-rule guard cover both app roots too: use the authorized reader, or state a required direct-query escape on the call's own line.
 A migration only reads team-owned files (the ownership rule's managed paths are skipped); a file it cannot read is absent.
-A project already on the new shape gets no line. Every entry names the command that proves it — `test:release` where the change reaches the build, `test:t1` where a test run is enough — and its
+It is judged on the project as it will be after the update's planned writes and deletions, so a started file or managed
+module the update replaces already reads as the new release's bytes, and an item is listed only when something is still
+left for a person to do. A project already on the new shape gets no line. Every entry names the command that proves it — `test:release` where the change reaches the build, `test:t1` where a test run is enough — and its
 instructions name the section of a reference (`cache.md`, `live.md`, `validation.md`, `agents.md`, `customize.md`), of the Start guide or of `docs/assistant.md` to follow.
 
 Thirty-seven arrived after 0.5.0 and are resolved as the skill's `references/update.md` says: `share-view-context` and `agent-reads-section` (0.9.0), `assistant-view-tools` (0.10.0), `nav-needs` (0.13.0), `agent-reads-own-group` (0.15.0), `refusal-declared`, `managed-exports-removed`, `view-tool-page-explore`, `agent-does-here-section` and `sample-pages-renamed` (0.16.0), `marker-measured-on-observe` (0.16.2), `view-page-matched-as-next`, `journey-moved` and `today-in-timezone` (0.16.3), `no-data-mark` (0.19.0), `table-grid` (0.26.0), `four-layers` (0.28.0), which moves thirty-eight modules into `src/logic/`, `env-reset-before-each` (0.29.0), `direct-query-escape` and `app-description` (0.30.0), `live-stream-shutdown` (0.31.1), `missing-routes` and `computed-series-slot` (0.32.0), `use-size-callback-ref` (0.33.0), `self-hosted-fonts` (0.34.0), and `nav-item-fields` and `workspace-homes-moved` (0.36.0), and `proposal-approve-required` and `open-command-moved` (0.37.0), `kept-file-lacks-export` and `explore-filter-type` (0.39.2), `reported-not-blocking` (0.39.5), `test-t2-gate` and `stage-perf-removed` (0.41.0), `offline-install` (0.42.0), and `launch-picture` and `tab-icon-logo` (0.43.0). The ten of 0.5.0 are:
@@ -240,8 +248,8 @@ the product's own `pnpm brand` stays a local edit that the next update would sta
 
 `.meridian/manifest.json`, committed in the project, written by `create` and `adopt` so that every project can `update`
 later. It records the release the project was copied from, its brand, and a hash of every file Meridian manages, and of
-no other: not `src/app.config.ts`, `scripts/verify.config.ts`, `app/`, `docs/` or `src/views/` (apart from
-`src/views/console-chrome.tsx`). Projects from 0.3.0 also recorded those; their first update removes them from the
+no other: not `src/app.config.ts`, `scripts/verify.config.ts`, `app/` (even a started file the `create` route lets
+an update replace), `docs/` or `src/views/` (apart from `src/views/console-chrome.tsx`). Projects from 0.3.0 also recorded those; their first update removes them from the
 manifest and leaves the files on disk. The manifest moves only when an update is finalized or a rebrand completes:
 
 ```json

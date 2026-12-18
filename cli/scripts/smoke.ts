@@ -701,6 +701,13 @@ function originUpgrade(version: string, route: 'adopt' | 'create') {
   const up = zz(tarball, proj, ['update'], `${label} update`);
   const merge = read(proj, `.meridian/update/${VERSION}/MERGE.md`);
   check(!/ is declared as "[^"]*", a specification Meridian cannot compare/.test(merge), `${label}: the update reads every dependency range the project holds`, merge);
+  if (!semverLess(VERSION, '0.43.0')) {
+    if (route === 'create') {
+      check(!merge.includes('### migration:launch-picture') && !/^migration\s+launch-picture\b/m.test(up.out), `${label}: an untouched created project has no launch-picture item after the update`, up.out + '\n' + merge);
+    } else {
+      check(merge.includes('### migration:launch-picture') && /^migration\s+launch-picture\b/m.test(up.out), `${label}: an adopted project still has the launch-picture item`, up.out + '\n' + merge);
+    }
+  }
   // Taken where the updater has applied and nothing of the fixture has touched tests/: only `classify`'s deletions can have removed these.
   if (route === 'create' && (up.status === 0 || up.status === 2)) {
     const left = new Set(filesUnder(proj, 'tests'));
@@ -745,10 +752,37 @@ function originUpgrade(version: string, route: 'adopt' | 'create') {
   done(proj);
 }
 
+/**
+ * A created project whose only change is one a person made to `app/layout.tsx` before the update: the update leaves
+ * that file byte for byte, and the launch-picture item names it. The edit also drops any startup-image settings the
+ * origin already had, so the item applies whatever the origin; the update must still not write the layout.
+ */
+function changedLayoutCreate(version: string) {
+  const label = `${version} created with a changed layout`;
+  console.log(`\n── update: a published-${label}`);
+  const pkg = publishedRelease(version);
+  if (!pkg) return;
+  const proj = path.join(work, `update-create-changed-${version}`);
+  const made = sh('npx', ['--yes', '--package', pkg, 'zz-meridian', 'create', proj, '--name', 'Smoke Ops', '--no-install'], work);
+  check(made.status === 0, `create with the published ${version} exits 0`, made.stdout + made.stderr);
+  if (made.status !== 0) return;
+  commit(proj, `created with ${version}`);
+  edit(proj, 'app/layout.tsx', (t) => `${t.replace(/\s*startupImage:\s*startupImages\(\),?/, '').trimEnd()}\n// the team keeps its own launch settings\n`);
+  const layout = read(proj, 'app/layout.tsx');
+  commit(proj, 'the team changed the layout');
+  const up = zz(tarball, proj, ['update', '--no-install'], `${label} update`);
+  check(read(proj, 'app/layout.tsx') === layout, `${label}: the update leaves the changed app/layout.tsx byte for byte`, said(up));
+  const merge = read(proj, `.meridian/update/${VERSION}/MERGE.md`);
+  const section = merge.match(/^### migration:launch-picture\n([\s\S]*?)(?=\n### |\n## |(?![\s\S]))/m)?.[0] ?? '';
+  check(section.includes('`app/layout.tsx`'), `${label}: the launch-picture item names app/layout.tsx`, merge);
+  done(proj);
+}
+
 if (args.includes('--update')) {
   for (const version of origins(Number(opt('--origins') ?? 1))) {
     originUpgrade(version, 'adopt');
     originUpgrade(version, 'create');
+    if (!semverLess(VERSION, '0.43.0')) changedLayoutCreate(version);
   }
 }
 
