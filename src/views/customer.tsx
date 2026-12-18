@@ -22,8 +22,6 @@ import { Unread } from './unread';
 import { requestAddress } from '@/logic/request-context';
 import { CustomerTrail, FactsRoom } from './customer-trail';
 
-export { CustomerTrail, FactsRoom } from './customer-trail';
-
 const linkClass = 'row-link inline-flex items-center gap-1 font-medium text-ink hover:text-accent-ink';
 /** The log's columns a customer's own requests need: the customer is the page's, so its column is left out. */
 const LATEST_COLUMNS = requestColumns.filter((c) => ['request', 'status', 'latency', 'at'].includes(c.key));

@@ -211,7 +211,7 @@ Rules that make every page look like it belongs:
   when the sentence under the title is a long one (a line of figures and who the page is for), and `actions` in the
   controls' own width; the page draws that sentence inside the same `LeadRoom` and gives its own fallbacks the same
   room. A shorter line keeps a room of its own, and the loading state passes that room as `description`: One
-  customer's line of figures does (`FactsRoom` in `optional:src/views/customer.tsx`). Home and Revenue do all of it
+  customer's line of figures does (`FactsRoom` in `optional:src/views/customer-trail.tsx`). Home and Revenue do all of it
   (`optional:app/(dashboard)/(home)/loading.tsx`, `optional:app/(dashboard)/business/loading.tsx`,
   `optional:src/views/period-actions.tsx`). The room is the standard, whatever a page holds. A route that opens with
   `gate` passes what names its page (`name`, `title`, and a `kicker` or `description` of its own words) through

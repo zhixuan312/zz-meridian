@@ -14,7 +14,7 @@ vi.mock('@/app.config', async (orig) => {
 });
 
 import { HomeBody } from '@/views/home';
-import { CustomerTrail } from '@/views/customer';
+import { CustomerTrail } from '@/views/customer-trail';
 import { homeTool } from '@/logic/tools';
 
 describe('a workspace renamed in the configuration', () => {
