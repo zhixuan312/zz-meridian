@@ -161,8 +161,13 @@ function targetBrandFor(root: string, manifest: Manifest, shipped: string[] | un
   return manifest.brand;
 }
 
-/** `--accent-name` arrived in this release; an older CLI refuses it, and the project on an older release runs that CLI. */
-const ACCENT_NAME_SINCE = '0.43.0';
+/**
+ * The release that replaced the old presets with the flat ones: `--accent-name` arrived in it, and the default accent
+ * is meridian from it, indigo below it. A project on an older release runs that release's CLI, so its default is the
+ * older one.
+ */
+const FLAT_ACCENT_SINCE = '0.43.0';
+const defaultAccentOf = (version: string) => (!isNewer(FLAT_ACCENT_SINCE, version) ? 'meridian' : 'indigo');
 
 /**
  * The one command that keeps a project's hue and chroma with the flat rule when its exact button cannot pass contrast.
@@ -173,9 +178,9 @@ function fixColourCommand(root: string, cliVersion: string, brand: Record<string
   const name = brand['accent-name'] ?? fallbackName ?? 'brand';
   let hue = brand.hue, chroma = brand.chroma;
   if (hue === undefined) {
-    try { ({ hue, chroma } = accentColour(root, name)); } catch { return `npx zz-meridian@${cliVersion} brand --accent meridian`; }
+    try { ({ hue, chroma } = accentColour(root, name)); } catch { return `npx zz-meridian@${cliVersion} brand --accent ${defaultAccentOf(cliVersion)}`; }
   }
-  const suffix = name !== 'brand' && !isNewer(ACCENT_NAME_SINCE, cliVersion) ? ` --accent-name ${name}` : '';
+  const suffix = name !== 'brand' && !isNewer(FLAT_ACCENT_SINCE, cliVersion) ? ` --accent-name ${name}` : '';
   return `npx zz-meridian@${cliVersion} brand --hue ${hue} --chroma ${chroma ?? '0.16'}${suffix}`;
 }
 

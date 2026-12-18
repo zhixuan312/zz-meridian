@@ -5,10 +5,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { sha256 } from '../cli/src/files.ts';
+import { isNewer } from '../cli/src/update.ts';
 import { rebrand } from '../cli/src/rebrand.ts';
 import { start, type Context, type Release } from '../cli/src/session.ts';
 
 const SHIPPED = ['meridian', 'azurite', 'verdigris', 'cobalt-violet', 'ink'];
+/** The presets the releases before 0.43.0 ship: indigo is their default. */
+const OLD_PRESETS = ['indigo', 'cobalt', 'jade', 'graphite'];
+const releaseAccents = (version: string) => (isNewer('0.43.0', version) ? OLD_PRESETS : SHIPPED);
 const tmp: string[] = [];
 afterEach(() => { for (const d of tmp.splice(0)) fs.rmSync(d, { recursive: true, force: true }); });
 const mk = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'zz-own-colour-')); tmp.push(d); return d; };
@@ -72,6 +76,7 @@ function passesVersionGuard(root: string, command: string) {
   const version = parts[1]!.replace(/^zz-meridian@/, '');
   const change: Record<string, string> = {};
   for (let i = at + 1; i < parts.length; i += 2) change[parts[i]!.replace(/^--/, '')] = parts[i + 1]!;
+  if (change.accent && !releaseAccents(version).includes(change.accent)) throw new Error(`no accent "${change.accent}"; presets are ${releaseAccents(version).join(', ')}`);
   const lines: string[] = [];
   const ctx = {
     root,
@@ -137,8 +142,17 @@ describe('an update carries a dropped accent over as the project’s own', () =>
     const r = run(root, { mode: 'update', target: () => { throw new Error('replayed create exited with 1: the accent still fails contrast:\nFAIL light brand 4.40:1 (needs 4.5)  on-fill on accent-fill at the stop 0: primary button label'); } });
     expect(r.code).toBe(1);
     const command = commandOf(r.lines);
-    expect(command).toBe('npx zz-meridian@0.42.1 brand --accent meridian');
-    expect(passesVersionGuard(root, command)).toEqual({ version: '0.42.1', change: { accent: 'meridian' } });
+    expect(command).toBe('npx zz-meridian@0.42.1 brand --accent indigo');
+    expect(passesVersionGuard(root, command)).toEqual({ version: '0.42.1', change: { accent: 'indigo' } });
+  });
+
+  it('names meridian as the fallback on a project whose release already ships it', () => {
+    const root = project({ name: 'fallback-newer', version: '0.43.0', recorded: { name: 'Acme', hex: '#C040C0' }, config: 'brand' });
+    const r = run(root, { mode: 'update', sourceVersion: '0.43.0', version: '0.44.0', target: () => { throw new Error('replayed create exited with 1: the accent still fails contrast:\nFAIL light brand 4.40:1 (needs 4.5)  on-fill on accent-fill at the stop 0: primary button label'); } });
+    expect(r.code).toBe(1);
+    const command = commandOf(r.lines);
+    expect(command).toBe('npx zz-meridian@0.43.0 brand --accent meridian');
+    expect(passesVersionGuard(root, command)).toEqual({ version: '0.43.0', change: { accent: 'meridian' } });
   });
 
   it('names --accent-name on a project whose CLI already has it', () => {
