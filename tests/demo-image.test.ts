@@ -59,13 +59,13 @@ describe('the demo image mark', () => {
   it('the template carries Meridian\'s logo, icon and tab route as its defaults', () => {
     expect((app as { logo?: unknown; icon?: unknown; iconGround?: unknown }).logo).toBe('/logo.svg');
     expect((app as { logo?: unknown; icon?: unknown; iconGround?: unknown }).icon).toBe('/app-icon.svg');
-    expect((app as { logo?: unknown; icon?: unknown; iconGround?: unknown }).iconGround).toBe('#5d6499');
+    expect((app as { logo?: unknown; icon?: unknown; iconGround?: unknown }).iconGround).toBe('#666197');
     expect((app as { name: string }).name).toBe('ZZ Meridian');
     expect(fs.existsSync(path.join(ROOT, 'app/icon.ts'))).toBe(true);
     expect(fs.existsSync(path.join(ROOT, 'app/icon.svg'))).toBe(false);
     for (const file of ['public/logo.svg', 'public/app-icon.svg']) {
       expect(fs.existsSync(path.join(ROOT, file)), file).toBe(true);
-      expect(fs.readFileSync(path.join(ROOT, file), 'utf8')).toContain('#5d6499');
+      expect(fs.readFileSync(path.join(ROOT, file), 'utf8')).toContain('#666197');
     }
     expect(PAYLOAD_EXCLUDE.test('public/logo.svg')).toBe(false);
     expect(PAYLOAD_EXCLUDE.test('public/app-icon.svg')).toBe(false);
@@ -74,16 +74,16 @@ describe('the demo image mark', () => {
     expect(fs.existsSync(path.join(ROOT, '.github/demo/icon-full.svg'))).toBe(false);
   });
 
-  it('the demo keeps the four manifest icon versions it had in 0.42.2', async () => {
+  it('the demo\'s four manifest icon versions follow the template\'s icon and ground', async () => {
     const { installIcon } = await import('../src/lib/app-icon.ts');
     const versions = Object.fromEntries(
       ['any-192', 'maskable-192', 'any-512', 'maskable-512'].map((name) => [name, installIcon(name)!.version]),
     );
     expect(versions).toEqual({
-      'any-192': '23d75524',
-      'maskable-192': 'e0718e71',
-      'any-512': '4cb73396',
-      'maskable-512': 'd07be1ac',
+      'any-192': 'cf948e01',
+      'maskable-192': 'bca5ee21',
+      'any-512': '9dde2b70',
+      'maskable-512': '1bfbbf7c',
     });
   });
 

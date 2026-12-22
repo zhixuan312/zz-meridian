@@ -60,8 +60,8 @@ const THEMES = ['dark', 'light'] as const;
 /** The decided numbers for the five presets, exactly as the colour decisions state them. */
 const AGREED: Record<string, Record<"dark" | "light", Record<string, string>>> = {
   meridian: {
-    light: { "accent-h": "277", "accent-c": "0.105", "accent-l": "0.52", "accent-l-hover": "0.46", "accent-l-ink": "0.503", "accent-k-ink": "1", "accent-sweep": "0", "on-accent": "#FFFFFF", "accent-a-tint": "0.13", "accent-a-feature": "0.036", "accent-a-glow": "0.097", "accent-a-halo": "0.097" },
-    dark: { "accent-h": "277", "accent-c": "0.145", "accent-l": "0.565", "accent-l-hover": "0.505", "accent-l-ink": "0.8", "accent-k-ink": "0.71", "accent-sweep": "0", "on-accent": "#FFFFFF", "accent-a-glow": "0.147", "accent-a-feature": "0.103", "accent-a-halo": "0.138" },
+    light: { "accent-h": "288", "accent-c": "0.105", "accent-l": "0.52", "accent-l-hover": "0.46", "accent-l-ink": "0.503", "accent-k-ink": "1", "accent-sweep": "0", "on-accent": "#FFFFFF", "accent-a-tint": "0.13", "accent-a-feature": "0.036", "accent-a-glow": "0.097", "accent-a-halo": "0.097" },
+    dark: { "accent-h": "288", "accent-c": "0.145", "accent-l": "0.565", "accent-l-hover": "0.505", "accent-l-ink": "0.8", "accent-k-ink": "0.71", "accent-sweep": "0", "on-accent": "#FFFFFF", "accent-a-glow": "0.147", "accent-a-feature": "0.103", "accent-a-halo": "0.138" },
   },
   azurite: {
     light: { "accent-h": "241", "accent-c": "0.105", "accent-l": "0.52", "accent-l-hover": "0.46", "accent-l-ink": "0.498", "accent-k-ink": "1", "accent-sweep": "0", "on-accent": "#FFFFFF", "accent-a-tint": "0.13", "accent-a-feature": "0.036", "accent-a-glow": "0.097", "accent-a-halo": "0.097" },

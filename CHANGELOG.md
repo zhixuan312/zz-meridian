@@ -2,6 +2,16 @@
 
 Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very large feature release, is a major. Whatever the number, an entry says under Breaking what breaks and what to do instead.
 
+## [Unreleased]
+
+### Changed
+
+- Meridian's colour follows the family's new wheel: the default icon ground is #666197 (was #5d6499) and the `meridian` accent's hue is 288 (was 277).
+
+### Breaking
+
+- A project that kept the default icon ground keeps #5d6499 in its own app.config.ts until it changes it; `brand --icon-ground '#666197'` sets the new one. An update leaves a created project's `src/app.config.ts` and `public/app-icon.svg` untouched, so both keep the ground they have.
+
 ## [0.44.0] · 2026-12-18
 
 ### Changed

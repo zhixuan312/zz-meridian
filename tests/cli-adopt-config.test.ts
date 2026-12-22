@@ -31,7 +31,7 @@ describe('the configuration adopt writes for a project', () => {
   it("keeps the template's own logo, app icon and icon ground", () => {
     expect(written).toContain("  logo: '/logo.svg',");
     expect(written).toContain("  icon: '/app-icon.svg',");
-    expect(written).toContain("  iconGround: '#5d6499',");
+    expect(written).toContain("  iconGround: '#666197',");
   });
 
   it('imports exactly the contract types it uses and type-checks against the contract', () => {

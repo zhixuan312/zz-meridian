@@ -22,8 +22,8 @@ export const app = {
   logo: '/logo.svg',
   /** The product's finished square app icon: a root-relative local SVG under public/ with its ground drawn to the edge and no rounded corners. A new project starts with Meridian's drawing at /app-icon.svg, and `--icon` sets your own. Unset draws the icon from the logo. */
   icon: '/app-icon.svg',
-  /** The colour behind the mark on the install icons; a logo or icon that already brings its own ground sets this to that ground's colour. A new project starts with `#5d6499`, and `--icon-ground` sets yours. Unset uses the accent. */
-  iconGround: '#5d6499',
+  /** The colour behind the mark on the install icons; a logo or icon that already brings its own ground sets this to that ground's colour. A new project starts with `#666197`, and `--icon-ground` sets yours. Unset uses the accent. */
+  iconGround: '#666197',
   // Optional keys, left unset so the template follows the system theme:
   //   theme: 'dark' | 'light'  the theme a person gets until they choose one (`node scripts/brand.ts --theme dark|light`)
   //   offlineDays: 7           days a page a person read stays on this device for offline reading; 0 keeps nothing

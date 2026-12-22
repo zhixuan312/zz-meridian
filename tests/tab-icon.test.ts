@@ -18,7 +18,7 @@ import Icon, { contentType } from '../app/icon';
 
 const SVG_ONE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#e3b56d"/></svg>';
 const SVG_TWO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#10131c"/></svg>';
-const SVG_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#5d6499"/></svg>';
+const SVG_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#666197"/></svg>';
 
 let root = '';
 let dir = '';

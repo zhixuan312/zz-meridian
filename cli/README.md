@@ -44,7 +44,7 @@ Brand flags: `--name "Acme Ops"`, `--hex '#2E6BE4'` (or `--hue 250 --chroma 0.14
 `logo: '/logo.svg'` in `app`; `--icon` copies a square SVG to `public/app-icon.svg` and sets `icon: '/app-icon.svg'`.
 `--icon-ground` is the CSS colour the icon is drawn on; `--icon` without it is refused unless the project already has an
 `iconGround`. A new project starts with Meridian's own logo and icon (`logo: '/logo.svg'`, `icon: '/app-icon.svg'`,
-`iconGround: '#5d6499'`, both files in `public/`); giving `--logo` without `--icon` while the icon is still Meridian's
+`iconGround: '#666197'`, both files in `public/`); giving `--logo` without `--icon` while the icon is still Meridian's
 drawing removes `public/app-icon.svg` and the `icon` and `iconGround` fields in the same step, so the installed icon is
 drawn from the project's logo, while an icon of the project's own stays. A logo or icon path is read from the folder the command runs in; a missing file, a file that is not an SVG
 or an icon that is not square is refused in one sentence before anything is written. `--workspace` sets `app.workspace`, the environment named

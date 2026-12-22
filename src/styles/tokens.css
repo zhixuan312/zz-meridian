@@ -139,7 +139,7 @@
   --accent-a-feature:0.103;
   --accent-a-halo:0.138;
   --accent-a-edge:0.55;
-  --accent-h:277;
+  --accent-h:288;
   --accent-c:0.145;
   --accent:oklch(var(--accent-l) var(--accent-c) var(--accent-h));
   --accent-hover:oklch(var(--accent-l-hover) var(--accent-c) var(--accent-h));
@@ -243,7 +243,7 @@
       --accent-a-feature:0.036;
       --accent-a-halo:0.097;
       --accent-a-edge:0.5;
-      --accent-h:277;
+      --accent-h:288;
       --accent-c:0.105;
       --accent:oklch(var(--accent-l) var(--accent-c) var(--accent-h));
       --accent-hover:oklch(var(--accent-l-hover) var(--accent-c) var(--accent-h));
@@ -346,7 +346,7 @@
   --accent-a-feature:0.036;
   --accent-a-halo:0.097;
   --accent-a-edge:0.5;
-  --accent-h:277;
+  --accent-h:288;
   --accent-c:0.105;
   --accent:oklch(var(--accent-l) var(--accent-c) var(--accent-h));
   --accent-hover:oklch(var(--accent-l-hover) var(--accent-c) var(--accent-h));
@@ -447,7 +447,7 @@
   --accent-a-feature:0.103;
   --accent-a-halo:0.138;
   --accent-a-edge:0.55;
-  --accent-h:277;
+  --accent-h:288;
   --accent-c:0.145;
   --accent:oklch(var(--accent-l) var(--accent-c) var(--accent-h));
   --accent-hover:oklch(var(--accent-l-hover) var(--accent-c) var(--accent-h));
@@ -528,7 +528,7 @@
   --on-accent:#FFFFFF;
   --on-fill:var(--on-accent);
   --accent-fill:linear-gradient(180deg, oklch(calc(var(--accent-l) + 0.03 * var(--accent-sweep)) var(--accent-c) var(--accent-h)), oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 16 * var(--accent-sweep))));
-  --accent-h:277;
+  --accent-h:288;
   --accent-c:0.145;
 }
 @media (prefers-color-scheme:light){
@@ -547,7 +547,7 @@
     --on-accent:#FFFFFF;
     --on-fill:var(--on-accent);
     --accent-fill:linear-gradient(180deg, oklch(calc(var(--accent-l) + 0.03 * var(--accent-sweep)) var(--accent-c) var(--accent-h)), oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 16 * var(--accent-sweep))));
-    --accent-h:277;
+    --accent-h:288;
     --accent-c:0.105;
   }
 }
@@ -566,7 +566,7 @@
   --on-accent:#FFFFFF;
   --on-fill:var(--on-accent);
   --accent-fill:linear-gradient(180deg, oklch(calc(var(--accent-l) + 0.03 * var(--accent-sweep)) var(--accent-c) var(--accent-h)), oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 16 * var(--accent-sweep))));
-  --accent-h:277;
+  --accent-h:288;
   --accent-c:0.105;
 }
 @scope ([data-theme="dark"]){
@@ -585,7 +585,7 @@
     --on-accent:#FFFFFF;
     --on-fill:var(--on-accent);
     --accent-fill:linear-gradient(180deg, oklch(calc(var(--accent-l) + 0.03 * var(--accent-sweep)) var(--accent-c) var(--accent-h)), oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 16 * var(--accent-sweep))));
-    --accent-h:277;
+    --accent-h:288;
     --accent-c:0.145;
   }
 }
@@ -605,7 +605,7 @@
     --on-accent:#FFFFFF;
     --on-fill:var(--on-accent);
     --accent-fill:linear-gradient(180deg, oklch(calc(var(--accent-l) + 0.03 * var(--accent-sweep)) var(--accent-c) var(--accent-h)), oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 16 * var(--accent-sweep))));
-    --accent-h:277;
+    --accent-h:288;
     --accent-c:0.105;
   }
 }
@@ -626,7 +626,7 @@
       --on-accent:#FFFFFF;
       --on-fill:var(--on-accent);
       --accent-fill:linear-gradient(180deg, oklch(calc(var(--accent-l) + 0.03 * var(--accent-sweep)) var(--accent-c) var(--accent-h)), oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 16 * var(--accent-sweep))));
-      --accent-h:277;
+      --accent-h:288;
       --accent-c:0.105;
     }
   }
@@ -647,7 +647,7 @@
     --on-accent:#FFFFFF;
     --on-fill:var(--on-accent);
     --accent-fill:linear-gradient(180deg, oklch(calc(var(--accent-l) + 0.03 * var(--accent-sweep)) var(--accent-c) var(--accent-h)), oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 16 * var(--accent-sweep))));
-    --accent-h:277;
+    --accent-h:288;
     --accent-c:0.145;
   }
   :where(:scope)[data-theme="light"],[data-theme="light"]{
@@ -665,7 +665,7 @@
     --on-accent:#FFFFFF;
     --on-fill:var(--on-accent);
     --accent-fill:linear-gradient(180deg, oklch(calc(var(--accent-l) + 0.03 * var(--accent-sweep)) var(--accent-c) var(--accent-h)), oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 16 * var(--accent-sweep))));
-    --accent-h:277;
+    --accent-h:288;
     --accent-c:0.105;
   }
 }

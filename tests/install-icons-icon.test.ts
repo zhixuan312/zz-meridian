@@ -153,7 +153,7 @@ beforeAll(() => {
   appIcon = `/${name}/app-icon.svg`;
   fs.writeFileSync(path.join(dir, 'logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#e3b56d"/></svg>');
   fs.writeFileSync(path.join(dir, 'logo-square.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#e3b56d"/></svg>');
-  fs.writeFileSync(path.join(dir, 'app-icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#5d6499"/><rect x="25" y="25" width="50" height="50" fill="#ffffff"/></svg>');
+  fs.writeFileSync(path.join(dir, 'app-icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#666197"/><rect x="25" y="25" width="50" height="50" fill="#ffffff"/></svg>');
   cwd = vi.spyOn(process, 'cwd').mockReturnValue(root);
 });
 
@@ -175,10 +175,10 @@ describe('install icons with a finished app icon', () => {
     for (const [name, size] of [['any-180', 180], ['any-192', 192], ['any-512', 512]] as const) {
       const image = await png(name);
       expect(image.width).toBe(size);
-      expect(rgba(image, 0, 0)).toEqual([93, 100, 153, 255]);
-      expect(rgba(image, size - 1, 0)).toEqual([93, 100, 153, 255]);
-      expect(rgba(image, 0, size - 1)).toEqual([93, 100, 153, 255]);
-      expect(rgba(image, size - 1, size - 1)).toEqual([93, 100, 153, 255]);
+      expect(rgba(image, 0, 0)).toEqual([102, 97, 151, 255]);
+      expect(rgba(image, size - 1, 0)).toEqual([102, 97, 151, 255]);
+      expect(rgba(image, 0, size - 1)).toEqual([102, 97, 151, 255]);
+      expect(rgba(image, size - 1, size - 1)).toEqual([102, 97, 151, 255]);
       if (name === 'any-180') {
         for (let y = 0; y < size; y++) {
           for (let x = 0; x < size; x++) expect(rgba(image, x, y)[3], `${x},${y}`).toBe(255);
@@ -198,8 +198,8 @@ describe('install icons with a finished app icon', () => {
       }
       const nearLeft = Math.round(size * 0.15);
       const nearTop = Math.round(size * 0.15);
-      expect(rgba(image, nearLeft, Math.floor(size / 2))).toEqual([93, 100, 153, 255]);
-      expect(rgba(image, Math.floor(size / 2), nearTop)).toEqual([93, 100, 153, 255]);
+      expect(rgba(image, nearLeft, Math.floor(size / 2))).toEqual([102, 97, 151, 255]);
+      expect(rgba(image, Math.floor(size / 2), nearTop)).toEqual([102, 97, 151, 255]);
       expect(rgba(image, Math.round(size * 0.05), Math.floor(size / 2))).toEqual([16, 19, 28, 255]);
     }
   });
@@ -222,8 +222,8 @@ describe('install icons with a finished app icon', () => {
     settings.icon = appIcon;
     settings.iconGround = '#10131c';
     const image = await png('any-32');
-    expect(rgba(image, 0, 0)).toEqual([93, 100, 153, 255]);
-    expect(rgba(image, 31, 31)).toEqual([93, 100, 153, 255]);
+    expect(rgba(image, 0, 0)).toEqual([102, 97, 151, 255]);
+    expect(rgba(image, 31, 31)).toEqual([102, 97, 151, 255]);
     expect(rgba(image, 16, 16).slice(0, 3)).toEqual([255, 255, 255]);
   });
 

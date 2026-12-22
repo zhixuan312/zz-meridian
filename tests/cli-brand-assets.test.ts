@@ -25,8 +25,8 @@ const SVG_LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 12"><r
 const SVG_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#10131c"/><circle cx="32" cy="32" r="16" fill="#fff"/></svg>\n';
 const SVG_ICON_2 = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#202020"/></svg>\n';
 const read = (root: string, p: string) => fs.readFileSync(path.join(root, p), 'utf8');
-const MERIDIAN_LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="#5d6499"/></svg>\n';
-const MERIDIAN_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#5d6499"/></svg>\n';
+const MERIDIAN_LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="#666197"/></svg>\n';
+const MERIDIAN_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#666197"/></svg>\n';
 
 /** A copy whose app config and public/ hold a new project's Meridian logo and icon, the way a release's template does. */
 function withDefaultBrand(c: string) {
@@ -37,7 +37,7 @@ function withDefaultBrand(c: string) {
   };
   set('logo', '/logo.svg');
   set('icon', '/app-icon.svg');
-  set('iconGround', '#5d6499');
+  set('iconGround', '#666197');
   fs.writeFileSync(path.join(c, 'src/app.config.ts'), config);
   fs.mkdirSync(path.join(c, 'public'), { recursive: true });
   fs.writeFileSync(path.join(c, 'public/logo.svg'), MERIDIAN_LOGO);

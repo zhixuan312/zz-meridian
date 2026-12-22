@@ -316,15 +316,15 @@ describe('brand with no flag and the copied logo and icon', () => {
 
 
 describe('Meridian\'s own logo and icon in a new project', () => {
-  const DEFAULT_LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="#5d6499"/></svg>\n';
-  const DEFAULT_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#5d6499"/></svg>\n';
+  const DEFAULT_LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="#666197"/></svg>\n';
+  const DEFAULT_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#666197"/></svg>\n';
   const OWN_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#E4572E"/></svg>\n';
   const NEW_LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 12"><rect width="24" height="12" fill="#E4572E"/></svg>\n';
   const DEFAULTS: BrandDefaults = {
     logo: { path: '/logo.svg', bytes: Buffer.from(DEFAULT_LOGO) },
     icon: { path: '/app-icon.svg', bytes: Buffer.from(DEFAULT_ICON) },
   };
-  const DEFAULT_CONFIG = "export const app = {\n  name: 'Acme',\n  accent: 'meridian' as const,\n  logo: '/logo.svg',\n  icon: '/app-icon.svg',\n  iconGround: '#5d6499',\n};\n";
+  const DEFAULT_CONFIG = "export const app = {\n  name: 'Acme',\n  accent: 'meridian' as const,\n  logo: '/logo.svg',\n  icon: '/app-icon.svg',\n  iconGround: '#666197',\n};\n";
   const defaultProject = (o: { icon?: string; config?: string } = {}) => project({
     disk: {
       'src/app.config.ts': o.config ?? DEFAULT_CONFIG,
@@ -356,7 +356,7 @@ describe('Meridian\'s own logo and icon in a new project', () => {
     const text = lines.join('\n');
     expect(text).toMatch(/^logo: Meridian's own \(the default\)\n {2}change with: --logo <path to an SVG>/m);
     expect(text).toMatch(/^icon: Meridian's own \(the default\)\n {2}change with: --icon <path to a square SVG>/m);
-    expect(text).toMatch(/^icon ground: #5d6499\n {2}change with: --icon-ground/m);
+    expect(text).toMatch(/^icon ground: #666197\n {2}change with: --icon-ground/m);
   });
 
   it('prints a hand-changed icon path or file as the project\'s own, not Meridian\'s default', () => {
@@ -412,7 +412,7 @@ describe('Meridian\'s own logo and icon in a new project', () => {
     expect(fs.readFileSync(path.join(root, 'public/app-icon.svg'), 'utf8')).toBe(OWN_ICON);
     const config = fs.readFileSync(path.join(root, 'src/app.config.ts'), 'utf8');
     expect(config).toContain("icon: '/app-icon.svg'");
-    expect(config).toContain("iconGround: '#5d6499'");
+    expect(config).toContain("iconGround: '#666197'");
     expect(out.lines.join('\n')).not.toContain('removed public/app-icon.svg');
   });
 

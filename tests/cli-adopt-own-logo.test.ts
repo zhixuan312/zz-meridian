@@ -59,7 +59,7 @@ describe('adopt in a project with its own logo', () => {
     const config = configOf(root);
     expect(config).toContain("logo: '/logo.svg',");
     expect(config).toContain("icon: '/app-icon.svg',");
-    expect(config).toContain("iconGround: '#5d6499',");
+    expect(config).toContain("iconGround: '#666197',");
     expect(fs.existsSync(path.join(root, 'public/app-icon.svg'))).toBe(true);
   });
 });

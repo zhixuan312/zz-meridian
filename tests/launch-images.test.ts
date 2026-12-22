@@ -119,7 +119,7 @@ beforeAll(() => {
   logo = `/${name}/logo.svg`;
   appIcon = `/${name}/app-icon.svg`;
   fs.writeFileSync(path.join(dir, 'logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#e3b56d"/></svg>');
-  fs.writeFileSync(path.join(dir, 'app-icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#5d6499"/><rect x="25" y="25" width="50" height="50" fill="#ffffff"/></svg>');
+  fs.writeFileSync(path.join(dir, 'app-icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#666197"/><rect x="25" y="25" width="50" height="50" fill="#ffffff"/></svg>');
 });
 
 afterAll(() => { fs.rmSync(dir, { recursive: true, force: true }); });
@@ -195,7 +195,7 @@ describe('the iPhone launch pictures', () => {
     expect(box.maxY - box.minY + 1).toBe(96);
     expect(box.minX).toBe(327);
     expect(box.minY).toBe(619);
-    expect(rgba(image, 375, 630).slice(0, 3)).toEqual([93, 100, 153]);
+    expect(rgba(image, 375, 630).slice(0, 3)).toEqual([102, 97, 151]);
     expect(rgba(image, 375, 630)[3]).toBe(255);
     expect(rgba(image, 375, 667).slice(0, 3)).toEqual([255, 255, 255]);
     // The rounded corner clips the square icon back to the theme ground.

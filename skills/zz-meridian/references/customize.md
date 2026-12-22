@@ -546,7 +546,7 @@ flags are the ones `adopt` takes: `--name`, `--hex` or `--hue`/`--chroma` or `--
 `--icon-ground`, `--theme`, for example `--hex '#2E6BE4' --logo logo.svg --icon app-icon.svg --icon-ground '#10131c'`).
 One command sets the name, colour, logo, installed icon and default theme together. A new project starts with
 Meridian's own logo and icon: `logo: '/logo.svg'` and `icon: '/app-icon.svg'` in `src/app.config.ts`,
-`iconGround: '#5d6499'`, and both SVG files in `public/`. Run `brand` with no flag to see the brand as it is now (name, colour, logo,
+`iconGround: '#666197'`, and both SVG files in `public/`. Run `brand` with no flag to see the brand as it is now (name, colour, logo,
 icon, icon ground, theme), the flag that changes each part, and what an unset one uses instead; for a logo or icon
 nobody has changed it prints `Meridian's own (the default)` with the flag that changes it. That prints without changing
 anything and needs no clean git tree. A change rewrites the brand outputs
@@ -574,7 +574,7 @@ Installed icon: `--icon <path to a square SVG>` copies it to `public/app-icon.sv
 file is a finished square SVG with its ground drawn to the edge and no rounded corners. With an icon set, the any sizes
 fill the square with the icon and the maskable pair sits at 80% on `iconGround`; without one, the icon is still drawn
 from the logo (and without a logo, from the default mark). A new project starts with Meridian's own icon and
-`iconGround: '#5d6499'`. Giving `--logo` without `--icon`, while `public/app-icon.svg` is still Meridian's drawing,
+`iconGround: '#666197'`. Giving `--logo` without `--icon`, while `public/app-icon.svg` is still Meridian's drawing,
 removes that file and the `icon` and `iconGround` fields in the same step, so the installed icon is drawn from the
 project's logo; an icon of the project's own stays. `--icon-ground <CSS colour>` sets `iconGround`, the colour
 behind the mark on the install icons (the accent otherwise). If the logo or icon is already a tile with its own
