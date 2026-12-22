@@ -10,7 +10,7 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 ### Breaking
 
-- A project that kept the default icon ground keeps #5d6499 in its own app.config.ts until it changes it; `brand --icon-ground '#666197'` sets the new one. An update leaves a created project's `src/app.config.ts` and `public/app-icon.svg` untouched, so both keep the ground they have.
+- A project that kept the default icon ground keeps #5d6499 in its own `src/app.config.ts` and `public/app-icon.svg` until it changes them; an update leaves both untouched. To keep both, do nothing. To move both together, run `npx zz-meridian brand --icon <a square SVG drawn on #666197> --icon-ground '#666197'` with your own SVG or the new release's `public/app-icon.svg` (a newly created project has it); the icon file and `iconGround` both then read #666197.
 
 ## [0.44.0] · 2026-12-18
 
