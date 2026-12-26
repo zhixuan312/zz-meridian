@@ -68,7 +68,7 @@ export default function FormSectionPreview() {
       <Specimen label="Danger zone" stack>
         <FormSection tone="critical" title="Danger zone" description="Deleting removes every key, log and chart. It cannot be undone.">
           <SettingRow label="Delete this workspace" description="API keys stop working at once.">
-            <Button variant="danger">Delete workspace</Button>
+            <Button variant="primary">Delete workspace</Button>
           </SettingRow>
         </FormSection>
       </Specimen>

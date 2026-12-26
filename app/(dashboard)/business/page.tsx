@@ -1,16 +1,14 @@
 import { Suspense, cache } from 'react';
-import { app, workspaces } from '@/app.config';
+import { workspaces } from '@/app.config';
 import { gate, gatedMetadata, may } from '@/data/access';
 import { RefusalScreen } from '@/views/refusal';
 import { DEMO_NOW, DEMO_UPDATED_AT } from '@/data/sample';
 import { PageFrame } from '@/components/base/shell';
-import { ExportButton } from '@/components/patterns/export-button';
 import { Freshness } from '@/components/patterns/freshness';
 import { Busy, LeadRoom } from '@/components/patterns/page-loading';
 import { PeriodSelect } from '@/components/patterns/period-select';
 import { parsePeriod } from '@/lib/period';
-import { PeriodActionsRoom } from '@/views/period-actions';
-import { dayRows } from '@/logic/home-context';
+import { PeriodRoom } from '@/views/period-actions';
 import { RevenueBody } from '@/views/revenue';
 import { revenueTool } from '@/logic/tools';
 import { RevenueSkeleton } from './loading';
@@ -36,7 +34,6 @@ export default async function RevenuePage({ searchParams }: { searchParams: Sear
   if (denied) return RefusalScreen(denied);
   return (
     <PageFrame
-      kicker={<>{app.name} · {app.workspace}</>}
       name="Revenue"
       title={<Title searchParams={searchParams} />}
       description={
@@ -46,7 +43,7 @@ export default async function RevenuePage({ searchParams }: { searchParams: Sear
       }
       meta={<Freshness updatedAt={DEMO_UPDATED_AT} now={DEMO_NOW} />}
       actions={
-        <Suspense fallback={<PeriodActionsRoom />}>
+        <Suspense fallback={<PeriodRoom />}>
           <Actions searchParams={searchParams} />
         </Suspense>
       }
@@ -69,16 +66,9 @@ async function Lead({ searchParams }: { searchParams: SearchParams }) {
   return <LeadRoom>{data.line ? `${data.line} ` : ''}{workspaces.business.audience}</LeadRoom>;
 }
 
-/** The period control and the export of the period's days, each a day's revenue and its revenue by plan. */
+/** The period control. */
 async function Actions({ searchParams }: { searchParams: SearchParams }) {
-  const period = parsePeriod((await searchParams).period);
-  const { data } = await readPeriod(period);
-  return (
-    <>
-      <PeriodSelect value={period} />
-      <ExportButton rows={data.days ? dayRows(data.days.series) : null} filename={`revenue-${period}.csv`} noun="days" one="day" />
-    </>
-  );
+  return <PeriodSelect value={parsePeriod((await searchParams).period)} />;
 }
 
 async function Body({ searchParams }: { searchParams: SearchParams }) {

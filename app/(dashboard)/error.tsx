@@ -25,7 +25,7 @@ export default function DashboardError({ error, retry }: { error: unknown; retry
   const home = items.find((i) => i.href === '/');
   const elsewhere = services ?? home;
   return (
-    <PageFrame kicker="Something failed" title="This view did not load" description="This view could not finish loading. Retry it or open another page.">
+    <PageFrame kicker="Something failed" title="This view did not load">
       <Card className="arrive">
         <EmptyState
           kind="error"

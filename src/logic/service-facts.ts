@@ -37,6 +37,6 @@ export function steady(days: readonly DayService[], band: { p95Under: number; er
   const rate = `${Number((band.errorRateUnder * 100).toFixed(2))}%`;
   return {
     kind: 'steady', inside, of: days.length, outside,
-    text: `${inside} of ${days.length} ${plural(days.length, 'day')} inside the band of p95 under ${band.p95Under} ms and errors under ${rate}${outside.length ? `; outside it on ${list}` : ''}`,
+    text: `${inside} of ${days.length} ${plural(days.length, 'day')} inside the band of p95 under ${band.p95Under}ms and errors under ${rate}${outside.length ? `; outside it on ${list}` : ''}`,
   };
 }

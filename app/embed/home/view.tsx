@@ -25,7 +25,7 @@ export function EmbedHome(p: HomeData) {
       {/* The empty state's API-keys link is withheld here: a host frame is not the place to send someone into the console,
           and the embed cannot ask whether this viewer may read the keys — a Viewer it sent there would land on the
           refusal. The frame's own consolePath is the way back. */}
-      {s.mode === 'fullscreen' || isEmpty(p) ? <HomeBody {...p} finding={p.record} canOpenKeys={false} /> : <Inline {...p} />}
+      {s.mode === 'fullscreen' || isEmpty(p) ? <HomeBody {...p} finding={p.record} lead="card" canOpenKeys={false} /> : <Inline {...p} />}
     </EmbedFrame>
   );
 }
@@ -37,8 +37,11 @@ function Inline(p: HomeData) {
     <Meridian dates={dates} day={p.day}>
       <ShareHome data={p} />
       <Stack className="gap-3">
-        <RevenueCard data={p} dates={dates} finding={p.record} />
-        <Row split="tiles" className="gap-3">
+        {/* The record without its amount: the figure over it already says it, and a card says a number once. */}
+        <RevenueCard data={p} dates={dates} finding={p.record?.replace(/: \S+?(?=, |$)/, '')} inline />
+        {/* In a card the three figures are one line each, a name and its figure (the family's rule 149): what stands under
+            each on the page is a press away, in Expand and in the console. */}
+        <Row split="tiles" className="gap-3 max-md:[&>.card]:!min-h-0 max-md:[&>.card]:!py-2 max-md:[&_[data-tile-line]]:!hidden">
           {companyTiles(p)}
         </Row>
       </Stack>

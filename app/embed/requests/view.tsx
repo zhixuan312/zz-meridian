@@ -33,7 +33,8 @@ export function EmbedRequests(data: RequestsData) {
   const [draft, setDraft] = useSearchDraft(state.q, (q) => set({ q, by: PERSON, page: '1' }));
   const isFiltered = state.q !== '' || state.status !== 'all' || state.method !== 'all' || state.region !== 'all';
   const scope = describeFilters(state);
-  const latest = rows.slice(0, 5);
+  // An agent's card draws four rows at most and counts the rest in its first line (the family's rule 174).
+  const latest = rows.slice(0, 4);
   const query = new URLSearchParams(activeFilters(state)).toString();
   const consolePath = `/requests${query ? `?${query}` : ''}`;
 
@@ -58,6 +59,7 @@ export function EmbedRequests(data: RequestsData) {
           onStateChange={set}
           filtered={isFiltered}
           onClearFilters={clear}
+          count={<>{total.toLocaleString('en-US')} {isFiltered ? 'matching' : 'requests'}</>}
           toolbar={
             <FilterBar
               search={{ value: draft, onChange: setDraft, placeholder: 'Search requests' }}
@@ -93,7 +95,7 @@ export function EmbedRequests(data: RequestsData) {
         {latest.length === 0 ? (
           <EmptyState kind="filtered" layout="inline" title="No requests match" className="px-4 py-4">The tool asked for {scope || 'everything'}; nothing matched.</EmptyState>
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="@container divide-y divide-line">
             {latest.map((r) => (
               <li key={r.id}>
                 <button
@@ -103,10 +105,15 @@ export function EmbedRequests(data: RequestsData) {
                 >
                   <MethodChip method={r.method} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-mono text-xs text-ink">{r.route}</span>
-                    <span className="t-num mt-0.5 block truncate text-xs text-ink-3">{r.customer} · {formatRelative(r.at, asOf)}</span>
+                    {/* A row says its two lines whole: in a narrow host they wrap, and nothing ends in an ellipsis. */}
+                    <span className="block font-mono text-xs text-ink [overflow-wrap:break-word]">{r.route}</span>
+                    {/* A time is one token: its number and its words never part at a line's end. In a narrow host the
+                        latency joins this line, so the route keeps the row's width and breaks nowhere. */}
+                    <span className="t-num mt-0.5 block text-xs text-pretty text-ink-3">
+                      {r.customer}{'\u00a0'}· {formatRelative(r.at, asOf).replace(/ /g, '\u00a0')}<span className="@min-[26rem]:hidden">{'\u00a0'}· {formatDuration(r.latency)}</span>
+                    </span>
                   </span>
-                  <span className={`t-num shrink-0 text-xs ${r.latency > 1000 ? 'font-medium text-warning-ink' : 'text-ink-2'}`}>{formatDuration(r.latency)}</span>
+                  <span className={`t-num shrink-0 text-xs @max-[26rem]:hidden ${r.latency > 1000 ? 'font-medium text-warning-ink' : 'text-ink-2'}`}>{formatDuration(r.latency)}</span>
                   <StatusBadge status={r.status} />
                   <ChevronRight className="size-3.5 shrink-0 text-ink-3 transition-transform group-hover:translate-x-0.5" />
                 </button>

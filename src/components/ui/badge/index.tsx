@@ -4,9 +4,9 @@ import { cn } from '@/lib/cn';
 export type Tone = 'neutral' | 'accent' | 'positive' | 'warning' | 'critical';
 
 const TONE: Record<Tone, string> = {
-  neutral: 'bg-fill-track text-ink-2',
+  neutral: 'bg-fill-track text-ink-2 desk:bg-transparent desk:px-0 desk:font-regular',
   accent: 'bg-accent-tint text-accent-ink',
-  positive: 'bg-positive-tint text-positive-ink',
+  positive: 'bg-positive-tint text-positive-ink desk:bg-transparent desk:px-0 desk:font-regular desk:text-ink-2',
   warning: 'bg-warning-tint text-warning-ink',
   critical: 'bg-critical-tint text-critical-ink',
 };

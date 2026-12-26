@@ -9,9 +9,17 @@
 export const PERIODS = ['7d', '30d', '90d', 'all'] as const;
 export type Period = (typeof PERIODS)[number];
 
+/**
+ * The period the control last showed on a page in this browser, by the page's path: what its place draws while the control itself waits for the
+ * address (a change of period, a page on its way), so the option just pressed stays raised and none is ever dropped.
+ * Nothing on a server and before the first control has drawn.
+ */
+const shown = new Map<string, string>();
+export const periodShown = { get: (path: string): string | null => shown.get(path) ?? null, set: (path: string, p: string) => { shown.set(path, p); } };
+
 /** The picker's own default. Read it with `parsePeriod(undefined)`, which returns this for anything it does not know —
  *  a product's own period context does not need a second constant to start from. */
-const DEFAULT_PERIOD: Period = '30d';
+export const DEFAULT_PERIOD: Period = '30d';
 
 export const PERIOD_LABEL: Record<Period, string> = {
   '7d': 'Last 7 days',

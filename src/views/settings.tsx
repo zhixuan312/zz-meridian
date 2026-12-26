@@ -10,7 +10,6 @@ import { ACCENTS } from '@/lib/preferences';
 import { usePreferences } from '@/components/base/providers';
 import { useAssistantAvailable } from '@/components/base/shell';
 import { FormSection, SettingRow } from '@/components/patterns/form-section';
-import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { AccentSwatches } from '@/components/ui/radio-group';
 import { Segmented } from '@/components/ui/segmented';
@@ -73,7 +72,7 @@ export function SettingsBody({ may, workspace, save, unreadable }: { may: Settin
   useShareView(settingsContext(lines));
   return (
     <Report value={report}>
-    <div className="flex flex-col gap-14">
+    <div className="flex flex-col gap-(--stack-gap)">
       {may.workspaceRead ? (unreadable ? (
         // A read that failed is not an empty workspace: drawing the template's name in an editable field let an Owner
         // press Save and write it over the one the read could not reach. The section says so and offers no form.
@@ -113,7 +112,6 @@ function Workspace({ may, record, save }: { may: SettingsMay; record: WorkspaceV
   return (
     <FormSection
       title="Workspace"
-      description="What this workspace is called. An invitation to join names it."
       dirty={dirty}
       saving={saving}
       error={error}
@@ -141,28 +139,18 @@ function Workspace({ may, record, save }: { may: SettingsMay; record: WorkspaceV
       } : undefined}
       readOnly={!editable}
     >
-      <Field label="Name" error={nameError}>
-        {(p) => <Input {...p} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />}
-      </Field>
-      <AddressValue slug={v.slug} />
+      {/* Every setting is one row: its name and one line on the left, its control or its value on the right. */}
+      <SettingRow label="Name" description="An invitation to join names it.">
+        <div className="w-80 max-w-full">
+          <Input aria-label="Workspace name" aria-invalid={nameError ? true : undefined} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
+          {nameError ? <p role="alert" className="mt-1.5 text-xs text-critical-ink">{nameError}</p> : null}
+        </div>
+      </SettingRow>
+      {/* The address is read and never typed here, so it is a value, whole and wrapping, and not a field that refuses input. */}
+      <SettingRow label="Address" description="Set when the workspace is created, and not changed here.">
+        <p className="font-mono text-xs text-pretty text-ink-2 [overflow-wrap:anywhere]">app.{domain}/{v.slug}</p>
+      </SettingRow>
     </FormSection>
-  );
-}
-
-/**
- * The workspace's address, which is read and never typed here: it is set when the workspace is created. A field that
- * refuses input is the wrong control for it, and a one-line field is narrower than the address on a phone, so the
- * address was cut to "app.zz-meridian.example/zz-meridian-p" with no ellipsis and no way to see the rest. It is a value
- * instead, whole and wrapping, with the label and hint a field would have had. The label is a paragraph rather than a
- * `<label>`: nothing here is labelable, and a `for` pointing at a paragraph names nothing.
- */
-function AddressValue({ slug }: { slug: string }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <p className="text-sm font-medium text-ink">Address</p>
-      <p className="font-mono text-xs text-pretty text-ink-2 [overflow-wrap:anywhere]">app.{domain}/{slug}</p>
-      <p className="text-xs leading-snug text-ink-3">It is set when the workspace is created and is not changed here.</p>
-    </div>
   );
 }
 
@@ -170,8 +158,8 @@ function Appearance() {
   const { prefs, set } = usePreferences();
   useReport('Appearance', `on this device: theme ${prefs.theme}, accent ${prefs.accent}, density ${prefs.density}`);
   return (
-    <FormSection title="Appearance" description={`How ${app.name} looks on this device. It applies at once and is kept on this device only.`}>
-      <SettingRow label="Theme" description="System follows your device.">
+    <FormSection title="Appearance">
+      <SettingRow label="Theme" description="System follows your device. How it looks is kept on this device only.">
         <Segmented
           label="Theme"
           value={prefs.theme}
@@ -219,10 +207,10 @@ function AssistantSection({ available }: { available: Promise<boolean> }) {
   useReport('Assistant', has ? `the assistant is ${prefs.assistant ? 'shown' : 'hidden'} on this device` : 'this product has no assistant');
   if (!has) return null;
   return (
-    <FormSection title="Assistant" description={`The assistant answers questions about ${app.name} and proposes changes for you to approve.`}>
+    <FormSection title="Assistant">
       <Switch
         label="Show the assistant"
-        description="The panel and its launcher in the top bar. Your conversation stays on this device, and hiding the assistant keeps it."
+        description="The panel and the Ask that opens it. Your conversation stays on this device, and hiding the assistant keeps it."
         checked={prefs.assistant}
         onCheckedChange={(on) => { set({ assistant: on }); toast({ tone: 'neutral', title: on ? 'Assistant shown' : 'Assistant hidden' }); }}
       />
@@ -233,17 +221,10 @@ function AssistantSection({ available }: { available: Promise<boolean> }) {
 function Agents() {
   useReport('Agents and MCP', 'every proposed change waits for approval (always on)');
   return (
-    <FormSection
-      title="Agents and MCP"
-      description={`Assistants that open ${app.name}'s views inside a chat. They can read what you can read; they change nothing without you.`}
-    >
-      <div className="flex items-start gap-3 rounded-md border border-line bg-surface-sunk px-3.5 py-3">
-        <Lock className="mt-0.5 size-4 shrink-0 text-ink-3" />
-        <div className="min-w-0">
-          <p className="text-sm font-medium">Every change an assistant proposes waits for approval</p>
-          <p className="t-caption mt-0.5 text-pretty">This is always on. A proposal shows what changes, before and after, and why; nothing runs until a person approves it. A removal is proposed like any other change, marked critical, and runs only when approved.</p>
-        </div>
-      </div>
+    <FormSection title="Agents and MCP">
+      <SettingRow label="Every change an assistant proposes waits for approval" description="A proposal shows what changes, before and after, and why. Nothing runs until a person approves it. An assistant reads only what you can read.">
+        <p className="flex h-(--control-md) items-center gap-2 text-sm text-ink-2"><Lock className="size-3.5 shrink-0 text-ink-3" />Always on</p>
+      </SettingRow>
     </FormSection>
   );
 }

@@ -32,7 +32,7 @@ export type Incident = { id: string; title: string; service: string; severity: '
  * state; a resolved one with how long it lasted. `row` is the compact form for a list of past incidents: the title
  * wraps rather than losing its end.
  */
-export function IncidentCard({ incident, now, variant = 'card', className }: { incident: Incident; now: Date; variant?: 'card' | 'row'; className?: string }) {
+export function IncidentCard({ incident, now, variant = 'card', newest, className }: { incident: Incident; now: Date; variant?: 'card' | 'row' | 'bare'; /** Draw only this many updates, the newest; the incident's own page draws them all. */ newest?: number; className?: string }) {
   const st = STATE[incident.state];
   const sev = SEVERITY[incident.severity];
   const live = incident.state !== 'resolved';
@@ -52,19 +52,23 @@ export function IncidentCard({ incident, now, variant = 'card', className }: { i
     );
   }
 
-  const updates = [...incident.updates].sort((a, b) => b.at.localeCompare(a.at));
+  const updates = [...incident.updates].sort((a, b) => b.at.localeCompare(a.at)).slice(0, newest);
+  const bare = variant === 'bare';
+  const Shell = bare ? 'div' : Card;
+  const Name = bare ? 'h3' : 'h2';
   return (
-    <Card className={cn('overflow-hidden', live && st.border, className)}>
+    <Shell className={cn(bare ? 'min-w-0' : 'overflow-hidden', !bare && live && st.border, className)}>
       {/* The edge's colour is the state's, and the state's word is the badge below; the line says it too, on the pointer,
-          because it is the first thing read and a colour is not a word (issue #94). */}
-      {live ? <span aria-hidden title={st.word} className={cn('absolute inset-x-0 top-0 h-0.5', st.edge)} /> : null}
-      <div className="px-(--card-pad) pt-(--card-pad)">
+          because it is the first thing read and a colour is not a word (issue #94). `bare` is the incident inside a card
+          that already has a title: no card of its own, no edge, and its name a step under the card's. */}
+      {live && !bare ? <span aria-hidden title={st.word} className={cn('absolute inset-x-0 top-0 h-0.5', st.edge)} /> : null}
+      <div className={cn('px-(--card-pad)', bare ? 'pt-2' : 'pt-(--card-pad)')}>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={st.tone} dot>{st.word}</Badge>
           <Badge tone={sev.tone}>{sev.word}</Badge>
           <span className="t-caption ml-auto">{incident.id}</span>
         </div>
-        <h2 className="t-card mt-4 text-pretty">{keepHyphenated(incident.title)}</h2>
+        <Name className={cn('text-pretty', bare ? 'mt-3 text-sm font-semibold' : 't-card mt-4')}>{keepHyphenated(incident.title)}</Name>
         <p className="t-caption mt-1.5">
           {incident.service} · started <time dateTime={incident.started} title={formatDateTime(incident.started)}>{formatRelative(incident.started, now)}</time>
           {lasted !== null ? <> · lasted {formatDuration(lasted)}</> : null}
@@ -92,6 +96,6 @@ export function IncidentCard({ incident, now, variant = 'card', className }: { i
           </li>
         ))}
       </ol>
-    </Card>
+    </Shell>
   );
 }

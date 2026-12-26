@@ -21,7 +21,6 @@ import { Sheet, SheetClose, SheetContent } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { AskAbout } from '@/components/patterns/ask-about';
 import { DataTable, type Column } from '@/components/patterns/data-table';
-import { plural } from '@/lib/format';
 import { formatDate, formatRelative } from '@/lib/format-date';
 import { useLive, type Revisions } from '@/lib/live';
 import { offlineWrite } from '@/lib/kept';
@@ -50,6 +49,9 @@ export function KeysView({ rows, now, revisions, createKey, revokeKey, may = { c
   const [pending, startTransition] = useTransition();
   const [creating, setCreating] = useState(false);
   const [revoking, setRevoking] = useState<PublicKey | null>(null);
+  // The key the question last named: the sheet keeps saying it while it leaves, after the choice is cleared.
+  const [asked, setAsked] = useState<PublicKey | null>(null);
+  if (revoking && revoking !== asked) setAsked(revoking);
   const [fresh, setFresh] = useState<(PublicKey & { secret: string }) | null>(null);
   const [name, setName] = useState('');
   const [env, setEnv] = useState<'live' | 'test'>('live');
@@ -133,7 +135,6 @@ export function KeysView({ rows, now, revisions, createKey, revokeKey, may = { c
 
   return (
     <PageFrame
-      kicker={<>{app.name} · {app.workspace}</>}
       title="API keys"
       description={`Keys let your services call ${app.name}. Each one carries only the scopes it needs.`}
       primary={may.create ? <Button variant="primary" icon={<Plus />} onClick={() => { setCreateError(null); setCreating(true); }}>Create key</Button> : undefined}
@@ -155,7 +156,8 @@ export function KeysView({ rows, now, revisions, createKey, revokeKey, may = { c
             <DataTable
               caption="API keys"
               noun="keys"
-              title={`${shown.length} ${plural(shown.length, 'key')}`}
+              title="Every key"
+              count={shown.length}
               actions={<AskAbout question="What stands out in the API keys, and why?" />}
               rows={shown}
               columns={columns}
@@ -164,7 +166,6 @@ export function KeysView({ rows, now, revisions, createKey, revokeKey, may = { c
             />
           </Tooltip.Provider>
         </div>
-        <p className="t-caption max-w-[72ch]">Keys never expire. To rotate one, create its replacement, move your services to it, then revoke the old key: requests signed with it fail at once.</p>
       </Records>
 
       <Sheet open={creating} onOpenChange={(open) => { if (!open && pending) return; setCreating(open); }}>
@@ -198,12 +199,12 @@ export function KeysView({ rows, now, revisions, createKey, revokeKey, may = { c
       <Dialog open={revoking !== null} onOpenChange={(o) => !o && setRevoking(null)}>
         <DialogContent
           size="sm"
-          title={`Revoke ${revoking?.name ?? 'this key'}?`}
+          title={`Revoke ${(revoking ?? asked)?.name ?? 'this key'}?`}
           description="Requests that use it fail at once with 401. This cannot be undone."
           footer={
             <>
               <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
-              <Button variant="danger" icon={<Trash2 />} disabled={pending} onClick={() => {
+              <Button variant="primary" icon={<Trash2 />} disabled={pending} onClick={() => {
                 const k = revoking!;
                 if (revokingIds.current.has(k.id)) return;
                 revokingIds.current.add(k.id);

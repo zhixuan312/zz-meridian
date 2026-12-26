@@ -6,7 +6,7 @@ import { RecordsSkeleton } from '@/components/templates/records';
 export default function ReleasesLoading() {
   return (
     <LoadingPage {...gatedLoading({ name: 'releases', title: 'Releases' })}>
-      <RecordsSkeleton tiles={3} rows={8} />
+      <RecordsSkeleton tiles={3} rows={9} />
     </LoadingPage>
   );
 }

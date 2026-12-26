@@ -66,11 +66,11 @@ export const GAP = 2, THIN = 1, REST = 36;
  * a value at rest and a category label are set small and tight, an axis tick a little wider, and a tick's gutter carries
  * its own padding. One number for all three would be wrong for two of them.
  */
-export const CH = 6.5;
+export const CH = 7.5;
 /** One character of an axis tick, which the plot's left gutter is measured in. */
-const TICK_CH = 6.4;
+const TICK_CH = 7.8;
 /** One character of a category label under the columns, which decides how many of them fit. */
-const LABEL_CH = 6.2;
+const LABEL_CH = 7.3;
 /**
  * The plot widths past which `n` columns stand another pixel apart, up to `GAP`: each is the width at which every
  * column still has `THIN` of its own. A chart with more columns than room closes its gaps before it outgrows its box,

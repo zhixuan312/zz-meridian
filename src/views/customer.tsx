@@ -1,10 +1,8 @@
 'use client';
 
-import { ArrowRight } from 'lucide-react';
-import Link from 'next/link';
 import { Row, Stack, PageFrame } from '@/components/base/shell';
 import { useShareView } from '@/components/base/use-share-view';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Card, CardBody, CardHeader, CardLink } from '@/components/ui/card';
 import { KeyValue } from '@/components/ui/key-value';
 import { StatusDot } from '@/components/ui/status-dot';
 import { BarList } from '@/components/charts/bar-list';
@@ -22,7 +20,6 @@ import { Unread } from './unread';
 import { requestAddress } from '@/logic/request-context';
 import { CustomerTrail, FactsRoom } from './customer-trail';
 
-const linkClass = 'row-link inline-flex items-center gap-1 font-medium text-ink hover:text-accent-ink';
 /** The log's columns a customer's own requests need: the customer is the page's, so its column is left out. */
 const LATEST_COLUMNS = requestColumns.filter((c) => ['request', 'status', 'latency', 'at'].includes(c.key));
 
@@ -54,24 +51,19 @@ function Standing({ data }: { data: CustomerData }) {
   return (
     <div data-protagonist="Where it stands" className="contents">
       <Card>
-        <CardHeader
-          title={<span className="inline-flex items-center gap-2.5"><StatusDot tone={STATUS_TONE[c.status]} />{standingOf(c)}</span>}
-          description={standingLine(data)}
-          actions={<AskAbout question={`What stands out in ${c.name}'s revenue and requests, and why?`} />}
-          wrap
-          divided
+        <CardHeader title="Where it stands" description={standingLine(data)} actions={<AskAbout question={`What stands out in ${c.name}'s revenue and requests, and why?`} />} divided />
+        <KeyValue
+          columns={3}
+          items={[
+            // An active customer's standing is its one word: the day it joined is said once, under Customer since.
+            { label: 'Status', value: <span className="inline-flex items-center gap-2"><StatusDot tone={STATUS_TONE[c.status]} />{c.status === 'active' ? 'Active' : standingOf(c)}</span>, title: c.status === 'active' ? 'Active' : standingOf(c) },
+            { label: 'Plan', value: c.plan },
+            { label: 'Owner, on our side', value: c.owner },
+            { label: 'Region', value: c.region, mono: true },
+            { label: 'Seats', value: `${c.seats} ${plural(c.seats, 'seat')}` },
+            { label: 'Customer since', value: formatDate(c.joined) },
+          ]}
         />
-        <CardBody className="pt-1">
-          <KeyValue
-            columns={2}
-            items={[
-              { label: 'Owner, on our side', value: c.owner },
-              { label: 'Customer since', value: formatDate(c.joined) },
-              { label: 'Region', value: c.region, mono: true },
-              { label: 'Seats', value: `${c.seats} ${plural(c.seats, 'seat')}` },
-            ]}
-          />
-        </CardBody>
       </Card>
     </div>
   );
@@ -129,7 +121,7 @@ function AsksFor({ data }: { data: CustomerData }) {
       <CardHeader title="What it asks for" description="Its requests by endpoint, over the last 30 complete days" />
       <CardBody>
         {endpoints.length ? (
-          <BarList label="Requests by endpoint" format={formatCompact} items={endpoints.map(([route, n]) => ({ key: route, label: route, value: n }))} />
+          <BarList label="Requests by endpoint" format={formatCompact} limit={4} items={endpoints.map(([route, n]) => ({ key: route, label: route, value: n }))} />
         ) : (
           <p className="py-2 text-sm text-ink-2">No request in the last 30 complete days.</p>
         )}
@@ -155,7 +147,7 @@ function Latest({ data, rows }: { data: CustomerData; rows: NonNullable<Customer
     <DataTable
       title="Its latest requests"
       description={`The newest ${rows.length === 1 ? 'request' : `${rows.length} requests`} from it in the sampled log`}
-      actions={<Link href={requestsOf(c.name)} className={linkClass}>All of them <ArrowRight className="size-3.5" /></Link>}
+      actions={<CardLink href={requestsOf(c.name)} label={`All requests from ${c.name}`} />}
       caption={`The latest requests from ${c.name}`}
       noun="requests"
       rows={rows}
@@ -181,15 +173,20 @@ export function CustomerView(data: CustomerData) {
   return (
     <PageFrame kicker={<CustomerTrail />} back={{ href: '/customers', label: 'Customers' }} name={c.name} title={titleOf(c)} description={<FactsRoom>{facts(data)}</FactsRoom>}>
       <Stack>
-        <Standing data={data} />
+        {/* The band is the page's own figures, so it stands first under the head. */}
         <Row split="tiles">{tiles(data)}</Row>
-        {latest ? (
+        <Standing data={data} />
+        {/* Beside each other only when there are requests to list: a card that says it has none closes after its words, the page's width, and leaves no card beside it half empty. */}
+        {latest && data.latest?.length ? (
           <Row split="1/3">
             <AsksFor data={data} />
             {latest}
           </Row>
         ) : (
-          <AsksFor data={data} />
+          <>
+            <AsksFor data={data} />
+            {latest}
+          </>
         )}
       </Stack>
     </PageFrame>

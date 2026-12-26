@@ -29,7 +29,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // can resolve keeps the thread of no one.
   return (
     <AssistantScope scope={scope}>
-      <AppShell rail={<WorkspaceRail access={access} signOut={signOut} />} bar={<WorkspaceBar access={access} signOut={signOut} />} tools={<ShellAlerts alerts={alerts} />} assistant={assistant}>
+      <AppShell rail={<WorkspaceRail access={access} signOut={signOut} />} bar={<WorkspaceBar access={access} signOut={signOut} />} tools={<ShellAlerts alerts={alerts} />} alerts={<ShellAlerts alerts={alerts} rail />} assistant={assistant}>
         <ConsoleLive scope={scope}>{children}</ConsoleLive>
         <WorkspacePalette access={access} />
       </AppShell>

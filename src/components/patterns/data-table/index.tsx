@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useLeave } from '@/components/base/shell';
+import { useLeave, usePagePrimary } from '@/components/base/shell';
 import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { RotateCw } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -138,6 +138,8 @@ const SELECT = [
 const HIDE: Record<Breakpoint, string> = { sm: '@max-[512px]:hidden', md: '@max-[672px]:hidden', lg: '@max-[896px]:hidden', xl: '@max-[1152px]:hidden' };
 
 /** A cell's few own classes: what its column adds to the table's rules. */
+/** As rows on a phone a record's title is never cut: it wraps whole, since the title is what tells one row from the next. */
+const ROW_TITLE = '@max-[640px]:[&_.truncate]:whitespace-normal @max-[640px]:[&_.truncate]:[overflow-wrap:anywhere]';
 const cellClass = (c: { align?: 'left' | 'right' | 'center'; numeric?: boolean; muted?: boolean; truncate?: boolean; hideBelow?: Breakpoint }) =>
   cn(c.numeric && 't-num', c.align === 'center' && '!text-center', c.muted && 'text-ink-2', c.hideBelow && HIDE[c.hideBelow]);
 
@@ -171,6 +173,7 @@ export function DataTable<R>({
   caption,
   noun = 'rows',
   title,
+  count,
   description,
   actions,
   toolbar,
@@ -207,6 +210,8 @@ export function DataTable<R>({
   noun?: string;
   /** The card's heading, when the table is one card among others on a page: "Claims", "Members". */
   title?: ReactNode;
+  /** How many records the table holds, or how many of them match: it stands right after the title, on its baseline. */
+  count?: ReactNode;
   /** One line under the title: what the rows are, or how they are ordered. */
   description?: ReactNode;
   /** Beside the title: a link to the full view, an export. */
@@ -367,7 +372,7 @@ export function DataTable<R>({
                       const value = c.cell(r);
                       const content = c === titleColumn && onRowOpen ? <button type="button" onClick={() => onRowOpen(r)}>{value}</button> : c === titleColumn && href ? <Link href={href}>{value}</Link> : value;
                       return (
-                        <td key={c.key} role="cell" data-mobile={role} data-first-fact={role === 'fact' && c === facts[0] ? '' : undefined} data-num={c.numeric ? 'num' : c.align === 'right' ? 'true' : undefined} data-hide-below={c.hideBelow} title={c.title ? c.title(r) : c.truncate && (typeof value === 'string' || typeof value === 'number') ? String(value) : undefined} className={cellClass(c) || undefined}>
+                        <td key={c.key} role="cell" data-mobile={role} data-first-fact={role === 'fact' && c === facts[0] ? '' : undefined} data-num={c.numeric ? 'num' : c.align === 'right' ? 'true' : undefined} data-hide-below={c.hideBelow} title={c.title ? c.title(r) : c.truncate && (typeof value === 'string' || typeof value === 'number') ? String(value) : undefined} className={cn(cellClass(c), role === 'title' && ROW_TITLE) || undefined}>
                           {/* The dot that separates two facts, on a phone only — the table has a column for each of
                               them, where a dot would be noise. It leads the fact it separates, in that fact's own
                               cell: each fact is a flex item, so a line that runs out of room wraps whole ones and a
@@ -402,6 +407,7 @@ export function DataTable<R>({
   // in the phone layout (under 640px), and again whenever that container resizes. Above it the rows are columns and
   // nothing is read; a render that leaves the rows and the fact columns alone re-measures nothing.
   const box = useRef<HTMLElement>(null);
+  const primary = usePagePrimary();
   useLayoutEffect(() => {
     const root = box.current;
     const frame = root?.querySelector('table')?.parentElement;
@@ -424,10 +430,25 @@ export function DataTable<R>({
     ro.observe(frame);
     return () => ro.disconnect();
   }, [shown, loading, factKeys]);
+  // On a phone the page's main action ends this head: it adds to this list, so it stands beside the list's name, and
+  // nothing floats over a row. Under a pointer it is in the page's head, and this copy is not drawn.
+  const phonePrimary = primary ? <div data-primary-slot className="-my-1.5 ml-auto self-center lg:hidden [&_button]:min-h-11">{primary}</div> : null;
   return (
     <section ref={box} aria-label={caption} className={cn('card overflow-hidden', className)}>
-      {title ? <CardHeader title={title} description={description} actions={actions} divided={!toolbar} /> : null}
-      {toolbar ? <div className="px-(--card-pad) py-3.5 md:border-b md:border-line">{toolbar}</div> : null}
+      {/* The table's name heads its card, as every card's does. With a toolbar the two share one row under a pointer: the
+          name at its start with the count right after it, on its baseline, and the search and the filters at the row's
+          end. A number that stood after the controls read as the last control's value, so here the count keeps to what
+          it counts; the bar's own copy of it is not drawn. */}
+      {title && toolbar ? (
+        <div data-card-head className="flex flex-col gap-x-6 gap-y-3 px-(--card-pad) py-3.5 md:border-b md:border-line desk:h-13 desk:flex-row desk:items-center desk:py-0">
+          <div className="flex shrink-0 items-baseline gap-2">
+            <h2 className="t-card">{title}</h2>
+            {count !== undefined ? <span data-count className="t-num text-sm whitespace-nowrap text-ink-2">{count}</span> : null}
+            {phonePrimary}
+          </div>
+          <div className={cn('min-w-0 flex-1', count !== undefined && '[&_[data-bar-end]:not(:has(>:not([data-count])))]:hidden [&_[data-count]]:hidden')}>{toolbar}</div>
+        </div>
+      ) : title ? <CardHeader title={title} count={count} description={description} actions={phonePrimary || actions ? <>{actions}{phonePrimary}</> : undefined} divided /> : toolbar ? <div className="px-(--card-pad) py-3.5 md:border-b md:border-line">{toolbar}</div> : null}
       {body}
       {/* The footer stays while any offered size could split the rows: hiding it at total <= size unmounted the size
           control the person had just used, with no way back to a smaller page. The page navigation itself is hidden at

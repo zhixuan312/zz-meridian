@@ -27,7 +27,7 @@ import { ticketsAddress } from './tickets-context';
 /** The days a strip of the band shows, the window the month's figures count, the tickets Work lists and the longest line a tile draws. */
 const STRIP_DAYS = 360;
 const WINDOW_DAYS = 30;
-const WORK_SHOWN = 6;
+const WORK_SHOWN = 7;
 const TILE_LINE = 32;
 /**
  * The characters the line under the title may take: the lead's room (`LeadRoom` in
@@ -72,7 +72,7 @@ function bandFacts(history: readonly DailyPoint[], outside: readonly string[]): 
   const year = yearLine(history, PERIOD_DAYS['30d']!);
   if (year) out.push({ about: 'year', text: year });
   const busiest = history.reduce((m, d) => (d.requests > m.requests ? d : m));
-  out.push({ about: 'busiest', text: `p95 was ${Math.round(busiest.p95)} ms on the busiest day yet, ${formatDate(busiest.date)}` });
+  out.push({ about: 'busiest', text: `p95 was ${Math.round(busiest.p95)}ms on the busiest day yet, ${formatDate(busiest.date)}` });
   const answered = yearFacts(history).find((f) => f.kind === 'total');
   if (answered) out.push({ about: 'answered', text: answered.text });
   return out;

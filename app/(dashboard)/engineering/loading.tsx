@@ -1,33 +1,20 @@
-import { app } from '@/app.config';
 import { DEMO_NOW, DEMO_UPDATED_AT } from '@/data/sample';
 import { Row } from '@/components/base/shell';
 import { Freshness } from '@/components/patterns/freshness';
-import { ChartSkeleton, FeaturedSkeleton, LinesSkeleton, LoadingPage, TableSkeleton, TilesSkeleton } from '@/components/patterns/page-loading';
+import { LoadingPage, NotYet } from '@/components/patterns/page-loading';
 import { gatedLoading } from '@/data/refusal';
 
-/** The thirteen parts of Now, in their shapes, the Featured metric's room first: the page streams them in behind its masthead, and a cold load shows them under the masthead's. */
+/**
+ * Now's first screen, not yet there: the days inside the band, then the services beside the open incident, each a still
+ * card at the height the part has (`NotYet`).
+ */
 export function NowSkeleton() {
   return (
     <>
-      <FeaturedSkeleton />
+      <NotYet h={378} hp={374} />
       <Row split="2/3">
-        <ChartSkeleton height="h-96" />
-        <LinesSkeleton lines={8} />
-      </Row>
-      <ChartSkeleton height="h-28" />
-      <Row split="2/3">
-        <TableSkeleton rows={4} filters={false} />
-        <ChartSkeleton height="h-32" />
-      </Row>
-      <Row split="1/2">
-        <LinesSkeleton lines={8} />
-        <LinesSkeleton lines={8} />
-      </Row>
-      <TableSkeleton rows={7} filters={false} />
-      <TilesSkeleton count={4} />
-      <Row split="2/3">
-        <ChartSkeleton height="h-48" />
-        <LinesSkeleton lines={5} />
+        <NotYet h={467} hp={648} />
+        <NotYet h={467} hp={465} />
       </Row>
     </>
   );
@@ -39,7 +26,7 @@ export function NowSkeleton() {
  */
 export default function NowLoading() {
   return (
-    <LoadingPage {...gatedLoading({ name: 'now', title: 'Now' })} sentence kicker={<>{app.name} · {app.workspace}</>} lead meta={<Freshness updatedAt={DEMO_UPDATED_AT} now={DEMO_NOW} />}>
+    <LoadingPage {...gatedLoading({ name: 'now', title: 'Now' })} sentence lead meta={<Freshness updatedAt={DEMO_UPDATED_AT} now={DEMO_NOW} />}>
       <NowSkeleton />
     </LoadingPage>
   );

@@ -435,8 +435,8 @@ export function TrendChart({
             ) : null}
             {paths.filter((p) => p.s.kind === 'area').map((p) => (
               <linearGradient key={p.s.key} id={`${gid}-${p.s.key}`} x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0" stopColor={SERIES_VAR(p.s.color ?? 'accent')} style={{ stopOpacity: 'var(--chart-area-a)' }} />
-                <stop offset="1" stopColor={SERIES_VAR(p.s.color ?? 'accent')} stopOpacity="0" />
+                <stop offset="0" stopColor={SERIES_VAR(p.s.color ?? 'accent')} style={{ stopOpacity: 'calc(var(--chart-area-a) * 0.4)' }} />
+                <stop offset="1" stopColor={SERIES_VAR(p.s.color ?? 'accent')} style={{ stopOpacity: 'calc(var(--chart-area-a) * 0.4)' }} />
               </linearGradient>
             ))}
           </defs>
@@ -581,7 +581,8 @@ export function TrendChart({
       {widened ? <p ref={widenedBox} data-widened className="absolute top-0 right-0 text-2xs text-ink-3" style={{ left: pad.l }}>{widened}</p> : null}
       {showLegend ? (
         <ul ref={legendBox} aria-hidden className="absolute right-0 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2" style={{ left: pad.l, top: lift }}>
-          {series.map((s, k) => (
+          {/* v3: one series is named by its card; the row then holds only the keys of the marks (the running dash, a marked day). */}
+          {(series.length > 1 ? series : []).map((s, k) => (
             <li key={s.key} className="flex items-center gap-1.5">
               <svg width="14" height="4" className="shrink-0 overflow-visible">
                 {/* Stacked, a part can be the accent at 36% toward the surface — as a 4px line on a light card that is a whisper,
@@ -597,7 +598,7 @@ export function TrendChart({
           {/* A marked day's dot-and-stem, and the running stretch's dash, say what they mean in words here: the caption says
               them too, but a screen reader reads that and the pointer only finds a title. */}
           {marks ? <li data-key-mark className="flex items-center gap-1.5"><svg width="8" height="10" className="shrink-0 overflow-visible"><line x1="4" x2="4" y1="1" y2="9" stroke={marks.tone === 'warning' ? 'var(--warning)' : 'var(--ink-2)'} strokeOpacity={0.45} /><circle cx="4" cy="1" r="2.5" fill={marks.tone === 'warning' ? 'var(--warning)' : 'var(--ink-2)'} stroke="var(--surface)" strokeWidth="1.5" /></svg>{marks.label}</li> : null}
-          {running ? <li data-key-running className="flex items-center gap-1.5"><svg width="14" height="4" className="shrink-0 overflow-visible"><line x1="1" x2="13" y1="2" y2="2" stroke="currentColor" strokeWidth={1.5} strokeDasharray="3 4" strokeLinecap="round" /></svg>{SO_FAR}</li> : null}
+          {running ? <li data-key-running className="flex items-center gap-1.5 desk:hidden"><svg width="14" height="4" className="shrink-0 overflow-visible"><line x1="1" x2="13" y1="2" y2="2" stroke="currentColor" strokeWidth={1.5} strokeDasharray="3 4" strokeLinecap="round" /></svg>{SO_FAR}</li> : null}
           {/* A span is a wash, and a wash with no word is a shape a reader guesses at: each names itself here, as a mark does.
               Two spans of the same name are one legend entry. */}
           {[...new Set(washes.map((w) => w.label))].map((w) => <li key={w} data-key-span className="flex items-center gap-1.5"><svg width="10" height="10" className="shrink-0 overflow-visible"><rect x="1" y="1" width="8" height="8" rx="1" fill="var(--fill-track)" fillOpacity={0.55} stroke="var(--ink-3)" strokeOpacity={0.35} /></svg>{w}</li>)}

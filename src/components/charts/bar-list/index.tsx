@@ -89,7 +89,7 @@ export function BarList({
   // Once the list draws anything beside its rows, its root is a frame around them that takes `className`.
   const framed = !!(levels || past || estimated || pair);
   const list = (
-    <ul aria-label={label} className={cn('flex flex-col gap-3.5', !framed && className)}>
+    <ul data-chart-rows aria-label={label} className={cn('flex flex-col gap-3.5', !framed && className)}>
       {shown.map((it, n) => {
         const hot = it.key === highlight;
         // The row says what it is as well as its share (issue #94): "42.1% of 1,204" on its own never named the row, and

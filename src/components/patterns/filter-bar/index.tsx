@@ -35,6 +35,7 @@ export function FilterBar({
   view,
   result,
   ask,
+  carried,
   setBy,
   onClear,
   className,
@@ -47,6 +48,8 @@ export function FilterBar({
   result?: ReactNode;
   /** Ask about the filtered list (`AskAbout`): it stays in the row at every width, because handing the list to an agent is not a filter. */
   ask?: ReactNode;
+  /** What acts on the list as filtered (an export of it), for the Filters sheet: on a narrow bar it stands there, under the filters it carries. */
+  carried?: ReactNode;
   /** The agent that set the current filters. */
   setBy?: string;
   /** Return every filter (and the search) to its off state. Shown only while something is filtered. */
@@ -84,7 +87,7 @@ export function FilterBar({
           1024px window with the assistant open do not give it, while a 360px phone's bar does. Under 24rem of the bar's
           own width the Filters button is icon-only even on a wider window: with its label a row needs about 314px, so
           a bar of 280-336px (the console with the assistant open a little over 1030px) pushed Ask out. */}
-      <div className="flex min-w-0 items-center gap-2 @max-[20rem]:flex-wrap">
+      <div className="flex min-w-0 items-center gap-2 @max-[20rem]:flex-wrap desk:justify-end">
         {search ? (
           <SearchInput
             size="sm"
@@ -95,7 +98,9 @@ export function FilterBar({
             // A floor, so the hint is never cut to a different word on a 2x display than on a 1x one (issue #93): the bar
             // gave the field whatever five facets left, 129px at a 1440px window on 2x, where the placeholder needs 134.
             // The facets truncate their own labels to make the room.
-            className="min-w-40 flex-1 @max-[20rem]:basis-full @min-[52rem]:max-w-72"
+            // Under a pointer the field is 256 wide where the row has the room, and gives way down to its floor where it
+            // has not (a table's row beside the open assistant), so the row never runs over the title and its count.
+            className="min-w-40 flex-1 @max-[20rem]:basis-full @min-[52rem]:max-w-72 desk:max-w-64!"
           />
         ) : null}
         <div className="flex min-w-0 items-center gap-2 @max-[52rem]:hidden">{selects('sm')}</div>
@@ -119,6 +124,7 @@ export function FilterBar({
               <div className="flex flex-col gap-5">
                 {selects('md', true)}
                 {view ? <div className="border-t border-line pt-5">{view}</div> : null}
+                {carried ? <div className="border-t border-line pt-5 [&>*]:w-full max-sm:[&>*]:min-h-11">{carried}</div> : null}
               </div>
             </SheetContent>
           </Sheet>
@@ -126,11 +132,13 @@ export function FilterBar({
         {onClear && active ? (
           <Button size="sm" variant="ghost" icon={<X />} onClick={onClear} className="@max-[52rem]:hidden">Clear</Button>
         ) : null}
-        <div className="ml-auto flex shrink-0 items-center gap-3">
-          {result ? <span className="t-num text-xs whitespace-nowrap text-ink-3 @max-[60rem]:hidden">{result}</span> : null}
+        {/* Under a pointer the bar ends its card's title row: the controls stand together at the row's end and the count
+            is the last thing in it. */}
+        <div data-bar-end className="ml-auto flex shrink-0 items-center gap-3 desk:ml-0">
           {/* On a narrow bar the view moves into the Filters sheet; a bar with no filters has no sheet, so it stays. */}
           {view ? <div className={cn(filters.length && '@max-[52rem]:hidden')}>{view}</div> : null}
           {ask}
+          {result ? <span data-count className="t-num min-w-8 text-right text-sm whitespace-nowrap text-ink-2 @max-[60rem]:hidden">{result}</span> : null}
         </div>
       </div>
       {setBy && active ? (

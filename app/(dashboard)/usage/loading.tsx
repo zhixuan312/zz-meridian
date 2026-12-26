@@ -1,26 +1,19 @@
-import { app } from '@/app.config';
 import { DEMO_NOW, DEMO_UPDATED_AT } from '@/data/sample';
-import { Row } from '@/components/base/shell';
 import { Freshness } from '@/components/patterns/freshness';
-import { ChartSkeleton, FeaturedSkeleton, LoadingPage } from '@/components/patterns/page-loading';
+import { LoadingPage, NotYet } from '@/components/patterns/page-loading';
 import { gatedLoading } from '@/data/refusal';
-import { PeriodActionsRoom } from '@/views/period-actions';
+import { PeriodRoom } from '@/views/period-actions';
 
-/** The parts of Usage, in their shapes, the Featured metric's room first: the page streams them in behind its masthead, and a cold load shows them under the masthead's. */
+/**
+ * Usage's first screen, not yet there: the requests card, the year a day a cell, and the period counted, each a still
+ * card at the height the part has (`NotYet`).
+ */
 export function UsageSkeleton() {
   return (
     <>
-      <FeaturedSkeleton />
-      <ChartSkeleton height="h-36" />
-      <Row split="1/3">
-        <ChartSkeleton height="h-48" />
-        <ChartSkeleton height="h-64" />
-      </Row>
-      <Row split="1/2">
-        <ChartSkeleton height="h-44" />
-        <ChartSkeleton height="h-44" />
-      </Row>
-      <ChartSkeleton height="h-16" />
+      <NotYet h={346} hp={337} />
+      <NotYet h={268} hp={253} />
+      <NotYet h={206} hp={305} />
     </>
   );
 }
@@ -34,10 +27,9 @@ export default function UsageLoading() {
     <LoadingPage
       {...gatedLoading({ name: 'usage', title: 'Usage' })}
       sentence
-      kicker={<>{app.name} · {app.workspace}</>}
       lead
       meta={<Freshness updatedAt={DEMO_UPDATED_AT} now={DEMO_NOW} />}
-      actions={<PeriodActionsRoom />}
+      actions={<PeriodRoom />}
     >
       <UsageSkeleton />
     </LoadingPage>

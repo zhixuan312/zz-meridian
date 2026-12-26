@@ -1,18 +1,17 @@
 import { Suspense } from 'react';
 import { PageFrame } from '@/components/base/shell';
-import { ExportButton } from '@/components/patterns/export-button';
 import { Freshness } from '@/components/patterns/freshness';
+import { HeadStatus } from '@/components/patterns/head-status';
 import { PeriodSelect } from '@/components/patterns/period-select';
 import { HomeBody } from '@/views/home';
-import { PeriodActionsRoom } from '@/views/period-actions';
+import { PeriodRoom } from '@/views/period-actions';
 import { gate, gatedMetadata, may } from '@/data/access';
 import { RefusalScreen } from '@/views/refusal';
 import { DEMO_NOW, DEMO_UPDATED_AT } from '@/data/sample';
-import { dayRows } from '@/logic/home-context';
 import { homeTool } from '@/logic/tools';
 import { cache } from 'react';
 import { parsePeriod, type Period } from '@/lib/period';
-import { app, workspaces } from '@/app.config';
+import { workspaces } from '@/app.config';
 import { Busy, LeadRoom } from '@/components/patterns/page-loading';
 import { HomeSkeleton } from './loading';
 
@@ -46,7 +45,6 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
   if (denied) return RefusalScreen(denied);
   return (
     <PageFrame
-      kicker={<>{app.name} · {app.workspace}</>}
       name="Home"
       title={<Title searchParams={searchParams} />}
       description={
@@ -56,7 +54,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
       }
       meta={<Freshness updatedAt={DEMO_UPDATED_AT} now={DEMO_NOW} />}
       actions={
-        <Suspense fallback={<PeriodActionsRoom />}>
+        <Suspense fallback={<PeriodRoom />}>
           <Actions searchParams={searchParams} />
         </Suspense>
       }
@@ -68,9 +66,18 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
   );
 }
 
-/** The page's title, worked out by the read from the period's figures: a sentence, or nothing when it could not be, and the frame then heads the page by its name. */
+/**
+ * The page's title, worked out by the read from the period's figures: a sentence, or nothing when it could not be, and
+ * the frame then heads the page by its name. v4, under a pointer: the Tile states the period's record, so the head's one
+ * line says only what is not normal now, with its dot and the way to it, and nothing when every service is operational.
+ */
 async function Title({ searchParams }: { searchParams: SearchParams }) {
-  return (await readHome(searchParams)).data.head.title;
+  const { data } = await readHome(searchParams);
+  const title = data.head.title;
+  const unwell = data.services?.unwell;
+  // v5: the Tile states the record on every size, so the head's line is only what is not normal, and nothing otherwise.
+  if (!title || !unwell) return null;
+  return <HeadStatus href={data.engineering.href}>{unwell[0].toUpperCase()}{unwell.slice(1)}</HeadStatus>;
 }
 
 /** The line under the title, worked out by the read: the customers, the period's requests and their change, gross margin for a person who may read it, and the services, each one that is not operational named. Then who Main is for. */
@@ -81,12 +88,8 @@ async function Lead({ searchParams }: { searchParams: SearchParams }) {
 
 async function Actions({ searchParams }: { searchParams: SearchParams }) {
   const { data } = await readHome(searchParams);
-  return (
-    <>
-      <PeriodSelect value={data.period} />
-      <ExportButton rows={data.totals ? dayRows(data.series) : null} filename={`home-${data.period}.csv`} noun="days" one="day" />
-    </>
-  );
+  // Home is read, not taken away: the period's days are exported from Revenue and Usage, whose pages they are.
+  return <PeriodSelect value={data.period} />;
 }
 
 async function Body({ searchParams }: { searchParams: SearchParams }) {

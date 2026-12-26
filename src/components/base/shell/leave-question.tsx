@@ -18,7 +18,7 @@ export function LeaveQuestion({ onStay, onLeave }: { onStay: () => void; onLeave
         footer={
           <>
             <Button variant="ghost" onClick={onStay}>Stay</Button>
-            <Button variant="danger" onClick={onLeave}>Leave</Button>
+            <Button variant="primary" onClick={onLeave}>Leave</Button>
           </>
         }
       />

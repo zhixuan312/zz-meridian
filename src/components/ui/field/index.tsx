@@ -51,7 +51,7 @@ export function Field({
       <div className="flex min-h-5 items-baseline gap-2">
         <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium text-ink">
           {label}
-          {required ? <span aria-hidden className="ml-0.5 text-critical-ink">*</span> : null}
+          {required ? <span aria-hidden className="ml-0.5 text-ink-3">*</span> : null}
         </label>
         {optional ? <span className="text-xs text-ink-3">Optional</span> : null}
         {action ? <span className="ml-auto text-xs">{action}</span> : null}

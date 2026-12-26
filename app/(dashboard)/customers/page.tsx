@@ -1,5 +1,4 @@
 import { Suspense } from 'react';
-import { app } from '@/app.config';
 import { PageFrame } from '@/components/base/shell';
 import { gate, gatedMetadata } from '@/data/access';
 import { RefusalScreen } from '@/views/refusal';
@@ -24,14 +23,13 @@ export default async function CustomersPage() {
   if (denied) return RefusalScreen(denied);
   return (
     <PageFrame
-      kicker={<>{app.name} · {app.workspace}</>}
       title="Customers"
       description="Who is calling the API, on which plan, and the revenue each brought in the last 30 days."
     >
       <Suspense
         fallback={
           <Busy name="customers">
-            <RecordsSkeleton tiles={3} rows={8} />
+            <RecordsSkeleton tiles={3} rows={16} />
           </Busy>
         }
       >

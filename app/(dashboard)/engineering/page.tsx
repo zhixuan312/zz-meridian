@@ -1,5 +1,6 @@
 import { Suspense, cache } from 'react';
-import { app, workspaces } from '@/app.config';
+import { HeadStatus } from '@/components/patterns/head-status';
+import { workspaces } from '@/app.config';
 import { gate, gatedMetadata } from '@/data/access';
 import { RefusalScreen } from '@/views/refusal';
 import { DEMO_NOW, DEMO_UPDATED_AT } from '@/data/sample';
@@ -30,7 +31,6 @@ export default async function NowPage() {
   if (denied) return RefusalScreen(denied);
   return (
     <PageFrame
-      kicker={<>{app.name} · {app.workspace}</>}
       name="Now"
       title={<Title />}
       description={
@@ -49,7 +49,11 @@ export default async function NowPage() {
 
 /** The page's title, worked out by the read: what is wrong first, then what is in testing; nothing with no service yet, and the frame then heads the page by its name. */
 async function Title() {
-  return (await readNow()).data.head.title;
+  const { data } = await readNow();
+  const title = data.head.title;
+  // v4, under a pointer: a title that reports a service that is not operational carries the state's dot and leads to the services.
+  if (!title || !/degraded|down|outage|unavailable/i.test(title)) return title;
+  return <HeadStatus href="/services">{title}</HeadStatus>;
 }
 
 /** The line under the title, worked out by the read: the open incident's updates timed from its start, the services and the days inside the band. Then who Engineering is for. */

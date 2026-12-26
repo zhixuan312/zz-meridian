@@ -7,7 +7,7 @@ import { RecordsSkeleton } from '@/components/templates/records';
 export default function KeysLoading() {
   return (
     <LoadingPage {...gatedLoading({ name: 'API keys', title: 'API keys' })}>
-      <RecordsSkeleton rows={5} filters={false} />
+      <RecordsSkeleton rows={5} />
       <Skeleton className="h-3 w-96 max-w-full" />
     </LoadingPage>
   );

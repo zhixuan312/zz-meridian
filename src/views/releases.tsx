@@ -38,6 +38,7 @@ export function ReleasesView({ rows, now, revisions }: { rows: ReleaseRow[]; now
   const clear = () => set({ q: '', state: 'all', environment: 'all', page: '1' });
   const { live, ready, testing } = releaseFigures(rows);
   const liveIds = new Set(live.map((r) => r.id));
+  const versions = (of: ReleaseRow[]) => (of.length ? of.map((r) => r.version).join(' · ') : 'None');
 
   const columns: Column<ReleaseRow>[] = [
     {
@@ -46,7 +47,8 @@ export function ReleasesView({ rows, now, revisions }: { rows: ReleaseRow[]; now
         <span className="flex min-w-0 flex-col">
           <span className="flex items-center gap-2">
             <span className="truncate font-medium">{r.version}</span>
-            {liveIds.has(r.id) ? <Badge tone="positive">Live</Badge> : null}
+            {/* The tag is a pixel taller than the line it stands on: it takes the line's height, so a live release's row is as high as any other. */}
+            {liveIds.has(r.id) ? <Badge tone="positive" className="-my-px">Live</Badge> : null}
           </span>
           <span className="t-caption truncate">{r.service} · {capitalise(r.environment)}</span>
         </span>
@@ -77,9 +79,10 @@ export function ReleasesView({ rows, now, revisions }: { rows: ReleaseRow[]; now
       empty={!rows.length}
       summary={
         <>
-          <MetricTile label={M.live.label} value={live.length} format={(n) => String(n)} hint={M.live.hint} emphasis />
-          <MetricTile label={M.ready.label} value={ready} format={(n) => String(n)} hint={M.ready.hint} />
-          <MetricTile label={M.testing.label} value={testing} format={(n) => String(n)} hint={M.testing.hint} />
+          {/* Every cell of the band says one thing under its figure: which versions. */}
+          <MetricTile label={M.live.label} value={live.length} format={(n) => String(n)} hint={M.live.hint} note={versions(live)} emphasis />
+          <MetricTile label={M.ready.label} value={ready} format={(n) => String(n)} hint={M.ready.hint} note={versions(rows.filter((r) => stageOf(r) === 'ready'))} />
+          <MetricTile label={M.testing.label} value={testing} format={(n) => String(n)} hint={M.testing.hint} note={versions(rows.filter((r) => stageOf(r) === 'testing'))} />
         </>
       }
     >
@@ -89,6 +92,7 @@ export function ReleasesView({ rows, now, revisions }: { rows: ReleaseRow[]; now
           <DataTable
             caption="Releases"
             noun="releases"
+            title="Every release"
             rows={matching}
             columns={columns}
             rowKey={(r) => r.id}
@@ -97,6 +101,7 @@ export function ReleasesView({ rows, now, revisions }: { rows: ReleaseRow[]; now
             onStateChange={set}
             filtered={isFiltered}
             onClearFilters={clear}
+            count={isFiltered ? <>{matching.length} of {rows.length}</> : rows.length}
             toolbar={
               <FilterBar
                 ask={<AskAbout question={isFiltered ? `What do the releases ${filters} have in common, and why?` : 'What stands out in the releases, and why?'} />}
@@ -105,7 +110,7 @@ export function ReleasesView({ rows, now, revisions }: { rows: ReleaseRow[]; now
                   { key: 'state', label: 'State', value: f.state, onChange: (state) => set({ state, page: '1' }), options: [{ value: 'all', label: 'All' }, ...(['testing', 'ready', 'released'] as const).map((w) => ({ value: w, label: STAGE_LABEL[w] }))] },
                   { key: 'environment', label: 'Environment', value: f.environment, onChange: (environment) => set({ environment, page: '1' }), options: [{ value: 'all', label: 'All' }, { value: 'staging', label: 'Staging' }, { value: 'production', label: 'Production' }] },
                 ]}
-                result={<>{matching.length} of {rows.length}</>}
+                result={isFiltered ? <>{matching.length} of {rows.length}</> : rows.length}
                 onClear={clear}
               />
             }

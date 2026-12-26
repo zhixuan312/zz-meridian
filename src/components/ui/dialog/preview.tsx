@@ -73,7 +73,7 @@ export default function DialogPreview() {
           <Panel
             title="Revoke this key?"
             description="Requests signed with zzm_live_7Hc2…q91 will fail with 401 at once. This cannot be undone."
-            footer={<><Button variant="ghost">Cancel</Button><Button variant="danger">Revoke key</Button></>}
+            footer={<><Button variant="ghost">Cancel</Button><Button variant="primary">Revoke key</Button></>}
           >
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 rounded-md bg-surface-sunk px-4 py-3 text-sm">
               <dt className="text-ink-3">Key</dt><dd title="zzm_live_7Hc2…q91" className="truncate font-mono text-xs leading-5">zzm_live_7Hc2…q91</dd>
@@ -111,7 +111,7 @@ export default function DialogPreview() {
       <Specimen label="Live" note="Opens centred; on phones it rises from the bottom as a sheet.">
         <Dialog>
           <DialogTrigger asChild><Button>Open dialog</Button></DialogTrigger>
-          <DialogContent title="Revoke this key?" description="Requests signed with it will fail with 401 at once." footer={<><DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose><DialogClose asChild><Button variant="danger">Revoke key</Button></DialogClose></>}>
+          <DialogContent title="Revoke this key?" description="Requests signed with it will fail with 401 at once." footer={<><DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose><DialogClose asChild><Button variant="primary">Revoke key</Button></DialogClose></>}>
             <p className="t-small text-ink-2">Any service still using it will need a new key.</p>
           </DialogContent>
         </Dialog>

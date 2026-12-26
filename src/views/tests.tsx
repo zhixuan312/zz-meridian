@@ -37,6 +37,7 @@ export function TestsView({ rows, now, revisions }: { rows: RunRow[]; now: strin
   useShareView(testsContext(rows, now, f));
   const clear = () => set({ q: '', state: 'all', release: '', runs: 'all', page: '1' });
   const { latest, failing, skipped } = testFigures(rows);
+  const which = (runs: RunRow[]) => (runs.length ? `${capitalise(runs[0].suite)} on ${runs[0].endpointId}${runs.length > 1 ? ` and ${runs.length - 1} more` : ''}` : 'None');
 
   const columns: Column<RunRow>[] = [
     {
@@ -75,23 +76,21 @@ export function TestsView({ rows, now, revisions }: { rows: RunRow[]; now: strin
       empty={!rows.length}
       summary={
         <>
-          <MetricTile label={M.latest.label} value={latest.length} format={(n) => String(n)} hint={M.latest.hint} emphasis />
-          <MetricTile label={M.failing.label} value={failing.length} format={(n) => String(n)} hint={M.failing.hint} />
-          <MetricTile label={M.skipped.label} value={skipped.length} format={(n) => String(n)} hint={M.skipped.hint} />
+          {/* Every cell of the band says one thing under its figure: out of how many, and which. */}
+          <MetricTile label={M.latest.label} value={latest.length} format={(n) => String(n)} hint={M.latest.hint} note={`of ${rows.length} runs kept`} emphasis />
+          <MetricTile label={M.failing.label} value={failing.length} format={(n) => String(n)} hint={M.failing.hint} note={which(failing)} />
+          <MetricTile label={M.skipped.label} value={skipped.length} format={(n) => String(n)} hint={M.skipped.hint} note={which(skipped)} />
         </>
       }
     >
-      {f.release ? (
-        <p className="t-caption max-w-[72ch]">
-          Runs of {of ? `${of.version} (${of.service}, ${of.environment})` : f.release}. <Link href="/tests" className="underline">All runs</Link>
-        </p>
-      ) : null}
       {/* The page's protagonist, the list, marked on a wrapper whose display is `contents`. */}
       <div data-protagonist="Verification runs" className="contents">
         <Tooltip.Provider delayDuration={300} skipDelayDuration={120}>
           <DataTable
             caption="Verification runs"
             noun="runs"
+            // Runs of one release name the table; Clear in its filters returns to every run.
+            title={f.release ? `Runs of ${of ? `${of.version}, ${of.service}` : f.release}` : 'Every run'}
             rows={matching}
             columns={columns}
             rowKey={(r) => r.id}
@@ -100,6 +99,7 @@ export function TestsView({ rows, now, revisions }: { rows: RunRow[]; now: strin
             onStateChange={set}
             filtered={isFiltered}
             onClearFilters={clear}
+            count={isFiltered ? <>{matching.length} of {rows.length}</> : rows.length}
             toolbar={
               <FilterBar
                 ask={<AskAbout question={isFiltered ? `What do the verification runs ${filters} have in common, and why?` : 'What stands out in the verification runs, and why?'} />}
@@ -109,7 +109,7 @@ export function TestsView({ rows, now, revisions }: { rows: RunRow[]; now: strin
                   // What the tiles count: the latest run of each verification, without the runs it replaced.
                   { key: 'runs', label: 'Runs', value: f.runs, onChange: (runs) => set({ runs, page: '1' }), options: [{ value: 'all', label: 'All' }, { value: 'latest', label: 'Latest of each' }] },
                 ]}
-                result={<>{matching.length} of {rows.length}</>}
+                result={isFiltered ? <>{matching.length} of {rows.length}</> : rows.length}
                 onClear={clear}
               />
             }

@@ -73,9 +73,8 @@ export default function MotionPreview() {
           <State key={c.name} label={`${c.name} · ${c.use}`}><Curve v={c.v} /></State>
         ))}
       </Specimen>
-      <Specimen label="Loops" note="Three things loop, and only three, each while something waits: a spinner's ring, a skeleton's shimmer and a live dot's pulse.">
+      <Specimen label="Loops" note="Two things loop, and only two, each while something waits: a spinner's ring and a live dot's pulse.">
         <State label="spin · a ring while it waits"><span className="spin block size-4 rounded-full border-2 border-current border-r-transparent" /></State>
-        <State label="shimmer · a skeleton"><span className="shimmer block h-3 w-32 rounded-sm" /></State>
         <State label="pulse · a fresh dot"><span className="pulse block size-2 rounded-full bg-positive" /></State>
       </Specimen>
       <Specimen label="Reduced motion" note="Every duration and delay collapses; arrivals show their final state outright; all three loops stop.">

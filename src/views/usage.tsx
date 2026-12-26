@@ -6,21 +6,20 @@ import { useState } from 'react';
 import { app } from '@/app.config';
 import { Row, Stack } from '@/components/base/shell';
 import { useShareView } from '@/components/base/use-share-view';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Segmented } from '@/components/ui/segmented';
-import { StatusDot } from '@/components/ui/status-dot';
 import { BarList } from '@/components/charts/bar-list';
 import { ColumnChart } from '@/components/charts/column-chart';
 import { CompositionBar } from '@/components/charts/composition-bar';
 import { Heatmap } from '@/components/charts/heatmap';
 import { Meridian, useMeridianIndex } from '@/components/charts/meridian';
-import { SO_FAR, TrendChart } from '@/components/charts/trend-chart';
+import { TrendChart } from '@/components/charts/trend-chart';
+import { SentenceRows } from '@/components/patterns/sentence-rows';
 import { FeaturedMetric } from '@/components/patterns/featured-metric';
 import type { UsageFigures } from '@/data/usage';
-import { AXIS_FORMATTERS, changeOf, formatCompact, formatDuration, plural } from '@/lib/format';
-import { formatDate, formatShortDate } from '@/lib/format-date';
+import { AXIS_FORMATTERS, changeOf, formatCompact, formatDuration } from '@/lib/format';
+import { formatDate } from '@/lib/format-date';
 import { PERIOD_LABEL } from '@/lib/period';
 import { useLive, type Revisions } from '@/lib/live';
 import { ASKED, STATUS_COLOR, USAGE_PARTS as P, WHEN, usageContext, type UsageData, type When } from '@/logic/usage-context';
@@ -58,8 +57,6 @@ function Requests({ data, days, dates }: { data: UsageData; days: Days; dates: s
         points={points}
         format={formatCompact}
         delta={changeOf(totals.current.requests, totals.previous?.requests) ?? undefined}
-        caption={series.length ? `${totals.current.requests.toLocaleString('en-US')} requests over the ${series.length} complete ${plural(series.length, 'day')} to ${formatDate(series.at(-1)!.date)}, ${app.timezone}.${running ? ` ${SO_FAR}` : ''}` : undefined}
-        finding={data.record ? { text: data.record } : undefined}
         pointLabel={(date) => (running && date === running.date ? `${formatDate(date)} · so far` : formatDate(date))}
       >
         {series.length ? <TrendChart height="fill" label="Requests a day, the period" dates={dates} running={running !== null} series={[{ key: 'requests', label: 'Requests', values: points, kind: 'area' }]} /> : null}
@@ -68,16 +65,14 @@ function Requests({ data, days, dates }: { data: UsageData; days: Days; dates: s
   );
 }
 
-/** A year of requests, a day a cell: every complete day kept and the day in progress, joined to the page's Meridian, the busiest day as its badge. */
+/** A year of requests, a day a cell: every complete day kept and the day in progress, joined to the page's Meridian. The busiest day is a fact of the period, counted below, so the card repeats it in no badge. */
 function Year({ calendar }: { calendar: Calendar }) {
-  const { busiest } = calendar;
   return (
     <Card>
       <CardHeader
         title={P.year}
         wrap
         description={`Every complete day kept, a column a week, ${app.timezone}. Point at a day of the period and the chart above reads it.`}
-        actions={busiest ? <Badge tone="accent">Busiest: {formatShortDate(busiest.date)}, {formatCompact(busiest.value)}</Badge> : null}
       />
       <CardBody>
         <Heatmap days={calendar.days} running={calendar.running} scale="max" meridian label="Requests a day, every day kept" format={formatCompact} />
@@ -94,14 +89,7 @@ function Counted({ data }: { data: UsageData }) {
       <CardHeader title={P.counted} description="Each found by a rule over every complete day kept" />
       <CardBody>
         {facts.length ? (
-          <ul className="flex flex-col">
-            {facts.map((f) => (
-              <li key={f.text} className="flex min-w-0 items-start gap-2.5 border-b border-line py-3 text-sm last:border-0">
-                <StatusDot tone="neutral" className="mt-[0.45em]" />
-                <span className="min-w-0 text-pretty text-ink-2">{f.text}</span>
-              </li>
-            ))}
-          </ul>
+          <SentenceRows rows={facts.map((f) => ({ key: f.text, label: `${f.kind[0].toUpperCase()}${f.kind.slice(1)}`, text: f.text }))} />
         ) : (
           <p className="py-2 text-sm text-ink-2">No record and no first falls in this period.</p>
         )}
@@ -126,7 +114,7 @@ function WhenTheyCome({ figures }: { figures: UsageFigures }) {
       <CardBody className="flex flex-col gap-4">
         <Segmented label="Count when they come" size="sm" value={when} onChange={setWhen} options={WHEN} />
         {when === 'hour' ? (
-          <ColumnChart columns={figures.hours} highlight={busiest?.key} highlightLabel={busiest ? 'The busiest hour' : undefined} format={formatCompact} axisFormat={AXIS_FORMATTERS.count} label="Requests by hour of day" labelEvery={6} height={220} />
+          <ColumnChart columns={figures.hours} highlight={busiest?.key} highlightLabel={busiest ? 'The busiest hour' : undefined} format={formatCompact} axisFormat={AXIS_FORMATTERS.count} label="Requests by hour of day" labelEvery={6} height={176} />
         ) : (
           <Heatmap values={figures.heat} timezone={app.timezone} scale="quantile" label="Requests by weekday and hour" format={formatCompact} />
         )}
@@ -214,11 +202,9 @@ export function UsageBody(data: UsageData & { revisions?: Revisions; canOpenKeys
       <Stack>
         {days ? <Requests data={data} days={days} dates={dates} /> : <Unread title="Requests" what="the days" />}
         {calendar ? <Year calendar={calendar} /> : <Unread title={P.year} what="the history" />}
+        {calendar && days ? <Counted data={data} /> : <Unread title={P.counted} what={calendar ? 'the days' : 'the history'} />}
+        {figures ? <WhenTheyCome figures={figures} /> : <Unread title={P.when} what="the hours and the regions" />}
         <Row split="1/3">
-          {calendar && days ? <Counted data={data} /> : <Unread title={P.counted} what={calendar ? 'the days' : 'the history'} />}
-          {figures ? <WhenTheyCome figures={figures} /> : <Unread title={P.when} what="the hours and the regions" />}
-        </Row>
-        <Row split="1/2">
           {figures ? <WhereFrom figures={figures} /> : <Unread title={P.where} what="the hours and the regions" />}
           {endpoints ? <Asked endpoints={endpoints} /> : <Unread title={P.asked} what="the endpoints" />}
         </Row>

@@ -16,18 +16,37 @@ export type KeyValueItem = {
  * Facts about one thing, label and value per row, divided by hairlines: a request's method and status, a key's
  * scope and last use. Labels are quiet, values carry the reading; numbers are tabular so a column lines up.
  *
- * Two columns are counted from the list's own width, never the window's: a card beside another is narrow in a wide
- * window, and two columns there left each value some 50px. A value the row cuts keeps the whole of itself in its title.
+ * `columns={3}` is for a card the width of the page: each fact is a cell, its label over its value, three to a row on
+ * the page's columns with a hairline between cells (src/styles/v7.css, `[data-cols]`); under a finger the cells are
+ * rows. The list then pads itself, so it stands straight inside its card with no body around it. A value a row or a
+ * cell cuts keeps the whole of itself in its title.
  */
-export function KeyValue({ items, columns = 1, className }: { items: KeyValueItem[]; columns?: 1 | 2; className?: string }) {
+export function KeyValue({ items, columns = 1, className }: { items: KeyValueItem[]; columns?: 1 | 3; className?: string }) {
+  if (columns === 3) {
+    return (
+      <dl data-cols="3" className={cn('min-w-0 px-(--card-pad) touch:divide-y touch:divide-line', className)}>
+        {items.map((it, i) => {
+          const unknown = it.value === null || it.value === undefined || it.value === '';
+          return (
+            <div key={i} className="min-w-0 py-3">
+              <dt className="truncate text-xs leading-5 text-ink-3">{it.label}</dt>
+              <dd title={unknown ? undefined : (it.title ?? (typeof it.value === 'string' || typeof it.value === 'number' ? String(it.value) : undefined))} className={cn('t-num truncate text-sm leading-5 text-ink', it.mono && 'font-mono text-xs')}>
+                {unknown ? <span className="text-ink-3">—</span> : it.value}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    );
+  }
   return (
     <div className={cn('@container min-w-0', className)}>
-      <dl className={cn('grid min-w-0 grid-cols-1', columns === 2 && '@min-[40rem]:grid-cols-2 @min-[40rem]:gap-x-8')}>
+      <dl className="grid min-w-0 grid-cols-1">
         {items.map((it, i) => {
           // An unknown value is a dash, never a blank row or a "0" that was not measured.
           const unknown = it.value === null || it.value === undefined || it.value === '';
           return (
-            <div key={i} className={cn('flex min-h-11 min-w-0 items-center gap-4 border-b border-line py-2.5 last:border-0', columns === 2 && '@min-[40rem]:[&:nth-last-child(2):nth-child(odd)]:border-0')}>
+            <div key={i} className="flex min-h-11 min-w-0 items-center gap-4 border-b border-line py-2.5 last:border-0">
               <dt className="w-32 shrink-0 text-sm text-ink-3">{it.label}</dt>
               {/* The row's action is part of its value's definition: a `dl` row group may hold only a `dt` and its
                   `dd`s, and the button sat beside the value as a third child of the row. */}

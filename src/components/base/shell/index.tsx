@@ -1,12 +1,14 @@
 'use client';
 
-import { Children, Suspense, createContext, use, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode, type Ref, type RefObject } from 'react';
-import { ChevronDown, ChevronLeft } from 'lucide-react';
+import { Children, Suspense, createContext, use, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode, type Ref, type RefObject } from 'react';
+import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import * as appConfig from '@/app.config';
 import type { NavGroup } from '@/lib/app-contract';
 import { cn } from '@/lib/cn';
+import { AboutPage } from '@/components/patterns/about-page';
+import { AboutNote } from '@/components/ui/card';
 import { usePreferences } from '@/components/base/providers';
 import { ConsoleSurface } from '@/components/base/surface';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,7 +19,9 @@ import dynamic from 'next/dynamic';
 // The launcher and the panel are two chunks, and that is the point: the launcher is the only part a page draws while the
 // panel is closed, so importing both from the barrel put `useChat`, the AI SDK and a markdown renderer — 448 KB in one
 // adopter's build, issue #7 — into every page that carries a button nobody had pressed.
-const AssistantColumn = dynamic(() => import('@/components/patterns/assistant').then((m) => m.AssistantColumn));
+// The panel's chunk is not in a page's first load: it is asked for as soon as a press is likely (the pointer over Ask, its focus, a finger on it).
+const loadAssistant = () => import('@/components/patterns/assistant');
+type AssistantColumnPart = Awaited<ReturnType<typeof loadAssistant>>['AssistantColumn'];
 const AssistantLauncher = dynamic(() => import('@/components/patterns/assistant/launcher').then((m) => m.AssistantLauncher));
 // The question the leave guard asks is the same kind of code: a dialog and two buttons that most pages never show. With it
 // in the shell's own file every Atlas page downloaded them (25 to 29 KB of first-load JS, measured), so it is a chunk of
@@ -47,13 +51,20 @@ const LeaveQuestion = dynamic(loadLeaveQuestion);
  * reading, 832px and centred, for one long document).
  */
 
-const ShellCtx = createContext<{ tools: ReactNode; assistant: Promise<boolean> }>({ tools: null, assistant: Promise.resolve(false) });
+const ShellCtx = createContext<{ tools: ReactNode; ask: ReactNode; alerts: ReactNode; assistant: Promise<boolean> }>({ tools: null, ask: null, alerts: null, assistant: Promise.resolve(false) });
 
 /**
  * The leave guard. Something on the page that holds unsaved changes says so with `useUnsavedChanges`; while any does, the
  * shell holds a plain click on a link and a navigation that code starts through `useLeave`, and asks first. Outside a
  * shell (a card's preview, an embed, a test that draws a form alone) nothing is registered and `leave(go)` runs `go`.
  */
+const PrimaryCtx = createContext<ReactNode>(null);
+/** A page's main action, for a list to stand at the end of its own head on a phone, in an element marked
+ *  `data-primary-slot`: where a page has one, the frame draws no floating copy (src/styles/v7.css). */
+export function usePagePrimary(): ReactNode {
+  return useContext(PrimaryCtx);
+}
+
 const LeaveCtx = createContext<{ hold: () => () => void; leave: (go: () => void) => void }>({ hold: () => () => {}, leave: (go) => go() });
 
 /** Holds navigation while a local draft differs from its last confirmed record; this is not proof that a request did not commit. */
@@ -128,21 +139,26 @@ function useLeaveGuard() {
   return { value, question };
 }
 
+/** The alerts, for the foot of the side bar under a pointer, where they stand beside the person. */
+export function useRailAlerts(): ReactNode {
+  return useContext(ShellCtx).alerts;
+}
+
 /** The promise of whether the product has an assistant: Settings offers the person's switch only when it resolves true. */
 export function useAssistantAvailable(): Promise<boolean> {
   return useContext(ShellCtx).assistant;
 }
 
 /**
- * Where the launcher goes, and the room it takes, whether or not there is one. It stands first in the row of tools, left
- * of Search, so the row always ends on the bell, on the cards' right edge, and an empty place sits at the left where it
- * is not seen. It is in the page from the first byte, the launcher's size and without a control, so nothing in the row
+ * Where the launcher goes, and the room it takes, whether or not there is one. It stands first in the row of tools, so
+ * the row always ends on the bell, on the cards' right edge, and an empty place sits at the left where it is not seen. It is in the page from the first byte, the launcher's size and without a control, so nothing in the row
  * moves when the answer arrives; only `true` puts the launcher in it, and until then, and for `false`, it is hidden from
- * assistive technology and holds nothing focusable. Keyboard order follows the row as drawn: assistant, Search, bell.
+ * assistive technology and holds nothing focusable. Keyboard order follows the row as drawn: Ask, then the bell (and
+ * Search between them in a wide window under a finger).
  */
 function AssistantSlot({ children }: { children?: ReactNode }) {
   return (
-    <span data-assistant-slot aria-hidden={children ? undefined : true} className={cn('inline-grid size-9 shrink-0 place-items-center', !children && 'max-lg:hidden')}>
+    <span data-assistant-slot aria-hidden={children ? undefined : true} className={cn('inline-flex h-9 shrink-0 items-center justify-end lg:min-w-17', !children && 'max-lg:hidden')}>
       {children}
     </span>
   );
@@ -150,7 +166,13 @@ function AssistantSlot({ children }: { children?: ReactNode }) {
 
 function ResolvedLauncher({ assistant, open, onClick }: { assistant: Promise<boolean>; open: boolean; onClick: () => void }) {
   const { prefs } = usePreferences();
-  return <AssistantSlot>{use(assistant) && prefs.assistant ? <AssistantLauncher open={open} onClick={onClick} /> : null}</AssistantSlot>;
+  return <AssistantSlot>{use(assistant) && prefs.assistant ? <AssistantLauncher open={open} onClick={onClick} onIntent={loadAssistant} /> : null}</AssistantSlot>;
+}
+
+/** Ask under a pointer: there only when there is an assistant and the person wants it, and it keeps no room otherwise. */
+function ResolvedAsk({ assistant, open, onClick }: { assistant: Promise<boolean>; open: boolean; onClick: () => void }) {
+  const { prefs } = usePreferences();
+  return use(assistant) && prefs.assistant ? <AssistantLauncher words open={open} onClick={onClick} onIntent={loadAssistant} /> : null;
 }
 
 /** A question a card handed to the assistant, waiting for the panel to send it. */
@@ -159,7 +181,18 @@ type Ask = { id: number; text: string };
 /** The panel, once there is an assistant, the person wants it, and it has been asked for. Nothing occupies its place before that. */
 function ResolvedColumn({ assistant, open, used, onClose, ask, onAsked }: { assistant: Promise<boolean>; open: boolean; used: boolean; onClose: () => void; ask: Ask | null; onAsked: () => void }) {
   const { prefs } = usePreferences();
-  return use(assistant) && prefs.assistant && (open || used) ? <AssistantColumn open={open} onClose={onClose} ask={ask} onAsked={onAsked} /> : null;
+  const wanted = use(assistant) && prefs.assistant && (open || used);
+  // The panel is held in state and drawn the moment its chunk is there, never through a suspended boundary: React keeps
+  // what a boundary reveals back for 300 ms after its fallback, so a panel whose chunk had already arrived still came a
+  // third of a second after the press (measured: 320 ms with the chunk in hand, one frame this way).
+  const [Column, setColumn] = useState<AssistantColumnPart | null>(null);
+  useEffect(() => {
+    if (!wanted || Column) return;
+    let live = true;
+    void loadAssistant().then((m) => { if (live) setColumn(() => m.AssistantColumn); });
+    return () => { live = false; };
+  }, [wanted, Column]);
+  return wanted && Column ? <Column open={open} onClose={onClose} ask={ask} onAsked={onAsked} /> : null;
 }
 
 /**
@@ -208,14 +241,17 @@ export function AppShell({
   rail,
   bar,
   tools,
+  alerts,
   assistant,
   children,
 }: {
   rail: ReactNode;
   /** The phone bar below 1024px: a bar laid over the page's foot, or nothing. */
   bar?: ReactNode;
-  /** Global tools in the top bar: search, alerts. */
+  /** Global tools in the top bar under a finger: search, alerts. */
   tools?: ReactNode;
+  /** The alerts alone, for the foot of the side bar under a pointer, where they stand beside the person. */
+  alerts?: ReactNode;
   /** Whether this request has an assistant, as a promise the request resolves: adds its launcher to the tools and its panel as the third column, unless the person switched it off. */
   assistant: Promise<boolean>;
   children: ReactNode;
@@ -248,20 +284,26 @@ export function AppShell({
   );
   // The context's value only changes when something it holds does, so the page's masthead does not render again for a
   // change in the top bar's tools.
-  const shellValue = useMemo(
-    () => ({
+  const shellValue = useMemo(() => {
+    const toggle = () => { setAssistantUsed(true); setAssistantOpen((o) => !o); };
+    return {
       assistant,
+      alerts,
+      ask: (
+        <Suspense fallback={null}>
+          <ResolvedAsk assistant={assistant} open={assistantOpen} onClick={toggle} />
+        </Suspense>
+      ),
       tools: (
         <>
           <Suspense fallback={<AssistantSlot />}>
-            <ResolvedLauncher assistant={assistant} open={assistantOpen} onClick={() => { setAssistantUsed(true); setAssistantOpen((o) => !o); }} />
+            <ResolvedLauncher assistant={assistant} open={assistantOpen} onClick={toggle} />
           </Suspense>
           {tools}
         </>
       ),
-    }),
-    [tools, assistant, assistantOpen],
-  );
+    };
+  }, [tools, alerts, assistant, assistantOpen]);
   return (
     <LeaveCtx.Provider value={guard.value}>
     <ShellCtx.Provider value={shellValue}>
@@ -291,7 +333,9 @@ export function AppShell({
   );
 }
 
-export const WIDTH = { data: 'max-w-(--data-width)', reading: 'max-w-(--reading-width)', form: 'max-w-(--form-width)' } as const;
+/* A data page fills the canvas and a form keeps its own measure from the same left edge, so every page's name starts on
+   one line; only a document to read is centred on its measure. */
+export const WIDTH = { data: 'mx-auto max-w-(--data-width)', reading: 'mx-auto max-w-(--reading-width)', form: 'max-w-(--form-width)' } as const;
 export type PageWidth = keyof typeof WIDTH;
 
 /**
@@ -307,14 +351,14 @@ export type PageWidth = keyof typeof WIDTH;
  * (1920px is 49em). The heading must be as wide while its page loads as when it has arrived, or the block keeps
  * different room in the two: `PageFrame` gives it the masthead's whole width, with nothing beside it.
  */
-const SENTENCE = 't-section flex min-h-[4lh] flex-col justify-end text-balance @min-[14.5em]:min-h-[3lh] @min-[21.5em]:min-h-[2lh] @min-[42em]:min-h-[1lh]';
+const SENTENCE = 'block min-h-6 text-base leading-6 font-regular tracking-[0] text-pretty text-ink-2 desk:mt-0.5';
 
 /** The sentence on its way: two bars in the block it will take, one where the block is one line. Each bar and its margins are one line of the role. */
 function SentencePending() {
   return (
-    <span aria-hidden data-title-pending className={SENTENCE}>
-      <Skeleton className="my-[0.2em] h-[0.7em] w-11/12 max-w-[24em] rounded-md" />
-      <Skeleton className="my-[0.2em] h-[0.7em] w-3/5 max-w-[15em] rounded-md @min-[42em]:hidden" />
+    <span aria-hidden data-title-pending className={cn(SENTENCE, 'flow-root')}>
+      <Skeleton className="my-[0.2em] h-[0.7em] w-11/12 max-w-[24em] rounded-md desk:my-1.5 desk:h-3 desk:max-w-[32rem]" />
+      <Skeleton className="my-[0.2em] h-[0.7em] w-3/5 max-w-[15em] rounded-md @min-[42em]:hidden desk:hidden" />
     </span>
   );
 }
@@ -347,8 +391,9 @@ export function PageTitle({ name, title, speaksName, ref }: { name?: string; tit
   const repeats = title !== undefined && (speaksName ?? (typeof title === 'string' && opensWith(title, name)));
   return (
     <h1 ref={ref} className="@container text-xl">
-      {/* The name stays out of sight while a sentence or its placeholder follows it, and heads the page when the sentence came to nothing. */}
-      <span aria-hidden={repeats || undefined} className="t-page sr-only has-[~[data-title]:empty]:not-sr-only">{name}</span>
+      {/* The name stays out of sight while a sentence or its placeholder follows it, and heads the page when the sentence came to nothing.
+          v3, desktop: the name always heads the page, and the sentence is the one line under it. */}
+      <span aria-hidden={repeats || undefined} className="t-page sr-only has-[~[data-title]:empty]:not-sr-only desk:!not-sr-only desk:!block">{name}</span>
       <span aria-hidden={repeats || undefined} className="sr-only">: </span>
       {title === undefined ? <SentencePending /> : (
         <Suspense fallback={<SentencePending />}>
@@ -394,7 +439,7 @@ export function PageFrame({
   short?: ReactNode;
   /** The state shown beside the workspace in the phone's top bar, in place of the freshness stamp. */
   status?: ReactNode;
-  /** The page's one main action. On a phone it floats above the bar's right end; on desktop it stands after `actions`. */
+  /** The page's one main action. Under a pointer it stands after `actions`; on a phone, at the end of the head of the list it adds to, and afloat over the bar's end only on a page with no list. */
   primary?: ReactNode;
   /** The sentence speaks for the name — it opens with it — so the name is not announced beside it (`PageTitle`). Only
    *  needed when the sentence reads data and cannot be compared with the name until it has arrived. */
@@ -413,13 +458,23 @@ export function PageFrame({
   named?: boolean;
   children: ReactNode;
 }) {
-  const { tools } = useContext(ShellCtx);
+  const { tools, ask } = useContext(ShellCtx);
   const { online, updateReady } = useConnection();
   const head = useRef<HTMLHeadingElement>(null);
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
     const el = head.current;
     if (!el) return;
+    // Under a pointer the page's name stands where the bar comes in, on the sign's line, so the bar is not read from
+    // whether the name is under it. It comes in once the page has scrolled the name out: 44 down, when the name's last
+    // 6 are left and the first card is still 4 short of Ask.
+    const region = el.closest('[data-scroll-region]');
+    if (region && matchMedia('(pointer: fine) and (min-width: 1024px)').matches) {
+      const look = () => setStuck(region.scrollTop > 44);
+      look();
+      region.addEventListener('scroll', look, { passive: true });
+      return () => region.removeEventListener('scroll', look);
+    }
     const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting), { rootMargin: '-56px 0px 0px 0px' });
     io.observe(el);
     return () => io.disconnect();
@@ -430,17 +485,22 @@ export function PageFrame({
   // A desktop page without a freshness stamp still shows a connection state (offline or a waiting update) where the
   // stamp would stand; online with neither, the place stays empty.
   const stamped = Boolean(meta) || !online || updateReady;
-  const beside = stamped || actions || primary ? (
-    <div className={cn('flex flex-wrap items-center gap-2.5', actions ? 'max-lg:w-full max-lg:flex-nowrap max-lg:justify-between' : 'max-lg:contents')}>
-      {stamped ? <div className="mr-1.5 text-xs text-ink-3 max-lg:hidden"><StatusLine meta={meta} /></div> : null}
+  const beside = (
+    <div data-head-tools className={cn('flex flex-wrap items-center gap-2.5 desk:h-9 desk:shrink-0 desk:flex-nowrap', actions ? 'max-lg:w-full max-lg:flex-nowrap max-lg:justify-between' : 'max-lg:contents')}>
+      {/* The page's one About entry opens the head's cluster under a pointer: standing first, it moves nothing when a
+          part's note brings it in. Under a finger it is the page's last row. */}
+      <AboutPage words className="hidden desk:mr-1.5 desk:inline-block" />
+      {stamped ? <div data-head-stamp className="mr-1.5 text-xs text-ink-3 max-lg:hidden"><StatusLine meta={meta} /></div> : null}
       {actions}
+      {/* On a phone the main action stands in the head of the list it adds to (`usePagePrimary`); only a page with no such
+          list keeps it afloat over the bar's end. */}
       {primary ? (
-        <div className="max-lg:pointer-events-none max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(5.75rem+max(0px,var(--safe-bottom,0px)-24px))] max-lg:z-(--layer-sticky) max-lg:flex max-lg:justify-end max-lg:px-(--gutter)">
+        <div data-primary-float className="max-lg:pointer-events-none max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(5.75rem+max(0px,var(--safe-bottom,0px)-24px))] max-lg:z-(--layer-sticky) max-lg:flex max-lg:justify-end max-lg:px-(--gutter)">
           <div className="pointer-events-auto max-lg:rounded-full max-lg:shadow-overlay max-lg:[&_button]:h-13 max-lg:[&_button]:rounded-full max-lg:[&_button]:px-5">{primary}</div>
         </div>
       ) : null}
     </div>
-  ) : null;
+  );
   return (
     <div
       data-scroll-region
@@ -450,11 +510,13 @@ export function PageFrame({
           the bottom padding keeps a field focused above the bar and the floating primary, even with the keyboard open. */}
       <div
         data-stuck={stuck || undefined}
-        className="sticky top-0 z-(--layer-sticky) border-b border-transparent pt-[var(--safe-top,0px)] transition-[background-color,border-color,backdrop-filter] duration-(--dur-enter) data-stuck:border-line data-stuck:bg-ground/72 data-stuck:backdrop-blur-xl data-stuck:backdrop-saturate-150"
+        // Under a pointer the bar takes no room and is clear until the page has scrolled: then it is the ground under the
+        // page's name and Ask, so what scrolls passes behind a bar and never behind a lone button.
+        className="sticky top-0 z-(--layer-sticky) border-b border-transparent pt-[var(--safe-top,0px)] transition-[background-color,border-color,backdrop-filter] duration-(--dur-enter) data-stuck:border-line data-stuck:bg-ground/72 data-stuck:backdrop-blur-xl data-stuck:backdrop-saturate-150 desk:pointer-events-none desk:-mb-[65px]"
       >
         {/* The top bar keeps the canvas width on every page, so the tools never move; only the content narrows. It is a
             container: the tools fold by the bar's own width, which the assistant's column narrows as much as a phone does. */}
-        <div className={cn('@container safe-x mx-auto flex h-14 w-full items-center gap-3', WIDTH.data)}>
+        <div className={cn('@container safe-x flex h-14 w-full items-center gap-3 max-lg:gap-2 desk:h-16', WIDTH.data)}>
           {back ? (
             <Link href={back.href} aria-label={`Back to ${back.label}`} className="hit -ml-2 grid size-9 shrink-0 place-items-center rounded-md text-ink-2 lg:hidden">
               <ChevronLeft className="size-5" strokeWidth={1.75} />
@@ -467,80 +529,61 @@ export function PageFrame({
           <p aria-hidden className={cn('min-w-0 truncate text-sm font-semibold transition-[opacity,transform] duration-(--dur-enter) ease-out max-lg:hidden', stuck ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0')}>
             {name ?? title}
           </p>
-          <div className="ml-auto flex items-center gap-1.5">{tools}</div>
+          {/* A phone's bar holds two controls and no more: Ask and the bell. The About entry is the page's last row there
+              (below), and every place Search lists is in More. A wide window under a finger keeps the mark and Search. */}
+          <div className="ml-auto flex items-center gap-1.5 desk:hidden"><AboutPage className="size-9 rounded-full border border-line-strong bg-surface/60 text-ink-2 shadow-control max-lg:hidden" />{tools}</div>
         </div>
       </div>
-      <header id="content" tabIndex={-1} className={cn('safe-x mx-auto w-full pt-2 pb-4 outline-none lg:pt-6 lg:pb-10', WIDTH[width])}>
+      {/* Under a pointer Ask stands at the top right of the page, where its panel opens: at rest it ends the head's row,
+          on the cards' edge, and the head keeps room for it (src/styles/v7.css). It takes no room of its own. When the
+          page scrolls it does not move: the bar that comes in under it is as high as the row it stands in. It stands
+          before the head in the markup so that its place does not depend on the head's height. */}
+      <div data-frame-ask className="pointer-events-none sticky top-4 z-(--layer-sticky) mt-4 -mb-4 hidden h-0 desk:block">
+        <div className={cn('safe-x flex w-full justify-end', WIDTH.data)}><span className="pointer-events-auto empty:hidden">{ask}</span></div>
+      </div>
+      <header id="content" tabIndex={-1} className={cn('safe-x w-full pb-4 outline-none lg:pt-6 lg:pb-10 desk:pt-3.5 desk:pb-5', WIDTH[width])}>
+        {/* Under a pointer, one head on every page, two rows and no more: the page's name with its controls on the same
+            row, level with the sign in the side bar, then one line (the sentence that states the page's figures, what a
+            list page answers, or a record's facts). No row stands above the name: the side bar says where the page is,
+            and the stamp stands with the controls. Under a finger the masthead is as it was. */}
+        {kicker ? <div className="t-kicker mb-4 max-lg:hidden desk:hidden">{kicker}</div> : null}
         {name === undefined ? (
-          <div className="flex flex-wrap items-end gap-x-8 gap-y-3 lg:gap-y-5">
-            <div className="min-w-0 flex-1 basis-[28rem]">
-              {kicker ? <div className="t-kicker mb-4 max-lg:hidden">{kicker}</div> : null}
-              <div className="max-lg:sr-only"><PageTitle ref={head} title={title} /></div>
-              {description ? (back ? <div className="t-lead max-w-[60ch] max-lg:text-sm">{description}</div> : <Lead>{description}</Lead>) : null}
+          // Under a pointer the head is a grid: the name and the page's actions share the first row, and the one line
+          // has the row under it to itself, the page's whole width, so the actions never narrow it.
+          <div className="flex flex-wrap items-end gap-x-8 gap-y-3 lg:gap-y-5 desk:grid desk:grid-cols-[minmax(0,1fr)_auto] desk:items-start desk:gap-y-0">
+            <div className="min-w-0 flex-1 basis-[28rem] desk:contents">
+              <div className="max-lg:sr-only desk:col-start-1 desk:row-start-1 desk:min-w-0"><PageTitle ref={head} title={title} /></div>
+              {/* A page headed by its name keeps one line under it: what the page answers, or a record's facts. */}
+              {description ? <div data-head-line title={typeof description === 'string' ? description : undefined} className={cn(SENTENCE, 'desk:col-span-2 desk:row-start-2 desk:truncate', !back && 'touch:hidden')}>{description}</div> : null}
+              {/* Under a finger a list page's line is not drawn: the bar names the page, and the line is the first note of its About entry. */}
+              {description && !back && typeof description === 'string' ? <AboutNote name="This page" touch>{description}</AboutNote> : null}
             </div>
-            {beside}
+            <div className="touch:contents desk:col-start-2 desk:row-start-1">{beside}</div>
           </div>
         ) : (
-          <>
-            {/* A sentence's heading has a row to itself, the masthead's whole width. The room its block keeps is read
-                from its width, and beside the meta and the actions that width changed when they arrived: a loading
-                state has none, so the block kept two lines while the page loaded and three once it had, and
-                everything under it dropped. Now its width follows the viewport, the rail and the assistant alone. */}
-            <div>
-              {kicker ? <div className="t-kicker mb-4 max-lg:hidden">{kicker}</div> : null}
+          // Under a pointer the heading takes the head's whole width, so its one sentence is never narrowed by the page's
+          // actions; the actions stand over the end of the heading's first row, beside the name.
+          <div className="desk:grid desk:grid-cols-[minmax(0,1fr)_auto] desk:items-start">
+            {/* A sentence's heading has a row to itself under a finger, the masthead's whole width: the room its block
+                keeps is read from its width, and beside the meta and the actions that width changed when they arrived. */}
+            <div className="desk:col-span-2 desk:col-start-1 desk:row-start-1 desk:min-w-0">
               <PageTitle ref={head} name={name} title={title} speaksName={speaksName} />
             </div>
             {/* The description grows, so the meta and the actions end the row on its last line; with no description
                 nothing is left to grow in its place, and they stand at the row's start. */}
-            {description || beside ? (
-              <div className={cn('flex flex-wrap items-end gap-x-8 gap-y-3 lg:gap-y-5', description ? 'mt-1 lg:mt-3' : 'mt-5')}>
-                {description ? <div className="min-w-0 flex-1 basis-[28rem]">{back ? <div className="t-lead max-w-[60ch] max-lg:text-sm">{description}</div> : <Lead>{description}</Lead>}</div> : null}
-                {beside}
-              </div>
-            ) : null}
-          </>
+            <div className="mt-3 flex flex-wrap items-end gap-x-8 gap-y-3 desk:col-start-2 desk:row-start-1 desk:mt-0 desk:justify-self-end">{beside}</div>
+          </div>
         )}
-        {toolbar ? <div className="mt-8">{toolbar}</div> : null}
+        {toolbar ? <div className="mt-8 desk:mt-4">{toolbar}</div> : null}
       </header>
-      <div data-page-width={width} className={cn('safe-x mx-auto w-full pb-16 max-lg:pb-[calc(8rem+var(--safe-bottom,0px))]', WIDTH[width])}>{children}</div>
-    </div>
-  );
-}
-
-/**
- * The page's one sentence: a line on a phone that opens to the whole of it, and the whole of it on wider screens.
- */
-function Lead({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  return (
-    <>
-      <div className="t-lead max-w-[60ch] max-lg:hidden">{children}</div>
-      <div className="relative max-w-[60ch] lg:hidden">
-        {/* The sentence stays outside the button, so a screen reader reads it whole; the button covers the whole row
-            and only opens and folds it. The sentence sits above the button without catching presses itself, so a link
-            or control inside it stays pressable. Folded, the cut sentence and the chevron share one 44px row. */}
-        <div
-          id={id}
-          className={cn(
-            't-lead relative z-10 w-full py-2.5 pr-6 text-sm leading-6 text-ink-2 pointer-events-none [&_span]:!min-h-0 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto [&_select]:pointer-events-auto [&_textarea]:pointer-events-auto [&_label]:pointer-events-auto [&_summary]:pointer-events-auto [&_[role=button]]:pointer-events-auto',
-            open ? '' : 'h-11 overflow-hidden whitespace-nowrap text-ellipsis [&_span]:block [&_span]:truncate',
-          )}
-        >
-          {children}
-        </div>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={id}
-          aria-label={open ? 'Show one line' : 'Show the whole summary'}
-          onClick={() => setOpen((o) => !o)}
-          className="absolute inset-0 z-0 flex min-h-11 w-full items-start justify-end rounded-md pt-2.5 text-ink-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <ChevronDown className={cn('mt-1 size-4 shrink-0 transition-transform duration-(--dur-hover)', open && 'rotate-180')} strokeWidth={1.75} />
-        </button>
+      <div data-page-width={width} className={cn('safe-x w-full pb-16 max-lg:pb-[calc(8rem+var(--safe-bottom,0px))]', WIDTH[width])}>
+        <PrimaryCtx.Provider value={primary ?? null}>{children}</PrimaryCtx.Provider>
+        {/* A phone's About entry: its own words, the page's last row, starting on the line the cards' words start on and
+            clear of the main action that floats at the right. A page whose parts left no note draws none, and the row
+            takes no room. */}
+        <div data-about-foot className="mt-2 flex pl-(--card-pad) empty:hidden lg:hidden"><AboutPage words className="hit h-11 text-ink-2" /></div>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -622,6 +665,7 @@ export function Stack({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
 const SPLIT = {
   full: '',
   '1/2': 'lg:grid-cols-2',
+  thirds: 'lg:grid-cols-3',
   '2/3': 'lg:grid-cols-3 lg:[&>*:first-child]:col-span-2',
   '1/3': 'lg:grid-cols-3 lg:[&>*:last-child]:col-span-2',
 } as const;

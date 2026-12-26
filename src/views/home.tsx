@@ -1,29 +1,27 @@
 'use client';
 
-import { ArrowRight, Boxes, Cpu, Users } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Row, Stack } from '@/components/base/shell';
 import { useShareView } from '@/components/base/use-share-view';
 import { useLive, type Revisions } from '@/lib/live';
-import { Card, CardBody, CardFooter, CardHeader } from '@/components/ui/card';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { KeyValue } from '@/components/ui/key-value';
-import { StatusDot } from '@/components/ui/status-dot';
 import { ColumnChart } from '@/components/charts/column-chart';
-import { CompositionBar } from '@/components/charts/composition-bar';
-import type { SeriesSlot } from '@/components/charts/scale';
 import { Meridian, useMeridianIndex } from '@/components/charts/meridian';
-import { SO_FAR, TrendChart } from '@/components/charts/trend-chart';
+import { TrendChart } from '@/components/charts/trend-chart';
 import { FeaturedMetric } from '@/components/patterns/featured-metric';
+import { SentenceRows } from '@/components/patterns/sentence-rows';
+import { FigureRows } from '@/components/patterns/figure-rows';
 import { MetricTile } from '@/components/patterns/metric-tile';
-import { AXIS_FORMATTERS, FORMATTERS, changeOf, formatCompact, formatCost, formatDuration, formatPercent, plural } from '@/lib/format';
+import { Tile } from '@/components/patterns/tile';
+import { AXIS_FORMATTERS, FORMATTERS, changeOf, formatCompact, formatCost, formatPercent } from '@/lib/format';
 import { formatDate, formatDay, formatShortDate } from '@/lib/format-date';
 import { PERIOD_DAYS, PERIOD_LABEL } from '@/lib/period';
 import { AskPeriod } from './ask-period';
-import { COMPANY_METRICS, HOME_METRICS, SOLD_SLOTS, homeContext, type HomeData, type HomeWindow } from '@/logic/home-context';
+import { COMPANY_METRICS, HOME_METRICS, homeContext, type HomeData } from '@/logic/home-context';
 import { Unread, unreadTile } from './unread';
-import { workspaces } from '@/app.config';
 
 /** Tells both agents what the Home shows, and which day the Meridian points at (decision 0011). Inside `Meridian`. */
 export function ShareHome({ data }: { data: HomeData }) {
@@ -47,7 +45,7 @@ const costCompact = FORMATTERS['cost-compact'];
  * console's page title says it, figure and run together, and the card would state it again one screen below. An embed
  * is framed by the view's name and period alone, so there the card carries it. `finding` is that line.
  */
-export function RevenueCard({ data, dates, finding }: { data: HomeData; dates: string[]; finding?: string | null }) {
+export function RevenueCard({ data, dates, finding, inline }: { data: HomeData; dates: string[]; finding?: string | null; /** In an agent's card: the chart keeps a short, fixed height, so the card and the figures under it fit what a card may take. */ inline?: boolean }) {
   const r = data.revenue;
   if (!r) return <Unread title={HOME_METRICS.revenue.label} what="the days" />;
   const period = PERIOD_LABEL[data.period].toLowerCase();
@@ -63,12 +61,12 @@ export function RevenueCard({ data, dates, finding }: { data: HomeData; dates: s
         format={formatCost}
         delta={changeOf(r.value, r.previous) ?? undefined}
         intent="up"
-        caption={r.best || running ? <>{(r.best ? `About ${formatCost(r.average)} a day. The best day was ${formatDay(r.best.date)}, with ${formatCost(r.best.value)}.` : '') + (running ? ` ${SO_FAR}` : '')}</> : undefined}
+        caption={r.best ? `About ${formatCost(r.average)} a day. The best day was ${formatDay(r.best.date)}, with ${formatCost(r.best.value)}` : undefined}
         finding={finding ? { text: finding } : undefined}
         pointLabel={(date) => (running && date === running.date ? `${formatDate(date)} · so far` : formatDate(date))}
       >
         <TrendChart
-          height="fill"
+          height={inline ? 132 : 'fill'}
           label="Revenue per day"
           format="cost"
           dates={dates}
@@ -81,8 +79,55 @@ export function RevenueCard({ data, dates, finding }: { data: HomeData; dates: s
 }
 
 /**
- * The three tiles beside the revenue card: the customers, the tokens served and the requests. An array, so a row of
- * tiles counts its three.
+ * The Tile: the product's overview opens on it. The period's revenue as the conclusion, the record as its one
+ * sentence, two facts, and revenue a day as the scale, the day in progress last, under the light and read in its line.
+ */
+function HomeTile({ data }: { data: HomeData }) {
+  const r = data.revenue;
+  if (!r) return <Unread title={HOME_METRICS.revenue.label} what="the days" />;
+  const period = PERIOD_LABEL[data.period].toLowerCase();
+  const running = data.running;
+  const days = data.series;
+  const values = running ? [...r.points, running.revenue] : r.points;
+  const change = changeOf(r.value, r.previous);
+  // Two facts and no more (the Tile's rule): how the period moved, and what a day brings. The best day is Revenue's
+  // to say, and today so far is the scale's own line, under the stroke it reads.
+  const moved = change === null || change === undefined ? null : { value: `${change >= 0 ? '+' : '\u2212'}${formatPercent(Math.abs(change), 1)}`, label: 'on the period before' };
+  const record = data.record ? `${data.record.replace(/: \S+?(?=, |$)/, '')}.` : null;
+  // The Tile always says one sentence, so it is filled the same in every period: the record where the period set one,
+  // and otherwise how the period moved, with the best day taking that fact's place under it.
+  const movedSentence = moved ? `${change! >= 0 ? 'Up' : 'Down'} ${formatPercent(Math.abs(change!), 1)} on the ${period.replace(/^last /, '')} before.` : null;
+  // With neither (every day kept has no period before it), what a day brings is the sentence.
+  const sentence = record ?? movedSentence ?? `About ${costCompact(r.average)} a day.`;
+  const facts = [
+    record ? moved : null,
+    record || movedSentence ? { value: costCompact(r.average), label: 'a day on average' } : null,
+    !record && r.best ? { value: costCompact(r.best.value), label: `the best day, ${formatShortDate(r.best.date)}` } : null,
+  ].filter((f): f is { value: string; label: string } => f !== null);
+  const middle = days[Math.floor(days.length / 2)];
+  return (
+    <div data-protagonist="Revenue" className="min-w-0">
+      <Tile
+        kicker={<>{HOME_METRICS.revenue.label} · {period}</>}
+        conclusion={costCompact(r.value)}
+        sentence={sentence}
+        facts={facts}
+        scale={days.length ? {
+          values,
+          // An axis writes a day as every axis does, padded; the sentence beside it writes it as a sentence does.
+          labels: [formatShortDate(days[0].date), middle ? formatShortDate(middle.date) : '', running ? 'Today' : formatShortDate(days[days.length - 1].date)],
+          legend: 'Revenue a day',
+          now: running ? `Today so far ${costCompact(running.revenue)}` : undefined,
+          description: `Revenue a day, ${formatDay(days[0].date)} to ${running ? 'today' : formatDay(days[days.length - 1].date)}: ${formatCost(r.value)} in all`,
+        } : undefined}
+      />
+    </div>
+  );
+}
+
+/**
+ * The company's figures for the period: the customers, the tokens served, the requests, and gross margin for a person
+ * who may read what compute cost. An array, so a row of tiles counts them.
  */
 export function companyTiles(data: HomeData): ReactNode[] {
   const { customers, tokens, requests } = data;
@@ -93,15 +138,13 @@ export function companyTiles(data: HomeData): ReactNode[] {
         key="customers"
         label={C.customers.label}
         hint={C.customers.hint}
-        icon={<Users />}
         value={customers.count}
         // One line in a tile a third of a 720px reply wide: the three counts in the fewest words.
-        note={`${customers.active} active · ${customers.trial} ${plural(customers.trial, 'trial')} · ${customers.pastDue} past due`}
-        finding={customers.finding ? { text: customers.finding, tone: 'neutral' } : undefined}
+        note={`${customers.active} active · ${customers.trial} on trial · ${customers.pastDue} past due`}
       />
     ) : unreadTile(C.customers.label, C.customers.hint),
     tokens ? (
-      <MetricTile key="tokens" label={C.tokens.label} hint={C.tokens.hint} icon={<Boxes />} value={tokens.value} format={formatCompact} note={`In ${formatCompact(tokens.requests)} requests`} />
+      <MetricTile key="tokens" label={C.tokens.label} hint={C.tokens.hint} value={tokens.value} format={formatCompact} note={`In ${formatCompact(tokens.requests)} requests`} />
     ) : unreadTile(C.tokens.label, C.tokens.hint),
     requests ? (
       <MetricTile key="requests" label={HOME_METRICS.requests.label} hint={HOME_METRICS.requests.hint} value={requests.value} delta={changeOf(requests.value, requests.previous)} points={requests.points} format={formatCompact} />
@@ -109,41 +152,52 @@ export function companyTiles(data: HomeData): ReactNode[] {
   ];
 }
 
-/**
- * The row under them: the days inside the band and compute in use, then compute cost and gross margin, which are
- * keys of the data only for a person who may read what compute cost. For anyone else the row holds two tiles and
- * nothing stands in the place of the others.
- */
-function OperatingTiles({ data }: { data: HomeData }) {
-  const { band, compute } = data;
+/** Gross margin, a key of the data only for a person who may read what compute cost: the company's fourth figure. */
+function marginTile(data: HomeData): ReactNode[] {
+  if (!('grossMargin' in data)) return [];
   const C = COMPANY_METRICS;
-  const mayCost = 'computeCost' in data;
-  return (
-    <Row split="tiles">
-      {band ? <MetricTile label={C.band.label} hint={C.band.hint} value={band.inside} note={`of ${band.of} complete days`} /> : unreadTile(C.band.label, C.band.hint)}
-      {compute ? (
-        <MetricTile
-          label={C.compute.label}
-          hint={C.compute.hint}
-          icon={<Cpu />}
-          value={compute.value}
-          format="percent"
-          note={points(compute.value, compute.previous)}
-          finding={compute.fullest ? { text: `The fullest is ${compute.fullest.region}, at ${share(compute.fullest.value)}`, tone: 'neutral' } : undefined}
-        />
-      ) : unreadTile(C.compute.label, C.compute.hint)}
-      {mayCost ? (
-        data.computeCost ? (
-          <MetricTile label={C.computeCost.label} hint={C.computeCost.hint} value={data.computeCost.value} delta={changeOf(data.computeCost.value, data.computeCost.previous)} intent="neutral" points={data.computeCost.points} format={formatCost} />
-        ) : unreadTile(C.computeCost.label, C.computeCost.hint)
-      ) : null}
-      {mayCost ? (
-        data.grossMargin ? (
-          <MetricTile label={C.grossMargin.label} hint={C.grossMargin.hint} value={data.grossMargin.value} format="percent" note={points(data.grossMargin.value, data.grossMargin.previous)} points={data.grossMargin.points} />
-        ) : unreadTile(C.grossMargin.label, C.grossMargin.hint)
-      ) : null}
-    </Row>
-  );
+  return [data.grossMargin
+    ? <MetricTile key="margin" label={C.grossMargin.label} hint={C.grossMargin.hint} value={data.grossMargin.value} format="percent" note={points(data.grossMargin.value, data.grossMargin.previous)} />
+    : unreadTile(C.grossMargin.label, C.grossMargin.hint)];
+}
+
+/**
+ * Running it: the services, the days inside the band, compute in use, and compute cost for a person who may read it.
+ * The services' figure is a count of a count, so it is a word, and its line counts by state those that are not operational.
+ */
+/**
+ * How many services are down and how many degraded, from the line that names them. The page's head already names each
+ * one, as its one line, so this card counts them by state and says no name a second time.
+ */
+function stateCount(unwell: string | null): string {
+  if (!unwell) return 'All operational';
+  const down = unwell.split(' is down').length - 1;
+  const degraded = unwell.split(' is degraded').length - 1;
+  return [down ? `${down} down` : null, degraded ? `${degraded} degraded` : null].filter(Boolean).join(' · ') || unwell;
+}
+
+function operatingTiles(data: HomeData): ReactNode[] {
+  const { band, compute, services } = data;
+  const C = COMPANY_METRICS;
+  return [
+    services ? (
+      <MetricTile key="services" label="Services operational" hint="The services whose state now is operational, of every service." value={`${services.operational} of ${services.of}`} note={stateCount(services.unwell)} />
+    ) : unreadTile('Services operational'),
+    band ? <MetricTile key="band" label={C.band.label} hint={C.band.hint} value={band.inside} note={`of ${band.of} complete days`} /> : unreadTile(C.band.label, C.band.hint),
+    compute ? (
+      <MetricTile
+        key="compute"
+        label={C.compute.label}
+        hint={C.compute.hint}
+        value={compute.value}
+        format="percent"
+        note={compute.fullest ? `The fullest is ${compute.fullest.region}, at ${share(compute.fullest.value)}` : points(compute.value, compute.previous)}
+      />
+    ) : unreadTile(C.compute.label, C.compute.hint),
+    ...('computeCost' in data ? [data.computeCost
+      ? <MetricTile key="cost" label={C.computeCost.label} hint={C.computeCost.hint} value={data.computeCost.value} delta={changeOf(data.computeCost.value, data.computeCost.previous)} intent="neutral" format={costCompact} />
+      : unreadTile(C.computeCost.label, C.computeCost.hint)] : []),
+  ];
 }
 
 /**
@@ -174,7 +228,7 @@ function YearCard({ data, keys }: { data: HomeData; keys: string[] }) {
   return (
     <Card>
       <CardHeader title={year.title} wrap description={windowWords(data)} />
-      <CardBody className="flex flex-col gap-6">
+      <CardBody>
         <ColumnChart
           label="Requests a window"
           columns={year.windows.map((w) => ({ key: w.to, label: formatShortDate(w.to), value: w.requests }))}
@@ -185,17 +239,6 @@ function YearCard({ data, keys }: { data: HomeData; keys: string[] }) {
           axisFormat={AXIS_FORMATTERS.compact}
           height={168}
         />
-        <div className="border-t border-line pt-5">
-          <p className="t-eyebrow mb-3">Latency p95 · the median day of each window</p>
-          <TrendChart
-            label="Latency p95 of the median day, a window"
-            height={168}
-            format="duration"
-            dates={keys}
-            baseline={year.median !== null ? { value: year.median, label: `Median ${formatDuration(year.median)}` } : undefined}
-            series={[{ key: 'p95', label: HOME_METRICS.p95.label, values: year.windows.map((w) => w.p95), kind: 'line', color: 'neutral' }]}
-          />
-        </div>
       </CardBody>
     </Card>
   );
@@ -211,14 +254,7 @@ function YearCounted({ data }: { data: HomeData }) {
       <CardHeader title={title} description="Over every complete day kept, whatever the period" />
       <CardBody>
         {facts.length ? (
-          <ul className="flex flex-col">
-            {facts.map((f) => (
-              <li key={f.text} className="flex min-w-0 items-baseline gap-4 border-b border-line py-3 last:border-0">
-                <span className="t-eyebrow w-16 shrink-0">{f.kind[0].toUpperCase()}{f.kind.slice(1)}</span>
-                <span className="min-w-0 text-sm text-pretty text-ink">{f.text}</span>
-              </li>
-            ))}
-          </ul>
+          <SentenceRows rows={facts.map((f) => ({ key: f.text, label: `${f.kind[0].toUpperCase()}${f.kind.slice(1)}`, text: f.text }))} />
         ) : (
           <p className="py-2.5 text-sm text-ink-2">No total, record or first holds yet.</p>
         )}
@@ -227,84 +263,15 @@ function YearCounted({ data }: { data: HomeData }) {
   );
 }
 
-/** Revenue a window, over the year's windows, the latest highlighted: on the year's cursor too. */
-function RevenueWindows({ data, keys }: { data: HomeData; keys: string[] }) {
-  const title = 'Revenue a period';
-  if (!data.year) return <Unread title={title} what="the history" />;
-  return (
-    <Card>
-      <CardHeader title={title} description={windowWords(data)} />
-      <CardBody>
-        <ColumnChart
-          label="Revenue a window"
-          columns={data.year.windows.map((w: HomeWindow) => ({ key: w.to, label: formatShortDate(w.to), value: w.revenue }))}
-          highlight={keys.at(-1)}
-          highlightLabel="The latest window"
-          dates={keys}
-          format={costCompact}
-          axisFormat={AXIS_FORMATTERS['cost-compact']}
-          height={200}
-        />
-      </CardBody>
-    </Card>
-  );
-}
-
-/** What we sell: the period's revenue by model, in the categorical slots in their order, and past them "Other", neutral. */
-function Sold({ data }: { data: HomeData }) {
-  const { label, hint } = COMPANY_METRICS.sold;
-  if (!data.sold) return <Unread title={label} what={['the days', 'the usage by model', 'the models'].filter((n) => data.unread.includes(n)).join(' and ')} />;
-  return (
-    <Card>
-      <CardHeader title={label} description={`${hint.replace(/\.$/, '')}, ${PERIOD_LABEL[data.period].toLowerCase()}`} />
-      <CardBody>
-        <CompositionBar label="Revenue by model" format={costCompact} parts={data.sold.map((m, i) => ({ label: m.label, value: m.value, color: i < SOLD_SLOTS ? ((i + 1) as SeriesSlot) : 'neutral' }))} />
-      </CardBody>
-    </Card>
-  );
-}
-
-/** A team's workspace at a glance: four lines of a label and a figure, one counted fact, and the way in. A labelled region, so it is found by its team's name. */
-function Team({ name, team }: { name: string; team: HomeData['business'] }) {
-  return (
-    <Card role="region" aria-label={name}>
-      <CardHeader title={name} />
-      <CardBody className="flex flex-col gap-3">
-        <KeyValue items={team.lines.map((l) => ({ label: l.label, value: l.value }))} />
-        {team.fact ? (
-          <p className="flex min-w-0 items-start gap-2 text-sm text-ink-2">
-            <StatusDot tone="neutral" className="mt-[0.45em]" />
-            <span className="min-w-0 text-pretty">{team.fact}</span>
-          </p>
-        ) : null}
-      </CardBody>
-      <CardFooter>
-        <Link href={team.href} className={linkClass}>Open {name} <ArrowRight className="size-3.5" /></Link>
-      </CardFooter>
-    </Card>
-  );
-}
-
 /** At most four lines, each opening the page where it is handled; one line when there is nothing to say. A line's link is a flex item, laid out as a box, so it carries `hit`: a finger's 44px whatever its own height. */
 function WorthKnowing({ data }: { data: HomeData }) {
-  const title = 'Worth knowing across the company';
+  const title = 'Worth knowing';
   return (
     <Card>
       <CardHeader title={title} />
       <CardBody>
         {data.worth.length ? (
-          <ul className="flex flex-col">
-            {data.worth.map((w) => (
-              <li key={w.text} className="flex min-w-0 items-start gap-2.5 border-b border-line py-3 text-sm last:border-0">
-                <StatusDot tone="neutral" className="mt-[0.45em]" />
-                {w.href ? (
-                  <Link href={w.href} className="row-link hit min-w-0 text-pretty text-ink hover:text-accent-ink">{w.text}</Link>
-                ) : (
-                  <span className="min-w-0 text-pretty text-ink-2">{w.text}</span>
-                )}
-              </li>
-            ))}
-          </ul>
+          <SentenceRows narrow rows={data.worth.map((w) => ({ key: w.text, text: w.href ? <Link href={w.href} title={w.text} className="row-link hit hover:text-accent-ink">{w.text}</Link> : <span title={w.text}>{w.text}</span> }))} />
         ) : (
           <EmptyState kind="error" layout="inline" title="What it comes from could not be read">The incidents, the customers or the releases did not answer. The rest of the page is unaffected.</EmptyState>
         )}
@@ -326,7 +293,7 @@ export const meridianDates = (data: HomeData) => [...data.series.map((d) => d.da
  * `finding` is the record line the revenue card states, and is passed only by a surface with no headline above it to
  * state that record itself. `data.record` is not it: the read always hands the line over, and the surface decides.
  */
-export function HomeBody(data: HomeData & { finding?: string | null; revisions?: Revisions; canOpenKeys?: boolean }) {
+export function HomeBody(data: HomeData & { finding?: string | null; lead?: 'card'; revisions?: Revisions; canOpenKeys?: boolean }) {
   // Exactly the feature's needs (FEATURES.home): /api/live refuses a name the caller may not read, so `costs` is left out.
   useLive(['days', 'usage', 'models', 'compute', 'incidents', 'customers', 'services', 'tickets', 'tests', 'releases'], data.revisions);
   // No complete day kept: one card says nothing has arrived, and no figure is drawn as if it had.
@@ -355,27 +322,21 @@ export function HomeBody(data: HomeData & { finding?: string | null; revisions?:
     <Meridian dates={dates} day={data.day}>
       <ShareHome data={data} />
       <Stack>
-        <Row split="2/3">
-          <RevenueCard data={data} dates={dates} finding={data.finding} />
-          <div className="grid min-w-0 gap-(--stack-gap) md:grid-cols-3 lg:flex lg:flex-col">
-            {companyTiles(data)}
-          </div>
+        {/* The product's overview opens on the Tile, the one part on the pigment. A guest in a host leads with the card on
+            paper, as an agent's surface never carries the light. Then three parts of four rows each, on the page's three
+            columns: the company's figures, the running of it, and what is worth knowing. Then the year. What we sell and
+            revenue a period are Revenue's, and are read there. */}
+        {data.lead === 'card' ? <RevenueCard data={data} dates={dates} finding={data.finding} /> : <HomeTile data={data} />}
+        <Row split="thirds">
+          <FigureRows title={`The company, ${PERIOD_LABEL[data.period].toLowerCase()}`}>{[...companyTiles(data), ...marginTile(data)]}</FigureRows>
+          <FigureRows title="Running it">{operatingTiles(data)}</FigureRows>
+          <WorthKnowing data={data} />
         </Row>
-        <OperatingTiles data={data} />
-        {/* The year's windows are a cursor of their own: the year's two charts and revenue a period read it together. */}
+        {/* The year's windows are a cursor of their own. */}
         <Meridian dates={keys}>
           <YearCard data={data} keys={keys} />
-          <YearCounted data={data} />
-          <Row split="1/2">
-            <RevenueWindows data={data} keys={keys} />
-            <Sold data={data} />
-          </Row>
         </Meridian>
-        <Row split="1/2">
-          <Team name={workspaces.business.label} team={data.business} />
-          <Team name={workspaces.engineering.label} team={data.engineering} />
-        </Row>
-        <WorthKnowing data={data} />
+        <YearCounted data={data} />
       </Stack>
     </Meridian>
   );

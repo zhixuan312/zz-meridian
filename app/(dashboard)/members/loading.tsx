@@ -6,7 +6,7 @@ import { RecordsSkeleton } from '@/components/templates/records';
 export default function MembersLoading() {
   return (
     <LoadingPage {...gatedLoading({ name: 'members', title: 'Members' })}>
-      <RecordsSkeleton rows={7} filters={false} />
+      <RecordsSkeleton rows={16} />
     </LoadingPage>
   );
 }

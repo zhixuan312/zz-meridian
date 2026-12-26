@@ -4,7 +4,6 @@ import { useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Tooltip } from 'radix-ui';
 import { MoreHorizontal, Plus } from 'lucide-react';
-import { app } from '@/app.config';
 import { PageFrame } from '@/components/base/shell';
 import { useShareView } from '@/components/base/use-share-view';
 import { Records } from '@/components/templates/records';
@@ -39,8 +38,9 @@ type Change = Partial<Pick<Ticket, 'state'>>;
 
 /** The steps a ticket may take from each state, in the order a row offers them: the boundary enforces the same five. */
 /** Colour only where a row needs a look: a high priority and a waiting ticket. Normal work stays quiet. */
-const PRIORITY_TONE: Record<Ticket['priority'], Tone> = { high: 'critical', normal: 'neutral', low: 'neutral' };
-const STATE_TONE: Record<Ticket['state'], Tone> = { open: 'accent', waiting: 'warning', closed: 'neutral' };
+// A high priority is the one that matters, so it wears the pigment; red is kept for what failed.
+const PRIORITY_TONE: Record<Ticket['priority'], Tone> = { high: 'accent', normal: 'neutral', low: 'neutral' };
+const STATE_TONE: Record<Ticket['state'], Tone> = { open: 'neutral', waiting: 'warning', closed: 'neutral' };
 const PRIORITY_RANK: Record<Ticket['priority'], number> = { low: 0, normal: 1, high: 2 };
 const NOBODY = 'nobody';
 
@@ -75,6 +75,7 @@ export function TicketsView({ rows, now, revisions, may = { create: true, update
   useShareView(ticketsContext(rows, now, f));
   const clear = () => set({ q: '', state: 'all', priority: 'all', page: '1' });
   const counts = ticketCounts(rows);
+  const high = (state: TicketRow['state']) => rows.filter((t) => t.state === state && t.priority === 'high').length;
 
   // Create and each row's move are separate transitions, so the form reads busy only while a ticket is being made.
   const [making, startMaking] = useTransition();
@@ -163,7 +164,7 @@ export function TicketsView({ rows, now, revisions, may = { create: true, update
       // one flex item and a fragment's parts would space and wrap apart.
       mobileCell: (t) => (
         <span>
-          <span className={PRIORITY_TONE[t.priority] === 'critical' ? 'text-critical-ink' : undefined}>{capitalise(t.priority)} priority</span>
+          <span className={PRIORITY_TONE[t.priority] === 'accent' ? 'font-medium text-ink' : undefined}>{capitalise(t.priority)} priority</span>
           {may.update ? <> · <span className={STATE_TONE[t.state] === 'warning' ? 'text-warning-ink' : undefined}>{capitalise(t.state)}</span></> : null}
         </span>
       ),
@@ -196,7 +197,6 @@ export function TicketsView({ rows, now, revisions, may = { create: true, update
   const newTicket = may.create ? <Button variant="primary" icon={<Plus />} aria-haspopup={services.length ? 'dialog' : undefined} onClick={open}>New ticket</Button> : undefined;
   return (
     <PageFrame
-      kicker={<>{app.name} · {app.workspace}</>}
       title="Tickets"
       description="The work the team tracks against a service: what is open, what is waiting, and who has it."
       primary={newTicket}
@@ -205,9 +205,10 @@ export function TicketsView({ rows, now, revisions, may = { create: true, update
         empty={!rows.length}
         summary={
           <>
-            <MetricTile label={M.open.label} value={counts.open} format={(n) => String(n)} hint={M.open.hint} emphasis />
-            <MetricTile label={M.waiting.label} value={counts.waiting} format={(n) => String(n)} hint={M.waiting.hint} />
-            <MetricTile label={M.closed.label} value={counts.closed} format={(n) => String(n)} hint={M.closed.hint} />
+            {/* Every cell of the band says one thing under its figure: how many of them are high priority. */}
+            <MetricTile label={M.open.label} value={counts.open} format={(n) => String(n)} hint={M.open.hint} note={`${high('open')} high priority`} emphasis />
+            <MetricTile label={M.waiting.label} value={counts.waiting} format={(n) => String(n)} hint={M.waiting.hint} note={`${high('waiting')} high priority`} />
+            <MetricTile label={M.closed.label} value={counts.closed} format={(n) => String(n)} hint={M.closed.hint} note={`${high('closed')} high priority`} />
           </>
         }
       >
@@ -218,6 +219,7 @@ export function TicketsView({ rows, now, revisions, may = { create: true, update
             <DataTable
               caption="Tickets"
               noun="tickets"
+              title="Every ticket"
               rows={matching}
               columns={columns}
               rowKey={(t) => t.id}
@@ -226,6 +228,7 @@ export function TicketsView({ rows, now, revisions, may = { create: true, update
               onStateChange={set}
               filtered={isFiltered}
               onClearFilters={clear}
+              count={isFiltered ? <>{matching.length} of {rows.length}</> : rows.length}
               toolbar={
                 <FilterBar
                   ask={<AskAbout question={isFiltered ? `What do the tickets ${filters} have in common, and why?` : 'What stands out in the tickets, and why?'} />}
@@ -234,7 +237,7 @@ export function TicketsView({ rows, now, revisions, may = { create: true, update
                     { key: 'state', label: 'State', value: f.state, onChange: (state) => set({ state, page: '1' }), options: [{ value: 'all', label: 'All' }, ...choices(['open', 'waiting', 'closed'])] },
                     { key: 'priority', label: 'Priority', value: f.priority, onChange: (priority) => set({ priority, page: '1' }), options: [{ value: 'all', label: 'All' }, ...choices(['high', 'normal', 'low'])] },
                   ]}
-                  result={<>{matching.length} of {rows.length}</>}
+                  result={isFiltered ? <>{matching.length} of {rows.length}</> : rows.length}
                   onClear={clear}
                 />
               }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ElementType, type KeyboardEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ElementType, type KeyboardEvent } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useChat } from '@ai-sdk/react';
 import { Dialog } from 'radix-ui';
@@ -56,6 +56,8 @@ type ToolPart = { type: string; toolCallId: string; state: string; output?: unkn
 
 /** The page a question was asked on, as the column sends it with the message. */
 const pageOf = (m: UIMessage) => (m.metadata as { page?: { title?: string } } | undefined)?.page?.title;
+/** The page the person's question before message `at` was asked on, if they asked one. */
+const askedOn = (messages: UIMessage[], at: number) => { for (let i = at - 1; i >= 0; i--) if (messages[i].role === 'user') return pageOf(messages[i]); return undefined; };
 const textOf = (m: UIMessage) => m.parts.map((p) => (p.type === 'text' ? p.text : '')).join('');
 /** A write tool's part: only `create_`, `update_` and `remove_` tools change anything, so only they draw a Proposal. */
 const isMutation = (p: { type: string }) => /^tool-(create|update|remove)_/.test(p.type);
@@ -184,10 +186,12 @@ export function AssistantPanel({
     return () => {
       const active = document.activeElement;
       if (active && active !== document.body && !el?.contains(active)) return;
-      document.querySelector<HTMLElement>('button[aria-label="Assistant"]')?.focus();
+      [...document.querySelectorAll<HTMLElement>('[data-assistant-launcher]')].find((b) => b.offsetParent !== null)?.focus();
     };
   }, [inline]);
 
+  const startId = useId();
+  const moreId = useId();
   const text = draft.trim();
   const send = () => {
     if (!text || busy) return;
@@ -202,6 +206,8 @@ export function AssistantPanel({
   };
 
   const last = messages[messages.length - 1];
+  const asked = new Set(messages.filter((m) => m.role === 'user').map((m) => textOf(m)));
+  const unasked = (questions ?? []).filter((q) => !asked.has(q));
   const answering = last?.role === 'assistant' && last.parts.some((p) => p.type === 'text' && p.text);
   // The head takes its title element from the frame that draws it: the sheet's is the dialog's title, which is what names
   // the dialog; the column's is the plain heading of a landmark.
@@ -210,8 +216,9 @@ export function AssistantPanel({
       <AgentMark size="md" />
       <Title title="Assistant" className="t-card min-w-0 flex-1 truncate">Assistant</Title>
       {/* Named on screen, not only to a screen reader: the accessible names begin with the words shown. */}
-      <Button size="sm" variant="ghost" icon={<Eraser />} aria-label="Clear conversation" disabled={messages.length === 0} onClick={onClear}>Clear</Button>
-      <Button size="sm" variant="ghost" icon={<X />} aria-label="Close assistant" onClick={onClose} className="-mr-2">Close</Button>
+      {/* Clear is there once there is a conversation to clear; an empty panel offers nothing it cannot do. */}
+      {messages.length ? <Button size="sm" variant="ghost" icon={<Eraser />} aria-label="Clear conversation" onClick={onClear} className="max-lg:h-11">Clear</Button> : null}
+      <Button size="sm" variant="ghost" icon={<X />} aria-label="Close assistant" onClick={onClose} className="-mr-2 max-lg:h-11">Close</Button>
     </div>
   );
   const body = (Title: ElementType) => (
@@ -219,25 +226,34 @@ export function AssistantPanel({
       {head(Title)}
       <div ref={thread} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-4">
         {messages.length === 0 ? (
-          <div data-assistant-empty className="m-auto flex w-full flex-col items-center gap-4">
-            <p className="t-small max-w-[32ch] text-center text-ink-3">Ask about this page: what a figure means, or why it moved.</p>
-            {questions?.length ? (
-              <ul aria-label="Questions to start with" className="flex w-full flex-col gap-2">
+          // An empty panel opens on what this page can be asked: the questions its view shares and the ones its cards
+          // ask, where the first message will stand. Only a page that offers none says what the panel is for.
+          questions?.length ? (
+            <div data-assistant-empty className="flex w-full flex-col gap-2.5">
+              <p id={startId} className="t-caption">Questions to start with</p>
+              <ul aria-labelledby={startId} className="flex w-full flex-col gap-2">
                 {questions.map((q) => (
                   <li key={q}>
-                    <button type="button" disabled={busy} onClick={() => onSend(q)} className="press hit t-small w-full rounded-lg border border-line bg-surface px-3 py-2 text-left text-ink hover:border-line-strong disabled:opacity-45">
+                    <button type="button" disabled={busy} onClick={() => onSend(q)} className="press t-small flex min-h-9 w-full items-center rounded-lg border border-line bg-surface px-3 py-2 text-left text-ink hover:border-line-strong disabled:opacity-45 max-lg:min-h-11">
                       {q}
                     </button>
                   </li>
                 ))}
               </ul>
-            ) : null}
-          </div>
+            </div>
+          ) : (
+            <div data-assistant-empty className="m-auto flex w-full flex-col items-center">
+              <p className="t-small max-w-[32ch] text-center text-ink-3">Ask about this page: what a figure means, or why it moved.</p>
+            </div>
+          )
         ) : (
-          messages.map((m) => (
+          messages.map((m, at) => (
             <div key={m.id} data-role={m.role} className={cn('flex min-w-0 flex-col gap-1', m.role === 'user' && 'items-end')}>
-              {m.role === 'assistant' ? <span className="t-caption">Assistant</span> : null}
-              {m.role === 'user' && pageOf(m) ? <span className="t-caption">On {pageOf(m)}</span> : null}
+              {/* Who speaks is read from where the words stand: the person's in a bubble at the end, the assistant's on
+                  the panel's ground. So the name is said to a screen reader and not drawn over every answer. */}
+              {m.role === 'assistant' ? <span className="sr-only">Assistant</span> : null}
+              {/* Where a question was asked is said when it changes, not over every question. */}
+              {m.role === 'user' && pageOf(m) && pageOf(m) !== askedOn(messages, at) ? <span className="t-caption">On {pageOf(m)}</span> : null}
               {m.role === 'user' ? (
                 <p className="t-small max-w-full whitespace-pre-wrap rounded-lg bg-fill-hover px-3 py-2 text-ink [overflow-wrap:anywhere]">{textOf(m)}</p>
               ) : (
@@ -256,6 +272,22 @@ export function AssistantPanel({
             </div>
           ))
         )}
+        {/* The page's questions stay one press away once there is a thread: those not asked yet stand under the last
+            answer, so a card's question never has to be typed. */}
+        {messages.length && !busy && unasked.length ? (
+          <div data-assistant-more className="flex w-full flex-col gap-2.5 pt-1">
+            <p id={moreId} className="t-caption">More to ask about this page</p>
+            <ul aria-labelledby={moreId} className="flex w-full flex-col gap-2">
+              {unasked.map((q) => (
+                <li key={q}>
+                  <button type="button" onClick={() => onSend(q)} className="press t-small flex min-h-9 w-full items-center rounded-lg border border-line px-3 py-2 text-left text-ink-2 hover:border-line-strong hover:text-ink max-lg:min-h-11">
+                    {q}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         {/* Between Send and the first words a model can take seconds; the thread says it is working, so the press is answered. */}
         {busy && !answering ? (
           <p className="t-small flex items-center gap-2 text-ink-3">
@@ -284,9 +316,9 @@ export function AssistantPanel({
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKey}
-          className="resize-none"
+          className="resize-none max-lg:min-h-11"
         />
-        <Button type="submit" variant="primary" icon={<ArrowUp />} aria-label="Send" disabled={!text || busy} className="w-(--control-md) px-0" />
+        <Button type="submit" variant="primary" icon={<ArrowUp />} aria-label="Send" disabled={!text || busy} className="w-(--control-md) px-0 max-lg:size-11" />
       </form>
     </>
   );
@@ -330,7 +362,7 @@ export function AssistantPanel({
       data-assistant
       aria-label="Assistant"
       onKeyDown={(e) => e.key === 'Escape' && !e.nativeEvent.isComposing && onClose()}
-      className={cn('relative flex h-full min-h-0 w-(--assistant-width) max-w-[calc(100vw-48px)] shrink-0 flex-col border-l border-line bg-frame backdrop-blur-xl backdrop-saturate-150', className)}
+      className={cn('panel-in relative flex h-full min-h-0 w-(--assistant-width) max-w-[calc(100vw-48px)] shrink-0 flex-col border-l border-line bg-frame backdrop-blur-xl backdrop-saturate-150', className)}
     >
       {body('h2')}
     </aside>
@@ -360,7 +392,25 @@ export function AssistantColumn({ open, onClose, ask, onAsked }: { open: boolean
   );
   const router = useRouter();
   // The page in view's starter questions, as its view shares them; a page that offers none keeps the plain empty state.
-  const questions = useSyncExternalStore(onShared, () => questionsOn(path), () => undefined);
+  const shared = useSyncExternalStore(onShared, () => questionsOn(path), () => undefined);
+  // The questions the page's cards ask (`AskAbout`), in the page's order: an open, empty panel offers them beside the
+  // view's own, so it opens on something to press. Read while the panel is open, and again when the page changes.
+  const [carded, setCarded] = useState<string[]>([]);
+  useEffect(() => {
+    if (!open) return;
+    const region = document.querySelector('[data-scroll-region]');
+    if (!region) return;
+    const look = () => {
+      const found = [...new Set([...region.querySelectorAll<HTMLElement>('[data-ask]')].map((b) => b.dataset.ask ?? '').filter(Boolean))];
+      setCarded((had) => (had.join('\n') === found.join('\n') ? had : found));
+    };
+    look();
+    const seen = new MutationObserver(look);
+    seen.observe(region, { childList: true, subtree: true });
+    return () => seen.disconnect();
+  }, [open, path]);
+  // A card's own question first: on the console the card draws no Ask, so this list is where its question is asked.
+  const questions = useMemo(() => [...new Set([...carded, ...(shared ?? [])])].slice(0, 5), [shared, carded]);
   // The error that said the session changed hands since the thread began: the thread is gone, so it offers no Retry.
   const [changedHands, setChangedHands] = useState<Error | null>(null);
   // The column stays mounted while the panel is closed: a message typed and not sent is still there when it opens.

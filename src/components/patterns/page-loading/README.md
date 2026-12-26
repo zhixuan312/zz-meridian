@@ -89,7 +89,7 @@ export default function Loading() {
 A page headed by a sentence, with the rest of its masthead held:
 
 ```tsx
-<LoadingPage name="home" title="Home" sentence kicker={<>{app.name} · {app.workspace}</>} lead meta={<Freshness updatedAt={DEMO_UPDATED_AT} now={DEMO_NOW} />} actions={<PeriodActionsRoom />}>
+<LoadingPage name="home" title="Home" sentence kicker={<>{app.name} · {app.workspace}</>} lead meta={<Freshness updatedAt={DEMO_UPDATED_AT} now={DEMO_NOW} />} actions={<PeriodRoom />}>
   <HomeSkeleton />
 </LoadingPage>
 ```
@@ -100,7 +100,7 @@ The page draws the sentence in the same room, and waits for it in an empty one:
 <PageFrame
   name="Home"
   description={<Suspense fallback={<LeadRoom />}><Lead /></Suspense>}
-  actions={<Suspense fallback={<PeriodActionsRoom />}><Actions /></Suspense>}
+  actions={<Suspense fallback={<PeriodRoom />}><Actions /></Suspense>}
   …
 />
 // Lead returns <LeadRoom>{line} {audience}</LeadRoom>

@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { PageFrame, Row, Stack, type PageWidth } from '@/components/base/shell';
+import { cn } from '@/lib/cn';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { WhileOffline } from './while-offline';
@@ -97,6 +98,25 @@ export function Busy({ name, children }: { name: string; children: ReactNode }) 
       <WhileOffline>
         <Stack>{children}</Stack>
       </WhileOffline>
+    </div>
+  );
+}
+
+/**
+ * A part that is not yet there: a still card at its slot's height, with bones at its top (the family's rule 90). `h` is
+ * the height the part has under a pointer and `hp` on a phone, both measured on the page it stands for, so the part that
+ * arrives stands where this stood and nothing under it moves. `pigment` is the overview's Tile, which is not on paper.
+ * A page's skeleton is its first screen in these, band by band, in the rows the page itself uses.
+ */
+export function NotYet({ h, hp = h, pigment, className }: { h: number; hp?: number; pigment?: boolean; className?: string }) {
+  return (
+    <div
+      data-not-yet
+      style={{ '--h': `${h}px`, '--hp': `${hp}px` } as CSSProperties}
+      className={cn('flex h-(--hp) min-w-0 flex-col gap-3 p-(--card-pad) lg:h-(--h)', pigment ? 'rounded-xl bg-(--pigment) [&_.bone]:bg-(--on-pigment)/20' : 'card', className)}
+    >
+      <Skeleton className="w-28" />
+      <Skeleton className="w-44 max-w-full" />
     </div>
   );
 }

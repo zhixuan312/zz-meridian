@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { formatDate } from '@/lib/format-date';
 import { fitFigure, formatBy, splitFigure, type NumberFormat } from '@/lib/format';
-import { Card } from '@/components/ui/card';
+import { AboutNote, Card } from '@/components/ui/card';
 import { Delta, type DeltaFormat } from '@/components/ui/delta';
 import { Tooltip } from '@/components/ui/tooltip';
 import { Sparkline } from '@/components/charts/sparkline';
@@ -158,11 +158,14 @@ export function MetricTile({
     );
   }
   return (
-    <Card className={cn('gap-0 overflow-hidden px-(--card-pad) pt-[calc(var(--card-pad)-2px)] pb-0 max-sm:px-4 max-sm:pt-3', className)}>
+    // v4: a tile that is one count and nothing else (no change, no shape, no finding) says so, and a list page's summary
+    // band draws it one line high under a pointer (src/styles/v5.css).
+    <Card data-plain={!shape && delta === undefined && !finding ? '' : undefined} data-shape={shape ? '' : undefined} className={cn('gap-0 overflow-hidden px-(--card-pad) pt-[calc(var(--card-pad)-2px)] pb-0 max-sm:px-4 max-sm:pt-3', className)}>
       <div className="flex items-center gap-2">
         {icon ? <span className="text-ink-3 [&_svg]:size-3.5">{icon}</span> : null}
         {/* A long label is cut, and keeps the whole of itself in its title, as the compact tile's does. */}
         <h2 className="t-small min-w-0 flex-1 truncate font-medium text-ink-2" title={label}>{label}</h2>
+        {hint ? <AboutNote name={label}>{hint}</AboutNote> : null}
         {hint ? (
           <Tooltip content={hint} toggle>
             <button type="button" aria-label={`About ${label}`} className="hit grid size-5 place-items-center rounded-full text-ink-3 hover:bg-fill-hover hover:text-ink-2">
@@ -172,7 +175,7 @@ export function MetricTile({
         ) : null}
       </div>
       <div className="grid grid-cols-1">
-        <div className="min-w-0">
+        <div data-tile-body className="min-w-0">
           {/* The figure fits its own column: base.css `[data-figure-box]`, which data-fit on the figure reads. The box holds
               the figure alone, so the note beside it still counts toward the width of a tile sized by its content. */}
           <div data-figure-box={word && reading === null ? undefined : ''} style={{ '--figure-chars': text.length } as CSSProperties}>
@@ -235,11 +238,11 @@ export function MetricTile({
           ) : null}
         </div>
         {shape ? (
-          <div className="-mx-(--card-pad) mt-2">
+          <div data-tile-shape className="-mx-(--card-pad) mt-2">
             <Sparkline values={shape} color={emphasis ? 'accent' : 'neutral'} height={40} format={fmt} />
           </div>
         ) : (
-          <div className="h-3 sm:h-(--card-pad)" />
+          <div data-tile-foot className="h-3 sm:h-(--card-pad)" />
         )}
       </div>
     </Card>

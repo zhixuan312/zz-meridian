@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { app } from '@/app.config';
 import { AppMark } from '@/components/base/app-mark';
+import { Wordmark, drawable } from '@/components/base/wordmark';
 
 /**
  * A screen outside the shell (sign-in, not found): the lit ground, the mark in the corner, and one sentence at poster
@@ -31,10 +32,10 @@ export function Standalone({
       <header className="flex h-20 items-center px-(--gutter)">
         <Link href="/" className="hit flex items-center gap-2.5 text-md font-semibold tracking-[-0.015em]">
           <AppMark size={28} />
-          {app.name}
+          {drawable(app.name) ? <><Wordmark name={app.name} size={17} /><span className="sr-only">{app.name}</span></> : app.name}
         </Link>
       </header>
-      <div className="mx-auto grid w-full max-w-(--stage-width) flex-1 items-center gap-12 px-(--gutter) pt-6 pb-16 lg:grid-cols-[minmax(0,1.25fr)_minmax(22rem,26rem)] lg:gap-20">
+      <div className="mx-auto grid w-full max-w-(--stage-width) flex-1 items-center gap-12 px-(--gutter) pt-6 pb-16 lg:grid-cols-[minmax(0,1.25fr)_minmax(22rem,26rem)] lg:gap-20 desk:max-w-[1120px] desk:gap-16">
         <div className="min-w-0">
           {kicker ? <p className="t-kicker mb-6">{kicker}</p> : null}
           <h1 className="t-display max-w-[13ch] text-balance">

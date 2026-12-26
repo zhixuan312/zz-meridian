@@ -3,11 +3,10 @@ import { nav } from '@/app.config';
 import { PageFrame } from '@/components/base/shell';
 import { navTrail } from '@/components/patterns/rail/trail';
 import { Breadcrumb } from '@/components/ui/breadcrumb';
-import { ExportButton } from '@/components/patterns/export-button';
 import { Freshness } from '@/components/patterns/freshness';
 import { gate, gatedMetadata } from '@/data/access';
 import { RefusalScreen } from '@/views/refusal';
-import { readRequests, requestsQuery, REQUEST_PAGE } from '@/data/requests';
+import { readRequests, REQUEST_PAGE } from '@/data/requests';
 import { DEMO_UPDATED_AT } from '@/data/sample';
 import { RequestsView } from '@/views/requests';
 import { Busy } from '@/components/patterns/page-loading';
@@ -32,14 +31,13 @@ export default async function RequestsPage({ searchParams }: { searchParams: Sea
       title="Requests"
       // The order is the table's own, in the address (`?sort=`), and it changes: a page that said "newest first" was false the
       // moment someone sorted by latency.
-      description="The calls that reached the gateway, in the order the table shows. Open one to see where its time went."
+      description="Every call that reached the gateway. Open one to see where its time went."
       meta={<Suspense fallback={<span className="inline-block h-4 w-28" />}><RequestsFreshness searchParams={searchParams} /></Suspense>}
-      actions={<Suspense fallback={<span className="inline-block h-9 w-32" />}><RequestsExport searchParams={searchParams} /></Suspense>}
     >
       <Suspense
         fallback={
           <Busy name="requests">
-            <RecordsSkeleton tiles={3} rows={3} filters={false} />
+            <RecordsSkeleton tiles={3} rows={16} />
           </Busy>
         }
       >
@@ -56,22 +54,6 @@ const readPage = cache((params: Awaited<SearchParams>) => readRequests(params, {
 async function RequestsFreshness({ searchParams }: { searchParams: SearchParams }) {
   const { observedAt } = await readPage(await searchParams);
   return <Freshness updatedAt={DEMO_UPDATED_AT} now={new Date(observedAt)} />;
-}
-
-/** The export carries the filters and the sort the address sets; it needs the validated address, not the read. */
-async function RequestsExport({ searchParams }: { searchParams: SearchParams }) {
-  const { state } = requestsQuery(await searchParams);
-  const { q, status, method, region } = state;
-  const set = Object.entries({ q, status, method, region }).filter(([, v]) => v && v !== 'all');
-  const params = new URLSearchParams({ ...Object.fromEntries(set), sort: state.sort, dir: state.dir });
-  return (
-    <ExportButton
-      label="Export CSV"
-      noun="requests"
-      filename={`requests${status !== 'all' ? `-${status}` : ''}${method !== 'all' ? `-${method.toLowerCase()}` : ''}${region !== 'all' ? `-${region}` : ''}.csv`}
-      href={`/api/export/requests?${params}`}
-    />
-  );
 }
 
 async function Requests({ searchParams }: { searchParams: SearchParams }) {

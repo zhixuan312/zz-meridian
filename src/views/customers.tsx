@@ -16,7 +16,7 @@ import { useShareView } from '@/components/base/use-share-view';
 import { CUSTOMER_METRICS, STATUS_TONE, customerFigures, customersContext, pastDueNote, under, type CustomerRow } from '@/logic/customers-context';
 import { customerAddress } from '@/logic/customer-context';
 
-const PLAN_TONE = { Enterprise: 'accent', Scale: 'neutral', Starter: 'neutral' } as const;
+const PLAN_TONE = { Enterprise: 'neutral', Scale: 'neutral', Starter: 'neutral' } as const;
 const STATUS_LABEL = { active: 'Active', trial: 'Trial', 'past due': 'Past due', left: 'Left' } as const;
 
 const columns: Column<CustomerRow>[] = [
@@ -59,13 +59,17 @@ export function CustomersView({ rows }: { rows: CustomerRow[] }) {
   useShareView(customersContext(rows, matching, f));
   const clear = () => set({ q: '', plan: 'all', status: 'all', by: '', page: '1' });
   const { customers, revenue, pastDue } = customerFigures(rows);
+  // Every cell of the band says one thing under its figure: how the customers stand, and who brings the most.
+  const here = under(rows, 'all');
+  const standing = `${here.filter((c) => c.status === 'active').length} active · ${here.filter((c) => c.status === 'trial').length} on trial · ${pastDue.length} past due`;
+  const largest = revenue ? [...here].sort((a, b) => b.revenue - a.revenue)[0] : undefined;
 
   return (
     <Records
       empty={!rows.length}
       summary={[
-        <MetricTile key="customers" label={CUSTOMER_METRICS.customers.label} value={customers} format={(n) => String(n)} hint={CUSTOMER_METRICS.customers.hint} />,
-        <MetricTile key="revenue" label={CUSTOMER_METRICS.revenue.label} value={revenue} format={formatCost} hint={CUSTOMER_METRICS.revenue.hint} emphasis />,
+        <MetricTile key="customers" label={CUSTOMER_METRICS.customers.label} value={customers} format={(n) => String(n)} hint={CUSTOMER_METRICS.customers.hint} note={standing} />,
+        <MetricTile key="revenue" label={CUSTOMER_METRICS.revenue.label} value={revenue} format={formatCost} hint={CUSTOMER_METRICS.revenue.hint} note={largest ? `${largest.name} brings ${formatPercent(largest.revenue / revenue, 1)}` : undefined} emphasis />,
         <MetricTile key="past-due" label={CUSTOMER_METRICS.pastDue.label} value={pastDue.length} format={(n) => String(n)} hint={CUSTOMER_METRICS.pastDue.hint} note={pastDueNote(pastDue)} />,
       ]}
     >
@@ -74,6 +78,7 @@ export function CustomersView({ rows }: { rows: CustomerRow[] }) {
         <DataTable
           caption="Customers"
           noun="customers"
+          title="Every customer"
           rows={matching}
           columns={columns}
           rowKey={(c) => c.id}
@@ -83,6 +88,7 @@ export function CustomersView({ rows }: { rows: CustomerRow[] }) {
           onStateChange={set}
           filtered={isFiltered}
           onClearFilters={clear}
+          count={matching.length === under(rows, f.status).length ? matching.length : <>{matching.length} of {under(rows, f.status).length}</>}
           toolbar={
             <FilterBar
               ask={<AskAbout question={isFiltered ? `What do the customers ${filters} have in common, and why?` : 'What stands out in our customers, and why?'} />}
@@ -94,7 +100,7 @@ export function CustomersView({ rows }: { rows: CustomerRow[] }) {
                 <Segmented size="sm" label="Plan" value={f.plan} onChange={(plan) => set({ plan, by: '', page: '1' })}
                   options={[{ value: 'all', label: 'All plans' }, { value: 'Enterprise', label: 'Enterprise' }, { value: 'Scale', label: 'Scale' }, { value: 'Starter', label: 'Starter' }]} />
               }
-              result={<>{matching.length} of {under(rows, f.status).length}</>}
+              result={matching.length === under(rows, f.status).length ? matching.length : <>{matching.length} of {under(rows, f.status).length}</>}
               setBy={f.by || undefined}
               onClear={clear}
             />

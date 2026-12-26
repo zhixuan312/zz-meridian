@@ -9,7 +9,7 @@ import { RecordsSkeleton } from '@/components/templates/records';
 export default function RequestsLoading() {
   return (
     <LoadingPage {...gatedLoading({ name: 'requests', title: 'Requests', kicker: <Breadcrumb items={navTrail('/requests', nav)} /> })}>
-      <RecordsSkeleton tiles={3} rows={3} filters={false} />
+      <RecordsSkeleton tiles={3} rows={16} />
     </LoadingPage>
   );
 }

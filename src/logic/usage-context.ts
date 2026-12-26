@@ -31,7 +31,7 @@ export type When = 'hour' | 'week';
 export const WHEN: { value: When; label: string }[] = [{ value: 'hour', label: 'By hour' }, { value: 'week', label: 'By weekday and hour' }];
 
 /** How many endpoints "What is asked for" names before it folds the rest into one row. */
-export const ASKED = 5;
+export const ASKED = 3;
 
 /**
  * What Usage's read hands the page and its context: the figures, lines and points the parts draw. A part whose read

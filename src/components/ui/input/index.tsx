@@ -14,8 +14,9 @@ export const controlFrame = cn(
   'control-frame rounded-md border border-line-strong bg-surface text-ink shadow-control',
   'transition-[border-color,box-shadow,background-color] duration-(--dur-hover)',
   'hover:border-line-control/40',
-  'focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/22 focus-within:hover:border-accent',
-  'has-[[aria-invalid=true]]:border-critical has-[[aria-invalid=true]]:focus-within:ring-critical/20',
+  // Focus is the one ring every control has: 2 wide in the pigment, 2 outside the frame (the family's rule 121).
+  'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent',
+  'has-[[aria-invalid=true]]:border-critical',
   'has-[:disabled]:cursor-not-allowed has-[:disabled]:border-line has-[:disabled]:bg-surface-sunk has-[:disabled]:text-ink-disabled has-[:disabled]:shadow-none',
   // Read only: sunk, so a value that can be copied but not changed does not look editable.
   'has-[input:read-only]:bg-surface-sunk has-[textarea:read-only]:bg-surface-sunk',

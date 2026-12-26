@@ -134,7 +134,8 @@ function Columns({
   const gap = opens(n).filter((w) => width - left > w).length;
   // A column wide enough for a figure keeps its value above it at rest; a narrower one shows it when pointed at.
   const column = n ? (width - left - gap * (n - 1)) / n : 0;
-  const rest = column >= REST;
+  // v4: a value at rest is shown only where every one of them fits its column whole; a figure is never cut to "$1.5…".
+  const rest = column >= Math.max(REST, ...bars.filter((b) => !b.none).map((b) => format(b.total).length * 8.6 + 4));
   const dense = n > DENSE && !signed;
   // Past 30 columns a plain chart draws its bars as one path per fill inside an inline SVG, not a div a column: a chart
   // of fifty columns committed about three hundred layout objects in the frame a period switch lands in, and the browser
@@ -202,20 +203,20 @@ function Columns({
   return (
     <figure ref={box} aria-label={label} className={cn('relative min-w-0 select-none', fill && 'flex min-h-55 flex-1 flex-col', className)} onPointerLeave={() => set(null)}>
       {drawn && drawn.length > 1 ? (
-        <ul data-legend aria-hidden className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2" style={{ paddingLeft: left }}>
+        <ul data-legend aria-hidden className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2">
           {drawn.map((p) => <li key={p.key} className="flex items-center gap-1.5"><Swatch color={p.color} />{p.label}</li>)}
         </ul>
       ) : null}
       {/* The accent or the ring is an encoding of its own: what makes that column the one the card is about, in a key a
           reader can see, rather than a title only a pointer finds and a caption only a screen reader hears. */}
       {highlight && highlightLabel ? (
-        <p data-key className="mb-2 flex items-center gap-1.5 text-xs text-ink-2" style={{ paddingLeft: left }}>
+        <p data-key className="mb-2 flex items-center gap-1.5 text-xs text-ink-2">
           <span className={cn('size-2.5 shrink-0 rounded-[3px]', drawn ? 'ring-2 ring-ink' : 'bg-accent')} />
-          {drawn ? 'Ringed' : 'Accented'}: {highlightLabel}
+          {drawn ? 'Ringed: ' : null}{highlightLabel}
         </p>
       ) : null}
       {/* A held scale that had to widen says so, as the Trend chart does: the levels are no longer the ones asked for. */}
-      {widened ? <p data-widened className="mb-1 text-2xs text-ink-3" style={{ paddingLeft: left }}>{widened}</p> : null}
+      {widened ? <p data-widened className="mb-1 text-2xs text-ink-3">{widened}</p> : null}
       <div
         data-plot
         role="group"
@@ -306,7 +307,8 @@ function Columns({
                     data-active={pointed ? '' : undefined}
                     title={[rest && text.length * 7 > column ? text : null, b.key === highlight ? highlightLabel : null].filter(Boolean).join(' · ') || undefined}
                     className={cn(
-                      'group/col relative h-full min-w-0 flex-1 before:absolute before:inset-x-0 before:bottom-(--bar-at) before:h-(--bar-h) before:rounded-t-[4px] before:transition-colors before:duration-(--dur-hover)',
+                      // A column is a pen stroke: never wider than 16, round at its end, centred in its slot (the family's rule 38).
+                      'group/col relative h-full min-w-0 flex-1 before:absolute before:inset-x-[max(0px,calc(50%-8px))] before:bottom-(--bar-at) before:h-(--bar-h) before:rounded-t-full before:transition-colors before:duration-(--dur-hover)',
                       b.total !== 0 && 'before:min-h-[2px]',
                       hot ? 'before:bg-accent' : 'before:bg-chart-neutral hover:before:bg-chart-neutral-strong',
                     )}
@@ -353,7 +355,10 @@ function Columns({
                       className={cn(
                         // A dense chart grows its row as one; a column of its own grows only in a chart that is not.
                         !dense && 'grow-y', 'relative h-full',
-                        fall ? 'rounded-b-[4px]' : 'rounded-t-[4px]',
+                        // A column is a pen stroke: never wider than 16, round at its end, centred in its slot. A wide slot
+                        // (twelve months across a page) keeps its room for the figure over the stroke, not for a block.
+                        'mx-auto w-full max-w-4',
+                        fall ? 'rounded-b-full' : 'rounded-t-full',
                         // A finished plain column is its own fill: one element fewer a column, in a chart of 52 of them.
                         plainFill && cn('w-full transition-colors duration-(--dur-hover)', hot ? 'bg-accent' : 'bg-chart-neutral group-hover/col:bg-chart-neutral-strong'),
                         drawn && 'transition-[box-shadow] duration-(--dur-hover)',
@@ -361,8 +366,8 @@ function Columns({
                         // A period still running: a dashed outline, open at the baseline, around a fill at half strength. The
                         // outline has a pixel of its own and a pixel of the card inside it, so it covers no part and holds
                         // its contrast whatever it surrounds; it is what keeps a faded column a column on a dark card. It
-                        // needs 4px of its own; in a narrower column it ends with the column and never runs past the plot.
-                        unfinished && cn('ml-[min(0px,calc(100%-4px))] border border-dashed border-ink p-px', fall ? 'border-t-0 pt-0' : 'border-b-0 pb-0'),
+                        // needs 4px of its own.
+                        unfinished && cn('border border-dashed border-ink p-px', fall ? 'border-t-0 pt-0' : 'border-b-0 pb-0'),
                       )}
                       style={{ ['--i' as string]: i, ...(fall ? { transformOrigin: 'center top' } : null) }}
                     >
@@ -378,14 +383,14 @@ function Columns({
                               data-tone={p.tone}
                               data-top={k === shown.length - 1 ? '' : undefined}
                               data-estimate={b.est ? '' : undefined}
-                              className={cn('w-full basis-0', k === shown.length - 1 && 'rounded-t-[4px]')}
+                              className={cn('w-full basis-0', k === shown.length - 1 && 'rounded-t-full')}
                               // Shares of the column, so a column of fractions fills its box as a column of millions does.
                               style={{ flexGrow: (v / b.total) * 100, minHeight: 3, backgroundColor: p.color }}
                             />
                           ))}
                         </div>
                       ) : plainFill ? null : (
-                        <div data-estimate={b.est ? '' : undefined} className={cn('h-full w-full transition-colors duration-(--dur-hover)', fall ? 'rounded-b-[4px]' : 'rounded-t-[4px]', hot ? 'bg-accent' : 'bg-chart-neutral group-hover/col:bg-chart-neutral-strong', 'opacity-50')} />
+                        <div data-estimate={b.est ? '' : undefined} className={cn('h-full w-full transition-colors duration-(--dur-hover)', fall ? 'rounded-b-full' : 'rounded-t-full', hot ? 'bg-accent' : 'bg-chart-neutral group-hover/col:bg-chart-neutral-strong', 'opacity-50')} />
                       )}
                     </div>
                     {valueLabel}

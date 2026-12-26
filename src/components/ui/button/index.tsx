@@ -4,14 +4,13 @@ import type { ButtonHTMLAttributes, HTMLAttributes, MouseEventHandler, ReactNode
 import { cn } from '@/lib/cn';
 import { Spinner } from '@/components/ui/spinner';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const VARIANT: Record<ButtonVariant, string> = {
   primary: 'btn-primary',
   secondary: 'btn-secondary',
   ghost: 'btn-ghost',
-  danger: 'btn-danger',
 };
 const SIZE: Record<ButtonSize, string> = {
   sm: 'btn-sm',

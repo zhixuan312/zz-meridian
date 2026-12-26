@@ -15,8 +15,7 @@ export type Persona = { id: string; name: string; role: string; disabled: boolea
 /** The panel's surface, shared by every panel and the placeholder that holds their place while one streams in. */
 export function PanelFrame({ children, labelledBy = 'sign-in' }: { children?: ReactNode; /** The heading each panel's section is labelled by; one per panel, so two on a page never share an id. */ labelledBy?: string }) {
   return (
-    <section aria-labelledby={children ? labelledBy : undefined} aria-hidden={children ? undefined : true} className="relative overflow-hidden rounded-xl border border-line bg-surface/80 p-7 shadow-overlay backdrop-blur-xl sm:p-8">
-      <span aria-hidden className="absolute inset-x-8 top-0 h-px bg-linear-to-r from-transparent via-accent-ink/60 to-transparent" />
+    <section aria-labelledby={children ? labelledBy : undefined} aria-hidden={children ? undefined : true} className="relative overflow-hidden rounded-xl border border-line bg-surface/80 p-7 shadow-overlay desk:bg-surface desk:shadow-none backdrop-blur-xl sm:p-8">
       {children ?? <div className="min-h-[22rem]" />}
     </section>
   );
@@ -81,7 +80,8 @@ export function PersonaPanel({ personas }: { personas: Persona[] }) {
       {state.error ? (
         <p role="alert" className="mt-4 flex items-start gap-1.5 text-xs leading-snug text-critical-ink"><CircleAlert aria-hidden className="mt-px size-3.5 shrink-0" strokeWidth={2} />{state.error}</p>
       ) : null}
-      <ul className="mt-6 flex flex-col gap-2">
+      {/* One list in one card: a row a person, a hairline between rows, and no box around each. */}
+      <ul className="mt-5 flex flex-col divide-y divide-line border-y border-line">
         {personas.map((one) => (
           <li key={one.id}>
             <form action={action}>
@@ -89,7 +89,7 @@ export function PersonaPanel({ personas }: { personas: Persona[] }) {
               <button
                 type="submit"
                 disabled={one.disabled || pending}
-                className="press hit group/row flex w-full items-center gap-3 rounded-lg border border-line bg-surface/60 p-3 text-left transition-[background-color,border-color,transform] duration-(--dur-hover) hover:border-line-strong hover:bg-surface-sunk disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line disabled:hover:bg-surface/60"
+                className="press hit group/row flex h-15 w-full items-center gap-3 text-left transition-colors duration-(--dur-hover) hover:text-accent-ink disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Avatar name={one.name} />
                 <span className="min-w-0 flex-1">

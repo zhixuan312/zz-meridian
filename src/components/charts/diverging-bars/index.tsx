@@ -9,7 +9,7 @@ import { useSize } from '@/components/charts/use-size';
 export type DivergingItem = { key: string; label: React.ReactNode; value: number | null; href?: string; estimate?: boolean };
 
 /** About the width of one character of a figure or a level (`text-2xs`), in px, and the space between it and its neighbour. */
-const CH = 6.5, GAP = 4;
+const CH = 7.5, GAP = 4;
 
 /** A rise with its plus, a fall with the true minus, zero as it is. */
 const signed = (n: number) => (n > 0 ? `+${FORMATTERS.count(n)}` : n < 0 ? `−${FORMATTERS.count(-n)}` : '0');

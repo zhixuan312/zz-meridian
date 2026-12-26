@@ -1,5 +1,4 @@
 import { Suspense, cache } from 'react';
-import { app } from '@/app.config';
 import { gate, gatedMetadata } from '@/data/access';
 import { attempt } from '@/data/main';
 import { RefusalScreen } from '@/views/refusal';
@@ -32,7 +31,6 @@ export default async function ServicesPage() {
   if (denied) return RefusalScreen(denied);
   return (
     <PageFrame
-      kicker={<>{app.name} · {app.workspace}</>}
       name="Services"
       title={<Title />}
       description={SERVICES_LINE}

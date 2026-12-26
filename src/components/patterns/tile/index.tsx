@@ -1,0 +1,113 @@
+import { useId, type ReactNode } from 'react';
+import { cn } from '@/lib/cn';
+import light from './light.json';
+
+/**
+ * The light of now: the default brand's one gold, drawn in four layers at one size (48px across) and centred on the
+ * point it marks. It marks the current value of a scale and nothing else: never a state, a control or a name.
+ */
+function Light({ className }: { className?: string }) {
+  const id = useId().replace(/[^A-Za-z0-9_-]/g, '');
+  return (
+    <svg viewBox="-24 -24 48 48" width={48} height={48} aria-hidden data-light="now" className={className}>
+      <defs>
+        {light.layers.map((l) => (
+          <radialGradient key={l.name} id={`${id}-${l.name}`}>
+            {l.stops.map(([o, c, a]) => <stop key={o as number} offset={o as number} stopColor={c as string} stopOpacity={a as number} />)}
+          </radialGradient>
+        ))}
+      </defs>
+      {light.layers.map((l) => <circle key={l.name} r={l.r} fill={`url(#${id}-${l.name})`} />)}
+    </svg>
+  );
+}
+
+export type TileScale = {
+  /** One value a step, oldest first, the last being now; `null` or 0 is a dot on the baseline. */
+  values: (number | null)[];
+  /** The words under the scale: its start, its middle and its end. The end is now. */
+  labels: [string, string, string];
+  /** What one stroke is: "Revenue a day". */
+  legend: string;
+  /** The scale's one line, at its end: what now reads ("Today so far $26K"). */
+  now?: ReactNode;
+  /** The scale in a sentence, for a screen reader and an agent. */
+  description: string;
+};
+
+/** One fact under the conclusion: a figure and what it counts ("$110K", "a day on average"). */
+export type TileFact = { value: ReactNode; label: ReactNode };
+
+/**
+ * The Tile: what the product's overview opens on, and the only part drawn on the brand's pigment. A kicker, the
+ * conclusion in the product's one largest size, one sentence, at most two facts, and one scale of pen strokes with the
+ * light on now and one line under it. Wide, the scale stands beside the words on their foot; narrow, under them.
+ *
+ * Its height is declared, so it is the same with a sentence as without one: a period that has no record to state keeps
+ * the Tile as tall as one that has, and nothing under it moves when the period changes.
+ *
+ * A product has one, on the page it opens on; every other page leads with a card on paper.
+ */
+export function Tile({ kicker, conclusion, sentence, facts = [], scale, className }: {
+  kicker: ReactNode;
+  conclusion: ReactNode;
+  sentence?: ReactNode;
+  /** At most two; a third is a part of its own on the page. */
+  facts?: TileFact[];
+  scale?: TileScale;
+  className?: string;
+}) {
+  const top = scale ? Math.max(...scale.values.map((v) => v ?? 0), 0) : 0;
+  return (
+    <section data-tile className={cn('@container min-w-0 rounded-xl bg-(--pigment) px-[calc(var(--card-pad)+1px)] py-5 text-(--on-pigment) desk:py-6', className)}>
+      <div className="grid min-w-0 gap-6 @3xl:min-h-43 @3xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] @3xl:gap-12">
+        <div className="flex min-w-0 flex-col">
+          <p className="text-xs leading-4 font-medium">{kicker}</p>
+          <p data-conclusion className="t-hero t-num mt-2 text-(--on-pigment) desk:mt-1.5">{conclusion}</p>
+          {sentence ? <p className="mt-2 text-base leading-6 font-medium text-pretty desk:mt-1.5">{sentence}</p> : null}
+          {facts.length ? (
+            <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm leading-5 @3xl:mt-auto @3xl:pt-4">
+              {facts.slice(0, 2).map((f, i) => (
+                <div key={i} className="flex min-w-0 items-baseline gap-1.5">
+                  <dd className="t-num font-semibold whitespace-nowrap">{f.value}</dd>
+                  <dt className="min-w-0 opacity-90">{f.label}</dt>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+        </div>
+        {scale ? (
+          <div className="flex min-w-0 flex-col @3xl:justify-end">
+            <div role="img" aria-label={scale.description} className="flex h-24 items-end">
+              {scale.values.map((v, i) => {
+                const now = i === scale.values.length - 1;
+                const share = top > 0 && v ? Math.max(v / top, 0.05) : 0;
+                return (
+                  <span key={i} className="flex h-full min-w-0 flex-1 items-end justify-center">
+                    <span
+                      data-stroke={now ? 'now' : ''}
+                      className={cn('relative block w-1 rounded-full bg-(--on-pigment)', !now && 'opacity-90', share === 0 && 'h-1')}
+                      style={share === 0 ? undefined : { height: `${share * 100}%` }}
+                    >
+                      {now ? <Light className="absolute top-0 left-1/2 max-w-none -translate-x-1/2 -translate-y-1/2" /> : null}
+                    </span>
+                  </span>
+                );
+              })}
+            </div>
+            <p className="mt-2 flex justify-between gap-4 text-xs leading-4">
+              <span>{scale.labels[0]}</span>
+              <span>{scale.labels[1]}</span>
+              <span className="font-semibold">{scale.labels[2]}</span>
+            </p>
+            <p className="mt-3 flex items-center gap-2 text-xs leading-5 @3xl:text-sm">
+              <span aria-hidden className="block h-3 w-1 shrink-0 rounded-full bg-(--on-pigment)" />
+              <span className="min-w-0 flex-1">{scale.legend}</span>
+              {scale.now ? <span className="t-num shrink-0 font-semibold">{scale.now}</span> : null}
+            </p>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}

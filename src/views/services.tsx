@@ -1,11 +1,9 @@
 'use client';
 
-import { useId } from 'react';
-import { Row, Stack } from '@/components/base/shell';
+import { Stack } from '@/components/base/shell';
 import { ShareContext } from '@/components/base/use-share-view';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { AboutNote, Card, CardHeader } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { StatusDot } from '@/components/ui/status-dot';
 import { TrendChart } from '@/components/charts/trend-chart';
 import { FeaturedMetric } from '@/components/patterns/featured-metric';
 import { IncidentCard } from '@/components/patterns/incident-card';
@@ -14,7 +12,7 @@ import { SERVICE_NOUN } from '@/logic/service-facts';
 import { unpackServices, type PackedService } from '@/logic/summarise';
 import { AskAbout } from '@/components/patterns/ask-about';
 import { formatDateTime } from '@/lib/format-date';
-import { formatUptime, lastedOf, longestRun, meanUptime, operationalShare, servicesContext, stripDates, type ServicesData } from '@/logic/services-context';
+import { formatUptime, meanUptime, operationalShare, servicesContext, stripDates, type ServicesData } from '@/logic/services-context';
 import { Unread } from './unread';
 
 /** The page's two parts after its Featured metric, by the titles the page and its specification name them with. */
@@ -40,18 +38,16 @@ function Uptime({ services, end, builtAt }: { services: ServicesData['services']
   const n = share.length;
   // The strips end today: the dates count back from it.
   const dates = stripDates(n, end);
-  const run = longestRun(services);
-  const built = builtAt ? ` Derived at ${formatDateTime(builtAt)} from each service's own days.` : '';
   return (
     <div data-protagonist="Uptime" className="contents">
+      {/* The page's head states the page's one sentence, so the leading card holds the figure and its line and no sentence. */}
+      <AboutNote name="Uptime">{`The mean of ${services.length} services' uptime over their last ${n} days, today included.${builtAt ? ` Derived at ${formatDateTime(builtAt)} from each service's own days.` : ''}`}</AboutNote>
       <FeaturedMetric
         className="w-full"
         kicker={`Uptime · last ${n} days`}
         actions={<AskAbout question={`Which service is hurting uptime over the last ${n} days, and why?`} />}
         value={meanUptime(services)}
         format={formatUptime}
-        caption={`The mean of ${services.length} services' uptime over their last ${n} days, today included. The line is the share of the services operational each day, on an axis that starts under its lowest day rather than at zero, so a day that was not perfect is seen.${built}`}
-        finding={run ? { text: run.text } : undefined}
       >
         {/* A line on a floored axis, not an area from zero: uptime lives between 86% and 100%, where an area's height
             says nothing a reader can use and its fill is the whole plot. Every value is still drawn. */}
@@ -69,37 +65,17 @@ function Uptime({ services, end, builtAt }: { services: ServicesData['services']
  */
 function Incidents({ incidents, end }: { incidents: NonNullable<ServicesData['incidents']>; end: Date }) {
   const { open, resolved } = incidents;
-  const id = useId();
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
-      <div>
-        <h2 id={id} className="t-card">{PARTS.incidents}</h2>
-        <p className="t-caption mt-1 text-pretty">The open ones first, then the resolved, newest first</p>
+    // v5: one card with its title inside: the open incidents, then the resolved ones as rows under a hairline.
+    <Card className="overflow-hidden">
+      <CardHeader title={PARTS.incidents} description="The open ones first, then the resolved, newest first" />
+      <div className="divide-y divide-line">
+        {open.map((i) => <IncidentCard key={i.id} incident={i} now={end} variant="bare" />)}
+        {open.length ? null : <p className="px-(--card-pad) py-3 text-sm text-ink-2">No incident is open.</p>}
+        {resolved.map((i) => <IncidentCard key={i.id} incident={i} now={end} variant="row" />)}
+        {resolved.length ? null : <p className="t-caption px-(--card-pad) py-3">No incident has been resolved yet.</p>}
       </div>
-      {open.map((i) => (
-        <div key={i.id} className="flex min-w-0 flex-col gap-2">
-          <p className="t-caption">Open for <span className="t-num font-medium text-ink-2">{lastedOf(i, end)}</span> so far</p>
-          <IncidentCard incident={i} now={end} />
-        </div>
-      ))}
-      {open.length ? null : (
-        <Card>
-          <CardBody className="pt-(--card-pad)">
-            <p className="flex items-start gap-2.5 text-sm text-ink-2">
-              <StatusDot tone="positive" className="mt-[0.45em]" />
-              <span className="text-pretty">No incident is open.</span>
-            </p>
-          </CardBody>
-        </Card>
-      )}
-      {resolved.length ? (
-        <Card className="overflow-hidden">
-          <div className="divide-y divide-line">{resolved.map((i) => <IncidentCard key={i.id} incident={i} now={end} variant="row" />)}</div>
-        </Card>
-      ) : (
-        <p className="t-caption">No incident has been resolved yet.</p>
-      )}
-    </section>
+    </Card>
   );
 }
 
@@ -110,8 +86,8 @@ function Incidents({ incidents, end }: { incidents: NonNullable<ServicesData['in
 export type ServicesBodyData = ServicesData & { builtAt?: string | null };
 
 /**
- * The Services page's body: its Featured metric, the uptime over the services' days, then each service in the team's
- * order with its strip and how long it has run, then every incident. Incidents that could not be read leave their part saying so, and every service stands. With no service
+ * The Services page's body: its Featured metric, the uptime over the services' days, then each service, the worst first and the rest in the team's
+ * order, with its strip and how long it has run, then every incident. Incidents that could not be read leave their part saying so, and every service stands. With no service
  * yet one card says so and nothing else is drawn.
  */
 export function ServicesBody(data: ServicesBodyData) {
@@ -127,17 +103,19 @@ export function ServicesBody(data: ServicesBodyData) {
       </Stack>
     );
   }
+  // In a list of states the worst come first (the family's rule 100): a service that is not operational heads the list
+  // its heading counts it in, and the rest keep the team's own order.
+  const worstFirst = [...services].sort((x, y) => Number(x.status === 'operational') - Number(y.status === 'operational'));
   return (
     <Stack>
       <ShareContext context={servicesContext(data)} />
       <Uptime services={services} end={end} builtAt={builtAt} />
-      <Row split="2/3">
-        <Card className="overflow-hidden">
-          <CardHeader title={PARTS.services} description="In the order the team reads its stack: the state now, p95, every day's mark and how long each has run" divided />
-          <StatusList services={services} end={end} run noun={SERVICE_NOUN} />
-        </Card>
-        {incidents ? <Incidents incidents={incidents} end={end} /> : <Unread title={PARTS.incidents} what="the incidents" />}
-      </Row>
+      {/* v5: the services, then the incidents, each the page's width: beside each other the shorter stood half empty. */}
+      <Card className="overflow-hidden">
+        <CardHeader title={PARTS.services} description="The worst first, then in the order the team reads its stack: the state now, p95, every day's mark and how long each has run" divided />
+        <StatusList services={worstFirst} end={end} run noun={SERVICE_NOUN} />
+      </Card>
+      {incidents ? <Incidents incidents={incidents} end={end} /> : <Unread title={PARTS.incidents} what="the incidents" />}
     </Stack>
   );
 }

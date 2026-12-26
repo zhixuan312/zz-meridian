@@ -1,5 +1,4 @@
 import { Suspense } from 'react';
-import { app } from '@/app.config';
 import { PageFrame } from '@/components/base/shell';
 import { Busy } from '@/components/patterns/page-loading';
 import { RecordsSkeleton } from '@/components/templates/records';
@@ -23,14 +22,13 @@ export default async function TestsPage() {
   if (denied) return RefusalScreen(denied);
   return (
     <PageFrame
-      kicker={<>{app.name} · {app.workspace}</>}
       title="Tests"
       description="What ran against each release, what failed and why, and where to look next."
     >
       <Suspense
         fallback={
           <Busy name="tests">
-            <RecordsSkeleton tiles={3} rows={8} />
+            <RecordsSkeleton tiles={3} rows={16} />
           </Busy>
         }
       >

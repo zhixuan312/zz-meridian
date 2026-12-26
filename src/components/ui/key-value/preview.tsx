@@ -24,7 +24,7 @@ export default function KeyValuePreview() {
       </Specimen>
       <Specimen label="Two columns" note="From 40rem (560px) of its own width; one column in a narrow card and on phones." stack>
         <KeyValue
-          columns={2}
+          columns={3}
           items={[
             { label: 'Region', value: 'eu-west-1' },
             { label: 'Model', value: 'meridian-large' },

@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Check } from 'lucide-react';
-import { CardHeader } from '@/components/ui/card';
+import { AboutNote, CardHeader } from '@/components/ui/card';
 import { ACTIONS, FEATURES } from '@/data/features';
 import { ADD_ONS, MAIN_ROLES, whoCan, type AddOn, type MainRole } from '@/data/roles';
 import type { ProtectedNeed } from '@/lib/collection';
@@ -55,13 +55,13 @@ export const RolesMatrix = memo(function RolesMatrix() {
   const rows = matrixRows();
   return (
     <section aria-label={TITLE} className="card min-w-0 overflow-hidden">
-      <CardHeader title={TITLE} description="Which role may reach each page and run each action, read off the tables the console asks." />
-      <div className="scroll-fade-x overflow-x-auto border-t border-line">
+      <CardHeader title={TITLE} description="Which role may reach each page and run each action, read off the tables the console asks." divided />
+      <div className="scroll-fade-x overflow-x-auto">
         <table className="w-full min-w-[34rem] border-separate border-spacing-0 text-sm">
           <caption className="sr-only">Roles and what each may reach or do</caption>
           <thead>
             <tr>
-              <th scope="col" className="h-9 border-b border-line bg-surface-sunk px-4 text-left text-xs font-medium text-ink-3">
+              <th scope="col" className="h-9 border-b border-line bg-surface-sunk px-(--card-pad) text-left text-xs font-medium text-ink-3">
                 Page or action
               </th>
               {COLUMNS.map((role) => (
@@ -74,7 +74,7 @@ export const RolesMatrix = memo(function RolesMatrix() {
           <tbody>
             {rows.map((row) => (
               <tr key={row.label} className="[&>*]:border-b [&>*]:border-line last:[&>*]:border-0">
-                <th scope="row" className="h-(--row-height) px-4 text-left font-medium whitespace-nowrap text-ink">
+                <th scope="row" className="h-(--row-height) px-(--card-pad) text-left font-medium whitespace-nowrap text-ink">
                   {row.label}
                 </th>
                 {COLUMNS.map((role) => (
@@ -87,14 +87,13 @@ export const RolesMatrix = memo(function RolesMatrix() {
           </tbody>
         </table>
       </div>
-      <div className="flex flex-col gap-1.5 border-t border-line px-(--card-pad) py-3">
-        <p className="t-caption max-w-[72ch] text-pretty">
-          A column is ticked where its own grants satisfy the whole need. An add-on column is the add-on alone, and an add-on adds to a main role rather than replacing it: a member&apos;s grants are their role&apos;s plus every add-on they hold.
-        </p>
-        <p className="t-caption max-w-[72ch] text-pretty">
-          The member rules hold on top of this table: at least one active Owner must remain, nobody may change their own role or add-ons or suspend or remove themselves, and a person who may not change the workspace may not change or remove an Owner.
-        </p>
-      </div>
+      {/* What the ticks mean and the rules that hold on top of them are notes for the page's About entry: a card's foot holds no prose. */}
+      <AboutNote name="A tick">
+        A column is ticked where its own grants satisfy the whole need. An add-on column is the add-on alone, and an add-on adds to a main role rather than replacing it: a member&apos;s grants are their role&apos;s plus every add-on they hold.
+      </AboutNote>
+      <AboutNote name="Member rules">
+        The member rules hold on top of this table: at least one active Owner must remain, nobody may change their own role or add-ons or suspend or remove themselves, and a person who may not change the workspace may not change or remove an Owner.
+      </AboutNote>
     </section>
   );
 });

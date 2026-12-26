@@ -33,7 +33,7 @@ export function Proposal({
   agent?: string;
   /** What will happen, as a sentence: "Raise Example Co's rate limit". */
   title: string;
-  /** Critical for a removal: the approve button turns danger and reads "Approve and remove". */
+  /** Critical for a removal: the approve button reads "Approve and remove". It stays the main button: an act that cannot be taken back is asked in the pigment, never in red. */
   tone?: 'neutral' | 'critical';
   /** Why the agent proposes it, in one or two sentences, with the evidence it used. */
   reason?: ReactNode;
@@ -62,8 +62,8 @@ export function Proposal({
     <article
       aria-label={`Proposal from ${agent}: ${title}`}
       className={cn(
-        'relative rounded-lg border bg-surface shadow-card transition-[border-color,box-shadow] duration-(--dur-enter)',
-        state === 'failed' || (tone === 'critical' && !settled) ? 'border-critical/45' : settled ? 'border-line' : 'edge-lit border-line shadow-halo',
+        '@container relative rounded-lg border bg-surface shadow-card transition-[border-color,box-shadow] duration-(--dur-enter)',
+        state === 'failed' ? 'border-critical/45' : settled ? 'border-line' : 'edge-lit border-line shadow-halo',
         className,
       )}
     >
@@ -79,12 +79,12 @@ export function Proposal({
         {reason ? <p className="t-small text-ink-2">{reason}</p> : null}
         <dl className={cn('overflow-hidden rounded-md border border-line', reason && 'mt-3.5')}>
           {changes.map((c) => (
-            <div key={c.label} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-3 py-2.5 last:border-0 sm:grid-cols-[10rem_minmax(0,1fr)]">
+            // A change is one line, the before muted and the after in ink with the arrow between: by the card's own width
+            // its name stands beside it, or over it where the card is a panel's or a phone's.
+            <div key={c.label} className="grid grid-cols-1 gap-x-3 gap-y-1 border-b border-line px-3 py-2.5 last:border-0 @min-[30rem]:grid-cols-[10rem_minmax(0,1fr)] @min-[30rem]:items-center">
               <dt className="text-xs text-ink-3">{c.label}</dt>
-              {/* A change wraps rather than running past its row: "Active → Suspended" is two words and an arrow, and a
-                  narrow card puts the second line under the first. */}
-              <dd className="t-num flex min-w-0 flex-wrap items-center gap-2 text-sm max-sm:col-span-2">
-                <span className="text-ink-3 line-through decoration-ink-3/50">{c.from}</span>
+              <dd className="t-num flex min-w-0 flex-wrap items-center gap-2 text-sm">
+                <span className="text-ink-3">{c.from}</span>
                 <ArrowRight className="size-3.5 shrink-0 text-ink-3" />
                 <span className="font-medium">{c.to}</span>
               </dd>
@@ -97,8 +97,9 @@ export function Proposal({
       {buttons ? (
         <div className="flex flex-wrap items-center justify-end gap-2 rounded-b-lg border-t border-line bg-surface-sunk/50 px-(--card-pad) py-3">
           {state === 'failed' ? <p className="basis-full text-xs text-critical-ink" role="alert">It did not apply. Nothing changed; try again or open the console.</p> : null}
-          <Button variant="ghost" size="sm" onClick={() => { setOwn('dismissed'); onDismiss?.(); }} disabled={state === 'applying'}>Dismiss</Button>
-          <Button variant={tone === 'critical' ? 'danger' : 'primary'} size="sm" icon={<Check />} busy={state === 'applying'} onClick={approve}>
+          {/* Under a finger the two answers are 44 high: approving a change is not a press to miss. */}
+          <Button variant="ghost" size="sm" className="pointer-coarse:min-h-11" onClick={() => { setOwn('dismissed'); onDismiss?.(); }} disabled={state === 'applying'}>Dismiss</Button>
+          <Button variant="primary" size="sm" className="pointer-coarse:min-h-11" icon={<Check />} busy={state === 'applying'} onClick={approve}>
             {state === 'failed' ? 'Try again' : tone === 'critical' ? 'Approve and remove' : 'Approve'}
           </Button>
         </div>

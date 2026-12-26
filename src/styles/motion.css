@@ -4,7 +4,7 @@
  *   Arrive  data landing: rows rise in reading order, bars grow from their baseline, a line draws, a figure counts
  *   Answer  a control acknowledging the pointer: press, the sliding marker, an underline drawing
  *   Float   things above the page: menus, dialogs, toasts entering and leaving
- * Three things loop and no more: a spinner's ring, a skeleton's shimmer and a live dot's pulse (decision 0006, as
+ * Two things loop and no more: a spinner's ring and a live dot's pulse (decision 0006, as
  * amended 2026-10-16). Reduced motion collapses every duration and delay. */
 
 @keyframes m-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -19,7 +19,6 @@
 @keyframes m-sheet { from { transform: translateX(-100%); } to { transform: none; } }
 @keyframes m-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes m-toast { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
-@keyframes m-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 @keyframes m-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 6px transparent; } }
 @keyframes m-spin { to { transform: rotate(360deg); } }
 
@@ -58,11 +57,7 @@
   .sheet-in[data-state='open'] { animation: m-sheet var(--dur-enter) var(--ease-out); }
   .sheet-in[data-state='closed'] { animation: m-sheet var(--dur-exit-sheet) var(--ease-in-out) reverse forwards; }
 
-  /* The three loops: a spinner's ring, a skeleton's shimmer and a live dot's pulse. */
-  .shimmer {
-    background: linear-gradient(90deg, var(--fill-track) 0%, var(--fill-track) 35%, var(--fill-active) 50%, var(--fill-track) 65%, var(--fill-track) 100%) 0 0 / 250% 100%;
-    animation: m-shimmer var(--dur-loop-shimmer) linear infinite;
-  }
+  /* The two loops: a spinner's ring and a live dot's pulse. A skeleton's bone is still (src/styles/v7.css). */
   .pulse { animation: m-pulse var(--dur-loop-pulse) var(--ease-out) infinite; }
   .spin { animation: m-spin var(--dur-loop-spin) linear infinite; }
 }
@@ -73,5 +68,5 @@
     transition-duration: 0.01ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important;
   }
   /* Arrivals show their final state outright: a near-zero animation on an element mounted late can be left at its first frame. */
-  .arrive > *, .rise, .fade-in, .grow-x, .grow-y, .draw, .reveal-x, .shimmer, .pulse, .spin { animation: none !important; }
+  .arrive > *, .rise, .fade-in, .grow-x, .grow-y, .draw, .reveal-x, .pulse, .spin { animation: none !important; }
 }

@@ -55,7 +55,6 @@ export default async function SettingsPage() {
   return (
     <PageFrame
       width="form"
-      kicker={<>{app.name} · {app.workspace}</>}
       title="Settings"
       description={`The workspace, how ${app.name} looks, and what assistants may do.`}
     >

@@ -1,6 +1,6 @@
 import { cn } from '@/lib/cn';
 
-/** A placeholder in the shape of what is loading. Built from the same rows and cards as the real page, so nothing jumps. */
+/** A bone: a still mark where a line is not yet. It stands at the top of a card kept at its slot's height (`NotYet`), does not move, and is drawn only once a wait is long enough to read (src/styles/v7.css). */
 export function Skeleton({ className }: { className?: string }) {
-  return <span aria-hidden className={cn('shimmer block h-3 rounded-xs', className)} />;
+  return <span aria-hidden className={cn('bone block h-3 rounded-xs', className)} />;
 }

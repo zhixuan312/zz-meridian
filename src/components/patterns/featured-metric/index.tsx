@@ -4,8 +4,8 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { formatDate } from '@/lib/format-date';
 import { fitFigure, splitFigure } from '@/lib/format';
+import { AboutNote } from '@/components/ui/card';
 import { Delta } from '@/components/ui/delta';
-import { StatusDot } from '@/components/ui/status-dot';
 import { useMeridianIndex } from '@/components/charts/meridian';
 
 /** One figure of the card: what it is, its value, its change, the line that makes it concrete, one fact and its chart. */
@@ -42,7 +42,7 @@ export type FeaturedMetricProps = FeaturedFigure & {
   peer?: FeaturedFigure;
   /** How the pill names the pointed point when a point is not a day: "Week of 14 Sept". By default the date. */
   pointLabel?: (date: string) => string;
-  /** A band at the foot of the lit surface: a `dl` of a few supporting figures, a label over each, and one link. */
+  /** A band at the foot of the card: its supporting figures (`FootFigures`). */
   foot?: ReactNode;
   actions?: ReactNode;
   className?: string;
@@ -58,18 +58,28 @@ export type FeaturedMetricProps = FeaturedFigure & {
 const FIGURES = 'grid min-h-0 flex-1 grid-cols-1 divide-y divide-line @2xl:grid-cols-2 @2xl:grid-rows-[auto_auto_auto_auto_auto_minmax(0,1fr)] @2xl:divide-x @2xl:divide-y-0';
 const HALF = '@2xl:grid @2xl:grid-cols-[minmax(0,1fr)] @2xl:grid-rows-subgrid @2xl:row-span-6';
 
+/** A supporting figure of the card's foot: its name, its value as it is drawn, one line, and how it is counted. */
+export type FootFigure = { label: string; value: string; line?: ReactNode; hint?: string };
+
 /**
- * The foot: a band divided from what is above it by a hairline, as a Card's footer is. Its look is set once, here: a
- * `dl` in it is the supporting figures, each label an eyebrow over its value, and what follows the list (the one link)
- * goes to the far end. The labels keep the band's own `ink-2`: the surface is washed with the accent, where `ink-3`
- * does not hold its contrast.
+ * The foot's figures: up to three, each a name, a figure and one line, as a cell of the page's figure band is. Under a
+ * pointer they stand on the page's three columns with a hairline between them (src/styles/v7.css, `[data-cols]`), so a
+ * figure that supports the card's own is part of the card and not a card of its own.
  */
-const FOOT = [
-  'flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-t border-line px-(--card-pad) py-4 text-sm text-ink-2',
-  '[&_dl]:flex [&_dl]:min-w-0 [&_dl]:flex-wrap [&_dl]:gap-x-8 [&_dl]:gap-y-3',
-  '[&_dt]:text-xs [&_dt]:leading-[1.2] [&_dt]:font-medium',
-  '[&_dd]:mt-1.5 [&_dd]:text-md [&_dd]:leading-none [&_dd]:font-medium [&_dd]:text-ink [&_dd]:tabular-nums',
-].join(' ');
+export function FootFigures({ figures }: { figures: FootFigure[] }) {
+  return (
+    <dl data-cols="3" className="px-(--card-pad) touch:divide-y touch:divide-line">
+      {figures.map((f) => (
+        <div key={f.label} className="min-w-0 py-3.5">
+          <dt className="h-5 truncate text-sm leading-5 font-medium text-ink-2">{f.label}</dt>
+          <dd className="t-figure t-num mt-1.5 text-ink touch:text-xl touch:leading-7">{f.value}</dd>
+          <dd className="mt-0.5 h-5 truncate text-xs leading-5 text-ink-3 @max-[56rem]:h-auto @max-[56rem]:overflow-visible @max-[56rem]:text-balance @max-[56rem]:whitespace-normal">{f.line}</dd>
+          {f.hint ? <AboutNote name={f.label}>{f.hint}</AboutNote> : null}
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 /**
  * One figure with everything that is its own. As a half it keeps the same parts; from the card's 42rem its figure and
@@ -106,10 +116,10 @@ function Figure({
   return (
     <div data-figure className={cn('flex min-w-0 flex-col px-(--card-pad)', half ? HALF : 'min-h-0 flex-1')}>
       <div className={cn('flex items-start gap-4', tight ? 'pt-3' : 'pt-(--card-pad)', half && '@2xl:row-start-1')}>
-        <p className="t-kicker min-w-0 flex-1 !text-accent-ink">{kicker}</p>
-        {actions ? <div className="-mt-1.5 flex shrink-0 items-center gap-1.5">{actions}</div> : null}
+        <p className="t-kicker min-w-0 flex-1 !font-medium !text-ink-2">{kicker}</p>
+        {actions ? <div className="-my-1.5 flex shrink-0 items-center gap-1.5">{actions}</div> : null}
       </div>
-      <div className={cn('flex flex-wrap items-end gap-x-5 gap-y-2 pt-4', half && '@2xl:contents')}>
+      <div className={cn('flex flex-wrap items-end gap-x-5 gap-y-2 pt-4 desk:gap-x-4 desk:pt-3', half && '@2xl:contents')}>
         {/* With no number the words stand in the figure's line, a size down: the line keeps the figure's height, so the
             card is the same size for a period with a number and one without. */}
         <p data-value className={cn('t-hero t-num', half && '@2xl:row-start-2 @2xl:pt-4 @2xl:text-page @5xl:text-hero')}>
@@ -128,11 +138,11 @@ function Figure({
             the figure says and never where anything below it is. With no change pill to stand in for, the row is a line of
             its own: an empty place beside the figure could fit where the named point does not, and wrap when it arrives. */}
         {point || delta !== undefined || points ? (
-          <div className={cn('pb-2.5', delta === undefined && 'w-full', half && '@2xl:row-start-3 @2xl:pt-3 @2xl:pb-0')}>
+          <div className={cn('pb-2.5 desk:pb-1', delta === undefined && 'w-full', half && '@2xl:row-start-3 @2xl:pt-3 @2xl:pb-0')}>
             {point ? (
               <span data-point className={cn(pill, 't-num bg-surface-inverse font-medium text-ink-inverse')}>{pointLabel(point.date)}</span>
             ) : delta !== undefined ? (
-              <span data-change className={cn(pill, 'gap-1.5 border border-line-strong bg-surface/60 text-ink-2 backdrop-blur-md')}>
+              <span data-change className={cn(pill, 'gap-1.5 !px-0 text-sm text-ink-2')}>
                 <Delta value={delta ?? null} intent={intent} /> {compare}
               </span>
             ) : (
@@ -141,16 +151,17 @@ function Figure({
           </div>
         ) : null}
       </div>
-      {caption ? <p className={cn('t-small pt-3 text-ink-2 max-sm:order-2 max-sm:pt-0', !finding && 'max-sm:pb-4', half && '@2xl:row-start-4')}>{caption}</p> : null}
+      {/* The card holds one sentence on every size: the finding when there is one, and the caption otherwise. */}
+      {caption ? <p className={cn('t-small pt-3 text-base font-medium text-ink max-sm:order-2 max-sm:pt-0', !finding && 'max-sm:pb-4', finding && 'hidden', half && '@2xl:row-start-4')}>{caption}</p> : null}
       {finding ? (
-        <p data-finding className={cn('t-small flex items-baseline gap-2 pt-2 text-ink-2 max-sm:order-3 max-sm:pb-4', half && '@2xl:row-start-5')}>
+        <p data-finding className={cn('t-small flex items-baseline gap-2 pt-3 text-base font-medium text-ink max-sm:order-3 max-sm:pb-4', half && '@2xl:row-start-5')}>
           {/* A fact, not a warning: the dot is the neutral one. It stands on the first line's baseline, so a finding that wraps keeps its dot beside its first words. */}
-          <StatusDot tone="neutral" />
+          
           <span className="min-w-0 text-pretty">{finding.text}</span>
         </p>
       ) : null}
       {children ? (
-        <div className={cn('-mx-2 flex min-h-0 flex-1 flex-col pt-4 pb-3 max-sm:order-1 max-sm:pt-2 max-sm:pb-2', half && '@2xl:row-start-6')}>{children}</div>
+        <div className={cn('-mx-2 flex min-h-0 flex-1 flex-col pt-4 pb-3 max-sm:order-1 max-sm:pt-2 max-sm:pb-2 desk:mx-0 desk:pt-3', half && '@2xl:row-start-6')}>{children}</div>
       ) : (
         <div className={cn('h-(--card-pad)', half && '@2xl:row-start-6')} />
       )}
@@ -189,7 +200,7 @@ export function FeaturedMetric({ peer, pointLabel, foot, actions, className, ...
       ) : (
         <Figure {...figure} pointLabel={pointLabel} actions={actions} />
       )}
-      {foot ? <div data-foot className={FOOT}>{foot}</div> : null}
+      {foot ? <div data-foot className="border-t border-line">{foot}</div> : null}
     </section>
   );
 }

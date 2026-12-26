@@ -33,9 +33,6 @@ export const COMPANY_METRICS = {
   sold: { label: 'What we sell', hint: 'Revenue by model.' },
 } as const;
 
-/** A period's days as the rows of a file: one flat row a day, with the day's revenue by plan in a column each. */
-export const dayRows = (series: DailyPoint[]) => series.map(({ revenueByPlan, ...d }) => ({ ...d, revenueEnterprise: revenueByPlan.Enterprise, revenueScale: revenueByPlan.Scale, revenueStarter: revenueByPlan.Starter }));
-
 /** One whole window of the period's length, counted back over every complete day kept: the year's card and revenue a period draw a column each. */
 export type HomeWindow = { from: string; to: string; requests: number; p95: number; revenue: number };
 /** A label and its figure, as a team's card lists them. A figure that could not be read is a dash. */

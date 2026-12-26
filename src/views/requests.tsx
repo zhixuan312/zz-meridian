@@ -10,6 +10,7 @@ import type { LoggedRequest, readRequests } from '@/data/requests';
 import { useShareView } from '@/components/base/use-share-view';
 import { Records } from '@/components/templates/records';
 import { AskAbout } from '@/components/patterns/ask-about';
+import { ExportButton } from '@/components/patterns/export-button';
 import { REQUEST_METRICS, describeFilters, requestsContext } from '@/logic/requests-context';
 import { requestColumns } from '@/system/sample-cells';
 import { requestAddress } from '@/logic/request-context';
@@ -26,6 +27,22 @@ const STATUS_CLASSES = ['2xx', '3xx', '4xx', '5xx'];
 /** The filters that are set, as address parameters: what the export and "Open in the console" carry. */
 export const activeFilters = (f: Pick<Page['state'], 'q' | 'status' | 'method' | 'region'>): Record<string, string> =>
   Object.fromEntries(Object.entries({ q: f.q, status: f.status, method: f.method, region: f.region }).filter(([, v]) => v && v !== 'all'));
+
+/** The export of what the table lists: the file carries the filters and the sort the address sets, and its name says which filters. */
+export function RequestsExport({ state, size, className }: { state: Pick<Page['state'], 'q' | 'status' | 'method' | 'region' | 'sort' | 'dir'>; /** `sm` in the table's row, beside its filters. */ size?: 'sm' | 'md'; className?: string }) {
+  const { status, method, region } = state;
+  const params = new URLSearchParams({ ...activeFilters(state), sort: state.sort, dir: state.dir });
+  return (
+    <ExportButton
+      size={size}
+      label="Export CSV"
+      noun="requests"
+      filename={`requests${status !== 'all' ? `-${status}` : ''}${method !== 'all' ? `-${method.toLowerCase()}` : ''}${region !== 'all' ? `-${region}` : ''}.csv`}
+      href={`/api/export/requests?${params}`}
+      className={className}
+    />
+  );
+}
 
 /** The page's body under its masthead: the tiles and the table. The server filtered, sorted and paged, `pageSize` rows at a time. */
 export function RequestsView({ rows, total, summary, state, pageSize, updatedAt, now }: { rows: LoggedRequest[]; total: number; summary: Page['summary']; state: Page['state']; pageSize: number; updatedAt: string; now: string }) {
@@ -56,6 +73,7 @@ export function RequestsView({ rows, total, summary, state, pageSize, updatedAt,
         <DataTable
           caption="Requests"
           noun="requests"
+          title="Every request"
           rows={rows}
           columns={requestColumns}
           rowKey={(r) => r.id}
@@ -68,16 +86,20 @@ export function RequestsView({ rows, total, summary, state, pageSize, updatedAt,
           busy={pending}
           filtered={isFiltered}
           onClearFilters={clear}
+          count={isFiltered ? <>{total.toLocaleString('en-US')} matching</> : total.toLocaleString('en-US')}
           toolbar={
             <FilterBar
-              ask={<AskAbout question={isFiltered ? `What do these requests with ${describeFilters(state)} have in common, and why?` : 'What stands out in the latest requests, and why?'} />}
+              // The export stands with the filters it carries: in the table's row while the filters are in the row, and in
+              // the Filters sheet once the bar is too narrow for them (a phone, or the page beside the open assistant).
+              carried={<RequestsExport state={state} />}
+              ask={<><RequestsExport state={state} size="sm" className="hidden @min-[52rem]:inline-flex" /><AskAbout question={isFiltered ? `What do these requests with ${describeFilters(state)} have in common, and why?` : 'What stands out in the latest requests, and why?'} /></>}
               search={{ value: draft, onChange: setDraft, placeholder: 'Search requests' }}
               filters={[
                 { key: 'status', label: 'Status', value: state.status, onChange: (status) => change({ status }), options: options('All', STATUS_CLASSES) },
                 { key: 'method', label: 'Method', value: state.method, onChange: (method) => change({ method }), options: options('All', REQUEST_METHODS) },
                 { key: 'region', label: 'Region', value: state.region, onChange: (region) => change({ region }), options: options('All', REGION_NAMES) },
               ]}
-              result={<>{total.toLocaleString('en-US')} {isFiltered ? 'matching' : 'requests'}</>}
+              result={isFiltered ? <>{total.toLocaleString('en-US')} matching</> : total.toLocaleString('en-US')}
               setBy={f.by || undefined}
               onClear={clear}
             />

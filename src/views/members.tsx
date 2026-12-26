@@ -22,7 +22,6 @@ import { Sheet, SheetClose, SheetContent } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { AskAbout } from '@/components/patterns/ask-about';
 import { DataTable, type Column } from '@/components/patterns/data-table';
-import { plural } from '@/lib/format';
 import { dayOf, formatDate } from '@/lib/format-date';
 import { useLive, type Revisions } from '@/lib/live';
 import { offlineWrite } from '@/lib/kept';
@@ -288,7 +287,6 @@ export function MembersView({ rows, now, revisions, actions, access, roles, work
   const listed = held.size ? shown.filter((m) => !held.has(m.id)) : shown;
   return (
     <PageFrame
-      kicker={<>{app.name} · {app.workspace}</>}
       title="Members"
       description="Who is in the workspace, what they can do, and when they last used it."
       primary={mayInvite ? <Button variant="primary" icon={<UserPlus />} onClick={() => { setInviteError(null); setInviting(true); }}>Invite member</Button> : undefined}
@@ -300,7 +298,8 @@ export function MembersView({ rows, now, revisions, actions, access, roles, work
           <DataTable
             caption="Members"
             noun="members"
-            title={`${listed.length} ${plural(listed.length, 'member')}`}
+            title="Every member"
+            count={listed.length}
             actions={<AskAbout question="What stands out in the members, and why?" />}
             rows={listed}
             columns={columns}

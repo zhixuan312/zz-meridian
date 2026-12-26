@@ -50,11 +50,15 @@ export function MenuItem({ className, shortcut, tone, children, ...rest }: Compo
 
 export function MenuRadioItem({ className, children, ...rest }: ComponentProps<typeof M.RadioItem>) {
   return (
-    <M.RadioItem className={cn(item, 'pr-8', className)} {...rest}>
+    <M.RadioItem className={cn(item, className)} {...rest}>
+      {/* The check has a column of its own at the row's start, kept by the rows not chosen, so every option's words
+          begin on one line (the family's rule 128). */}
+      <span aria-hidden className="grid size-4 shrink-0 place-items-center">
+        <M.ItemIndicator>
+          <Check className="size-4 !text-accent" strokeWidth={2.25} />
+        </M.ItemIndicator>
+      </span>
       {children}
-      <M.ItemIndicator className="absolute right-2">
-        <Check className="size-4 !text-accent" strokeWidth={2.25} />
-      </M.ItemIndicator>
     </M.RadioItem>
   );
 }

@@ -2,20 +2,20 @@
 
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useLeave } from '@/components/base/shell';
+import { useLeave, useRailAlerts } from '@/components/base/shell';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronsUpDown, LogOut, Settings } from 'lucide-react';
 import { app } from '@/app.config';
 import type { NavGroup } from '@/lib/app-contract';
 import { cn } from '@/lib/cn';
 import { offlineWrite, signOutOnDevice } from '@/lib/kept';
-import { AppMark } from '@/components/base/app-mark';
+import { Lockup } from '@/components/base/lockup';
 import { Avatar } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu';
 import { toast } from '@/components/ui/toast';
-import { AppearanceMenu } from '@/components/patterns/appearance-menu';
+import { SearchRow } from '@/components/patterns/shell-tools';
 import { InstallRow } from '@/components/patterns/install-row';
 import { clearThread } from '@/components/patterns/assistant/thread';
 import { entryFor, parentOf } from './trail';
@@ -41,13 +41,13 @@ export type ViewAs = {
  * icon's. A link carries only its own href. Literal strings, so Tailwind finds them.
  */
 const LINKS = [
-  '[&_a]:relative [&_a]:flex [&_a]:h-9 pointer-coarse:[&_a]:h-11 [&_a]:items-center [&_a]:gap-3 [&_a]:rounded-md [&_a]:px-3 [&_a]:text-sm [&_a]:text-ink-2 [&_a]:transition-colors [&_a]:duration-(--dur-hover)',
+  '[&_a]:relative [&_a]:flex [&_a]:h-9 desk:[&_a]:h-8 pointer-coarse:[&_a]:h-11 [&_a]:items-center [&_a]:gap-3 desk:[&_a]:gap-2.5 [&_a]:rounded-md [&_a]:px-3 desk:[&_a]:px-2.5 [&_a]:text-sm [&_a]:text-ink-2 [&_a]:transition-colors [&_a]:duration-(--dur-hover)',
   '[&_a:not([aria-current]):hover]:bg-fill-hover [&_a:not([aria-current]):hover]:text-ink [&_a[aria-current]]:font-medium [&_a[aria-current]]:text-ink [&_a[data-holds]]:text-ink',
-  '[&_a_svg]:size-4 [&_a_svg]:shrink-0 [&_a_svg]:text-ink-3 [&_a_svg]:transition-colors [&_a:not([aria-current]):not([data-holds]):hover_svg]:text-ink-2 [&_a[aria-current]_svg]:text-accent-ink [&_a[data-holds]_svg]:text-accent-ink',
+  '[&_a_svg]:size-4 [&_a_svg]:shrink-0 [&_a_svg]:text-ink-3 [&_a_svg]:transition-colors [&_a:not([aria-current]):not([data-holds]):hover_svg]:text-ink-2 [&_a[aria-current]_svg]:text-accent-ink desk:[&_a[aria-current]_svg]:text-ink [&_a[data-holds]_svg]:text-accent-ink desk:[&_a[data-holds]_svg]:text-ink',
 ].join(' ');
 
 /** The current link's own pill, drawn until the marker has measured where it goes; the marker brings the lit edge a frame later. */
-const UNMEASURED = '[&_a[aria-current]]:bg-accent-tint [&_a[aria-current]]:ring-1 [&_a[aria-current]]:ring-accent-line [&_a[aria-current]]:ring-inset';
+const UNMEASURED = '[&_a[aria-current]]:bg-accent-tint desk:[&_a[aria-current]]:bg-surface [&_a[aria-current]]:ring-1 [&_a[aria-current]]:ring-accent-line desk:[&_a[aria-current]]:ring-line [&_a[aria-current]]:ring-inset';
 
 /**
  * The navigation rail: a translucent wash on the lit ground. The current page is an accent-tinted pill with a lit
@@ -90,6 +90,7 @@ export function Rail({
   const pathname = usePathname();
   const router = useRouter();
   const leave = useLeave();
+  const alerts = useRailAlerts();
   // Menu items only for routes the product has.
   const hasSettings = nav.some((g) => g.items.some((it) => it.href === '/settings'));
   const path = current ?? pathname;
@@ -195,7 +196,7 @@ export function Rail({
 
   return (
     <div className="flex h-full w-full flex-col">
-      <div className="flex h-16 items-center px-4">
+      <div className="flex h-16 shrink-0 items-center px-4">
         <Menu
           onOpenChange={(open) => {
             // Opening the menu is the person's intent: each other workspace's page is fetched now, so the press that
@@ -205,12 +206,9 @@ export function Rail({
         >
           <MenuTrigger asChild>
             <button type="button" aria-label={`${app.name}, ${workspace}: ${switcher ? 'workspace menu' : 'account menu'}`} className="group -mx-1.5 flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-1.5 py-1.5 text-left hover:bg-fill-hover data-[state=open]:bg-fill-hover">
-              <AppMark size={28} />
-              <span className="min-w-0 flex-1">
-                {/* Either may be cut to the rail's width; the title holds the whole of it, as every cut text keeps (#79). */}
-                <span title={app.name} className="block truncate text-md leading-tight font-semibold tracking-[-0.015em]">{app.name}</span>{' '}
-                <span title={workspace} className="t-eyebrow mt-0.5 block truncate">{workspace}</span>
-              </span>
+              {/* The sign is the default brand's lockup with the workspace in view under the name; either may be cut to the
+                  rail's width, and its title holds the whole of it, as every cut text keeps (#79). */}
+              <span className="min-w-0 flex-1"><Lockup line={workspace} /></span>
               {/* `ChevronsUpDown` is the glyph for choosing between things; with nothing to switch, the row is the menu. */}
               {switcher ? <ChevronsUpDown className="size-3.5 text-ink-3 group-hover:text-ink-2" /> : <ChevronDown className="size-3.5 text-ink-3 group-hover:text-ink-2" />}
             </button>
@@ -228,7 +226,7 @@ export function Rail({
               </>
             ) : null}
             {hasSettings || signOut ? <MenuSeparator /> : null}
-            <InstallRow className="mx-0 w-full" />
+            <InstallRow className="mx-0 h-8 w-full gap-2.5 rounded-sm px-2 text-ink" />
             {hasSettings ? <MenuItem onSelect={() => leave(() => router.push('/settings'))}><Settings />Workspace settings</MenuItem> : null}
             {/* The assistant's conversation is the signed-in person's: it leaves the browser with them. */}
             {signOut ? <MenuItem onSelect={() => leave(() => { clearThread(localStorage); if (typeof signOut === 'function') void signOutOnDevice(signOut, () => router.refresh()).catch(() => {}); else router.push(signOut); })}><LogOut />Sign out</MenuItem> : null}
@@ -247,14 +245,19 @@ export function Rail({
           </MenuContent>
         </Menu>
       </div>
-      <nav ref={list} aria-label="Main" className={cn('scroll-fade-y relative flex-1 overflow-y-auto px-3 pt-3 pb-4', LINKS, !marker && UNMEASURED)}>
+      {/* Under a pointer there is no top bar: Search stands here, a row as wide as a place. Ask stands at the top right of
+          the page, where its panel opens, and the alerts at the foot. */}
+      <div data-rail-tools className="hidden px-3 pt-1 pb-2 desk:block">
+        <SearchRow />
+      </div>
+      <nav ref={list} aria-label="Main" className={cn('scroll-fade-y relative flex-1 overflow-y-auto px-3 pt-3 pb-4 desk:min-h-0', LINKS, !marker && UNMEASURED)}>
         {marker ? (
           <span
             aria-hidden
-            className="absolute overflow-hidden rounded-md bg-accent-tint ring-1 ring-accent-line ring-inset transition-[transform,height,left,width] duration-(--dur-enter) ease-spring"
+            className="absolute overflow-hidden rounded-md bg-accent-tint ring-1 ring-accent-line ring-inset transition-[transform,height,left,width] duration-(--dur-enter) ease-spring desk:bg-surface desk:ring-line"
             style={{ transform: `translateY(${marker.y}px)`, height: marker.h, top: 0, left: marker.x, width: marker.w }}
           >
-            {marker.sub ? null : <span className="absolute top-2 bottom-2 left-0 w-0.5 rounded-r-full bg-accent shadow-[0_0_12px_var(--accent)]" />}
+            {marker.sub ? null : <span className="absolute top-2 bottom-2 left-0 w-0.5 rounded-r-full bg-accent shadow-[0_0_12px_var(--accent)] desk:hidden" />}
           </span>
         ) : null}
         <div ref={content}>
@@ -318,7 +321,9 @@ export function Rail({
             <span className="flex flex-1 flex-col gap-1.5"><Skeleton className="h-3 w-24" /><Skeleton className="h-2.5 w-16" /></span>
           </div>
         )}
-        <AppearanceMenu />
+        {/* The alerts stand beside the person, at the foot, under a pointer; under a finger they are in the top bar.
+            How the console looks is set in one place, Settings, so the foot holds no control for it. */}
+        {alerts ? <div className="-mr-1 hidden shrink-0 items-center desk:flex">{alerts}</div> : null}
       </div>
     </div>
   );

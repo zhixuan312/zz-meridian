@@ -36,6 +36,7 @@ export function CompositionBar({
   label,
   legend = true,
   stacked = false,
+  rows = false,
   className,
 }: {
   parts: Part[];
@@ -46,33 +47,45 @@ export function CompositionBar({
   /** The parts are the parts a stacked chart on the same page draws: a part with no colour takes the one-hue stack by
    *  its place, as the stacked Trend and Column charts draw it, so a part is one colour wherever it is drawn. */
   stacked?: boolean;
+  /** The key as rows, a part a row with its share and its value at the row's end: for a bar that stands beside a list and is as tall as it. */
+  rows?: boolean;
   className?: string;
 }) {
   const parts = drawn(given, stacked);
   const total = compositionTotal(parts);
   const stack = stacked ? parts.length : null;
   return (
-    <figure aria-label={label} className={cn('@container min-w-0', className)}>
+    <figure aria-label={label} className={cn('@container min-w-0', rows && 'flex flex-col', className)}>
       <div className="reveal-x flex h-2.5 gap-0.5 overflow-hidden rounded-full">
         {parts.map((p, i) => (
           <div key={i} className="h-full first:rounded-l-full last:rounded-r-full" style={{ width: `${(Math.max(0, p.value) / total) * 100}%`, minWidth: 3, background: fill(p.color, i, stack) }} title={`${p.label}: ${format(p.value)}`} />
         ))}
       </div>
-      <figcaption className={legend ? 'mt-4 grid grid-cols-2 gap-x-6 gap-y-3 @min-[36rem]:grid-cols-4' : 'sr-only'}>
+      {rows ? (
+        <figcaption className="mt-5.5 flex flex-col">
+          {parts.map((p, i) => (
+            <div key={i} className="flex h-11.5 min-w-0 items-center gap-2 border-b border-line text-sm last:border-0">
+              <span aria-hidden className={cn('size-2 shrink-0 rounded-xs', stacked && 'ring-1 ring-ink-3')} style={{ background: fill(p.color, i, stack) }} />
+              <span className="min-w-0 flex-1 truncate text-ink-2">{p.label}</span>
+              <span className="t-num t-caption">{share(p.value, total)}</span>
+              <span className="t-num w-16 text-right font-medium">{format(p.value)}</span>
+            </div>
+          ))}
+        </figcaption>
+      ) : (
+      // The key is one line of words that wraps, as every chart's key is: columns of its own would be lines the page does not have.
+      <figcaption className={legend ? 'mt-3 flex flex-wrap items-center gap-x-8 gap-y-1.5' : 'sr-only'}>
         {parts.map((p, i) => (
-          <div key={i} className="min-w-0">
-            <div className="flex items-center gap-1.5 text-xs text-ink-2">
-              {/* A stacked part fades toward the surface, so its swatch is drawn on a hairline, as the stacked charts' are. */}
-              <span aria-hidden className={cn('size-2 rounded-xs', stacked && 'ring-1 ring-ink-3')} style={{ background: fill(p.color, i, stack) }} />
-              {p.label}
-            </div>
-            <div className="mt-1 flex items-baseline gap-1.5">
-              <span className="t-num text-sm font-medium">{share(p.value, total)}</span>
-              <span className="t-num t-caption">{format(p.value)}</span>
-            </div>
+          <div key={i} className="flex min-w-0 items-center gap-1.5 text-xs text-ink-2">
+            {/* A stacked part fades toward the surface, so its swatch is drawn on a hairline, as the stacked charts' are. */}
+            <span aria-hidden className={cn('size-2 rounded-xs', stacked && 'ring-1 ring-ink-3')} style={{ background: fill(p.color, i, stack) }} />
+            {p.label}
+            <span className="t-num ml-1 text-sm font-medium text-ink">{share(p.value, total)}</span>
+            <span className="t-num t-caption">{format(p.value)}</span>
           </div>
         ))}
       </figcaption>
+      )}
     </figure>
   );
 }

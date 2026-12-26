@@ -100,7 +100,7 @@ const INSTRUMENT = `${DEEP_SOURCE}\n(() => {
         // A page whose data arrived empty shows its first-run state instead of the rows: that is its data, ready. Only once
         // nothing in main is still loading, so a side card's empty state cannot stand in for a table on its way.
         else if (s.ready && r.data === undefined && nav.arrived() && deepQueryAll('${FIRST_RUN}').some((el) => el.getClientRects().length > 0)
-          && !Array.from(document.querySelectorAll('main .shimmer, main [aria-busy="true"]')).some((el) => el.getClientRects().length > 0)) { r.data = at; r.empty = true; }
+          && !Array.from(document.querySelectorAll('main .bone, main [aria-busy="true"]')).some((el) => el.getClientRects().length > 0)) { r.data = at; r.empty = true; }
         // A link probe leaves the route: its result is the address changing.
         if (nav.expect && r.interactive === undefined && nav.snap(nav.expect.selector) !== nav.expect.before) r.interactive = at;
       }

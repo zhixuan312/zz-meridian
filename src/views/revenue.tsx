@@ -6,29 +6,31 @@ import { Row, Stack } from '@/components/base/shell';
 import { useShareView } from '@/components/base/use-share-view';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useLive, type Revisions } from '@/lib/live';
-import { Card, CardBody, CardFooter, CardHeader } from '@/components/ui/card';
+import { Card, CardBody, CardHeader, CardLink } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Segmented } from '@/components/ui/segmented';
-import { StatusDot } from '@/components/ui/status-dot';
 import { BarList } from '@/components/charts/bar-list';
 import { ColumnChart } from '@/components/charts/column-chart';
 import { CompositionBar } from '@/components/charts/composition-bar';
 import { Meridian } from '@/components/charts/meridian';
-import { SO_FAR, TrendChart } from '@/components/charts/trend-chart';
-import { FeaturedMetric } from '@/components/patterns/featured-metric';
+import { TrendChart } from '@/components/charts/trend-chart';
+import { SentenceRows } from '@/components/patterns/sentence-rows';
+import { FeaturedMetric, FootFigures, type FootFigure } from '@/components/patterns/featured-metric';
 import { MetricTile } from '@/components/patterns/metric-tile';
 import { PLANS } from '@/data/sample';
-import { AXIS_FORMATTERS, FORMATTERS, changeOf, formatCompact, formatCost, formatPercent, plural } from '@/lib/format';
-import { formatDate, formatDay, formatShortDate } from '@/lib/format-date';
+import { AXIS_FORMATTERS, FORMATTERS, changeOf, formatCost, formatPercent } from '@/lib/format';
+import { formatDate, formatShortDate } from '@/lib/format-date';
 import { PERIOD_DAYS, PERIOD_LABEL } from '@/lib/period';
-import { REVENUE_METRICS, WALL_ORDERS, nextPlanWords, revenueContext, signed, yearAgoNote, type RevenueData, type WallOrder, type WorthLine } from '@/logic/revenue-context';
+import { REVENUE_METRICS, WALL_ORDERS, revenueContext, signed, yearAgoNote, type RevenueData, type WallOrder, type WorthLine } from '@/logic/revenue-context';
 import { AskPeriod } from './ask-period';
-import { Unread, unreadTile } from './unread';
+import { Unread } from './unread';
 import { customerAddress } from '@/logic/customer-context';
 
 const M = REVENUE_METRICS;
 const linkClass = 'row-link inline-flex items-center gap-1 font-medium text-ink hover:text-accent-ink';
 const costCompact = FORMATTERS['cost-compact'];
+/** The wall stands on the page's three columns: two rows of three. */
+const WALL_SHOWN = 6;
 
 type Days = NonNullable<RevenueData['days']>;
 type Customers = NonNullable<RevenueData['customers']>;
@@ -51,7 +53,7 @@ function NoDays({ title }: { title: string }) {
  * caption states it in full, about the period it names, which stays true while a day is read. Its mark is a wrapper
  * that is itself the row's first grid item, its card stretched to fill it, so the row's two columns are its.
  */
-function RevenueFigure({ days, dates, period }: { days: Days; dates: string[]; period: RevenueData['period'] }) {
+function RevenueFigure({ days, dates, period, foot }: { days: Days; dates: string[]; period: RevenueData['period']; foot: FootFigure[] }) {
   const { revenue, running, series } = days;
   const label = PERIOD_LABEL[period].toLowerCase();
   const points = [...series.map((d) => d.revenue), ...(running ? [running.revenue] : [])];
@@ -64,8 +66,7 @@ function RevenueFigure({ days, dates, period }: { days: Days; dates: string[]; p
         points={points}
         format={formatCost}
         delta={changeOf(revenue.value, revenue.previous) ?? undefined}
-        caption={series.length ? `${formatCost(revenue.value)} over the ${series.length} complete ${plural(series.length, 'day')} to ${formatDate(series.at(-1)!.date)}.${running ? ` ${SO_FAR}` : ''}` : undefined}
-        finding={revenue.finding ? { text: revenue.finding } : undefined}
+        foot={<FootFigures figures={foot} />}
         pointLabel={(date) => (running && date === running.date ? `${formatDate(date)} · so far` : formatDate(date))}
       >
         {series.length ? (
@@ -77,68 +78,52 @@ function RevenueFigure({ days, dates, period }: { days: Days; dates: string[]; p
 }
 
 /**
- * The three tiles beside it: the period against a year ago with the window it is against named, the best day yet, and
- * who is past due as a count and a share, naming no customer. An array, so the cell beside the figure counts its three.
+ * The three figures that support the period's revenue, in the leading card's foot: the period against a year ago with
+ * the window it is against named, the best day yet, and who is past due as a count and a share, naming no customer.
  */
-function tiles(data: RevenueData) {
+function supporting(data: RevenueData): FootFigure[] {
   const { days, customers, period } = data;
+  const unread = (m: { label: string; hint: string }): FootFigure => ({ label: m.label, hint: m.hint, value: '—', line: 'Could not be read' });
   return [
-    days && data.history ? (
-      days.yearAgo ? (
-        <MetricTile key="year" label={M.yearAgo.label} hint={M.yearAgo.hint} value={days.yearAgo.change} format={signed} note={yearAgoNote(days.yearAgo, period)} />
-      ) : (
-        <MetricTile key="year" label={M.yearAgo.label} hint={M.yearAgo.hint} value="—" note={yearAgoNote(null, period)} />
-      )
-    ) : unreadTile(M.yearAgo.label, M.yearAgo.hint),
-    days && data.history ? (
-      days.best ? (
-        <MetricTile key="best" label={M.best.label} hint={M.best.hint} value={days.best.value} format={formatCost} note={`${formatDay(days.best.date)} · ${days.best.inPeriod} of the ${days.best.of} best days`} />
-      ) : (
-        <MetricTile key="best" label={M.best.label} hint={M.best.hint} value="—" note={days.series.length ? 'Too few days kept for a record' : 'No complete day is kept yet'} />
-      )
-    ) : unreadTile(M.best.label, M.best.hint),
-    customers ? (
-      <MetricTile key="past-due" label={M.pastDue.label} hint={M.pastDue.hint} value={customers.pastDue.count} note={`${formatPercent(customers.pastDue.share, 1)} of 30 days' revenue`} />
-    ) : unreadTile(M.pastDue.label, M.pastDue.hint),
+    days && data.history
+      ? { label: M.yearAgo.label, hint: M.yearAgo.hint, value: days.yearAgo ? signed(days.yearAgo.change) : '—', line: yearAgoNote(days.yearAgo ?? null, period) }
+      : unread(M.yearAgo),
+    days && data.history
+      ? days.best
+        ? { label: M.best.label, hint: M.best.hint, value: costCompact(days.best.value), line: `${formatShortDate(days.best.date)} · ${days.best.inPeriod} of the ${days.best.of} best days` }
+        : { label: M.best.label, hint: M.best.hint, value: '—', line: days.series.length ? 'Too few days kept for a record' : 'No complete day is kept yet' }
+      : unread(M.best),
+    customers
+      ? { label: M.pastDue.label, hint: M.pastDue.hint, value: String(customers.pastDue.count), line: `${formatPercent(customers.pastDue.share, 1)} of 30 days' revenue` }
+      : unread(M.pastDue),
   ];
 }
 
-/** Revenue a day by plan, the plans stacked from the largest up, with the day in progress drawn running. */
-function ByDay({ days, dates, period }: { days: Days; dates: string[]; period: RevenueData['period'] }) {
-  const { running } = days;
+/** Who pays: the period's revenue by the plan of who paid, with how many customers each plan has. Parts of one whole, so one stacked bar in the one hue. */
+function WhoPays({ data }: { data: RevenueData }) {
+  const { days, customers } = data;
+  const total = days ? days.byPlan.reduce((n, p) => n + p.revenue, 0) : 0;
   return (
     <Card>
-      <CardHeader
-        title={M.byDay.label}
-        description={`Each complete day by the plan of who paid${running ? ', and today so far' : ''}`}
-        actions={<AskPeriod period={PERIOD_LABEL[period].toLowerCase()} what="revenue by plan" onDay={(day) => `Why does revenue by plan on ${day} look the way it does?`} />}
-      />
+      <CardHeader title={M.whoPays.label} description={`${PERIOD_LABEL[data.period]}: revenue by the plan of who paid, with how many customers each plan has`} />
       <CardBody>
-        <TrendChart
-          label="Revenue a day, by plan"
-          format="cost"
-          dates={dates}
-          stacked
-          running={running !== null}
-          series={PLANS.map((p) => ({ key: p, label: p, values: [...days.series.map((d) => d.revenueByPlan[p]), ...(running ? [running.revenueByPlan[p]] : [])] }))}
-        />
+        {days?.series.length && total > 0 ? (
+          <CompositionBar label="Revenue by plan" format={costCompact} stacked rows parts={days.byPlan.map((p) => ({ label: customers ? `${p.plan} · ${customers.byPlan[p.plan]}` : p.plan, value: p.revenue }))} />
+        ) : (
+          <p className="py-1 text-sm text-ink-2">{days ? 'No complete day is kept yet.' : 'The days could not be read.'}</p>
+        )}
       </CardBody>
     </Card>
   );
 }
 
-/** Who pays: each plan's share of the period's revenue, and how many customers each plan has. */
-function WhoPays({ days, customers }: { days: Days; customers: Customers | null }) {
+/** What they buy: the period's revenue by the model bought, the largest first. */
+function Sold({ data }: { data: RevenueData }) {
   return (
     <Card>
-      <CardHeader title={M.whoPays.label} description={`${M.whoPays.hint.replace(/\.$/, '')}, with how many customers are on each, trials included`} />
+      <CardHeader title={M.sold.label} description={`${PERIOD_LABEL[data.period]}: revenue by the model bought`} />
       <CardBody>
-        <CompositionBar
-          label="Revenue by plan"
-          format={costCompact}
-          stacked
-          parts={days.byPlan.map((p) => ({ label: customers ? `${p.plan} · ${customers.byPlan[p.plan]}` : p.plan, value: p.revenue }))}
-        />
+        {data.sold ? <BarList label="Revenue by model" format={costCompact} items={data.sold.map((m) => ({ key: m.key, label: m.label, value: m.value }))} /> : <p className="py-1 text-sm text-ink-2">The usage by model could not be read.</p>}
       </CardBody>
     </Card>
   );
@@ -182,62 +167,26 @@ function Wall({ customers, order, onOrder }: { customers: Customers; order: Wall
   const shown = orders[order];
   return (
     <Card>
-      <CardHeader title={M.wall.label} description="What each paid in 30 days and its plan, and its requests this week against last" />
-      <CardBody className="flex flex-col gap-4">
+      <CardHeader title={M.wall.label} description="What each paid in 30 days and its plan, and its requests this week against last" count={of} actions={<CardLink href="/customers" label="All customers" />} />
+      <CardBody className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <Segmented label="Order of the customers" size="sm" value={order} onChange={onOrder} options={WALL_ORDERS.map((o) => ({ value: o.value, label: o.label }))} />
           <p className="text-sm text-ink-2">{sentMore} of {of} sent more this week than last</p>
         </div>
         {shown.length ? (
-          <div className="@container">
-            <ul className="grid grid-cols-2 gap-3 @min-[48rem]:grid-cols-4">
-              {shown.map((t) => (
-                <li key={t.id} className="min-w-0">
-                  <Link href={customerAddress(t.id)} className="block rounded-lg [&:hover_h2]:text-accent-ink">
-                    <MetricTile size="compact" label={t.name} value={t.revenue} format={costCompact} note={t.plan} delta={t.week} compare="vs last week" points={t.trend} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          // One wall, so its cells are divided by hairlines on the page's three columns and none is a box of its own.
+          <ul data-cols="3" data-wall className="touch:grid touch:grid-cols-2 touch:gap-3">
+            {shown.slice(0, WALL_SHOWN).map((t) => (
+              <li key={t.id} className="min-w-0">
+                <Link href={customerAddress(t.id)} className="block rounded-lg [&:hover_h2]:text-accent-ink">
+                  <MetricTile size="compact" label={t.name} value={t.revenue} format={costCompact} note={t.plan} delta={t.week} compare="vs last week" points={t.trend} />
+                </Link>
+              </li>
+            ))}
+          </ul>
         ) : (
           <p className="py-2 text-sm text-ink-2">No customer {order === 'fell' ? 'sent less' : 'sent more'} this week than last.</p>
         )}
-      </CardBody>
-      <CardFooter>
-        <Link href="/customers" className={linkClass}>Every customer <ArrowRight className="size-3.5" /></Link>
-      </CardFooter>
-    </Card>
-  );
-}
-
-/**
- * From a trial to Enterprise: a Bar list a stage, its two that paid the most opening their pages and the rest folded
- * into "N others", summed, under the line counting who joined, moved up and left. The Bar list folds what each other
- * customer paid itself, so it is handed those as rows it never draws.
- */
-function Ladder({ customers }: { customers: Customers }) {
-  const { stages, line } = customers.ladder;
-  return (
-    <Card>
-      <CardHeader title={M.ladder.label} wrap description={line} />
-      <CardBody>
-        <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
-          {stages.map((s) => (
-            <div key={s.label} className="min-w-0">
-              <p className="t-eyebrow mb-3">{s.label} · {s.shown.length + s.others.length}</p>
-              <BarList
-                label={s.label}
-                limit={2}
-                format={costCompact}
-                items={[
-                  ...s.shown.map((c) => ({ key: c.id, label: c.name, value: c.revenue, href: customerAddress(c.id), meta: c.next ? nextPlanWords(c.next) : undefined })),
-                  ...s.others.map((value, i) => ({ key: `${s.label}:${i}`, label: '', value })),
-                ]}
-              />
-            </div>
-          ))}
-        </div>
       </CardBody>
     </Card>
   );
@@ -261,40 +210,7 @@ function WorthALook({ customers }: { customers: Customers }) {
     <Card>
       <CardHeader title={M.worth.label} />
       <CardBody>
-        <ul className="flex flex-col">
-          {customers.worth.map((w) => (
-            <li key={w.text} className="flex min-w-0 items-start gap-2.5 border-b border-line py-3 text-sm last:border-0">
-              <StatusDot tone="neutral" className="mt-[0.45em]" />
-              <span className="min-w-0 text-pretty text-ink-2"><WorthText line={w} /></span>
-            </li>
-          ))}
-        </ul>
-      </CardBody>
-    </Card>
-  );
-}
-
-/** What they buy: the period's revenue by model. */
-function Sold({ data }: { data: RevenueData }) {
-  if (!data.sold) return <Unread title={M.sold.label} what={['the usage by model', 'the models'].filter((n) => data.unread.includes(n)).join(' and ')} />;
-  return (
-    <Card>
-      <CardHeader title={M.sold.label} description={`${M.sold.hint.replace(/\.$/, '')}, ${PERIOD_LABEL[data.period].toLowerCase()}`} />
-      <CardBody>
-        <BarList label="Revenue by model" format={costCompact} items={data.sold.map((m) => ({ key: m.key, label: m.label, value: m.value }))} />
-      </CardBody>
-    </Card>
-  );
-}
-
-/** Where they are: requests by region, over the window the regions cover. */
-function Regions({ data }: { data: RevenueData }) {
-  if (!data.regions) return <Unread title={M.regions.label} what="the regions" />;
-  return (
-    <Card>
-      <CardHeader title={M.regions.label} description={`${M.regions.hint.replace(/\.$/, '')}, whatever the period`} />
-      <CardBody>
-        <BarList label="Requests by region" format={formatCompact} items={data.regions.map((r) => ({ key: r.label, label: r.label, value: r.value }))} />
+        <SentenceRows rows={customers.worth.map((w) => ({ key: w.text, text: <WorthText line={w} /> }))} />
       </CardBody>
     </Card>
   );
@@ -340,22 +256,16 @@ export function RevenueBody(data: RevenueData & { revisions?: Revisions; canOpen
   return (
     <Meridian dates={dates}>
       <Stack>
-        <Row split="2/3">
-          {days ? <RevenueFigure days={days} dates={dates} period={data.period} /> : <Unread title={M.revenue.label} what="the days" />}
-          <div className="grid min-w-0 gap-(--stack-gap) md:grid-cols-3 lg:flex lg:flex-col">{tiles(data)}</div>
-        </Row>
-        <Row split="2/3">
-          {days?.series.length ? <ByDay days={days} dates={dates} period={data.period} /> : days ? <NoDays title={M.byDay.label} /> : <Unread title={M.byDay.label} what="the days" />}
-          {days?.series.length ? <WhoPays days={days} customers={customers} /> : days ? <NoDays title={M.whoPays.label} /> : <Unread title={M.whoPays.label} what="the days" />}
+        {/* The leading card takes the page's width, and the three figures that support it are its foot: one card, not two. */}
+        {days ? <RevenueFigure days={days} dates={dates} period={data.period} foot={supporting(data)} /> : <Unread title={M.revenue.label} what="the days" />}
+        {/* Two questions, so two cards: who pays, and what they buy. */}
+        <Row split="1/3">
+          <WhoPays data={data} />
+          <Sold data={data} />
         </Row>
         {data.history?.count ? <ByWindow period={data.period} history={data.history} /> : data.history ? <NoDays title={M.byWindow.label} /> : <Unread title={M.byWindow.label} what="the day history" />}
         {customers ? <Wall customers={customers} order={order} onOrder={setOrder} /> : <Unread title={M.wall.label} what="the customers" />}
-        {customers ? <Ladder customers={customers} /> : <Unread title={M.ladder.label} what="the customers" />}
         {customers ? <WorthALook customers={customers} /> : <Unread title={M.worth.label} what="the customers" />}
-        <Row split="1/2">
-          <Sold data={data} />
-          <Regions data={data} />
-        </Row>
       </Stack>
     </Meridian>
   );

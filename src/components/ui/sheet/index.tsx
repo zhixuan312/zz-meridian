@@ -2,8 +2,9 @@
 
 import { Dialog as D } from 'radix-ui';
 import { X } from 'lucide-react';
-import type { ComponentProps, ReactNode } from 'react';
+import { useRef, type ComponentProps, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { Grabber } from '@/components/ui/dialog/grabber';
 
 /**
  * A panel that slides in from the right edge for work that needs the page beside it: a record's details, a set of
@@ -18,7 +19,7 @@ export const SheetClose = D.Close;
 export const SHEET_PANEL = 'flex flex-col bg-surface-raised shadow-overlay';
 export const SHEET_HEAD = 'flex items-start gap-4 border-b border-line px-6 pt-5 pb-4';
 export const SHEET_BODY = 'min-h-0 flex-1 overflow-y-auto px-6 py-5';
-export const SHEET_FOOT = 'flex flex-col-reverse gap-2 border-t border-line bg-surface-sunk/60 px-6 py-3.5 sm:flex-row sm:justify-end';
+export const SHEET_FOOT = 'flex flex-col-reverse gap-2 border-t border-line bg-surface-sunk/60 px-6 py-3.5 max-sm:[&_:is(button,a)]:min-h-11 sm:flex-row sm:justify-end';
 
 /* Enter: from the right (starting style + transform transition) on wide screens, from the bottom on phones. Leave: a fade. */
 const MOTION = [
@@ -38,6 +39,7 @@ export function SheetContent({
   onInteractOutside,
   ...rest
 }: Omit<ComponentProps<typeof D.Content>, 'title'> & { title: ReactNode; description?: ReactNode; footer?: ReactNode; busy?: boolean }) {
+  const closer = useRef<HTMLButtonElement>(null);
   return (
     <D.Portal>
       <D.Overlay className="scrim-in fixed inset-0 z-(--layer-overlay) bg-scrim" />
@@ -57,12 +59,13 @@ export function SheetContent({
         )}
         {...rest}
       >
-        <div className={SHEET_HEAD}>
+        <Grabber onClose={() => closer.current?.click()} disabled={busy} />
+        <div className={cn(SHEET_HEAD, 'max-sm:pt-2')}>
           <div className="min-w-0 flex-1">
-            <D.Title className="t-section">{title}</D.Title>
+            <D.Title className="t-section max-sm:text-lg">{title}</D.Title>
             {description ? <D.Description className="t-small mt-1 text-ink-2">{description}</D.Description> : null}
           </div>
-          <D.Close aria-label="Close" disabled={busy} className="press hit -mt-0.5 -mr-2 grid size-8 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-fill-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45">
+          <D.Close ref={closer} aria-label="Close" disabled={busy} className="press hit -mt-0.5 -mr-2 grid size-8 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-fill-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45">
             <X className="size-4" />
           </D.Close>
         </div>

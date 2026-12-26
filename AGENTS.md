@@ -34,3 +34,11 @@ There are exactly three test commands; none takes an argument, and the tool pick
 - **A release in this repository is dispatching `.github/workflows/release.yml` from master**: `publish` needs exactly `build`, `static` (including `next build` and the route policy), `consumer` (adopt, create, and update from each of the last three releases) and `recovery` (update recovery and failure cases, `--update-all`), then publishes and tags last. It then dispatches `.github/workflows/after-release.yml` with the tag as `ref`; that workflow runs the browser sweeps, deep tests a change reaches, the created rest sweep, the Postgres fixture and Tier 2 measurements (reported, never failing). Its optional `baseline` defaults to the release before ref (or the newest release tag for a commit with no release), and baseline and ref are built and measured on the same runner in the same run, three alternating passes each with the median taken; there is no `perf-history.json`. A comparison run with an explicit `baseline` attaches nothing to the Release. Navigation timings are no longer in the Release's Tier 2 table: measured on identical code they moved by more than the table's threshold. Its summary opens `v<version> is released.` for a tag or `Commit <sha7> is not a release.` for any other ref, then names every check that failed or did not run. No `pnpm test:release` is run locally before the dispatch. Pushing to master neither publishes nor deploys.
 - **Agents in the product** read freely and write only through a Proposal; mark agent work with the Agent mark and "via". See `docs/agents.md`.
 - Everything written to the repository is in English.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

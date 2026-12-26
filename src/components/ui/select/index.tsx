@@ -45,9 +45,9 @@ export const Select = forwardRef<HTMLButtonElement, {
         aria-label={aria['aria-label']}
         aria-describedby={aria['aria-describedby']}
         className={cn(
-          'group/sel flex w-full min-w-0 items-center text-left outline-none focus-visible:outline-none',
+          'group/sel flex w-full min-w-0 items-center text-left',
           controlFrame,
-          'focus-visible:border-accent focus-visible:ring-3 focus-visible:ring-accent/22 data-[state=open]:border-accent',
+          'data-[state=open]:border-accent',
           'aria-[invalid=true]:border-critical disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-sunk disabled:text-ink-disabled disabled:shadow-none',
           CONTROL_SIZE[size],
           className,

@@ -5,10 +5,10 @@ import { nothingUsed, requestAddress, requestContext, retryable } from '@/logic/
 import Link from 'next/link';
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Copy, KeyRound, Link2, RotateCw, Terminal } from 'lucide-react';
+import { Copy, KeyRound, Link2, RotateCw, Terminal } from 'lucide-react';
 import { PageFrame, Row, Stack } from '@/components/base/shell';
 import { Button } from '@/components/ui/button';
-import { Card, CardBody, CardFooter, CardHeader } from '@/components/ui/card';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { KeyValue } from '@/components/ui/key-value';
 import { toast } from '@/components/ui/toast';
 import { AskAbout } from '@/components/patterns/ask-about';
@@ -57,7 +57,7 @@ function Waterfall({ spans, total }: { spans: Span[]; total: number }) {
       </figcaption>
       <table className="sr-only">
         <caption>Request phases</caption>
-        <tbody>{spans.map((s) => <tr key={s.name}><th>{s.name}</th><td>{s.duration} ms from {s.start} ms</td></tr>)}</tbody>
+        <tbody>{spans.map((s) => <tr key={s.name}><th>{s.name}</th><td>{s.duration}ms from {s.start}ms</td></tr>)}</tbody>
       </table>
     </figure>
   );
@@ -134,7 +134,7 @@ export function RequestView({ request: r, trace, payloads, routeP95, now, replay
         mono: true,
         status: { tone: statusTone(r.status), label: `${r.status} ${STATUS_TEXT[r.status] ?? ''}` },
         facts: [
-          <span key="r" className="font-mono text-[0.9em] text-ink">{r.method} {r.route}</span>,
+          <span key="r" className="font-mono text-sm text-ink">{r.method} {r.route}</span>,
           formatDuration(r.latency),
           customer,
           formatRelative(r.at, new Date(now)),
@@ -149,21 +149,19 @@ export function RequestView({ request: r, trace, payloads, routeP95, now, replay
       })}
     >
       <Stack>
-        <Row split="2/3">
-          {/* The page's protagonist, marked on a wrapper that is itself the row's first grid item, its card stretched to
-              fill it, so the row's two columns are its. */}
-          <div data-protagonist="Request" className="flex min-w-0 flex-col *:flex-1">
-            <Card>
-              <CardHeader
-                title="Request"
-                description="What arrived, who sent it, and what it cost."
-                actions={<AskAbout question={`Why did ${r.method} ${r.route} for ${r.customer} answer ${r.status} in ${formatDuration(r.latency)}?`} />}
-                divided
-              />
-              <CardBody className="pt-1">
-                <KeyValue
-                  columns={2}
-                  items={[
+        {/* What was asked, as cells on the page's three columns: a request with a model has nine facts and one without has
+            seven, so the card stands alone and no card beside it is left short. The page's protagonist, on a wrapper whose
+            display is `contents`. */}
+        <div data-protagonist="Request" className="contents">
+          <Card>
+            <CardHeader
+              title="Request"
+              actions={<AskAbout question={`Why did ${r.method} ${r.route} for ${r.customer} answer ${r.status} in ${formatDuration(r.latency)}?`} />}
+              divided
+            />
+            <KeyValue
+                columns={3}
+                items={[
                     { label: 'Received', value: <time dateTime={r.at}>{formatDateTime(r.at)}</time>, title: formatDateTime(r.at) },
                     { label: 'Endpoint', value: <span className="font-mono text-xs"><span className="text-ink-3">{r.method}</span> {r.route}</span>, title: `${r.method} ${r.route}` },
                     { label: 'Latency', value: <span className={r.latency > 1000 ? 'font-medium text-warning-ink' : undefined}>{formatDuration(r.latency)}</span> },
@@ -180,40 +178,34 @@ export function RequestView({ request: r, trace, payloads, routeP95, now, replay
                     { label: 'Cost', value: none ? <span className="text-ink-3">{none}</span> : <span className="t-num">{formatCost(usage.cost)}</span> },
                   ]}
                 />
-              </CardBody>
-              <CardFooter>
-                <Link href={`/requests?q=${encodeURIComponent(r.customer)}`} className="row-link inline-flex items-center gap-1 font-medium text-ink hover:text-accent-ink">
-                  More from {r.customer} <ArrowRight className="size-3.5" />
-                </Link>
-              </CardFooter>
+          </Card>
+        </div>
+        {/* Where its time went, the page's width: a bar is read by its length. */}
+        <Card>
+          <CardHeader title="Trace" divided />
+          <CardBody className="pt-5">
+            <Waterfall spans={trace} total={r.latency} />
+          </CardBody>
+        </Card>
+        {/* The payloads on the same column line: the request, then what answered it. A request with no body recorded has
+            no card to say so; its answer then takes the page's width. */}
+        {payloads.request !== null ? (
+          <Row split="1/3">
+            <Card>
+              <CardHeader title="Request body" divided />
+              <CardBody className="flex flex-col pt-5"><Code body={payloads.request} label="Request body" /></CardBody>
             </Card>
-          </div>
+            <Card>
+              <CardHeader title="Response body" divided />
+              <CardBody className="flex flex-col pt-5"><Code body={payloads.response} label="Response body" /></CardBody>
+            </Card>
+          </Row>
+        ) : (
           <Card>
-            <CardHeader title="Trace" description={`${trace.length} phases, ${formatDuration(r.latency)} end to end`} divided />
-            <CardBody className="pt-5">
-              <Waterfall spans={trace} total={r.latency} />
-            </CardBody>
-          </Card>
-        </Row>
-        {/* The two payloads side by side: read together, and neither stretched across the whole page. */}
-        <Row split="1/2">
-          <Card>
-            <CardHeader title="Request body" description={`${r.method} ${r.route}`} divided />
-            <CardBody className="flex flex-col pt-5">
-              {payloads.request !== null ? (
-                <Code body={payloads.request} label="Request body" />
-              ) : (
-                <p className="t-small flex flex-1 items-center justify-center rounded-md border border-dashed border-line px-4 py-10 text-center text-pretty text-ink-3">
-                  No request body was recorded.
-                </p>
-              )}
-            </CardBody>
-          </Card>
-          <Card>
-            <CardHeader title="Response body" description={`${r.status} ${STATUS_TEXT[r.status] ?? ''}`} divided />
+            <CardHeader title="Response body" divided />
             <CardBody className="flex flex-col pt-5"><Code body={payloads.response} label="Response body" /></CardBody>
           </Card>
-        </Row>
+        )}
       </Stack>
     </PageFrame>
   );

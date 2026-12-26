@@ -139,7 +139,7 @@ export function formatCalendarMonth(date: string): string {
   return calendarParts(date)?.month ?? date;
 }
 
-/** `just now` · `5 min ago` · `3 h ago` · `7 d ago` · then an absolute date. */
+/** `just now` · `5 min ago` · `3 h ago` · `7 days ago` · then an absolute date. A day is a word, as every count of days on a page is. */
 export function formatRelative(input: DateInput, now: Date): string {
   const d = toDate(input);
   if (!d) return String(input);
@@ -150,6 +150,6 @@ export function formatRelative(input: DateInput, now: Date): string {
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours} h ago`;
   const days = Math.floor(hours / 24);
-  if (days < 14) return `${days} d ago`;
+  if (days < 14) return `${days} ${days === 1 ? 'day' : 'days'} ago`;
   return formatDate(d);
 }

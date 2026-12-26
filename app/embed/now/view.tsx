@@ -21,7 +21,7 @@ const NowBody = dynamic(() => import('@/views/now').then((m) => m.NowBody));
 const NoServices = dynamic(() => import('@/views/now').then((m) => m.NoServices));
 
 /**
- * Inline, the services and the open incident, the most severe first; fullscreen, and inline when nothing has arrived
+ * Inline, the open incident and four services at most, the most severe first, with the rest counted; fullscreen, and inline when nothing has arrived
  * yet, Now's whole body. With the services unread or none monitored, inline says so where the list would be, and never
  * that every service is operational. The strips arrive packed, as the page's do.
  */
@@ -47,7 +47,8 @@ export function EmbedNow(packed: PackedNowData) {
           ) : null}
           {p.services.length && !p.unread.includes('the services') ? (
             <Card className="overflow-hidden">
-              <StatusList services={p.services} end={new Date(p.now)} descriptions={false} noun={SERVICE_NOUN} />
+              {/* An agent's card draws four rows at most and counts the rest: the worst first, one line a service. */}
+              <StatusList services={p.services} end={new Date(p.now)} descriptions={false} noun={SERVICE_NOUN} compact limit={4} className="[&>ul>li]:!py-2.5" />
             </Card>
           ) : <NoServices data={p} />}
         </div>

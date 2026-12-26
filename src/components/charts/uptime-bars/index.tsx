@@ -28,9 +28,12 @@ export function UptimeBars({
   label,
   measure = 'uptime',
   size = 'md',
+  bare = false,
   className,
   'data-preview-index': previewIndex,
 }: {
+  /** v3: draw the strip alone, without the line under it that says its span and its share; the row beside it says the share. */
+  bare?: boolean;
   /** One state per day, oldest first, ending on `end`. */
   days: DayState[];
   /** The uptime over the days shown, as a fraction. */
@@ -85,7 +88,7 @@ export function UptimeBars({
           setHover(next);
         }}
         onBlur={() => setHover(null)}
-        className={cn('rounded-xs', size === 'lg' ? 'h-14' : 'h-8', 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent')}
+        className={cn('rounded-xs', size === 'lg' ? 'h-14' : bare ? 'h-5' : 'h-8', 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent')}
       >
         <svg
           role="img"
@@ -97,14 +100,14 @@ export function UptimeBars({
           // A tap sends a press and no move, so on a phone the day is read from the press.
           onPointerDown={point}
         >
-          {runs.map((r) => <rect key={`run-${r.x}`} x={r.x} y={0} width={r.width} height={H} className="fill-positive/22" />)}
+          {runs.map((r) => <rect key={`run-${r.x}`} x={r.x} y={0} width={r.width} height={H} className="fill-accent/16" />)}
           {marked.map(({ d, i }) => (
             <rect key={i} data-day={i} data-state={d} x={i} width={1} height={H} className={MARK[d as Exclude<DayState, 'operational'>]} />
           ))}
           {hover !== null ? <rect data-focus x={hover} y={0} width={1} height={H} className="fill-ink/25" /> : null}
         </svg>
       </div>
-      <figcaption className="mt-2 flex items-center gap-3 text-2xs text-ink-3">
+      <figcaption className={cn('mt-2 flex items-center gap-3 text-2xs text-ink-3', bare && 'sr-only')}>
         <span>{shown.length} {plural(shown.length, 'day')} ago</span>
         <span aria-hidden className="h-px flex-1 bg-line" />
         <span className="t-num font-medium text-ink-2">{pct(uptime)} {measure}</span>

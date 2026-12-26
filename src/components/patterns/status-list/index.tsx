@@ -64,8 +64,14 @@ export function StatusList({
   measure,
   metric = (svc) => `p95 ${formatDuration(svc.latency)}`,
   run = false,
+  compact = false,
+  limit,
   className,
 }: {
+  /** Draw this many rows at most, the worst first, and count the rest in one line: an agent's card draws four (the family's rule 174). The summary still counts every one. */
+  limit?: number;
+  /** v3: one line a service, for a card that lists every service beside another card: the strip alone, the share and the figure at the row's end. */
+  compact?: boolean;
   services: Service[];
   /** The last day of the history: today. */
   end: Date;
@@ -85,6 +91,9 @@ export function StatusList({
 }) {
   const s = summarise(services, noun);
   const head = STATE[s.status];
+  // The worst first where the list is cut, so what is left out is what needs no look.
+  const drawn = limit === undefined ? services : [...services].sort((x, y) => Number(x.status === 'operational') - Number(y.status === 'operational')).slice(0, limit);
+  const rest = services.slice().filter((svc) => !drawn.includes(svc));
   return (
     <div className={cn('@container min-w-0', className)}>
       {summary ? (
@@ -94,30 +103,36 @@ export function StatusList({
           <p className="t-caption ml-auto hidden @md:block">{services.length} {plural(services.length, noun.one, noun.other)}</p>
         </div>
       ) : null}
-      <ul className={ROWS}>
-        {services.map((svc) => {
+      <ul className={cn(ROWS, compact && '[&>li]:!py-3.5 @2xl:[&>li]:!grid-cols-[minmax(9rem,12rem)_minmax(0,1fr)_9rem]')}>
+        {drawn.map((svc) => {
           const st = STATE[svc.status];
           return (
             <li key={svc.name}>
               <div className="min-w-0">
                 <p className="flex items-center gap-2.5">
-                  <StatusDot tone={st.tone} live={svc.status !== 'operational'} />
+                  {/* v4: colour marks only what is not normal, so an operational service's dot is the neutral one. */}
+                  <StatusDot tone={svc.status === 'operational' ? 'neutral' : st.tone} live={svc.status !== 'operational'} />
                   <span title={svc.name} className="truncate text-sm font-medium">{svc.name}</span>
                 </p>
-                {descriptions ? <p className="t-caption mt-1 pl-[18px] text-pretty">{svc.description}</p> : null}
+                {descriptions && !compact ? <p className="t-caption mt-1 pl-[18px] text-pretty">{svc.description}</p> : null}
               </div>
               <div>
-                <UptimeBars days={svc.days} uptime={svc.uptime} end={end} label={`${svc.name}, last ${svc.days.length === 1 ? 'day' : `${svc.days.length} days`}`} measure={measure} />
-                {run ? <Run days={svc.days} /> : null}
+                <UptimeBars days={svc.days} uptime={svc.uptime} end={end} bare={compact} label={`${svc.name}, last ${svc.days.length === 1 ? 'day' : `${svc.days.length} days`}`} measure={measure} />
+                {run && !compact ? <Run days={svc.days} /> : null}
               </div>
               <div>
-                <p className={cn('text-xs font-medium', st.ink)}>{st.word}</p>
-                <p className="t-num t-caption mt-0.5">{metric(svc)}</p>
+                <p className={cn('text-xs font-medium', svc.status === 'operational' ? 'font-regular text-ink-2' : st.ink)}>{st.word}</p>
+                <p className={cn('t-num t-caption mt-0.5', compact && 'whitespace-nowrap')}>{compact ? `${(svc.uptime * 100).toFixed(2)}% · ${metric(svc)}` : metric(svc)}</p>
               </div>
             </li>
           );
         })}
       </ul>
+      {rest.length ? (
+        <p data-rest className="t-caption border-t border-line px-(--card-pad) py-3">
+          {rest.length} more{rest.every((svc) => svc.status === 'operational') ? ', operational' : ''}
+        </p>
+      ) : null}
     </div>
   );
 }

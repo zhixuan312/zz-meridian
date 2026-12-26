@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { PERIODS, PERIOD_LABEL, PERIOD_SHORT, type Period } from '@/lib/period';
+import { PERIODS, PERIOD_LABEL, PERIOD_SHORT, periodShown, type Period } from '@/lib/period';
 import { Segmented } from '@/components/ui/segmented';
 
 /** One period the control offers: its value, the short label it shows ("30D") and the full name in its title. */
@@ -45,6 +45,7 @@ function UrlControl<P extends string>({ value, options }: { value: P; options: r
       value={value}
       options={options}
       onChange={(p) => {
+        periodShown.set(path, p);
         const next = new URLSearchParams(params);
         next.set('period', p);
         router.replace(`${path}?${next}`, { scroll: false });

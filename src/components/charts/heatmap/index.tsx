@@ -369,7 +369,7 @@ function Calendar({ days, running = false, meridian = false, scale, format, unit
                   data-running={d.running ? '' : undefined}
                   onPointerEnter={() => point(d.date)}
                   className={cn(
-                    'aspect-square max-h-7 w-full rounded-[3px] transition-[box-shadow] duration-(--dur-hover)',
+                    'h-3 w-full desk:h-4.5 rounded-[3px] transition-[box-shadow] duration-(--dur-hover)',
                     // A day in progress: a dashed frame on the card, where it holds its contrast whatever the step, around a smaller fill.
                     d.running && 'relative bg-clip-content p-0.5',
                     on?.date === d.date && 'relative z-1 ring-2 ring-ink ring-offset-1 ring-offset-surface',

@@ -8,7 +8,7 @@ import { heldTicks } from '@/components/charts/scale';
 export type RangeItem = { key: string; label: React.ReactNode; from: number | null; to: number | null; href?: string };
 
 /** About the width of one character of a figure or a level (`text-2xs`), in px, and the space between it and its neighbour. */
-const CH = 6.5, GAP = 4;
+const CH = 7.5, GAP = 4;
 /** The strip's row height and the segment's own height inside it. */
 const ROW = 20, SEGMENT = 8;
 

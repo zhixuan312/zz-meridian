@@ -14,8 +14,10 @@ import './globals.css';
    axis and feature kept: the whole face is twice the size, and the preloaded file competes with a phone's first bytes.
    Another script falls back to the system face. The cut: fontTools' pyftsubset with --layout-features='*' and those
    ranges, as the 0.37.0 changelog lists them. */
-const sans = localFont({ src: '../src/styles/fonts/Geist-Variable.woff2', weight: '100 900', variable: '--font-face-sans', display: 'swap' });
-const mono = localFont({ src: '../src/styles/fonts/GeistMono-Variable.woff2', weight: '100 900', variable: '--font-face-mono', display: 'swap' });
+// v3 prototype: the family's face, Sora (latin cut, from the family's own client build), in place of Geist.
+const sans = localFont({ src: '../src/styles/fonts/Sora-Variable.woff2', weight: '100 800', variable: '--font-face-sans', display: 'swap' });
+// v10 prototype: one face. The family has no monospace (an ID, a key and a line of code are the sans with tabular
+// figures, src/styles/v7.css), so no second file is preloaded on any page.
 
 export const metadata: Metadata = {
   title: { default: app.name, template: `%s · ${app.name}` },
@@ -40,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       data-accent={app.accent}
-      className={`${sans.variable} ${mono.variable}`}
+      className={sans.variable}
       suppressHydrationWarning
       style={
         {

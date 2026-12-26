@@ -1,45 +1,32 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
-import { useId } from 'react';
 import { Row, Stack } from '@/components/base/shell';
 import { ShareContext } from '@/components/base/use-share-view';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardBody, CardFooter, CardHeader } from '@/components/ui/card';
+import { Card, CardBody, CardHeader, CardLink } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { StatusDot } from '@/components/ui/status-dot';
 import { BarList } from '@/components/charts/bar-list';
-import { ColumnChart } from '@/components/charts/column-chart';
-import { Meridian } from '@/components/charts/meridian';
 import { TrendChart } from '@/components/charts/trend-chart';
-import { UptimeBars } from '@/components/charts/uptime-bars';
 import { ActivityFeed } from '@/components/patterns/activity-feed';
 import { DataTable, type Column } from '@/components/patterns/data-table';
 import { FeaturedMetric } from '@/components/patterns/featured-metric';
 import { IncidentCard } from '@/components/patterns/incident-card';
-import { MetricTile } from '@/components/patterns/metric-tile';
 import { StatusList } from '@/components/patterns/status-list';
 import { SERVICE_NOUN } from '@/logic/service-facts';
 import { AskAbout } from '@/components/patterns/ask-about';
-import { app, facts as rules } from '@/app.config';
+import { facts as rules } from '@/app.config';
 import type { Endpoint } from '@/data/sample';
 import { formatCompact, formatDuration, formatPercent, inWords, plural } from '@/lib/format';
-import { formatDate, formatShortDate, shiftDay } from '@/lib/format-date';
-import { cn } from '@/lib/cn';
+import { formatDate, formatDay, shiftDay } from '@/lib/format-date';
 import { useLive, type Revisions } from '@/lib/live';
 import {
-  MONTH, NOW_METRICS, NOW_PARTS as P, NOW_TILES, nothingArrived, nowContext, servicesShown, unpackNow,
-  type NowData, type NowModel, type NowTile, type PackedNowData,
+  MONTH, NOW_METRICS, NOW_PARTS as P, nothingArrived, nowContext, servicesShown, unpackNow,
+  type NowData, type NowModel, type PackedNowData,
 } from '@/logic/now-context';
-import { Unread, unreadTile } from './unread';
+import { Unread } from './unread';
 
-const linkClass = 'row-link inline-flex items-center gap-1 font-medium text-ink hover:text-accent-ink';
-const RUN_PARTS = [
-  { key: 'passed', label: 'Passed', tone: 'neutral' },
-  { key: 'skipped', label: 'Skipped', tone: 'warning' },
-  { key: 'failed', label: 'Failed', tone: 'critical' },
-] as const;
 const PRIORITY = { high: 'High', normal: 'Normal', low: 'Low' } as const;
 
 /**
@@ -52,7 +39,7 @@ const PRIORITY = { high: 'High', normal: 'Normal', low: 'Low' } as const;
  * that left the band on its error rate rather than its p95 is marked too, and the chart never says three days are
  * outside while showing two.
  */
-function DaysInside({ band, steady }: { band: NonNullable<NowData['band']>; steady: string | null }) {
+function DaysInside({ band }: { band: NonNullable<NowData['band']> }) {
   const n = band.p95.length;
   // The strip ends on the latest complete day: the dates count back from it.
   const dates = band.p95.map((_, i) => shiftDay(band.end, i - (n - 1)));
@@ -65,8 +52,8 @@ function DaysInside({ band, steady }: { band: NonNullable<NowData['band']>; stea
         actions={<AskAbout question={`What stands out in the days inside the band over the last ${band.of} complete days, and why?`} />}
         value={band.inside}
         format={String}
-        caption={`Every complete day kept, to ${formatDate(band.end)}. The chart draws each day's p95 over the last ${n}.`}
-        finding={steady ? { text: steady } : undefined}
+        // One sentence: the days that left the band, named, or that none did.
+        caption={outside.length ? `Outside it on ${inWords(outside.map((d) => formatDay(d)))}` : `Every complete day kept, to ${formatDate(band.end)}`}
       >
         <TrendChart
           height="fill"
@@ -74,7 +61,7 @@ function DaysInside({ band, steady }: { band: NonNullable<NowData['band']>; stea
           format="duration"
           dates={dates}
           series={[{ key: 'p95', label: 'p95', values: band.p95, kind: 'line' }]}
-          band={{ value: rules.band.p95Under, label: `Band: p95 under ${rules.band.p95Under} ms` }}
+          band={{ value: rules.band.p95Under, label: `Band: p95 under ${rules.band.p95Under}ms` }}
           marks={{ dates: outside, tone: 'warning', label: `${outside.length} ${plural(outside.length, 'day')} outside the band` }}
         />
       </FeaturedMetric>
@@ -103,22 +90,19 @@ export function NoServices({ data }: { data: NowData }) {
 /** Services, now: every service with its run, or past eight the ones not operational and the three longest runs; always the way to every one. */
 function Services({ data, end }: { data: NowData; end: Date }) {
   const { services } = data;
-  const all = (
-    <Link href="/services" className={linkClass}>
-      All {services.length} {plural(services.length, 'service')} <ArrowRight className="size-3.5" />
-    </Link>
-  );
   if (!services.length || data.unread.includes('the services')) return <NoServices data={data} />;
-  const shown = servicesShown(services);
+  // The worst first: a service that is not operational heads the list, the rest in their own order.
+  const shown = [...servicesShown(services)].sort((x, y) => Number(x.status === 'operational') - Number(y.status === 'operational'));
   return (
     <Card className="overflow-hidden">
       <CardHeader
         title={P.services}
-        description={shown.length < services.length ? 'The services not operational, then the three that have run longest' : 'State now, the last 90 days and how long each has run'}
-        actions={<><AskAbout question="Which service needs attention now, and why?" />{all}</>}
+        description={shown.length < services.length ? 'The services not operational, then the three that have run longest' : 'State now, the last 90 days, uptime and p95'}
+        actions={<><AskAbout question="Which service needs attention now, and why?" /><CardLink href="/services" label="All services" /></>}
         divided
       />
-      <StatusList services={shown} end={end} run noun={SERVICE_NOUN} />
+      {/* Every service on one line. The page's head already says what is not operational, so the list keeps no summary row. */}
+      <StatusList services={shown} end={end} compact summary={false} noun={SERVICE_NOUN} />
     </Card>
   );
 }
@@ -130,54 +114,28 @@ function Services({ data, end }: { data: NowData; end: Date }) {
  */
 function Incidents({ incidents, end }: { incidents: NonNullable<NowData['incidents']>; end: Date }) {
   const { open, latest } = incidents;
-  const id = useId();
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
-      <h2 id={id} className="t-card">{open.length > 1 ? P.incidents : P.incident}</h2>
-      {open.length ? (
-        open.map((i) => <IncidentCard key={i.id} incident={i} now={end} />)
-      ) : (
-        <Card className="flex-1">
-          <CardBody className="pt-(--card-pad)">
-            <p className="flex items-start gap-2.5 text-sm text-ink-2">
-              <StatusDot tone="positive" className="mt-[0.45em]" />
-              <span className="text-pretty">No incident is open{latest ? `; ${latest.text}` : ''}.</span>
-            </p>
-          </CardBody>
-        </Card>
-      )}
-    </section>
-  );
-}
-
-/** N of M days inside the band: the last 360 complete days, a mark for each day outside it, then its four facts. */
-function Band({ band }: { band: NonNullable<NowData['band']> }) {
-  return (
+    // v5: the title is the card's own, so the part starts and ends on the band's lines as the card beside it does.
     <Card>
-      <CardHeader title={`${band.inside} of ${band.of} days inside the band`} wrap description={`The last ${band.days.length} complete days to ${formatDate(band.end)}, a mark for each day outside the band`} />
-      <CardBody className="flex flex-col gap-5">
-        <UptimeBars days={band.days} uptime={band.share} end={new Date(band.end)} endLabel={formatDate(band.end)} label={`Days inside the band, the last ${band.days.length} complete days`} measure="inside the band" size="lg" />
-        {band.facts.length ? (
-          <ul className="grid gap-x-8 gap-y-3 md:grid-cols-2">
-            {band.facts.map((f) => (
-              <li key={f.about} className="flex min-w-0 items-start gap-2.5 text-sm">
-                <StatusDot tone="neutral" className="mt-[0.45em]" />
-                <span className="min-w-0 text-pretty text-ink-2">{f.text}</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </CardBody>
+      <CardHeader title={open.length > 1 ? P.incidents : P.incident} />
+      {open.length ? (
+        <div className="divide-y divide-line">{open.map((i) => <IncidentCard key={i.id} incident={i} now={end} variant="bare" newest={3} />)}</div>
+      ) : (
+        <CardBody>
+          <p className="py-2 text-sm text-pretty text-ink-2">No incident is open{latest ? `; ${latest.text}` : ''}.</p>
+        </CardBody>
+      )}
     </Card>
   );
 }
 
+
 const MODEL_COLUMNS: Column<NowModel>[] = [
-  // What the model serves is its second line, not a column: the table stands in two thirds of the page, and a sixth
-  // column cut the errors off at 1440px.
+  // What the model serves follows its name on the same line, quiet: a row of this table is one line, as every row of a
+  // table of figures is, and a sixth column cut the errors off at 1440px.
   {
     key: 'model', header: 'Model', grow: true, mobile: 'title', title: (m) => `${m.label}, ${m.serves}`, mobileCell: (m) => m.label,
-    cell: (m) => <><span className="block truncate">{m.label}</span><span className="t-caption block truncate font-mono">{m.serves}</span></>,
+    cell: (m) => <span className="block truncate">{m.label}<span className="t-caption ml-2 font-mono">{m.serves}</span></span>,
   },
   { key: 'requests', header: 'Requests', numeric: true, mobile: 'fact', cell: (m) => formatCompact(m.requests), mobileCell: (m) => `${formatCompact(m.requests)} requests` },
   { key: 'p95', header: NOW_METRICS.p95.label, numeric: true, mobile: 'fact', cell: (m) => formatDuration(m.p95), mobileCell: (m) => `p95 ${formatDuration(m.p95)}` },
@@ -240,7 +198,7 @@ function Shipping({ shipping }: { shipping: NonNullable<NowData['shipping']> }) 
   const group = 't-eyebrow mb-2';
   return (
     <Card>
-      <CardHeader title={P.shipping} description={`${checks.passed} of ${checks.required} required checks passed over the releases not yet out`} />
+      <CardHeader title={P.shipping} description={`${checks.passed} of ${checks.required} required checks passed over the releases not yet out`} actions={<CardLink href="/releases" label="All releases" />} />
       <CardBody className="flex flex-col gap-5">
         <div>
           <p className={group}>In testing · {testing.length}</p>
@@ -279,9 +237,6 @@ function Shipping({ shipping }: { shipping: NonNullable<NowData['shipping']> }) 
           ) : <p className="text-sm text-ink-2">No version is live yet.</p>}
         </div>
       </CardBody>
-      <CardFooter>
-        <Link href="/releases" className={linkClass}>Every release <ArrowRight className="size-3.5" /></Link>
-      </CardFooter>
     </Card>
   );
 }
@@ -290,7 +245,7 @@ function Shipping({ shipping }: { shipping: NonNullable<NowData['shipping']> }) 
 function Work({ work }: { work: NonNullable<NowData['work']> }) {
   return (
     <Card>
-      <CardHeader title={P.work} description="Open and waiting tickets: high priority first, then those nobody owns" />
+      <CardHeader title={P.work} description="Open and waiting tickets: high priority first, then those nobody owns" count={work.tickets.length + work.more} actions={<CardLink href={work.href} label="All tickets" />} />
       <CardBody>
         {work.tickets.length ? (
           <ul className="flex flex-col">
@@ -306,10 +261,6 @@ function Work({ work }: { work: NonNullable<NowData['work']> }) {
           </ul>
         ) : <p className="py-2 text-sm text-ink-2">No ticket is open or waiting.</p>}
       </CardBody>
-      <CardFooter>
-        {work.more ? <span className="t-caption">{work.more} more open or waiting</span> : null}
-        <Link href={work.href} className={cn(linkClass, 'ml-auto')}>All tickets <ArrowRight className="size-3.5" /></Link>
-      </CardFooter>
     </Card>
   );
 }
@@ -329,46 +280,24 @@ function Endpoints({ endpoints }: { endpoints: NonNullable<NowData['endpoints']>
       description="Each endpoint by p95 over the last 30 days, the slowest first"
       caption="Each endpoint by p95, the slowest first"
       noun="endpoints"
-      rows={endpoints}
+      // v5: the slowest six, as tall as the changes beside them, so the band closes level.
+      rows={endpoints.slice(0, 6)}
       columns={ENDPOINT_COLUMNS}
       rowKey={(e) => `${e.method} ${e.route}`}
-      pageSize={Math.max(1, endpoints.length)}
-      pageSizes={[Math.max(1, endpoints.length)]}
+      pageSize={6}
+      pageSizes={[6]}
       empty={{ title: 'No endpoint has been called yet' }}
     />
   );
 }
 
-/** One of the month's four tiles: its figure, of how many when it counts a share, its line, and the one finding. */
-function Tile({ tile }: { tile: NowTile }) {
-  return <MetricTile label={tile.label} value={tile.value} note={tile.of !== undefined ? `of ${tile.of} · ${tile.line}` : tile.line} finding={tile.finding} />;
-}
 
-/** The verification runs a day by how they ended, the last 30 complete days and today so far. */
-function Runs({ runs }: { runs: NonNullable<NowData['runs']> }) {
-  return (
-    <Card>
-      <CardHeader title={P.runs} wrap description={`The ${MONTH}${runs.running ? ', and today so far' : ''}, ${app.timezone}`} />
-      <CardBody>
-        <ColumnChart
-          label="Verification runs a day, by how they ended"
-          parts={RUN_PARTS.map((p) => ({ ...p }))}
-          columns={runs.days.map((d) => ({ key: d.date, label: formatShortDate(d.date), values: [d.passed, d.skipped, d.failed] }))}
-          dates={runs.days.map((d) => d.date)}
-          running={runs.running}
-          format={(n) => formatCompact(n)}
-          height={200}
-        />
-      </CardBody>
-    </Card>
-  );
-}
 
 /** Changes: the latest events, newest first, kept live by the page. */
 function Changes({ events, end }: { events: NonNullable<NowData['activity']>; end: Date }) {
   return (
     <Card>
-      <CardHeader title={P.changes} description="Newest first, as they happen" />
+      <CardHeader title={P.changes} />
       <CardBody>
         {events.length ? <ActivityFeed events={events} now={end} /> : <p className="py-2 text-sm text-ink-2">No change is recorded yet.</p>}
       </CardBody>
@@ -397,40 +326,28 @@ export function NowBody(data: NowData & { revisions?: Revisions }) {
       </Stack>
     );
   }
-  const { incidents, band, models, compute, shipping, work, endpoints, month, runs, activity } = data;
-  const steady = data.head.facts.find((f) => f.kind === 'steady')?.text ?? null;
+  const { incidents, band, models, compute, shipping, work, endpoints, activity } = data;
   return (
     <Stack>
       <ShareContext context={nowContext(data)} />
-      {band ? <DaysInside band={band} steady={steady} /> : data.unread.includes('the days') ? <Unread title={P.band} what="the days" /> : null}
+      {band ? <DaysInside band={band} /> : data.unread.includes('the days') ? <Unread title={P.band} what="the days" /> : null}
       <Row split="2/3">
         <Services data={data} end={end} />
         {incidents ? <Incidents incidents={incidents} end={end} /> : <Unread title={P.incident} what="the incidents" />}
       </Row>
-      {/* With no band, the Featured metric's place already says the days could not be read, or nothing was kept. */}
-      {band ? <Band band={band} /> : null}
       <Row split="2/3">
         {models ? <Models models={models} /> : <Unread title={P.models} what={inWords(['the usage', 'the models'].filter((n) => data.unread.includes(n)))} />}
         {compute ? <Compute compute={compute} /> : data.unread.includes('the compute') ? <Unread title={P.compute} what="the compute" /> : <NoCompute />}
       </Row>
-      <Row split="1/2">
-        {shipping ? <Shipping shipping={shipping} /> : <Unread title={P.shipping} what="the releases" />}
+      <Row split="2/3">
         {work ? <Work work={work} /> : <Unread title={P.work} what="the tickets" />}
+        {shipping ? <Shipping shipping={shipping} /> : <Unread title={P.shipping} what="the releases" />}
       </Row>
-      {endpoints ? <Endpoints endpoints={endpoints} /> : <Unread title={P.endpoints} what="the endpoints" />}
-      {/* The tiles and the runs a day share the runs' days: the failed run's finding points the chart at its day. */}
-      <Meridian dates={runs ? runs.days.map((d) => d.date) : []}>
-        <Row split="tiles">
-          {month.releases ? <Tile tile={month.releases} /> : unreadTile(NOW_TILES.releases)}
-          {month.tickets ? <Tile tile={month.tickets} /> : unreadTile(NOW_TILES.tickets)}
-          {month.runs ? <Tile tile={month.runs} /> : unreadTile(NOW_TILES.runs)}
-          {month.incidents ? <Tile tile={month.incidents} /> : unreadTile(NOW_TILES.incidents)}
-        </Row>
-        <Row split="2/3">
-          {runs ? <Runs runs={runs} /> : <Unread title={P.runs} what="the verification runs" />}
-          {activity ? <Changes events={activity} end={end} /> : <Unread title={P.changes} what="the changes" />}
-        </Row>
-      </Meridian>
+      {/* v2's subtraction, kept: the second band card, the month's four tiles and the runs a day leave this page. */}
+      <Row split="2/3">
+        {endpoints ? <Endpoints endpoints={endpoints} /> : <Unread title={P.endpoints} what="the endpoints" />}
+        {activity ? <Changes events={activity} end={end} /> : <Unread title={P.changes} what="the changes" />}
+      </Row>
     </Stack>
   );
 }
