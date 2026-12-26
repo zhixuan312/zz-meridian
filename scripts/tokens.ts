@@ -112,7 +112,11 @@ const BRIDGE: Record<string, string> = {
   'radius-md': '--border-radius-md',
 };
 
-const isRole = (t: Token) => t.name !== 'accent-fill' && /var\(--accent-[hc]\)/.test(t.css ?? '');
+/**
+ * A value that reads the accent or the pigment resolves against the scope that declares it, so it is repeated in every
+ * scope that can change either. accent-fill reads the pigment too, and is declared per accent with the accent values.
+ */
+const isRole = (t: Token) => t.name !== 'accent-fill' && /var\(--(?:accent-[hc]|pigment)\)/.test(t.css ?? '');
 
 /**
  * The generated file's header. It is written into a project's own `src/styles/tokens.css`, so it names only what holds in
@@ -179,8 +183,10 @@ export function buildCss(): string {
   const valueCache = new Map<string, Record<string, string>>();
   // An override is either a CSS value (a number, a hex colour, a gradient string) or, for accent-fill, the token's own
   // DTCG gradient: a list of colour stops. Both reduce to the CSS the custom property holds.
+  // A solid accent-fill (an exact brand colour) is written as a gradient of that one colour: the button draws the fill
+  // as an image, and a bare colour is not one.
   const overrideValue = (k: string, v: unknown): string => {
-    if (typeof v === 'string') return v;
+    if (typeof v === 'string') return k === 'accent-fill' && !v.includes('gradient(') ? `linear-gradient(180deg, ${v}, ${v})` : v;
     if (k === 'accent-fill' && Array.isArray(v)) {
       const stops = v.map((s: Json) => {
         const raw = s.color;

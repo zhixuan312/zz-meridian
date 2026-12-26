@@ -11,7 +11,7 @@ Status: draft
 3. **Run**: a 8px bar from its `from` to its `to`, rounded, in the tone's fill: `chart-neutral-strong` for a completed run, `warning` for one that needs attention, `critical` for one that failed. A run still in progress reaches the now line and is drawn at 70% strength.
 4. **Marker**: a run narrower than 3px at the drawn width is a 12px dot at its start rather than a widened bar, so lengths stay proportional.
 5. **Now line**: a 1px `accent` line at the moment passed as `now`, through every row and the axis, with a key under the chart: "Now · 09:47".
-6. **Axis**: the window's levels under the plot at `text-2xs` (11px) in `ink-3`, three of them under 640px and every level above. Its labels come from `tick` ("09:00"), a date by default.
+6. **Axis**: the window's levels under the plot at `text-2xs` (12px) in `ink-3`, three of them under 640px and every level above. Its labels come from `tick` ("09:00"), a date by default.
 7. **Readout**: on pointing at a run or stepping to it with the keys, a panel naming the row, the run and its tone, times and length.
 
 ## Variants

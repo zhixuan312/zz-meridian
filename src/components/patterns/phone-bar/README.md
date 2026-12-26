@@ -28,7 +28,7 @@ Status: beta
 
 The capsule is 64px high (`h-16`) with a 4px inside inset (`p-1`); the dock is 16px from each side and the bottom. Each place is at least 44px in both directions, with a 20px icon (`size-5.5`) and a `text-2xs` label. The More sheet pages and account rows are 44px high (`h-11`); the account, View as, appearance and Sign out controls are 44px square or wide.
 
-A place's label stands whole up to the place's own width less its 1px side padding: **68px of text at 390px**, where each of the five places is 70px wide, and **62px at 360px**, where each is 64px wide, measured in the bar's 11px medium type. A name longer than that ends in an ellipsis on the bar and stands whole in More.
+A place's label stands whole up to the place's own width less its 1px side padding: **68px of text at 390px**, where each of the five places is 70px wide, and **62px at 360px**, where each is 64px wide, measured in the bar's 12px medium type. A name longer than that ends in an ellipsis on the bar and stands whole in More.
 
 ## States
 

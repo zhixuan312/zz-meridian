@@ -72,7 +72,7 @@ Colour: `accent` for the series the page is about; categorical slots 1 to 6 in o
 
 | State | Spec |
 |---|---|
-| Arriving | The line draws left to right and the area reveals over `dur-grow` 820ms `ease-out`; the glow draws with its line, and the dashed lines fade in, the running stretch with them. |
+| Arriving | The line draws left to right and the area reveals over `dur-grow` 960ms `ease-out`; the glow draws with its line, and the dashed lines fade in, the running stretch with them. |
 | Rest, pointing, keyboard | See Meridian. The readout is bounded by the chart at every selected day, including the first and last. |
 | Long text, extreme values | Labels wrap inside the readout. It is no wider than its chart, with `space-3` 12px side padding; the static specimen shows a long inference label and spend in billions. |
 | Floor | The axis starts at the nearest step at or under `floor`, and under the lowest value drawn when a day falls further: the levels are recomputed, so a floored chart is a chart of its own range and never a cropped one. |

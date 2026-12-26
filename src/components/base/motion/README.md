@@ -9,10 +9,10 @@ Status: beta
 
 | Job | What moves | Class | Duration · curve |
 |---|---|---|---|
-| Arrive | Rows rise 8px and fade in, in reading order | `arrive` (on a parent), `rise` | `dur-enter` 320ms · `ease-out`, `stagger` 45ms apart |
-| Arrive | Bars grow from their baseline | `grow-x`, `grow-y` | `dur-grow` 820ms · `ease-out` |
+| Arrive | Rows rise 8px and fade in, in reading order | `arrive` (on a parent), `rise` | `dur-enter` 240ms · `ease-out`, `stagger` 45ms apart |
+| Arrive | Bars grow from their baseline | `grow-x`, `grow-y` | `dur-grow` 960ms · `ease-out` |
 | Arrive | A line draws; an area reveals left to right | `draw`, `reveal-x` | `dur-grow` · `ease-out` |
-| Answer | A control gives 0.5px and 98.5% | `press` | `dur-press` 110ms · `ease-out` |
+| Answer | A control gives 0.5px and 98.5% | `press` | `dur-press` 100ms · `ease-out` |
 | Answer | Colour and outline change | transitions | `dur-hover` 160ms |
 | Answer | An indicator slides (the rail marker, a segmented thumb) | transitions | `dur-enter` · `ease-spring` |
 | Float | Menus and popovers drop 4px into place from 97% | `float-in` | `dur-enter` in, `dur-exit` out |
@@ -23,9 +23,9 @@ Status: beta
 
 | Token | Value | Use |
 |---|---|---|
-| `ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | Everything that arrives: fast, then settles |
-| `ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Moving from one place to another while visible |
-| `ease-spring` | `cubic-bezier(0.34, 1.36, 0.5, 1)` | What should feel physical: the rail marker, a switch thumb |
+| `ease-out` | `cubic-bezier(0.2, 0.7, 0.2, 1)` | Everything that arrives: fast, then settles |
+| `ease-in-out` | `cubic-bezier(0.2, 0.7, 0.2, 1)` | Moving from one place to another while visible |
+| `ease-spring` | `cubic-bezier(0.2, 0.7, 0.2, 1)` | What should feel physical: the rail marker, a switch thumb |
 
 ## Behaviour
 

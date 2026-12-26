@@ -23,6 +23,7 @@ export const PAIRS: Pair[] = [
   ['ink', ['surface', 'fill-hover'], TEXT, 'a row under the pointer'],
   ['ink-inverse', 'surface-inverse', TEXT, 'tooltip text'],
   ['on-accent', 'accent', TEXT, 'primary button label'],
+  ['on-pigment', 'pigment', TEXT, 'words on the Tile and the main button'],
   ['on-accent', 'accent-hover', TEXT, 'primary button label on hover'],
   ['accent-ink', 'surface', TEXT, 'an inline link in a card'],
   ['accent-ink', 'ground', TEXT, 'an inline link on the page'],

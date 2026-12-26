@@ -232,18 +232,6 @@
           "hex": "#F7FAFF"
         }
       },
-      "95-5": {
-        "$type": "color",
-        "$value": {
-          "colorSpace": "oklch",
-          "components": [
-            0.955,
-            0.012,
-            275
-          ],
-          "hex": "#EDF0F8"
-        }
-      },
       "25-5": {
         "$type": "color",
         "$value": {
@@ -280,18 +268,6 @@
           "hex": "#0F1016"
         }
       },
-      "14-5": {
-        "$type": "color",
-        "$value": {
-          "colorSpace": "oklch",
-          "components": [
-            0.145,
-            0.012,
-            275
-          ],
-          "hex": "#090A0F"
-        }
-      },
       "11-5": {
         "$type": "color",
         "$value": {
@@ -302,6 +278,78 @@
             275
           ],
           "hex": "#040509"
+        }
+      },
+      "15-5": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [
+            0.155,
+            0.009,
+            275
+          ],
+          "hex": "#0B0C10"
+        }
+      },
+      "17-4": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [
+            0.174,
+            0.008,
+            275
+          ],
+          "hex": "#0F1014"
+        }
+      },
+      "19-7": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [
+            0.197,
+            0.01,
+            275
+          ],
+          "hex": "#14151A"
+        }
+      },
+      "23-2": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [
+            0.232,
+            0.012,
+            275
+          ],
+          "hex": "#1C1D23"
+        }
+      },
+      "96-1": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [
+            0.961,
+            0.003,
+            265
+          ],
+          "hex": "#F1F2F4"
+        }
+      },
+      "97-6": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "oklch",
+          "components": [
+            0.976,
+            0.003,
+            265
+          ],
+          "hex": "#F6F7F9"
         }
       }
     },

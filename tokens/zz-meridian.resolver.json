@@ -2,7 +2,7 @@
   "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
   "name": "ZZ Meridian",
   "version": "2025.10",
-  "description": "Palette and core always apply; three modifiers pick a theme, an accent and a density. Each modifier is independent, so any accent works in either theme at either density.",
+  "description": "Palette, core and look always apply; three modifiers pick a theme, an accent and a density. Each modifier is independent, so any accent works in either theme at either density.",
   "sets": {
     "palette": {
       "sources": [
@@ -15,6 +15,13 @@
       "sources": [
         {
           "$ref": "core.tokens.json"
+        }
+      ]
+    },
+    "look": {
+      "sources": [
+        {
+          "$ref": "look.tokens.json"
         }
       ]
     }
@@ -86,6 +93,9 @@
     },
     {
       "$ref": "#/sets/core"
+    },
+    {
+      "$ref": "#/sets/look"
     },
     {
       "$ref": "#/modifiers/theme"

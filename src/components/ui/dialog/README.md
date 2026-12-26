@@ -37,7 +37,7 @@ Head padding 20px 24px 4px; body 12px 24px 24px; footer 14px 24px. Maximum heigh
 
 | State | Spec |
 |---|---|
-| Opening | Scrim fades in; the panel rises 10px and scales from 98% over `dur-enter` 320ms `ease-out` |
+| Opening | Scrim fades in; the panel rises 10px and scales from 98% over `dur-enter` 240ms `ease-out` |
 | Closing | Fade and scale to 98% over 140ms |
 | Error | A Banner (critical) at the top of the body says what failed; the fields keep their values |
 

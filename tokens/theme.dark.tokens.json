@@ -2,48 +2,39 @@
   "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
   "$description": "Meridian dark theme: semantic colour, chart colour and elevation.",
   "surface": {
-    "$description": "Ground and surfaces: a night-sky ground lit by the accent; each object sits one step toward the reader, lighter.",
+    "$description": "Ground and surfaces: the family's flat paper; each object sits on it as an opaque sheet with a hairline.",
     "ground": {
       "$type": "color",
-      "$value": "{palette.neutral.14-5}",
-      "$description": "The page: every view sits on it, under the accent light."
+      "$value": "{palette.neutral.15-5}",
+      "$description": "The page: every view sits on it."
     },
     "frame": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0,
-          0,
-          0
+          0.0,
+          0.0,
+          0.0
         ],
-        "alpha": 0.22,
+        "alpha": 0,
         "hex": "#000000"
       },
-      "$description": "The rail: a darker, translucent wash over the ground, so the light still reaches it."
+      "$description": "The rail: clear, so it is the page's own paper."
     },
     "surface": {
       "$type": "color",
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [
-          1,
-          1,
-          1
-        ],
-        "alpha": 0.04,
-        "hex": "#FFFFFF"
-      },
-      "$description": "Cards and tables: a wash of light over the ground, so the light behind shows through."
+      "$value": "{palette.neutral.19-7}",
+      "$description": "Cards and tables: opaque paper on the ground."
     },
     "surface-sunk": {
       "$type": "color",
-      "$value": "{palette.neutral.16}",
+      "$value": "{palette.neutral.17-4}",
       "$description": "Recessed areas inside a surface: table heads, wells, code, the segmented track."
     },
     "surface-raised": {
       "$type": "color",
-      "$value": "{palette.neutral.23}",
+      "$value": "{palette.neutral.23-2}",
       "$description": "Menus, popovers, dialogs and toasts."
     },
     "surface-inverse": {
@@ -374,6 +365,26 @@
         }
       }
     },
+    "pigment": {
+      "$type": "color",
+      "$value": "{accent.accent}",
+      "$description": "The one colour that fills: the Tile, the main button and a still card's mark.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--accent)"
+        }
+      }
+    },
+    "on-pigment": {
+      "$type": "color",
+      "$value": "{accent.on-fill}",
+      "$description": "Text and icons on the pigment.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--on-fill)"
+        }
+      }
+    },
     "accent-fill": {
       "$type": "gradient",
       "$value": [
@@ -382,14 +393,14 @@
           "position": 0
         },
         {
-          "color": "#7D53DC",
+          "color": "#5C5FE6",
           "position": 1
         }
       ],
-      "$description": "The primary action: the accent turning a few degrees toward violet, top to bottom. Text sits on the darker end.",
+      "$description": "The primary action: the pigment, flat. A gradient by type, because the button draws it as an image.",
       "$extensions": {
         "dev.zz.meridian": {
-          "css": "linear-gradient(180deg, oklch(calc(var(--accent-l) + 0.03 * var(--accent-sweep)) var(--accent-c) var(--accent-h)), oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 16 * var(--accent-sweep))))"
+          "css": "linear-gradient(180deg, var(--pigment), var(--pigment))"
         }
       }
     },
@@ -419,12 +430,12 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.3373,
-              0.349,
-              0.9255
+              0.0,
+              0.0,
+              0.0
             ],
-            "alpha": 0.1,
-            "hex": "#5659EC"
+            "alpha": 0,
+            "hex": "#000000"
           },
           "offsetX": {
             "value": 0,
@@ -435,19 +446,19 @@
             "unit": "px"
           },
           "blur": {
-            "value": 28,
+            "value": 0,
             "unit": "px"
           },
           "spread": {
-            "value": -6,
+            "value": 0,
             "unit": "px"
           }
         }
       ],
-      "$description": "A lit card's halo: the accent and its violet neighbour, very faint.",
+      "$description": "A lit card's halo: none, cards are flat paper.",
       "$extensions": {
         "dev.zz.meridian": {
-          "css": "0 0 28px -6px oklch(var(--accent-l) var(--accent-c) var(--accent-h) / var(--accent-a-halo)), 0 0 60px -20px oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 20 * var(--accent-sweep)) / calc(var(--accent-a-halo) * 0.8))"
+          "css": "none"
         }
       }
     },
@@ -455,7 +466,7 @@
       "$type": "gradient",
       "$value": [
         {
-          "color": "#5C5FE6",
+          "color": "#00000000",
           "position": 0
         },
         {
@@ -463,10 +474,10 @@
           "position": 1
         }
       ],
-      "$description": "The light on the ground: the accent from the top right, a trace of teal from the top left. Fixed behind the page.",
+      "$description": "The light on the ground: none, the paper is flat.",
       "$extensions": {
         "dev.zz.meridian": {
-          "css": "radial-gradient(64vw 44vw at 82% -8%, oklch(var(--accent-l) var(--accent-c) var(--accent-h) / var(--accent-a-glow)), transparent 70%), radial-gradient(42vw 30vw at 6% 2%, oklch(0.72 0.12 175 / calc(var(--accent-a-glow) * 0.3)), transparent 70%), radial-gradient(50vw 40vw at 70% 105%, oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 22 * var(--accent-sweep)) / calc(var(--accent-a-glow) * 0.45)), transparent 70%)"
+          "css": "none"
         }
       }
     },
@@ -474,7 +485,7 @@
       "$type": "gradient",
       "$value": [
         {
-          "color": "#5C5FE6",
+          "color": "#00000000",
           "position": 0
         },
         {
@@ -482,10 +493,10 @@
           "position": 1
         }
       ],
-      "$description": "The featured card: an accent wash that fades down, with a pool of light at the top right.",
+      "$description": "The featured card's wash: none, it is flat paper.",
       "$extensions": {
         "dev.zz.meridian": {
-          "css": "radial-gradient(120% 90% at 100% 0%, oklch(var(--accent-l) var(--accent-c) var(--accent-h) / calc(var(--accent-a-feature) * 1.6)), transparent 60%), linear-gradient(180deg, oklch(var(--accent-l) var(--accent-c) var(--accent-h) / var(--accent-a-feature)), oklch(var(--accent-l) var(--accent-c) var(--accent-h) / calc(var(--accent-a-feature) * 0.25)))"
+          "css": "none"
         }
       }
     }
@@ -494,31 +505,37 @@
     "$description": "Status: positive, warning and critical mean good, attention and bad, and nothing else. Each has a fill (marks, dots), an ink (text) and a tint (a soft ground under ink).",
     "positive": {
       "$type": "color",
-      "$value": "{palette.status.positive-74}",
-      "$description": "Positive marks and dots."
+      "$value": "{palette.neutral.68}",
+      "$description": "What is normal has no colour: its marks and dots are the neutral ink.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--ink-3)"
+        }
+      }
     },
     "positive-ink": {
       "$type": "color",
-      "$value": "{palette.status.positive-84}",
-      "$description": "Positive text: an improving delta, a healthy state."
+      "$value": "{palette.neutral.74}",
+      "$description": "Text for what is normal or improving: the neutral ink.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--ink-2)"
+        }
+      }
     },
     "positive-tint": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0667,
-          0.1647,
-          0.1137
+          0.0,
+          0.0,
+          0.0
         ],
-        "hex": "#112A1D"
+        "alpha": 0,
+        "hex": "#000000"
       },
-      "$description": "Ground of a positive badge or banner.",
-      "$extensions": {
-        "dev.zz.meridian": {
-          "css": "oklch(0.74 0.16 160 / 0.12)"
-        }
-      }
+      "$description": "Ground of a positive badge or banner: none."
     },
     "warning": {
       "$type": "color",
@@ -685,7 +702,7 @@
     }
   },
   "elevation": {
-    "$description": "Elevation: cards are hairlines with a lit top edge; only what floats casts a shadow.",
+    "$description": "Elevation: cards are flat paper with a hairline; only the Tile and what floats cast a shadow.",
     "shadow-card": {
       "$type": "shadow",
       "$value": [
@@ -693,11 +710,11 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0,
-              0,
-              0
+              0.0,
+              0.0,
+              0.0
             ],
-            "alpha": 0.25,
+            "alpha": 0,
             "hex": "#000000"
           },
           "offsetX": {
@@ -705,11 +722,11 @@
             "unit": "px"
           },
           "offsetY": {
-            "value": 1,
+            "value": 0,
             "unit": "px"
           },
           "blur": {
-            "value": 2,
+            "value": 0,
             "unit": "px"
           },
           "spread": {
@@ -718,7 +735,12 @@
           }
         }
       ],
-      "$description": "A card: the hairline does the work; this only seats it."
+      "$description": "A card: none, the hairline does the work.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "none"
+        }
+      }
     },
     "shadow-raise": {
       "$type": "shadow",
@@ -823,11 +845,11 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0,
-              0,
-              0
+              0.0,
+              0.0,
+              0.0
             ],
-            "alpha": 0.3,
+            "alpha": 0,
             "hex": "#000000"
           },
           "offsetX": {
@@ -835,11 +857,11 @@
             "unit": "px"
           },
           "offsetY": {
-            "value": 1,
+            "value": 0,
             "unit": "px"
           },
           "blur": {
-            "value": 2,
+            "value": 0,
             "unit": "px"
           },
           "spread": {
@@ -848,7 +870,12 @@
           }
         }
       ],
-      "$description": "An outlined control at rest."
+      "$description": "An outlined control at rest: none.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "none"
+        }
+      }
     },
     "shadow-accent": {
       "$type": "shadow",
@@ -857,40 +884,11 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              1,
-              1,
-              1
+              0.0,
+              0.0,
+              0.0
             ],
-            "alpha": 0.16,
-            "hex": "#FFFFFF"
-          },
-          "offsetX": {
-            "value": 0,
-            "unit": "px"
-          },
-          "offsetY": {
-            "value": 1,
-            "unit": "px"
-          },
-          "blur": {
-            "value": 0,
-            "unit": "px"
-          },
-          "spread": {
-            "value": 0,
-            "unit": "px"
-          },
-          "inset": true
-        },
-        {
-          "color": {
-            "colorSpace": "srgb",
-            "components": [
-              0,
-              0,
-              0
-            ],
-            "alpha": 0.4,
+            "alpha": 0,
             "hex": "#000000"
           },
           "offsetX": {
@@ -898,11 +896,11 @@
             "unit": "px"
           },
           "offsetY": {
-            "value": 1,
+            "value": 0,
             "unit": "px"
           },
           "blur": {
-            "value": 2,
+            "value": 0,
             "unit": "px"
           },
           "spread": {
@@ -911,21 +909,93 @@
           }
         }
       ],
-      "$description": "An accent fill: a lit top edge, so the primary action reads as pressable."
+      "$description": "An accent fill: none, it is flat.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "none"
+        }
+      }
+    },
+    "shadow-tile": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [
+              0.3608,
+              0.3725,
+              0.902
+            ],
+            "alpha": 0.1,
+            "hex": "#5C5FE6"
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 2,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 6,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          }
+        },
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [
+              0.3608,
+              0.3725,
+              0.902
+            ],
+            "alpha": 0.42,
+            "hex": "#5C5FE6"
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 22,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 44,
+            "unit": "px"
+          },
+          "spread": {
+            "value": -18,
+            "unit": "px"
+          }
+        }
+      ],
+      "$description": "The Tile's shade: the one part on the pigment is lifted by the pigment's own soft shadow. A dark ground shows none.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "0 2px 6px color-mix(in srgb, var(--pigment) 10%, transparent), 0 22px 44px -18px color-mix(in srgb, var(--pigment) 42%, transparent)"
+        }
+      }
     },
     "highlight-top": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          1,
-          1,
-          1
+          1.0,
+          1.0,
+          1.0
         ],
-        "alpha": 0.06,
+        "alpha": 0,
         "hex": "#FFFFFF"
       },
-      "$description": "The lit top edge of a card and a raised surface."
+      "$description": "The lit top edge of a card and a raised surface: none."
     }
   },
   "glass": {
@@ -992,49 +1062,41 @@
     },
     "glass-face": {
       "$type": "color",
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [
-          0.0941,
-          0.102,
-          0.1294
-        ],
-        "alpha": 0.56,
-        "hex": "#181A21"
-      },
-      "$description": "The phone bar's glass face, top."
+      "$value": "{palette.neutral.23-2}",
+      "$description": "The phone bar's face, top: the raised surface, opaque.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--surface-raised)"
+        }
+      }
     },
     "glass-face-bottom": {
       "$type": "color",
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [
-          0.0941,
-          0.102,
-          0.1294
-        ],
-        "alpha": 0.56,
-        "hex": "#181A21"
-      },
-      "$description": "The phone bar's glass face, bottom."
+      "$value": "{palette.neutral.23-2}",
+      "$description": "The phone bar's face, bottom: the raised surface, opaque.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--surface-raised)"
+        }
+      }
     },
     "glass-blur": {
       "$type": "string",
-      "$value": "blur(16px) saturate(2)",
-      "$description": "The blur and saturation of the phone bar's glass.",
+      "$value": "none",
+      "$description": "The blur behind the phone bar: none, the bar is opaque paper.",
       "$extensions": {
         "dev.zz.meridian": {
-          "css": "blur(16px) saturate(2)"
+          "css": "none"
         }
       }
     },
     "glass-edge": {
       "$type": "string",
-      "$value": "blur(2px) saturate(2) brightness(1.5)",
-      "$description": "The refraction pass along the phone bar's edge.",
+      "$value": "none",
+      "$description": "The refraction pass along the phone bar's edge: none.",
       "$extensions": {
         "dev.zz.meridian": {
-          "css": "blur(2px) saturate(2) brightness(1.5)"
+          "css": "none"
         }
       }
     },

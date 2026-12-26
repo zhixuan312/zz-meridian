@@ -5,7 +5,7 @@ import dark from '../tokens/theme.dark.tokens.json';
 import light from '../tokens/theme.light.tokens.json';
 import palette from '../tokens/palette.tokens.json';
 
-/** Resolve a token reference such as `{palette.neutral.14-5}` to the hex the palette writes beside its value. */
+/** Resolve a token reference such as `{palette.neutral.15-5}` to the hex the palette writes beside its value. */
 function ground(theme: typeof dark | typeof light): string {
   const ref = String(theme.surface.ground.$value).match(/^\{palette\.([^.]+)\.([^.]+)\}$/);
   if (!ref) return '#000000'; // allow-literal-colour: only reached when a token no longer names a palette colour

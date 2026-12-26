@@ -1,45 +1,12 @@
 {
   "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
-  "$description": "Meridian core tokens: type, space, radius, controls, layout, layers and motion. The same in every theme and accent; the compact density overrides the control group.",
+  "$description": "Meridian core tokens: type scale, space, radius, controls, layout, layers and motion. The same in every theme and accent; the compact density overrides the control group.",
   "type": {
-    "$description": "Type: one family. Geist for every word and every number; Geist Mono for kickers, table heads in caps, identifiers and code.",
-    "font-sans": {
-      "$type": "fontFamily",
-      "$value": [
-        "Geist",
-        "ui-sans-serif",
-        "system-ui",
-        "-apple-system",
-        "Segoe UI",
-        "sans-serif"
-      ],
-      "$description": "Every word and every number. The app loads the face and names it --font-face-sans; the family name is the fallback.",
-      "$extensions": {
-        "dev.zz.meridian": {
-          "css": "var(--font-face-sans, \"Geist\"), ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
-        }
-      }
-    },
-    "font-mono": {
-      "$type": "fontFamily",
-      "$value": [
-        "Geist Mono",
-        "ui-monospace",
-        "SFMono-Regular",
-        "Menlo",
-        "monospace"
-      ],
-      "$description": "Kickers (uppercase, tracked), identifiers, keys, hashes and code.",
-      "$extensions": {
-        "dev.zz.meridian": {
-          "css": "var(--font-face-mono, \"Geist Mono\"), ui-monospace, SFMono-Regular, Menlo, monospace"
-        }
-      }
-    },
+    "$description": "Type: the scale, the weights, the leadings and the tracking.",
     "text-2xs": {
       "$type": "dimension",
       "$value": {
-        "value": 11,
+        "value": 12,
         "unit": "px"
       },
       "$description": "Axis ticks, eyebrows and legends: the smallest text, never body copy."
@@ -565,15 +532,7 @@
     }
   },
   "motion": {
-    "$description": "Motion: three jobs (arrive, answer, float), a duration for each, three curves, and the three loops that wait. Reduced motion collapses every duration and delay to zero.",
-    "dur-press": {
-      "$type": "duration",
-      "$value": {
-        "value": 110,
-        "unit": "ms"
-      },
-      "$description": "A control giving under the pointer."
-    },
+    "$description": "Motion: the durations of hover, exit and stagger, and the three loops that wait. The tempo and the curves are the look's. Reduced motion collapses every duration and delay to zero.",
     "dur-hover": {
       "$type": "duration",
       "$value": {
@@ -581,14 +540,6 @@
         "unit": "ms"
       },
       "$description": "Colour and outline changes on hover and selection."
-    },
-    "dur-enter": {
-      "$type": "duration",
-      "$value": {
-        "value": 320,
-        "unit": "ms"
-      },
-      "$description": "Overlays and rows arriving; indicators sliding."
     },
     "dur-exit": {
       "$type": "duration",
@@ -606,14 +557,6 @@
       },
       "$description": "A sheet leaving over its own distance."
     },
-    "dur-grow": {
-      "$type": "duration",
-      "$value": {
-        "value": 820,
-        "unit": "ms"
-      },
-      "$description": "Data arriving: a bar growing, a line drawing, a figure counting."
-    },
     "stagger": {
       "$type": "duration",
       "$value": {
@@ -629,36 +572,6 @@
         "unit": "ms"
       },
       "$description": "Columns of a chart growing one after another; many, so the step is small."
-    },
-    "ease-out": {
-      "$type": "cubicBezier",
-      "$value": [
-        0.16,
-        1,
-        0.3,
-        1
-      ],
-      "$description": "Everything that arrives: fast, then settles. The default curve."
-    },
-    "ease-in-out": {
-      "$type": "cubicBezier",
-      "$value": [
-        0.65,
-        0,
-        0.35,
-        1
-      ],
-      "$description": "Things that move from one place to another while visible."
-    },
-    "ease-spring": {
-      "$type": "cubicBezier",
-      "$value": [
-        0.34,
-        1.36,
-        0.5,
-        1
-      ],
-      "$description": "Only what should feel physical: the navigation marker, a switch thumb."
     },
     "dur-loop-spin": {
       "$type": "duration",

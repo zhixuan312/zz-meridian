@@ -1,0 +1,98 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+  "$description": "Meridian look: the face, the tempo and the curve. The same in every theme and accent.",
+  "type": {
+    "$description": "Face: one sans for every word, number, identifier and line of code; no monospace face.",
+    "font-sans": {
+      "$type": "fontFamily",
+      "$value": [
+        "Geist",
+        "ui-sans-serif",
+        "system-ui",
+        "-apple-system",
+        "Segoe UI",
+        "sans-serif"
+      ],
+      "$description": "Every word and every number. The app loads the face and names it --font-face-sans; the family name is the fallback.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--font-face-sans, \"Geist\"), ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+        }
+      }
+    },
+    "font-mono": {
+      "$type": "fontFamily",
+      "$value": [
+        "Geist",
+        "ui-sans-serif",
+        "system-ui",
+        "-apple-system",
+        "Segoe UI",
+        "sans-serif"
+      ],
+      "$description": "Identifiers, keys, hashes and code: the sans, set with tabular figures.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--font-sans)"
+        }
+      }
+    }
+  },
+  "motion": {
+    "$description": "Tempo: a press is answered in 100 ms, a change of view takes 240, a stroke 960, all on one curve. Reduced motion collapses every duration to zero.",
+    "dur-press": {
+      "$type": "duration",
+      "$value": {
+        "value": 100,
+        "unit": "ms"
+      },
+      "$description": "A control giving under the pointer."
+    },
+    "dur-enter": {
+      "$type": "duration",
+      "$value": {
+        "value": 240,
+        "unit": "ms"
+      },
+      "$description": "Overlays and rows arriving; indicators sliding."
+    },
+    "dur-grow": {
+      "$type": "duration",
+      "$value": {
+        "value": 960,
+        "unit": "ms"
+      },
+      "$description": "Data arriving: a bar growing, a line drawing, a figure counting."
+    },
+    "ease-out": {
+      "$type": "cubicBezier",
+      "$value": [
+        0.2,
+        0.7,
+        0.2,
+        1
+      ],
+      "$description": "Everything that arrives."
+    },
+    "ease-in-out": {
+      "$type": "cubicBezier",
+      "$value": [
+        0.2,
+        0.7,
+        0.2,
+        1
+      ],
+      "$description": "Things that move from one place to another while visible."
+    },
+    "ease-spring": {
+      "$type": "cubicBezier",
+      "$value": [
+        0.2,
+        0.7,
+        0.2,
+        1
+      ],
+      "$description": "What should feel physical: the navigation marker, a switch thumb. It does not overshoot."
+    }
+  }
+}

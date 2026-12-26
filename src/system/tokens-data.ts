@@ -36,10 +36,25 @@ function groups(file: string): TokenGroup[] {
     });
 }
 
-/** The three files' groups, parsed once per process: they are static, and each Atlas page render read all three again. */
+/**
+ * The engine's groups with the look's own names in them: the faces sit in `type` and the tempo and the curve in `motion`
+ * (tokens/look.tokens.json), beside the sizes and the other durations of tokens/core.tokens.json, so a view of a group
+ * shows every name in it whichever file holds it.
+ */
+function core(): TokenGroup[] {
+  const out = groups('core.tokens.json');
+  for (const g of groups('look.tokens.json')) {
+    const at = out.find((x) => x.id === g.id);
+    if (at) at.tokens = [...g.tokens, ...at.tokens];
+    else out.push(g);
+  }
+  return out;
+}
+
+/** The files' groups, parsed once per process: they are static, and each Atlas page render read them all again. */
 let cached: ReturnType<typeof tokenGroupsUncached> | undefined;
 function tokenGroupsUncached() {
-  return { core: groups('core.tokens.json'), theme: groups('theme.dark.tokens.json'), compact: groups('density.compact.tokens.json') };
+  return { core: core(), theme: groups('theme.dark.tokens.json'), compact: groups('density.compact.tokens.json') };
 }
 export function tokenGroups() {
   return (cached ??= tokenGroupsUncached());

@@ -232,7 +232,7 @@ export function stats() {
   const all = entries();
   // The themes and accents the resolver offers: a brand's own accent is a context the brand step adds there.
   const modifiers: Record<string, { contexts: object; default?: string }> = JSON.parse(read('tokens/zz-meridian.resolver.json')).modifiers;
-  const tokens = ['core', 'theme.light', `accent.${modifiers.accent.default}`]
+  const tokens = ['core', 'look', 'theme.light', `accent.${modifiers.accent.default}`]
     .map((f) => JSON.parse(read(`tokens/${f}.tokens.json`)))
     .reduce((n, j) => n + Object.entries(j).filter(([k]) => !k.startsWith('$')).reduce((m, [, g]) => m + Object.keys(g as object).filter((k) => !k.startsWith('$')).length, 0), 0);
   return {

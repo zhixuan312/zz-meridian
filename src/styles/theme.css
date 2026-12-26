@@ -54,6 +54,8 @@
   --color-accent-line: var(--accent-line);
   --color-on-accent: var(--on-accent);
   --color-on-fill: var(--on-fill);
+  --color-pigment: var(--pigment);
+  --color-on-pigment: var(--on-pigment);
   --color-positive: var(--positive);
   --color-positive-ink: var(--positive-ink);
   --color-positive-tint: var(--positive-tint);
@@ -115,6 +117,7 @@
   --shadow-overlay: var(--shadow-overlay);
   --shadow-control: var(--shadow-control);
   --shadow-accent: var(--shadow-accent);
+  --shadow-tile: var(--shadow-tile);
   --glass-shade: var(--glass-shade);
   --glass-cast: var(--glass-cast);
   --glass-lens-shade: var(--glass-lens-shade);

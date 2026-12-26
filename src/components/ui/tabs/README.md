@@ -30,7 +30,7 @@ Tab height 40px, padding 10px, gap 4px; the first tab's text aligns with the con
 |---|---|
 | Rest | `ink-2` |
 | Hover | `ink` |
-| Current | `ink`; the indicator slides under it over `dur-enter` 320ms `ease-out` (transform and width) |
+| Current | `ink`; the indicator slides under it over `dur-enter` 240ms `ease-out` (transform and width) |
 | Focus (keyboard) | 2px `accent` outline drawn inside the tab |
 | Disabled | `ink-disabled`, skipped by the arrow keys |
 
