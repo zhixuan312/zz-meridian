@@ -13,9 +13,9 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          1.0,
-          1.0,
-          1.0
+          1,
+          1,
+          1
         ],
         "alpha": 0,
         "hex": "#FFFFFF"
@@ -430,9 +430,9 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0,
-              0.0,
-              0.0
+              0,
+              0,
+              0
             ],
             "alpha": 0,
             "hex": "#000000"
@@ -528,9 +528,9 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          1.0,
-          1.0,
-          1.0
+          1,
+          1,
+          1
         ],
         "alpha": 0,
         "hex": "#FFFFFF"
@@ -702,9 +702,9 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0,
-              0.0,
-              0.0
+              0,
+              0,
+              0
             ],
             "alpha": 0,
             "hex": "#000000"
@@ -893,9 +893,9 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0,
-              0.0,
-              0.0
+              0,
+              0,
+              0
             ],
             "alpha": 0,
             "hex": "#000000"
@@ -932,9 +932,9 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0,
-              0.0,
-              0.0
+              0,
+              0,
+              0
             ],
             "alpha": 0,
             "hex": "#000000"
@@ -1036,9 +1036,9 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          1.0,
-          1.0,
-          1.0
+          1,
+          1,
+          1
         ],
         "alpha": 0,
         "hex": "#FFFFFF"
@@ -1110,41 +1110,49 @@
     },
     "glass-face": {
       "$type": "color",
-      "$value": "{palette.neutral.100}",
-      "$description": "The phone bar's face, top: the raised surface, opaque.",
-      "$extensions": {
-        "dev.zz.meridian": {
-          "css": "var(--surface-raised)"
-        }
-      }
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1,
+          1,
+          1
+        ],
+        "alpha": 0.56,
+        "hex": "#FFFFFF"
+      },
+      "$description": "The phone bar's glass face, top."
     },
     "glass-face-bottom": {
       "$type": "color",
-      "$value": "{palette.neutral.100}",
-      "$description": "The phone bar's face, bottom: the raised surface, opaque.",
-      "$extensions": {
-        "dev.zz.meridian": {
-          "css": "var(--surface-raised)"
-        }
-      }
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.8745,
+          0.8902,
+          0.9529
+        ],
+        "alpha": 0.56,
+        "hex": "#DFE3F3"
+      },
+      "$description": "The phone bar's glass face, bottom."
     },
     "glass-blur": {
       "$type": "string",
-      "$value": "none",
-      "$description": "The blur behind the phone bar: none, the bar is opaque paper.",
+      "$value": "blur(14px) saturate(2.4) brightness(0.97)",
+      "$description": "The blur and saturation of the phone bar's glass.",
       "$extensions": {
         "dev.zz.meridian": {
-          "css": "none"
+          "css": "blur(14px) saturate(2.4) brightness(0.97)"
         }
       }
     },
     "glass-edge": {
       "$type": "string",
-      "$value": "none",
-      "$description": "The refraction pass along the phone bar's edge: none.",
+      "$value": "blur(1.5px) saturate(2.6) brightness(0.86)",
+      "$description": "The refraction pass along the phone bar's edge.",
       "$extensions": {
         "dev.zz.meridian": {
-          "css": "none"
+          "css": "blur(1.5px) saturate(2.6) brightness(0.86)"
         }
       }
     },
@@ -1155,9 +1163,9 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              1.0,
-              1.0,
-              1.0
+              1,
+              1,
+              1
             ],
             "alpha": 0.6,
             "hex": "#FFFFFF"
@@ -1252,9 +1260,9 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              1.0,
-              1.0,
-              1.0
+              1,
+              1,
+              1
             ],
             "alpha": 0.6,
             "hex": "#FFFFFF"

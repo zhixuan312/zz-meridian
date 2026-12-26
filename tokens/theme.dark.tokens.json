@@ -13,9 +13,9 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0,
-          0.0,
-          0.0
+          0,
+          0,
+          0
         ],
         "alpha": 0,
         "hex": "#000000"
@@ -430,9 +430,9 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0,
-              0.0,
-              0.0
+              0,
+              0,
+              0
             ],
             "alpha": 0,
             "hex": "#000000"
@@ -528,9 +528,9 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0,
-          0.0,
-          0.0
+          0,
+          0,
+          0
         ],
         "alpha": 0,
         "hex": "#000000"
@@ -710,9 +710,9 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0,
-              0.0,
-              0.0
+              0,
+              0,
+              0
             ],
             "alpha": 0,
             "hex": "#000000"
@@ -845,9 +845,9 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0,
-              0.0,
-              0.0
+              0,
+              0,
+              0
             ],
             "alpha": 0,
             "hex": "#000000"
@@ -884,9 +884,9 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0,
-              0.0,
-              0.0
+              0,
+              0,
+              0
             ],
             "alpha": 0,
             "hex": "#000000"
@@ -988,9 +988,9 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          1.0,
-          1.0,
-          1.0
+          1,
+          1,
+          1
         ],
         "alpha": 0,
         "hex": "#FFFFFF"
@@ -1034,7 +1034,7 @@
         "components": [
           0.5451,
           0.6078,
-          1.0
+          1
         ],
         "alpha": 1,
         "hex": "#8B9BFF"
@@ -1062,41 +1062,49 @@
     },
     "glass-face": {
       "$type": "color",
-      "$value": "{palette.neutral.23-2}",
-      "$description": "The phone bar's face, top: the raised surface, opaque.",
-      "$extensions": {
-        "dev.zz.meridian": {
-          "css": "var(--surface-raised)"
-        }
-      }
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0941,
+          0.102,
+          0.1294
+        ],
+        "alpha": 0.56,
+        "hex": "#181A21"
+      },
+      "$description": "The phone bar's glass face, top."
     },
     "glass-face-bottom": {
       "$type": "color",
-      "$value": "{palette.neutral.23-2}",
-      "$description": "The phone bar's face, bottom: the raised surface, opaque.",
-      "$extensions": {
-        "dev.zz.meridian": {
-          "css": "var(--surface-raised)"
-        }
-      }
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0941,
+          0.102,
+          0.1294
+        ],
+        "alpha": 0.56,
+        "hex": "#181A21"
+      },
+      "$description": "The phone bar's glass face, bottom."
     },
     "glass-blur": {
       "$type": "string",
-      "$value": "none",
-      "$description": "The blur behind the phone bar: none, the bar is opaque paper.",
+      "$value": "blur(16px) saturate(2)",
+      "$description": "The blur and saturation of the phone bar's glass.",
       "$extensions": {
         "dev.zz.meridian": {
-          "css": "none"
+          "css": "blur(16px) saturate(2)"
         }
       }
     },
     "glass-edge": {
       "$type": "string",
-      "$value": "none",
-      "$description": "The refraction pass along the phone bar's edge: none.",
+      "$value": "blur(2px) saturate(2) brightness(1.5)",
+      "$description": "The refraction pass along the phone bar's edge.",
       "$extensions": {
         "dev.zz.meridian": {
-          "css": "none"
+          "css": "blur(2px) saturate(2) brightness(1.5)"
         }
       }
     },
@@ -1107,9 +1115,9 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              1.0,
-              1.0,
-              1.0
+              1,
+              1,
+              1
             ],
             "alpha": 0.6,
             "hex": "#FFFFFF"
@@ -1146,9 +1154,9 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0,
-              0.0,
-              0.0
+              0,
+              0,
+              0
             ],
             "alpha": 0.5,
             "hex": "#000000"
@@ -1204,9 +1212,9 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              1.0,
-              1.0,
-              1.0
+              1,
+              1,
+              1
             ],
             "alpha": 0.6,
             "hex": "#FFFFFF"

@@ -436,6 +436,9 @@ code, kbd, pre, samp { font-size: 1em; }
   [data-scroll-region]:has([data-primary-slot]) [data-primary-float] { display: none; }
 }
 
+/* The phone's bar is one body of glass with no ring at its edge: the lit rim is not drawn. */
+.glass::after { display: none; }
+
 /* A band's cell says its one line whole. Where the band has the room (a wide page) the line is one line; where it has
    not (a narrow window, or the page beside the open assistant), every cell keeps two lines and the line wraps, so no
    figure in it is cut and the cells stay one height. */

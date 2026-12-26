@@ -197,10 +197,10 @@
   --glass-in2:#C9CCD6;
   --glass-ac:oklch(var(--accent-l-ink) calc(var(--accent-c) * var(--accent-k-ink)) var(--accent-h));
   --glass-under:#090A0F;
-  --glass-face:var(--surface-raised);
-  --glass-face-bottom:var(--surface-raised);
-  --glass-blur:none;
-  --glass-edge:none;
+  --glass-face:rgba(24,26,33,0.56);
+  --glass-face-bottom:rgba(24,26,33,0.56);
+  --glass-blur:blur(16px) saturate(2);
+  --glass-edge:blur(2px) saturate(2) brightness(1.5);
   --glass-shade:inset 2px 2px 1px -1.5px rgb(255 255 255 / 0.6), inset -2px -2px 1px -1.5px rgb(255 255 255 / 0.36), inset 0 0 0 1px rgb(255 255 255 / 0.1), inset 0 -10px 16px -12px oklch(var(--accent-l) var(--accent-c) var(--accent-h) / calc(var(--accent-a-tint) * 1.2));
   --glass-cast:0 10px 30px -6px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.25);
   --glass-lens:linear-gradient(180deg, oklch(var(--accent-l) var(--accent-c) var(--accent-h) / calc(var(--accent-a-tint) * 0.65)), oklch(var(--accent-l) var(--accent-c) var(--accent-h) / calc(var(--accent-a-tint) * 1.4)));
@@ -249,7 +249,7 @@
       --accent-a-halo:0.097;
       --accent-a-edge:0.5;
       --accent-h:288;
-      --accent-c:0.11;
+      --accent-c:0.105;
       --accent:oklch(var(--accent-l) var(--accent-c) var(--accent-h));
       --accent-hover:oklch(var(--accent-l-hover) var(--accent-c) var(--accent-h));
       --accent-ink:oklch(var(--accent-l-ink) calc(var(--accent-c) * var(--accent-k-ink)) var(--accent-h));
@@ -304,10 +304,10 @@
       --glass-in2:#14161F;
       --glass-ac:oklch(var(--accent-l-ink) calc(var(--accent-c) * var(--accent-k-ink)) var(--accent-h));
       --glass-under:#10121C;
-      --glass-face:var(--surface-raised);
-      --glass-face-bottom:var(--surface-raised);
-      --glass-blur:none;
-      --glass-edge:none;
+      --glass-face:rgba(255,255,255,0.56);
+      --glass-face-bottom:rgba(223,227,243,0.56);
+      --glass-blur:blur(14px) saturate(2.4) brightness(0.97);
+      --glass-edge:blur(1.5px) saturate(2.6) brightness(0.86);
       --glass-shade:inset 2px 2px 1px -1.5px rgb(255 255 255 / 0.6), inset -2px -2px 1px -1.5px rgb(255 255 255 / 0.36), inset 0 0 0 1px rgb(255 255 255 / 0.1), inset 0 -10px 16px -12px oklch(var(--accent-l) var(--accent-c) var(--accent-h) / calc(var(--accent-a-tint) * 1.2));
       --glass-cast:0 0 0 0.5px rgb(16 18 28 / 0.2), 0 14px 30px -8px rgb(16 18 28 / 0.32), 0 2px 6px rgb(16 18 28 / 0.12);
       --glass-lens:linear-gradient(180deg, oklch(var(--accent-l) var(--accent-c) var(--accent-h) / calc(var(--accent-a-tint) * 0.65)), oklch(var(--accent-l) var(--accent-c) var(--accent-h) / calc(var(--accent-a-tint) * 1.4)));
@@ -355,7 +355,7 @@
   --accent-a-halo:0.097;
   --accent-a-edge:0.5;
   --accent-h:288;
-  --accent-c:0.11;
+  --accent-c:0.105;
   --accent:oklch(var(--accent-l) var(--accent-c) var(--accent-h));
   --accent-hover:oklch(var(--accent-l-hover) var(--accent-c) var(--accent-h));
   --accent-ink:oklch(var(--accent-l-ink) calc(var(--accent-c) * var(--accent-k-ink)) var(--accent-h));
@@ -410,10 +410,10 @@
   --glass-in2:#14161F;
   --glass-ac:oklch(var(--accent-l-ink) calc(var(--accent-c) * var(--accent-k-ink)) var(--accent-h));
   --glass-under:#10121C;
-  --glass-face:var(--surface-raised);
-  --glass-face-bottom:var(--surface-raised);
-  --glass-blur:none;
-  --glass-edge:none;
+  --glass-face:rgba(255,255,255,0.56);
+  --glass-face-bottom:rgba(223,227,243,0.56);
+  --glass-blur:blur(14px) saturate(2.4) brightness(0.97);
+  --glass-edge:blur(1.5px) saturate(2.6) brightness(0.86);
   --glass-shade:inset 2px 2px 1px -1.5px rgb(255 255 255 / 0.6), inset -2px -2px 1px -1.5px rgb(255 255 255 / 0.36), inset 0 0 0 1px rgb(255 255 255 / 0.1), inset 0 -10px 16px -12px oklch(var(--accent-l) var(--accent-c) var(--accent-h) / calc(var(--accent-a-tint) * 1.2));
   --glass-cast:0 0 0 0.5px rgb(16 18 28 / 0.2), 0 14px 30px -8px rgb(16 18 28 / 0.32), 0 2px 6px rgb(16 18 28 / 0.12);
   --glass-lens:linear-gradient(180deg, oklch(var(--accent-l) var(--accent-c) var(--accent-h) / calc(var(--accent-a-tint) * 0.65)), oklch(var(--accent-l) var(--accent-c) var(--accent-h) / calc(var(--accent-a-tint) * 1.4)));
@@ -514,10 +514,10 @@
   --glass-in2:#C9CCD6;
   --glass-ac:oklch(var(--accent-l-ink) calc(var(--accent-c) * var(--accent-k-ink)) var(--accent-h));
   --glass-under:#090A0F;
-  --glass-face:var(--surface-raised);
-  --glass-face-bottom:var(--surface-raised);
-  --glass-blur:none;
-  --glass-edge:none;
+  --glass-face:rgba(24,26,33,0.56);
+  --glass-face-bottom:rgba(24,26,33,0.56);
+  --glass-blur:blur(16px) saturate(2);
+  --glass-edge:blur(2px) saturate(2) brightness(1.5);
   --glass-shade:inset 2px 2px 1px -1.5px rgb(255 255 255 / 0.6), inset -2px -2px 1px -1.5px rgb(255 255 255 / 0.36), inset 0 0 0 1px rgb(255 255 255 / 0.1), inset 0 -10px 16px -12px oklch(var(--accent-l) var(--accent-c) var(--accent-h) / calc(var(--accent-a-tint) * 1.2));
   --glass-cast:0 10px 30px -6px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.25);
   --glass-lens:linear-gradient(180deg, oklch(var(--accent-l) var(--accent-c) var(--accent-h) / calc(var(--accent-a-tint) * 0.65)), oklch(var(--accent-l) var(--accent-c) var(--accent-h) / calc(var(--accent-a-tint) * 1.4)));
@@ -572,7 +572,7 @@
     --glow-ground:none;
     --glow-feature:none;
     --accent-h:288;
-    --accent-c:0.11;
+    --accent-c:0.105;
   }
 }
 :where([data-theme="light"])[data-accent="meridian"],:where([data-theme="light"]) [data-accent="meridian"]{
@@ -596,7 +596,7 @@
   --glow-ground:none;
   --glow-feature:none;
   --accent-h:288;
-  --accent-c:0.11;
+  --accent-c:0.105;
 }
 @scope ([data-theme="dark"]){
   :where(:scope)[data-accent="meridian"],[data-accent="meridian"]{
@@ -645,7 +645,7 @@
     --glow-ground:none;
     --glow-feature:none;
     --accent-h:288;
-    --accent-c:0.11;
+    --accent-c:0.105;
   }
 }
 @media (prefers-color-scheme:light){
@@ -671,7 +671,7 @@
       --glow-ground:none;
       --glow-feature:none;
       --accent-h:288;
-      --accent-c:0.11;
+      --accent-c:0.105;
     }
   }
 }
@@ -720,7 +720,7 @@
     --glow-ground:none;
     --glow-feature:none;
     --accent-h:288;
-    --accent-c:0.11;
+    --accent-c:0.105;
   }
 }
 [data-accent="azurite"]{

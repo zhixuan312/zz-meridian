@@ -29,7 +29,7 @@ const names = (file: string) => Object.entries(json(file)).filter(([g]) => !g.st
 const LOOK = ['font-sans', 'font-mono', 'dur-press', 'dur-enter', 'dur-grow', 'ease-out', 'ease-in-out', 'ease-spring'];
 const DARK = { ground: '#0b0c10', surface: '#14151a', 'surface-sunk': '#0f1014', 'surface-raised': '#1c1d23' };
 const LIGHT = { ground: '#f1f2f4', surface: '#ffffff', 'surface-sunk': '#f6f7f9', 'surface-raised': '#ffffff' };
-const NONE = ['shadow-accent', 'shadow-card', 'shadow-halo', 'shadow-control', 'glow-ground', 'glow-feature', 'glass-blur', 'glass-edge'];
+const NONE = ['shadow-accent', 'shadow-card', 'shadow-halo', 'shadow-control', 'glow-ground', 'glow-feature'];
 
 describe('the look is in the token files', () => {
   const root = block(':root'), dark = block('[data-theme="dark"]'), light = block('[data-theme="light"]');
@@ -56,14 +56,24 @@ describe('the look is in the token files', () => {
       expect(norm(scope.get('positive-ink'))).toBe('var(--ink-2)');
       expect(norm(scope.get('pigment'))).toBe('var(--accent)');
       expect(norm(scope.get('on-pigment'))).toBe('var(--on-fill)');
-      expect(norm(scope.get('accent-c'))).toBe('0.11');
       const fill = norm(scope.get('accent-fill'));
       expect(fill.split('var(--pigment)').length - 1, 'accent-fill stops').toBe(2);
       expect(fill).not.toContain('oklch(');
       expect(norm(scope.get('shadow-tile'))).toContain('var(--pigment)');
-      expect(['var(--surface-raised)', norm(scope.get('surface-raised'))]).toContain(norm(scope.get('glass-face')));
-      expect(norm(scope.get('glass-face-bottom'))).toBe(norm(scope.get('glass-face')));
     }
+  });
+
+  it('the default accent is as dusty as the prototype drew it: 0.11 in the dark theme, 0.105 in the light', () => {
+    expect(norm(root.get('accent-c'))).toBe('0.11');
+    expect(norm(dark.get('accent-c'))).toBe('0.11');
+    expect(norm(light.get('accent-c'))).toBe('0.105');
+  });
+
+  it('the phone\'s bar is the glass the prototype drew', () => {
+    const DARK_GLASS = { 'glass-face': 'rgba(24,26,33,0.56)', 'glass-face-bottom': 'rgba(24,26,33,0.56)', 'glass-blur': 'blur(16px)saturate(2)', 'glass-edge': 'blur(2px)saturate(2)brightness(1.5)' };
+    const LIGHT_GLASS = { 'glass-face': 'rgba(255,255,255,0.56)', 'glass-face-bottom': 'rgba(223,227,243,0.56)', 'glass-blur': 'blur(14px)saturate(2.4)brightness(0.97)', 'glass-edge': 'blur(1.5px)saturate(2.6)brightness(0.86)' };
+    for (const scope of [root, dark]) for (const [k, v] of Object.entries(DARK_GLASS)) expect(norm(scope.get(k)), k).toBe(v);
+    for (const [k, v] of Object.entries(LIGHT_GLASS)) expect(norm(light.get(k)), k).toBe(v);
   });
 
   it('the tempo and the faces are the look\'s, on the root', () => {
