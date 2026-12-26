@@ -14,7 +14,8 @@
  * A brand accent is recognized from the app config (`accent`), so this script never edits src/lib/preferences.ts.
  * --hex adds a brand accent from a colour: its hue and chroma are kept, lightness moves only as far as reading needs,
  * and the main button in the light theme wears the colour exactly when it stands off the card (its fill lightness
- * moves only when neither white nor dark words read on it). --hue/--chroma add a new
+ * moves only when neither white nor dark words read on it). The pigment (the Tile and the main button) takes that same
+ * fill and words. --hue/--chroma add a new
  * accent preset (OKLCH hue in degrees, chroma 0 to 0.24, 0.12 to 0.18 is typical) and make it the default. Both are
  * flat (no gradients) and both make the accent the default. The contrast gate runs on the result. --no-atlas removes the Design Atlas: its routes, its
  * modules, its nav entries (the footer's link follows them) and its build tracing (the card previews stay: the gate checks them; the markdown packages stay for Prose).
@@ -52,6 +53,8 @@ for (const [i, a] of argv.entries()) {
 // The accent id becomes a filename, resolver key and TypeScript literal. Validate it before any configuration write.
 const accentName = opt('--accent-name') ?? 'brand';
 if (!/^[A-Za-z0-9_-]+$/.test(accentName)) throw new Error('--accent-name uses only letters, numbers, hyphens and underscores');
+// Loaded here, not imported at the top: the checks above answer before the token reader is needed.
+const { cssValue, load, resolver, tokensOf } = await import('./tokens.ts');
 const done: string[] = [];
 const existing = has('--existing');
 if (existing && (has('--no-atlas') || has('--product'))) {
@@ -244,8 +247,8 @@ type RGBA = [number, number, number, number];
 type AccentTheme = { h: number; l: number; c: number; on: On; hover: number; inkL: number; inkC: number };
 const WHITE = '#FFFFFF' as const, DARK = '#0B0C12' as const;
 const TH = {
-  light: { ground: '#EDF0F8', card: [1, 1, 1, 0.74], frame: [1, 1, 1, 0.42], hi: 0.78, tint: 0.13 },
-  dark: { ground: '#090A0F', card: [1, 1, 1, 0.04], frame: [0, 0, 0, 0.22], hi: 0.92, tint: 0.16 },
+  light: { hi: 0.78, tint: 0.13 },
+  dark: { hi: 0.92, tint: 0.16 },
 } as const;
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
 const rgb = (l: number, c: number, h: number): RGBA => [...oklchToRgb(l, c, h), 1];
@@ -260,7 +263,24 @@ const fit = (l: number, c: number, h: number) => {
   return r3(x);
 };
 const pairOn = (a: RGBA) => ({ white: ratio(parse(WHITE), a), dark: ratio(parse(DARK), a) });
-const card = (t: Theme) => over([...TH[t].card] as RGBA, parse(TH[t].ground));
+/** What a theme's colours are solved against, read from its token file: the ground, and the card and frame over it. */
+const papers = new Map<Theme, { card: RGBA; frame: RGBA }>();
+function paper(t: Theme) {
+  let p = papers.get(t);
+  if (!p) {
+    const tokens = tokensOf(load(resolver().mods.theme!.contexts[t]!));
+    const colour = (name: string) => {
+      const token = tokens.find((x) => x.name === name);
+      if (!token) throw new Error(`the ${t} theme has no "${name}" token`);
+      return parse(cssValue(token));
+    };
+    const ground = colour('ground');
+    p = { card: over(colour('surface'), ground), frame: over(colour('frame'), ground) };
+    papers.set(t, p);
+  }
+  return p;
+}
+const card = (t: Theme) => paper(t).card;
 /** The deepest chart part: the accent mixed over the card at chart-stack-hi. */
 const deepest = (t: Theme, a: RGBA) => {
   const b = rgbToOklab(card(t)), A = rgbToOklab(a), p = TH[t].hi;
@@ -268,7 +288,7 @@ const deepest = (t: Theme, a: RGBA) => {
   return ratio(rgb(L, Math.hypot(x, y), (Math.atan2(y, x) * 180) / Math.PI), card(t));
 };
 const inkOn = (t: Theme, ink: RGBA, a: RGBA, tint: number) =>
-  ratio(ink, over([a[0], a[1], a[2], tint], over([...TH[t].frame] as RGBA, parse(TH[t].ground))));
+  ratio(ink, over([a[0], a[1], a[2], tint], paper(t).frame));
 /** The marks and the deepest chart part read 3:1 on the card. */
 const marks = (t: Theme, l: number, c: number, h: number) => {
   const a = rgb(l, fit(l, c, h), h);
@@ -363,8 +383,8 @@ function overrides(v: AccentTheme, theme: Theme, exact?: string): Record<string,
   }
   if (exact) {
     const b = button(exact, theme, v);
-    o['accent-fill'] = b.fill;
-    o['on-fill'] = b.words;
+    o['accent-fill'] = o.pigment = b.fill;
+    o['on-fill'] = o['on-pigment'] = b.words;
   }
   return o;
 }
@@ -433,10 +453,14 @@ if (given || opt('--hue') !== undefined) {
     if (!remaining.length || step === 12) break;
     const t = JSON.parse(read(tokenFile));
     let changed = false;
+    // The fill and the pigment are one pair on two tokens, each failing on its own lines: repaired once a theme a step.
+    const refilled = new Set<Theme>();
     for (const line of remaining) {
       const theme: Theme = line.includes('FAIL light') ? 'light' : 'dark';
       const o = (t.$extensions['dev.zz.meridian'].overrides[theme] ||= {}) as Record<string, unknown>;
-      if (/on-fill on accent-fill/.test(line) && typeof o['accent-fill'] === 'string') {
+      if (/on-fill on accent-fill|on-pigment on pigment/.test(line) && typeof o['accent-fill'] === 'string') {
+        if (refilled.has(theme)) continue;
+        refilled.add(theme);
         const a = parse(o['accent-fill']);
         const { L, C } = oklchOf(a);
         const [, oa, ob] = rgbToOklab(a);
@@ -453,8 +477,8 @@ if (given || opt('--hue') !== undefined) {
           }
         }
         if (best) {
-          o['accent-fill'] = best.fill;
-          o['on-fill'] = best.words;
+          o['accent-fill'] = o.pigment = best.fill;
+          o['on-fill'] = o['on-pigment'] = best.words;
           changed = true;
         }
         continue;

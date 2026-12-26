@@ -45,7 +45,6 @@
 
   /* Answer: a control gives 1px under the pointer. */
   .press { transition: transform var(--dur-press) var(--ease-out); }
-  .press:active:not(:disabled) { transform: translateY(0.5px) scale(0.985); }
 
   /* Float: overlays enter on [data-state=open] and leave on [data-state=closed]. */
   .float-in[data-state='open'], .float-in:not([data-state]) { animation: m-pop var(--dur-enter) var(--ease-out); }
@@ -57,9 +56,31 @@
   .sheet-in[data-state='open'] { animation: m-sheet var(--dur-enter) var(--ease-out); }
   .sheet-in[data-state='closed'] { animation: m-sheet var(--dur-exit-sheet) var(--ease-in-out) reverse forwards; }
 
-  /* The two loops: a spinner's ring and a live dot's pulse. A skeleton's bone is still (src/styles/v7.css). */
+  /* The two loops: a spinner's ring and a live dot's pulse. A skeleton's bone is still. */
   .pulse { animation: m-pulse var(--dur-loop-pulse) var(--ease-out) infinite; }
   .spin { animation: m-spin var(--dur-loop-spin) linear infinite; }
+}
+
+/* The rules from here to the reduced-motion block are outside every layer: each outranks a utility on the same element. */
+
+/* A press goes one step down and no smaller: no scale and no bounce. */
+.press:active:not(:disabled) { transform: translateY(1px); }
+
+/* A bone does not move, and it is not drawn for a wait too short to read: it comes in after one change of view, so a page
+   that arrives at once shows paper and then itself, never a flash of grey. */
+@media (prefers-reduced-motion: no-preference) { .bone { animation: m-fade var(--dur-enter) var(--ease-out) var(--dur-enter) both; } }
+
+/* The assistant's column comes in from the edge it stands on, over one change of view. Reduced motion shows it at once.
+   A page's own arrival is left as it is: its paper stands at once and its content takes its place. Fading the content in
+   would dip each card to the ground first, where a card on its way had already stood. */
+@keyframes m-panel { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) { .panel-in { animation: m-panel var(--dur-enter) var(--ease-out) both; } }
+
+/* A page reached by a press does not replay its entrance, and it does not cut in either: each card's paper stands at
+   once, where the card on its way stood, and what the card holds comes in over one change of view. The paper never
+   leaves, so nothing dips to the ground. A bone keeps its own, later, arrival. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-still] .arrive :is(.card, [data-tile]) > :not(.bone) { animation: m-fade var(--dur-enter) var(--ease-out) both; }
 }
 
 @media (prefers-reduced-motion: reduce) {

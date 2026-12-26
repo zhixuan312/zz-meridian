@@ -25,7 +25,7 @@ const run = (cwd: string, file: string, args: string[]) => new Promise<{ failed:
 
 type ThemeValues = Record<string, unknown>;
 type Colour = { h: number; c: number; light: ThemeValues; dark: ThemeValues };
-const KEYS = ['accent-h', 'accent-c', 'accent-l', 'accent-l-hover', 'accent-l-ink', 'accent-k-ink', 'accent-sweep', 'on-accent', 'accent-a-tint', 'accent-a-feature', 'accent-a-glow', 'accent-a-halo', 'accent-fill', 'on-fill'];
+const KEYS = ['accent-h', 'accent-c', 'accent-l', 'accent-l-hover', 'accent-l-ink', 'accent-k-ink', 'accent-sweep', 'on-accent', 'accent-a-tint', 'accent-a-feature', 'accent-a-glow', 'accent-a-halo', 'accent-fill', 'on-fill', 'pigment', 'on-pigment'];
 
 async function brandHex(hex: string, name: string): Promise<{ failed: boolean; stderr: string; stdout: string; values: Record<string, ThemeValues> }> {
   const c = await copyOf();
@@ -54,38 +54,38 @@ async function brandHue(hue: number, chroma: number, name: string) {
 const EXPECTED: Record<string, { hex: string; values: Colour }> = {
   yellow: { hex: '#FFD400', values: {
     h: 94, c: 0.181,
-    light: { 'accent-h': 94, 'accent-c': 0.116, 'accent-l': 0.561, 'accent-l-hover': 0.501, 'accent-l-ink': 0.503, 'accent-k-ink': 0.897, 'accent-sweep': 0, 'on-accent': '#FFFFFF', 'accent-a-tint': 0.13, 'accent-a-feature': 0.033, 'accent-a-glow': 0.088, 'accent-a-halo': 0.088, 'accent-fill': '#FFD400', 'on-fill': '#0B0C12' },
-    dark: { 'accent-h': 94, 'accent-c': 0.181, 'accent-l': 0.881, 'accent-l-hover': 0.821, 'accent-l-ink': 0.8, 'accent-k-ink': 0.751, 'accent-sweep': 0, 'on-accent': '#0B0C12', 'accent-a-tint': 0.1, 'accent-a-glow': 0.07, 'accent-a-feature': 0.07, 'accent-a-halo': 0.07, 'accent-fill': '#FFD400', 'on-fill': '#0B0C12' },
+    light: { 'accent-h': 94, 'accent-c': 0.116, 'accent-l': 0.561, 'accent-l-hover': 0.501, 'accent-l-ink': 0.493, 'accent-k-ink': 0.879, 'accent-sweep': 0, 'on-accent': '#FFFFFF', 'accent-a-tint': 0.13, 'accent-a-feature': 0.033, 'accent-a-glow': 0.088, 'accent-a-halo': 0.088, 'accent-fill': '#FFD400', 'on-fill': '#0B0C12', pigment: '#FFD400', 'on-pigment': '#0B0C12' },
+    dark: { 'accent-h': 94, 'accent-c': 0.181, 'accent-l': 0.881, 'accent-l-hover': 0.821, 'accent-l-ink': 0.8, 'accent-k-ink': 0.751, 'accent-sweep': 0, 'on-accent': '#0B0C12', 'accent-a-tint': 0.1, 'accent-a-glow': 0.07, 'accent-a-feature': 0.07, 'accent-a-halo': 0.07, 'accent-fill': '#FFD400', 'on-fill': '#0B0C12', pigment: '#FFD400', 'on-pigment': '#0B0C12' },
   } },
   'near-black': { hex: '#111827', values: {
     h: 265, c: 0.032,
-    light: { 'accent-h': 265, 'accent-c': 0.032, 'accent-l': 0.21, 'accent-l-hover': 0.15, 'accent-l-ink': 0.21, 'accent-k-ink': 1, 'accent-sweep': 0, 'on-accent': '#FFFFFF', 'accent-a-tint': 0.07, 'accent-a-glow': 0.05, 'accent-a-feature': 0.03, 'accent-a-halo': 0.06, 'accent-fill': '#111827', 'on-fill': '#FFFFFF' },
-    dark: { 'accent-h': 265, 'accent-c': 0.012, 'accent-l': 0.93, 'accent-l-hover': 0.85, 'accent-l-ink': 0.93, 'accent-k-ink': 1, 'accent-sweep': 0, 'on-accent': '#0B0C12', 'accent-a-tint': 0.1, 'accent-a-glow': 0.07, 'accent-a-feature': 0.07, 'accent-a-halo': 0.07, 'accent-fill': '#E4E8F0', 'on-fill': '#0B0C12' },
+    light: { 'accent-h': 265, 'accent-c': 0.032, 'accent-l': 0.21, 'accent-l-hover': 0.15, 'accent-l-ink': 0.21, 'accent-k-ink': 1, 'accent-sweep': 0, 'on-accent': '#FFFFFF', 'accent-a-tint': 0.07, 'accent-a-glow': 0.05, 'accent-a-feature': 0.03, 'accent-a-halo': 0.06, 'accent-fill': '#111827', 'on-fill': '#FFFFFF', pigment: '#111827', 'on-pigment': '#FFFFFF' },
+    dark: { 'accent-h': 265, 'accent-c': 0.012, 'accent-l': 0.93, 'accent-l-hover': 0.85, 'accent-l-ink': 0.93, 'accent-k-ink': 1, 'accent-sweep': 0, 'on-accent': '#0B0C12', 'accent-a-tint': 0.1, 'accent-a-glow': 0.07, 'accent-a-feature': 0.07, 'accent-a-halo': 0.07, 'accent-fill': '#E4E8F0', 'on-fill': '#0B0C12', pigment: '#E4E8F0', 'on-pigment': '#0B0C12' },
   } },
   red: { hex: '#E11D2E', values: {
     h: 25, c: 0.223,
-    light: { 'accent-h': 25, 'accent-c': 0.223, 'accent-l': 0.582, 'accent-l-hover': 0.522, 'accent-l-ink': 0.503, 'accent-k-ink': 0.924, 'accent-sweep': 0, 'on-accent': '#FFFFFF', 'accent-a-tint': 0.13, 'accent-a-feature': 0.017, 'accent-a-glow': 0.046, 'accent-a-halo': 0.046, 'accent-fill': '#E11D2E', 'on-fill': '#FFFFFF' },
-    dark: { 'accent-h': 25, 'accent-c': 0.223, 'accent-l': 0.582, 'accent-l-hover': 0.522, 'accent-l-ink': 0.8, 'accent-k-ink': 0.52, 'accent-sweep': 0, 'on-accent': '#FFFFFF', 'accent-a-glow': 0.095, 'accent-a-feature': 0.067, 'accent-a-halo': 0.09, 'accent-fill': '#E11E2D', 'on-fill': '#FFFFFF' },
+    light: { 'accent-h': 25, 'accent-c': 0.223, 'accent-l': 0.582, 'accent-l-hover': 0.522, 'accent-l-ink': 0.503, 'accent-k-ink': 0.924, 'accent-sweep': 0, 'on-accent': '#FFFFFF', 'accent-a-tint': 0.13, 'accent-a-feature': 0.017, 'accent-a-glow': 0.046, 'accent-a-halo': 0.046, 'accent-fill': '#E11D2E', 'on-fill': '#FFFFFF', pigment: '#E11D2E', 'on-pigment': '#FFFFFF' },
+    dark: { 'accent-h': 25, 'accent-c': 0.223, 'accent-l': 0.582, 'accent-l-hover': 0.522, 'accent-l-ink': 0.8, 'accent-k-ink': 0.52, 'accent-sweep': 0, 'on-accent': '#FFFFFF', 'accent-a-glow': 0.095, 'accent-a-feature': 0.067, 'accent-a-halo': 0.09, 'accent-fill': '#E11E2D', 'on-fill': '#FFFFFF', pigment: '#E11E2D', 'on-pigment': '#FFFFFF' },
   } },
   cream: { hex: '#F3E7C9', values: {
     h: 89, c: 0.042,
-    light: { 'accent-h': 89, 'accent-c': 0.042, 'accent-l': 0.3, 'accent-l-hover': 0.4, 'accent-l-ink': 0.3, 'accent-k-ink': 1, 'accent-sweep': 0, 'on-accent': '#FFFFFF', 'accent-a-tint': 0.07, 'accent-a-glow': 0.05, 'accent-a-feature': 0.03, 'accent-a-halo': 0.06, 'accent-fill': '#362D13', 'on-fill': '#FFFFFF' },
-    dark: { 'accent-h': 89, 'accent-c': 0.042, 'accent-l': 0.93, 'accent-l-hover': 0.87, 'accent-l-ink': 0.8, 'accent-k-ink': 0.762, 'accent-sweep': 0, 'on-accent': '#0B0C12', 'accent-a-tint': 0.1, 'accent-a-glow': 0.07, 'accent-a-feature': 0.07, 'accent-a-halo': 0.07, 'accent-fill': '#F3E7C9', 'on-fill': '#0B0C12' },
+    light: { 'accent-h': 89, 'accent-c': 0.042, 'accent-l': 0.3, 'accent-l-hover': 0.4, 'accent-l-ink': 0.3, 'accent-k-ink': 1, 'accent-sweep': 0, 'on-accent': '#FFFFFF', 'accent-a-tint': 0.07, 'accent-a-glow': 0.05, 'accent-a-feature': 0.03, 'accent-a-halo': 0.06, 'accent-fill': '#362D13', 'on-fill': '#FFFFFF', pigment: '#362D13', 'on-pigment': '#FFFFFF' },
+    dark: { 'accent-h': 89, 'accent-c': 0.042, 'accent-l': 0.93, 'accent-l-hover': 0.87, 'accent-l-ink': 0.8, 'accent-k-ink': 0.762, 'accent-sweep': 0, 'on-accent': '#0B0C12', 'accent-a-tint': 0.1, 'accent-a-glow': 0.07, 'accent-a-feature': 0.07, 'accent-a-halo': 0.07, 'accent-fill': '#F3E7C9', 'on-fill': '#0B0C12', pigment: '#F3E7C9', 'on-pigment': '#0B0C12' },
   } },
   sky: { hex: '#D6ECF5', values: {
     h: 224, c: 0.026,
-    light: { 'accent-h': 224, 'accent-c': 0.026, 'accent-l': 0.3, 'accent-l-hover': 0.4, 'accent-l-ink': 0.3, 'accent-k-ink': 1, 'accent-sweep': 0, 'on-accent': '#FFFFFF', 'accent-a-tint': 0.07, 'accent-a-glow': 0.05, 'accent-a-feature': 0.03, 'accent-a-halo': 0.06, 'accent-fill': '#1F3138', 'on-fill': '#FFFFFF' },
-    dark: { 'accent-h': 224, 'accent-c': 0.026, 'accent-l': 0.93, 'accent-l-hover': 0.87, 'accent-l-ink': 0.8, 'accent-k-ink': 0.769, 'accent-sweep': 0, 'on-accent': '#0B0C12', 'accent-a-tint': 0.1, 'accent-a-glow': 0.07, 'accent-a-feature': 0.07, 'accent-a-halo': 0.07, 'accent-fill': '#D6ECF5', 'on-fill': '#0B0C12' },
+    light: { 'accent-h': 224, 'accent-c': 0.026, 'accent-l': 0.3, 'accent-l-hover': 0.4, 'accent-l-ink': 0.3, 'accent-k-ink': 1, 'accent-sweep': 0, 'on-accent': '#FFFFFF', 'accent-a-tint': 0.07, 'accent-a-glow': 0.05, 'accent-a-feature': 0.03, 'accent-a-halo': 0.06, 'accent-fill': '#1F3138', 'on-fill': '#FFFFFF', pigment: '#1F3138', 'on-pigment': '#FFFFFF' },
+    dark: { 'accent-h': 224, 'accent-c': 0.026, 'accent-l': 0.93, 'accent-l-hover': 0.87, 'accent-l-ink': 0.8, 'accent-k-ink': 0.769, 'accent-sweep': 0, 'on-accent': '#0B0C12', 'accent-a-tint': 0.1, 'accent-a-glow': 0.07, 'accent-a-feature': 0.07, 'accent-a-halo': 0.07, 'accent-fill': '#D6ECF5', 'on-fill': '#0B0C12', pigment: '#D6ECF5', 'on-pigment': '#0B0C12' },
   } },
   blush: { hex: '#F9D9DC', values: {
     h: 11, c: 0.036,
-    light: { 'accent-h': 11, 'accent-c': 0.036, 'accent-l': 0.3, 'accent-l-hover': 0.4, 'accent-l-ink': 0.3, 'accent-k-ink': 1, 'accent-sweep': 0, 'on-accent': '#FFFFFF', 'accent-a-tint': 0.07, 'accent-a-glow': 0.05, 'accent-a-feature': 0.03, 'accent-a-halo': 0.06, 'accent-fill': '#3E2629', 'on-fill': '#FFFFFF' },
-    dark: { 'accent-h': 11, 'accent-c': 0.036, 'accent-l': 0.913, 'accent-l-hover': 0.853, 'accent-l-ink': 0.8, 'accent-k-ink': 0.75, 'accent-sweep': 0, 'on-accent': '#0B0C12', 'accent-a-tint': 0.1, 'accent-a-glow': 0.07, 'accent-a-feature': 0.07, 'accent-a-halo': 0.07, 'accent-fill': '#F9D9DC', 'on-fill': '#0B0C12' },
+    light: { 'accent-h': 11, 'accent-c': 0.036, 'accent-l': 0.3, 'accent-l-hover': 0.4, 'accent-l-ink': 0.3, 'accent-k-ink': 1, 'accent-sweep': 0, 'on-accent': '#FFFFFF', 'accent-a-tint': 0.07, 'accent-a-glow': 0.05, 'accent-a-feature': 0.03, 'accent-a-halo': 0.06, 'accent-fill': '#3E2629', 'on-fill': '#FFFFFF', pigment: '#3E2629', 'on-pigment': '#FFFFFF' },
+    dark: { 'accent-h': 11, 'accent-c': 0.036, 'accent-l': 0.913, 'accent-l-hover': 0.853, 'accent-l-ink': 0.8, 'accent-k-ink': 0.75, 'accent-sweep': 0, 'on-accent': '#0B0C12', 'accent-a-tint': 0.1, 'accent-a-glow': 0.07, 'accent-a-feature': 0.07, 'accent-a-halo': 0.07, 'accent-fill': '#F9D9DC', 'on-fill': '#0B0C12', pigment: '#F9D9DC', 'on-pigment': '#0B0C12' },
   } },
   slate: { hex: '#64748B', values: {
     h: 257, c: 0.041,
-    light: { 'accent-h': 257, 'accent-c': 0.041, 'accent-l': 0.554, 'accent-l-hover': 0.494, 'accent-l-ink': 0.503, 'accent-k-ink': 1, 'accent-sweep': 0, 'on-accent': '#FFFFFF', 'accent-a-tint': 0.07, 'accent-a-glow': 0.05, 'accent-a-feature': 0.03, 'accent-a-halo': 0.06, 'accent-fill': '#64748B', 'on-fill': '#FFFFFF' },
-    dark: { 'accent-h': 257, 'accent-c': 0.041, 'accent-l': 0.554, 'accent-l-hover': 0.494, 'accent-l-ink': 0.8, 'accent-k-ink': 0.756, 'accent-sweep': 0, 'on-accent': '#FFFFFF', 'accent-a-tint': 0.1, 'accent-a-glow': 0.07, 'accent-a-feature': 0.07, 'accent-a-halo': 0.07, 'accent-fill': '#64748B', 'on-fill': '#FFFFFF' },
+    light: { 'accent-h': 257, 'accent-c': 0.041, 'accent-l': 0.554, 'accent-l-hover': 0.494, 'accent-l-ink': 0.493, 'accent-k-ink': 1, 'accent-sweep': 0, 'on-accent': '#FFFFFF', 'accent-a-tint': 0.07, 'accent-a-glow': 0.05, 'accent-a-feature': 0.03, 'accent-a-halo': 0.06, 'accent-fill': '#64748B', 'on-fill': '#FFFFFF', pigment: '#64748B', 'on-pigment': '#FFFFFF' },
+    dark: { 'accent-h': 257, 'accent-c': 0.041, 'accent-l': 0.554, 'accent-l-hover': 0.494, 'accent-l-ink': 0.8, 'accent-k-ink': 0.756, 'accent-sweep': 0, 'on-accent': '#FFFFFF', 'accent-a-tint': 0.1, 'accent-a-glow': 0.07, 'accent-a-feature': 0.07, 'accent-a-halo': 0.07, 'accent-fill': '#64748B', 'on-fill': '#FFFFFF', pigment: '#64748B', 'on-pigment': '#FFFFFF' },
   } },
 };
 

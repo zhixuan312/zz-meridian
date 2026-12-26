@@ -2,14 +2,9 @@
 @import "tailwindcss";
 @import "../src/styles/theme.css";
 @import "../src/styles/tokens.css";
-@import "../src/styles/v7.css";
 @import "../src/styles/base.css";
 @import "../src/styles/motion.css";
 
 /* Tailwind finds classes in these folders only; naming them removes any dependence on the enclosing git tree. */
 @source "../app";
 @source "../src";
-
-/* v5 prototype: the desktop grammar applies where a mouse or trackpad points at a console-wide window. */
-@custom-variant desk (@media (pointer: fine) and (min-width: 1024px));
-@custom-variant touch (@media not ((pointer: fine) and (min-width: 1024px)));

@@ -3,6 +3,10 @@
  * What a page has before it holds a single component: element defaults, the text roles, focus, selection and the
  * scrollbars. Uses only tokens. Specified in src/components/base/README.md and its cards. */
 
+/* The desktop grammar applies where a mouse or trackpad points at a console-wide window. */
+@custom-variant desk (@media (pointer: fine) and (min-width: 1024px));
+@custom-variant touch (@media not ((pointer: fine) and (min-width: 1024px)));
+
 @layer base {
   *, *::before, *::after { box-sizing: border-box; }
 
@@ -52,7 +56,7 @@
   input, select, textarea { font: inherit; color: inherit; }
   img, svg { display: block; }
   table { border-collapse: collapse; }
-  code, kbd, pre, samp { font-family: var(--font-mono); font-size: 0.92em; }
+  code, kbd, pre, samp { font-family: var(--font-mono); }
   hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
   ::placeholder { color: var(--ink-3); opacity: 1; }
 
@@ -64,6 +68,42 @@
 
   /* Scrollbars recede: thin, the strong line colour, no track. */
   * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+}
+
+/* Whole-pixel lines. Every text size keeps a line that is a whole number of pixels high, so a card's height is whole and
+   the gap between two cards is exactly the gap, never a pixel under or over. In the components layer, so a `leading-*`
+   utility on an element still decides its own; ahead of the layer's other rules, which win a tie with these. */
+@layer components {
+  :root body { line-height: round(1.55em, 1px); }
+  .text-2xs, .text-xs, .text-sm, .text-base, .text-md, .text-lg { line-height: round(1.55em, 1px); }
+  .text-xl, .text-2xl { line-height: round(1.3em, 1px); }
+  :root .t-body { line-height: round(1.55em, 1px); }
+  :root .t-small { line-height: round(1.5em, 1px); }
+  :root .t-caption { line-height: round(1.45em, 1px); }
+  :root :is(.t-kicker, .t-eyebrow) { line-height: round(1.3em, 1px); }
+  :root :is(.t-card, .t-section) { line-height: round(1.3em, 1px); }
+  :root .t-lead { line-height: round(1.6em, 1px); }
+  :root .t-display { line-height: round(0.96em, 1px); }
+  :root .t-page { line-height: round(1.02em, 1px); }
+  /* The conclusion's box is one line high whatever unit stands beside the figure: a unit set a size down sits on another
+     baseline and would make the line a fraction taller. */
+  :root .t-hero { line-height: round(0.95em, 1px); height: 1lh; }
+  @media (pointer: fine) and (min-width: 1024px) {
+    :root body { line-height: 22px; }
+    .text-2xs { line-height: 16px; }
+    .text-xs { line-height: 18px; }
+    .text-sm { line-height: 20px; }
+    .text-base { line-height: 22px; }
+    .text-md, .text-lg { line-height: 24px; }
+    .text-xl, .text-2xl { line-height: 28px; }
+    :root .t-body { line-height: 22px; }
+    :root .t-small { line-height: 20px; }
+    :root .t-caption { line-height: 18px; }
+    :root :is(.t-kicker, .t-eyebrow) { line-height: 16px; }
+    :root .t-card { line-height: 20px; }
+    :root .t-section { line-height: 24px; }
+    :root .t-lead { line-height: 24px; }
+  }
 }
 
 @layer components {
@@ -106,18 +146,14 @@
   .t-body { font-size: var(--text-base); line-height: var(--leading-normal); }
   .t-small { font-size: var(--text-sm); line-height: 1.5; }
   .t-caption { font-size: var(--text-xs); line-height: 1.45; color: var(--ink-3); }
-  /* The kicker: a quiet line over a title, in the text's own face and case, led by the slash of the mark. Says where you
-     are, never what to do. Not mono caps: that is every award site's label, and a label is words, not code. */
+  /* The kicker: a quiet line over a title, in the text's own face and case. Says where you are, never what to do. Not
+     mono caps: that is every award site's label, and a label is words, not code. */
   .t-kicker {
     display: inline-flex; align-items: center; gap: var(--space-2);
     font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1.2; color: var(--ink-3);
   }
-  .t-kicker::before {
-    content: ""; flex: none; width: 7px; height: 11px; background: currentColor; opacity: 0.75;
-    clip-path: polygon(58% 0, 100% 0, 42% 100%, 0 100%);
-  }
   .t-eyebrow { font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1.2; color: var(--ink-3); }
-  .t-mono { font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0; }
+  .t-mono { font-family: var(--font-mono); letter-spacing: 0; }
   .t-num { font-variant-numeric: tabular-nums lining-nums; }
   /* The inline code chip. It is one class because a reading page renders hundreds of them: spelled as ten utilities
      each, the class string alone was about 90 bytes an instance, in the markup and again in the flight payload. */
@@ -128,12 +164,6 @@
        chip on the Requests page spec at 390px (the Atlas audit). It breaks where it must and nowhere it need not. */
     overflow-wrap: anywhere;
   }
-
-  /* A figure's fraction and unit step down, so the integer carries the reading. */
-  :is(.t-figure, .t-hero) :is(.unit, .frac) { font-size: 0.5em; letter-spacing: -0.01em; color: var(--ink-3); font-weight: var(--weight-medium); }
-  :is(.t-figure, .t-hero) .frac { margin-left: 0.02em; }
-  :is(.t-figure, .t-hero) .unit { margin-left: 0.14em; }
-  :is(.t-figure, .t-hero) .unit.pre { margin-left: 0; margin-right: 0.04em; font-size: 0.56em; vertical-align: 0.36em; }
 
   /* A card: one step above the canvas on `surface`, a hairline and a whisper of shadow; on dark a lit top edge does the
      shadow's work. One class rather than a dozen utilities, because every card on every page writes it into the HTML
@@ -188,6 +218,9 @@
 
 
 
+  /* A still card states its two heights on the element (`NotYet`): under a pointer and on a phone. */
+  [data-not-yet] { --h: auto; --hp: auto; }
+
   /* A table ignores width and overflow and grows to its content, so a wide hidden table (a heatmap's) would widen the
      page. As a block it is clipped like anything else, and screen readers still read it as a table. */
   table.sr-only { display: block; }
@@ -235,6 +268,195 @@
     .scroll-fade-x { animation: m-scroll-edges linear both; animation-timeline: scroll(self inline); }
     .scroll-fade-y { animation: m-scroll-edges linear both; animation-timeline: scroll(self block); }
   }
+}
+
+/* ── Outside every layer ─────────────────────────────────────────────────────────────────────────────
+   Every rule from here to the forced-palette rules is outside every layer on purpose: each outranks a utility on the same
+   element. Within one specificity, the later rule wins. */
+
+/* Flat paper: the leading card draws no lit edge; a card that answers the pointer still draws its own. */
+.edge-lit:not(.edge-hover)::after { opacity: 0; }
+
+/* The kicker is words on every surface: no mark before it. */
+.t-kicker::before { display: none; }
+
+/* Pointer grammar: the sizes where a mouse or trackpad points at a console-wide window (`desk:` in utilities). A phone,
+   a tablet under a finger and an embed keep the sizes the tokens give them. */
+@media (pointer: fine) and (min-width: 1024px) {
+  :root {
+    /* One ladder: 12 / 13 / 14 / 16 / 20 / 28 / 46. A figure 20, a page's name 28, the one conclusion 46: the family's
+       largest step, for the one figure a page is about, on the Tile and on a page's leading card alike. A page that
+       stands alone as a poster (sign-in, the Atlas) keeps 56 for its one line. */
+    --text-lg: 16px; --text-xl: 20px; --text-2xl: 20px; --text-page: 28px; --text-hero: 46px; --text-display: 56px;
+    --gutter: 32px; --radius-xl: 16px;
+  }
+  :root:not([data-density="compact"]) {
+    --control-sm: 28px; --control-md: 32px; --control-lg: 36px; --row-height: 44px; --card-pad: 20px; --stack-gap: 16px;
+  }
+}
+
+/* Text roles under a pointer. */
+@media (pointer: fine) and (min-width: 1024px) {
+  .t-page { line-height: 36px; letter-spacing: -0.02em; }
+  .t-section { line-height: 1.3; letter-spacing: -0.012em; }
+  .t-hero { line-height: 52px; letter-spacing: -0.03em; }
+  .t-figure { line-height: 28px; letter-spacing: -0.015em; }
+  .t-lead { font-size: var(--text-base); line-height: 24px; }
+  .t-kicker { font-weight: var(--weight-medium); }
+}
+
+/* The band: a page's own figures, one card split by hairlines, standing first under the head. Every cell is a name, a
+   figure and one line, so a band is one height on every page: no mark, no shape and no second line. */
+@media (pointer: fine) and (min-width: 1024px) {
+  [data-split='tiles'] > .card { padding-top: 14px; padding-bottom: 14px; }
+  [data-split='tiles'] > .card [data-value] { margin-top: 6px; color: var(--ink); }
+  [data-split='tiles'] > .card [data-tile-line] { display: flex; margin-top: 2px; height: 20px; min-height: 20px; }
+  /* A cell's one line is one line: where the cell is too narrow for it, its last part is cut with an ellipsis, never
+     wrapped out of sight under the cell's edge. */
+  [data-split='tiles'] > .card [data-tile-line] { flex-wrap: nowrap; }
+  [data-split='tiles'] > .card [data-tile-line] > * { flex-shrink: 0; }
+  [data-split='tiles'] > .card [data-tile-line] > :last-child { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  [data-split='tiles'] > .card [data-figure-box] { container-type: normal; }
+  [data-split='tiles'] > .card .t-figure[data-fit] { font-size: var(--text-2xl); }
+}
+[data-split='tiles'] > .card :is([data-tile-shape], [data-tile-foot], [data-finding]) { display: none; }
+
+/* Figure rows: the same figures as rows of one card, where the column is narrow or the group has a name. A row is the
+   family's row: the name and its one line start on the card's inset, under the card's title, and the figure ends the
+   row, right-aligned on the card's other inset, on the name's baseline. So a card of rows has two edges and no third.
+   A phone draws the band this way too: three cells across have no room for their names there, and a figure is never a
+   card of its own on any size. */
+[data-figure-rows] { display: flex; flex-direction: column; }
+[data-figure-rows] > .card {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: start;
+  min-height: 64px; padding: 8px 0; align-content: center; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible;
+}
+[data-figure-rows] > .card + .card { border-top: 1px solid var(--line); }
+[data-figure-rows] > .card > :first-child { grid-column: 1; grid-row: 1; min-height: 24px; }
+[data-figure-rows] > .card > :first-child h2 { font-size: var(--text-base); color: var(--ink); }
+[data-figure-rows] > .card > :first-child > span:first-child:not(:only-child):not([hidden]) { display: none; }
+[data-figure-rows] > .card > .grid, [data-figure-rows] [data-tile-body] { display: contents; }
+[data-figure-rows] [data-figure-box] { grid-column: 2; grid-row: 1; justify-self: end; container-type: normal; }
+[data-figure-rows] [data-value] { margin-top: 0; font-size: var(--text-xl); line-height: 24px; white-space: nowrap; color: var(--ink); text-align: right; }
+[data-figure-rows] [data-value] :is(.unit, .frac) { font-size: 1em; margin: 0; vertical-align: baseline; letter-spacing: inherit; color: inherit; font-weight: inherit; }
+[data-figure-rows] [data-tile-line] { grid-column: 1 / -1; grid-row: 2; margin-top: 0; height: auto; min-height: 0; }
+[data-figure-rows] [data-finding] { grid-column: 1 / -1; grid-row: 3; }
+[data-figure-rows] :is([data-tile-shape], [data-tile-foot]) { display: none; }
+@media (max-width: 767.98px) {
+  [data-split='tiles'] { display: flex; flex-direction: column; }
+  [data-split='tiles'] > .card {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: start;
+    min-height: 64px; padding: 8px var(--card-pad); align-content: center; box-shadow: none;
+  }
+  [data-split='tiles'] > .card + .card { border-top: 1px solid var(--line); }
+  [data-split='tiles'] > .card > :first-child { grid-column: 1; grid-row: 1; min-height: 24px; }
+  [data-split='tiles'] > .card > :first-child h2 { font-size: var(--text-base); color: var(--ink); }
+  [data-split='tiles'] > .card > .grid, [data-split='tiles'] [data-tile-body] { display: contents; }
+  [data-split='tiles'] [data-figure-box] { grid-column: 2; grid-row: 1; justify-self: end; container-type: normal; }
+  [data-split='tiles'] [data-value] { margin-top: 0; font-size: var(--text-xl); line-height: 24px; white-space: nowrap; color: var(--ink); text-align: right; }
+  [data-split='tiles'] [data-value] :is(.unit, .frac) { font-size: 1em; margin: 0; vertical-align: baseline; letter-spacing: inherit; color: inherit; font-weight: inherit; }
+  [data-split='tiles'] [data-tile-line] { grid-column: 1 / -1; grid-row: 2; margin-top: 0; height: auto; min-height: 0; }
+}
+
+/* Columns follow the page's own width, not the window's. With the assistant's panel open, or in a window near 1024
+   wide, the page has about 716 to stand on, and three columns of 228 cut their names short. So under a pointer a page
+   stands on three columns from 900 of its own width and on two below it: a row of three is two and one across, and a
+   row split one to two is two halves. Cells of one thing inside a card, and the band, keep three: a cell is a name, a
+   figure and one line, and 228 holds them. */
+@media (pointer: fine) and (min-width: 1024px) {
+  [data-page-width] { container: page / inline-size; }
+  @container page (max-width: 899.98px) {
+    :is([data-split='thirds'], [data-split='2/3'], [data-split='1/3']) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    :is([data-split='2/3'], [data-split='1/3']) > :is(:first-child, :last-child) { grid-column: auto; }
+    [data-split='thirds'] > :nth-child(3):last-child { grid-column: 1 / -1; }
+  }
+}
+
+/* One set of column lines. A page stands on three columns, 16 apart. A band of three figures, and a card divided
+   inside, put their hairlines in the middle of those gutters and start their words where a card in that column starts
+   its own, so every vertical line and every left edge on a page is one of the same three. */
+@media (pointer: fine) and (min-width: 1024px) {
+  [data-split='tiles']:has(> :nth-child(3):last-child) {
+    grid-template-columns: calc((100% + 2px - 2 * var(--stack-gap)) / 3 + var(--stack-gap) / 2 - 1px) calc((100% + 2px - 2 * var(--stack-gap)) / 3 + var(--stack-gap)) minmax(0, 1fr);
+  }
+  [data-split='tiles']:has(> :nth-child(3):last-child) > .card:not(:first-child) { padding-left: calc(var(--card-pad) + var(--stack-gap) / 2 + 1px); }
+  /* Cells of one thing inside a card (a leading card's supporting figures, a wall): three to a row on the page's
+     columns, a hairline between cells and between rows. */
+  [data-cols='3'] { display: grid; gap: 0; grid-template-columns: calc((100% + 2 * var(--card-pad) + 2px - 2 * var(--stack-gap)) / 3 + var(--stack-gap) / 2 - var(--card-pad) - 1px) calc((100% + 2 * var(--card-pad) + 2px - 2 * var(--stack-gap)) / 3 + var(--stack-gap)) minmax(0, 1fr); }
+  [data-cols='3'] > :not(:nth-child(3n + 1)) { padding-left: calc(var(--card-pad) + var(--stack-gap) / 2); border-left: 1px solid var(--line); }
+  [data-cols='3'] > :not(:nth-child(3n)) { padding-right: calc(var(--card-pad) + var(--stack-gap) / 2); }
+  /* The line under a row of cells runs the row's whole width, also when the row after it is not full. */
+  [data-cols='3'] > * { border-bottom: 1px solid var(--line); }
+  [data-cols='3'] > :nth-child(3n + 1):nth-last-child(-n + 3), [data-cols='3'] > :nth-child(3n + 1):nth-last-child(-n + 3) ~ * { border-bottom: 0; }
+  /* A wall's cell is a compact tile with no box of its own: the wall's card is the only card. */
+  [data-wall] > li { padding-top: 12px; padding-bottom: 12px; }
+  [data-wall] > li:nth-child(-n + 3) { padding-top: 4px; }
+  [data-wall] > li:nth-last-child(-n + 3) { padding-bottom: 0; }
+  [data-wall] .card { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+  [data-wall] .card .grid { padding-left: 0; padding-right: 0; padding-top: 0; }
+}
+
+/* One About entry a page. On a console page no card carries a mark or a line that explains it: each is a note the
+   head's entry lists (`AboutPage`). A guest in a host has no page head, so there the marks stay. */
+[data-scroll-region] :is([data-card-mark], [data-card-line], button[aria-label^="About "]) { display: none; }
+
+/* One head. Under a pointer every page's head is one height, so the first card stands on one line whatever page is
+   open: the page's name with its controls, level with the sign in the side bar, and one line. No row stands above the name. */
+@media (pointer: fine) and (min-width: 1024px) {
+  header#content { min-height: 96px; }
+  /* Ask is pinned at the end of the head's row. The head's own controls end 12 before it, so nothing stands under it. */
+  [data-scroll-region]:has([data-frame-ask] button) [data-head-tools] { padding-right: 88px; }
+  /* The head's one line is one line: it has the head's whole width, and past that it is cut with its whole text kept. */
+  header#content [data-title] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  header#content [data-title]:empty { display: block; }
+}
+
+/* The named line heights are whole pixels too (1.1, 1.3, 1.55): they round the same way wherever they are asked for. */
+.leading-tight { line-height: round(1.1em, 1px); }
+.leading-snug { line-height: round(1.3em, 1px); }
+.leading-normal { line-height: round(1.55em, 1px); }
+
+/* No monospace face: an ID, a key, a path and a line of code are the sans with tabular figures, at the size of the words
+   beside them, so a page loads one font file and a row's own name is never smaller than its neighbours. */
+.font-mono, .t-mono, .t-code, code, kbd, pre, samp { font-variant-numeric: tabular-nums lining-nums; letter-spacing: 0; }
+code, kbd, pre, samp { font-size: 1em; }
+.font-mono.text-xs, .t-mono { font-size: var(--text-sm); line-height: round(1.55em, 1px); }
+@media (pointer: fine) and (min-width: 1024px) { .font-mono.text-xs, .t-mono { line-height: 20px; } }
+
+/* One figure, one style: its currency mark, fraction and unit are part of it, the same size and ink, on every surface
+   and at every size. */
+:is(.t-figure, .t-hero) :is(.unit, .frac), :is(.t-figure, .t-hero) .unit.pre { font-size: 1em; margin: 0; vertical-align: baseline; letter-spacing: inherit; color: inherit; font-weight: inherit; }
+
+/* Not yet: a still card at its slot's height with bones at its top. When a bone comes in is in motion.css. */
+.bone { background: var(--fill-track); }
+
+/* A phone's main action is drawn once: where a list on the page holds it in its head, the frame's floating copy is not
+   drawn, and a page whose bar has no floating action over it needs no extra room at its foot. */
+@media not all and (min-width: 1024px) {
+  [data-scroll-region]:has([data-primary-slot]) [data-primary-float] { display: none; }
+}
+
+/* A band's cell says its one line whole. Where the band has the room (a wide page) the line is one line; where it has
+   not (a narrow window, or the page beside the open assistant), every cell keeps two lines and the line wraps, so no
+   figure in it is cut and the cells stay one height. */
+@media (pointer: fine) and (min-width: 1024px) {
+  @container (max-width: 60rem) {
+    [data-split='tiles'] > .card [data-tile-line] { flex-wrap: wrap; align-content: flex-start; height: auto; min-height: 40px; }
+    [data-split='tiles'] > .card [data-tile-line] > :last-child { overflow: visible; text-overflow: clip; white-space: normal; }
+  }
+}
+
+/* The Tile is lifted, as the family's is: the one part on the pigment casts the pigment's own soft shade, and every
+   card on paper stays flat. A dark ground shows no shade, so there it is only the pigment. */
+[data-tile] { box-shadow: var(--shadow-tile); }
+[data-surface='embed'] [data-tile] { box-shadow: none; }
+
+/* A wrapped line ends on more than one word. */
+[data-split='tiles'] > .card [data-tile-line] > :last-child { text-wrap: balance; }
+
+/* In a card's short rows the mark that explains a name stands beside the name, so the marks of every row stand on one line. */
+@media (max-width: 767.98px) {
+  [data-split='tiles'] > .card > :first-child { justify-content: flex-start; gap: 8px; }
 }
 
 /* A hint for a key the reader does not have: the shortcut printed inside a search field, the keys that move through a
