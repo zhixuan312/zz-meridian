@@ -20,7 +20,7 @@ Status: beta
 | Caption | `t-caption` | `text-xs` 12px | 400 · `ink-3` · 1.45 | Meta lines, notes under charts |
 | Kicker | `t-kicker` | `text-xs` 12px | 500 · `ink-3`, as written, led by the slash | Where a title sits: "ZZ Meridian · Production" |
 | Eyebrow | `t-eyebrow` | `text-xs` 12px | 500 · `ink-3`, as written | Group labels, a readout's date, axis names |
-| Mono | `t-mono` | `text-xs` 12px Geist Mono | 0 | Identifiers, keys, routes, hashes |
+| Mono | `t-mono` | `text-sm` 13px, the sans (Sora) with tabular figures | 0 · 1.55 | Identifiers, keys, routes, hashes |
 | Number | `t-num` | inherited | tabular, lining | Any column of numbers |
 
 The large sizes are fluid (`clamp()` on the viewport width), so a title keeps its proportion from a laptop to a wide display.
@@ -38,7 +38,7 @@ Inside `t-figure` and `t-hero`, three spans step down to half size in `ink-3`, s
 
 - **Console**: as specified.
 - **Mobile**: the fluid sizes reach their floor (page 36px, hero 52px, display 52px).
-- **Embed**: the host's `--font-sans` replaces Geist when it sends one; sizes and roles hold.
+- **Embed**: the host's `--font-sans` replaces Sora when it sends one; sizes and roles hold.
 
 ## Agents
 

@@ -61,7 +61,7 @@ async function consoleFor(scope: string): Promise<ReturnType<typeof render>> {
   return out;
 }
 async function openPanel(): Promise<HTMLElement> {
-  const launcher = await screen.findByRole('button', { name: 'Assistant' }, { timeout: 20_000 });
+  const launcher = (await screen.findAllByRole('button', { name: 'Ask' }, { timeout: 20_000 }))[0];
   // The panel waits for the scope: pressed inside an awaited act, the render it suspends is resumed when the scope settles.
   await act(async () => { fireEvent.click(launcher); });
   await waitFor(() => expect(document.querySelector('[data-assistant]')).not.toBeNull(), { timeout: 20_000 });

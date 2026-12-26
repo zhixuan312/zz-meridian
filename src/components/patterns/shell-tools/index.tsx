@@ -135,10 +135,10 @@ export function SearchRow() {
       type="button"
       onClick={openCommand}
       data-rail-row
-      className="press flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-ink-2 transition-colors duration-(--dur-hover) hover:bg-fill-hover hover:text-ink"
+      className="press flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-ink-2 transition-[color,background-color,border-color,transform] duration-(--dur-hover) hover:bg-fill-hover hover:text-ink"
     >
       <Search className="size-4 shrink-0 text-ink-3" strokeWidth={1.75} />
-      <span className="min-w-0 flex-1 truncate">Search</span>
+      <span title="Search" className="min-w-0 flex-1 truncate">Search</span>
       <Kbd className="keyboard-only">{paletteKey}</Kbd>
     </button>
   );

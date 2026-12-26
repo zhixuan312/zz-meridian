@@ -22,7 +22,7 @@ const settings = (assistant: boolean) =>
       </Providers>,
     );
   });
-const launcher = () => screen.queryByRole('button', { name: 'Assistant' });
+const launcher = () => screen.queryAllByRole('button', { name: 'Ask' })[0] ?? null;
 /**
  * The launcher is a next/dynamic chunk, so it is absent at first whatever the rule says. Its module is loaded and the
  * shell given a turn to draw it before an absence is read, so a launcher drawn against the rule would be there.

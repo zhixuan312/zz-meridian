@@ -106,7 +106,7 @@ describe('the panel', () => {
   test('Clear conversation empties the thread, and is not offered while it is empty', () => {
     const onClear = vi.fn();
     const { unmount } = panel({ onClear });
-    expect(screen.getByRole('button', { name: 'Clear conversation' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Clear conversation' })).toBeNull();
     unmount();
     panel({ onClear, messages: [ask('u1', 'hello')] });
     fireEvent.click(screen.getByRole('button', { name: 'Clear conversation' }));

@@ -89,7 +89,7 @@ export function PersonaPanel({ personas }: { personas: Persona[] }) {
               <button
                 type="submit"
                 disabled={one.disabled || pending}
-                className="press hit group/row flex h-15 w-full items-center gap-3 text-left transition-colors duration-(--dur-hover) hover:text-accent-ink disabled:cursor-not-allowed disabled:opacity-45"
+                className="press hit group/row flex h-15 w-full items-center gap-3 text-left transition-[color,background-color,border-color,transform] duration-(--dur-hover) hover:text-accent-ink disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Avatar name={one.name} />
                 <span className="min-w-0 flex-1">

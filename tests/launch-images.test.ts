@@ -125,8 +125,8 @@ beforeAll(() => {
 afterAll(() => { fs.rmSync(dir, { recursive: true, force: true }); });
 afterEach(() => { delete settings.theme; delete settings.logo; delete settings.icon; delete settings.iconGround; });
 
-const DARK_GROUND = [9, 10, 15];
-const LIGHT_GROUND = [237, 240, 248];
+const DARK_GROUND = [11, 12, 16];
+const LIGHT_GROUND = [241, 242, 244];
 
 describe('the iPhone launch pictures', () => {
   it('lists all 22 theme and pixel-size names and rejects every other name with 404', async () => {

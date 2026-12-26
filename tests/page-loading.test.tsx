@@ -53,7 +53,7 @@ describe('a page on its way', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('');
   });
 
-  it('holds the masthead its page will have: the kicker, the room of a long sentence, the freshness and where the actions stand', () => {
+  it('holds the masthead its page will have: the kicker, the freshness and where the actions stand, and no room for a lead its two-row head does not draw', () => {
     const { container } = render(
       <LoadingPage name="home" title="Home" sentence kicker="ZZ Meridian · Production" lead meta={<span>Updated 4 min ago</span>} actions={<span data-actions-room>Period and Export</span>}>
         <p>The body</p>
@@ -61,8 +61,7 @@ describe('a page on its way', () => {
     );
     const masthead = container.querySelector('header')!;
     expect(masthead.querySelector('.t-kicker')!.textContent).toBe('ZZ Meridian · Production');
-    const room = masthead.querySelector('[data-lead-room]')!;
-    expect(room.querySelectorAll('span[aria-hidden="true"]').length).toBeGreaterThan(0);
+    expect(masthead.querySelector('[data-lead-room]')).toBeNull();
     expect(masthead.textContent).toContain('Updated 4 min ago');
     expect(masthead.querySelector('[data-actions-room]')).toBeTruthy();
     // Without them the frame keeps its skeleton kicker, one bar of description and no actions.

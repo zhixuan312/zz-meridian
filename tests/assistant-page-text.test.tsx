@@ -60,7 +60,7 @@ describe('the page text the assistant reads', () => {
         </Tooltip.Provider>,
       );
     });
-    fireEvent.click(await screen.findByRole('button', { name: 'Assistant' }, { timeout: 20_000 }));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Ask' }, { timeout: 20_000 }))[0]);
     await waitFor(() => expect(document.querySelector('aside[data-assistant]')).not.toBeNull(), { timeout: 20_000 });
     const panel = document.querySelector('aside[data-assistant]') as HTMLElement;
     fireEvent.change(within(panel).getByRole('textbox'), { target: { value: 'What is on this page?' } });

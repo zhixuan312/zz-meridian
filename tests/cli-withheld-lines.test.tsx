@@ -91,7 +91,7 @@ describe('a page that withholds a control says nothing about who holds it', () =
   it('Settings, for an Admin, who may read the workspace and not change it', async () => {
     jar.value = PERSONA.admin;
     const text = await served(SettingsPage());
-    expect(text).toContain('What this workspace is called');
+    expect(text).toContain('An invitation to join names it.');
     expect(whoCan(text)).toEqual([]);
   });
 });

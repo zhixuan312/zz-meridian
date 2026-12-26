@@ -64,6 +64,9 @@ describe('focus when the column closes', () => {
   const launcher = () => {
     const b = document.createElement('button');
     b.setAttribute('aria-label', 'Assistant');
+    b.setAttribute('data-assistant-launcher', '');
+    // Focus goes back to a launcher that is on screen, and jsdom gives every element a null offsetParent.
+    Object.defineProperty(b, 'offsetParent', { value: document.body });
     document.body.appendChild(b);
     return b;
   };

@@ -25,10 +25,8 @@ describe('a key a reader can see', () => {
 
   it('names the highlighted column and what makes it the card’s subject, in a key under the plot', () => {
     const { container } = render(<ColumnChart columns={columns} label="Requests a day" highlight="b" highlightLabel="the day of the incident" />);
-    expect(container.querySelector('[data-key]')?.textContent).toContain('the day of the incident');
-    // The accent is what marks it on a plain chart; a stack or a group wears a ring instead, and the key says which.
-    // A plain chart marks its subject with the accent; only a stack or a group spends the accent on its parts and rings it.
-    expect(container.querySelector('[data-key]')?.textContent).toBe('Accented: the day of the incident');
+    // The swatch beside the words shows the mark, so the words say only what it marks.
+    expect(container.querySelector('[data-key]')?.textContent).toBe('the day of the incident');
   });
 
   it('draws no key when nothing is highlighted, and none for a label with no highlight to explain', () => {

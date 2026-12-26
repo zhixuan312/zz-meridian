@@ -71,7 +71,7 @@ describe("the embed requests view's inline Ask", () => {
   const asked = (filter: Parameters<typeof requestsQuery>[0]) => {
     render(
       <Tooltip.Provider>
-        <SurfaceOverride surface={{ mode: 'inline', ask: () => {} }}>
+        <SurfaceOverride surface={{ kind: 'embed', mode: 'inline', ask: () => {} }}>
           <EmbedRequests rows={REQUESTS.slice(0, 10)} total={REQUESTS.length} state={requestsQuery(filter).state} summary={summary} pageSize={10} updatedAt="2026-10-05T08:56:00.000Z" now="2026-10-05T09:00:00.000Z" />
         </SurfaceOverride>
       </Tooltip.Provider>,

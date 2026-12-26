@@ -23,13 +23,13 @@ describe("the year's sentence, when the days kept begin before the first request
     // The second window holds the first request, after 10 days with none: it is not where the sentence starts.
     expect(windows[1].requests).toBeGreaterThan(0);
     expect(title).not.toMatch(/—|Infinity|NaN/);
-    expect(title).toMatch(/^Requests grew [\d.]+% from the 30 days to 14 Sept 2026, and p95 stayed between 300 and 300 ms$/);
+    expect(title).toMatch(/^Requests grew [\d.]+% from the 30 days to 14 Sept 2026, and p95 stayed between 300 and 300ms$/);
   });
 
   it('never reads flat traffic as growth, nor a p95 of 0, when the first request falls inside a window', () => {
     // 50 days with none, then a flat 1,000 a day: the window holding the first request has 20 days with none of 30.
     const flat = history.map((d, i) => (i < 50 ? { ...d, requests: 0, p95: 0, tokens: 0, revenue: 0 } : { ...d, requests: 1_000, tokens: 100_000, revenue: 10 }));
-    expect(yearOf(flat, '30d').title).toBe('Requests held level from the 30 days to 14 Sept 2026, and p95 stayed between 300 and 300 ms');
+    expect(yearOf(flat, '30d').title).toBe('Requests held level from the 30 days to 14 Sept 2026, and p95 stayed between 300 and 300ms');
   });
 
   it('keeps a window whose quiet day comes after the first request', () => {
@@ -39,7 +39,7 @@ describe("the year's sentence, when the days kept begin before the first request
     const weekly = year.map((d, i) => (i % 7 === 6 ? { ...d, requests: 0, p95: 0 } : d));
     for (const period of ['7d', '30d', '90d'] as const) expect(yearOf(weekly, period).title, period).toMatch(/^Requests grew [\d.]+% in a year, and p95 stayed between/);
     const outage = year.map((d, i) => (i === 10 ? { ...d, requests: 0, p95: 0 } : d));
-    expect(yearOf(outage, '30d').title).toMatch(/^Requests grew [\d.]+% in a year, and p95 stayed between 300 and 300 ms$/);
+    expect(yearOf(outage, '30d').title).toMatch(/^Requests grew [\d.]+% in a year, and p95 stayed between 300 and 300ms$/);
   });
 
   it('is the line Now states among the facts of the band', () => {

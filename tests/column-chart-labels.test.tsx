@@ -21,8 +21,8 @@ beforeEach(() => { size.width = 220; });
 describe('a column chart: the labels under its first and last column', () => {
   it('thins the dates at a narrow width', () => {
     const { container } = render(<ColumnChart label="Errors per day" columns={days} dates={dates} />);
-    // Five dates at 220px: every second one is labelled, counted back from the last.
-    expect(labels(container).map((l) => l?.textContent ?? null)).toEqual(['29 Sept', null, '01 Oct', null, '03 Oct']);
+    // Five dates at 220px: every third one is labelled, counted back from the last.
+    expect(labels(container).map((l) => l?.textContent ?? null)).toEqual([null, '30 Sept', null, null, '03 Oct']);
   });
 
   it('keeps the last date labelled when pointed at', () => {

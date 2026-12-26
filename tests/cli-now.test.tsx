@@ -100,24 +100,21 @@ function part(root: ParentNode, title: string | RegExp, inner: string): Element 
   expect(el, String(title)).toBeTruthy();
   return el!;
 }
-const TILES = ['Releases out', 'Tickets closed', 'Runs passed', 'Incidents resolved'];
 /** A service that has been operational for every day it keeps, under a name of its own and after the team's six. */
 const calm = (n: number) => ({ ...SERVICES[0], name: `Service ${n}`, description: `A further service, ${n}`, status: 'operational', days: SERVICES[0].days.map(() => 'operational'), uptime: 1, order: 100 + n });
 
-describe("Now's thirteen parts, in order, from the sample", () => {
+describe("Now's parts, in order, from the sample", () => {
   it('draws each part with the card the specification names', async () => {
     const doc = await served();
     const band = steady(DAYS, facts.band)!;
     expect(doc.querySelectorAll('h1')).toHaveLength(1);
-    // The line under the title: how long after its start each step of the open incident came, the services, the days inside the band.
+    // The head names the service that is not operational.
     const masthead = doc.getElementById('content')!.textContent ?? '';
-    expect(masthead).toMatch(/at the start/);
-    expect(masthead).toMatch(/after \d/);
-    expect(masthead).toContain(`${band.inside} of ${band.of} days`);
+    expect(masthead).toContain('Inference API is degraded');
     // The Featured metric, first after the head: the days inside the band over the last 360 complete days.
     expect(doc.querySelector('[data-card="featured-metric"]')!.textContent).toContain(`${band.inside}`);
     expect(doc.querySelector('[data-card="featured-metric"]')!.textContent).toContain(`${band.of}`);
-    const titles = ['Services, now', 'Open incident', `${band.inside} of ${band.of} days inside the band`, 'Models, now', 'Compute in use', 'Shipping', 'Work', 'Slowest endpoints', ...TILES, 'Verification runs a day, by how they ended', 'Changes'].map((t) => titled(doc, t));
+    const titles = [new RegExp(`^Days inside the band · of ${band.of} complete days kept$`), 'Services, now', 'Open incident', 'Models, now', 'Compute in use', 'Work', 'Shipping', 'Slowest endpoints', 'Changes'].map((t) => titled(doc, t));
     for (let i = 1; i < titles.length; i++) expect(Boolean(titles[i - 1].compareDocumentPosition(titles[i]) & Node.DOCUMENT_POSITION_FOLLOWING), titles[i].textContent ?? '').toBe(true);
   }, 120_000);
 
@@ -141,9 +138,13 @@ describe("Now's thirteen parts, in order, from the sample", () => {
     const doc = await served();
     const shipping = part(doc, 'Shipping', 'ul, ol, table').textContent ?? '';
     for (const release of RELEASES.filter((r) => r.state !== 'released')) expect(shipping, release.version).toContain(release.version);
-    expect(shipping).toMatch(/\d+ of \d+ required/);
+    // The count of required checks is the title's own description, shown on press, and is in the shared context.
+    expect(titled(doc, 'Shipping').closest('button')).toBeTruthy();
+    const { context } = await (await import('@/logic/tools')).nowTool.read({});
+    expect(context.facts.find((x) => x.label === 'Shipping')?.value).toMatch(/\d+ of \d+ required checks passed/);
     const own = TICKETS.find((t) => t.assigneeId === OWNER && t.state !== 'closed')!;
-    const work = part(doc, 'Work', 'a[href="/operations-tickets"]');
+    const work = part(doc, 'Work', 'ul');
+    expect(work.querySelector('a[href="/operations-tickets"]')).toBeTruthy();
     expect(work.textContent).toMatch(new RegExp(`${own.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^]*Yours|Yours[^]*${own.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
   });
 
@@ -166,7 +167,7 @@ describe('Now with one incident, several and none, and with more than eight serv
     let card = titled(doc, 'Open incident').parentElement;
     while (card && !card.textContent?.includes(formatDate(last.resolved!.slice(0, 10)))) card = card.parentElement;
     expect(card, 'the card that names the last one').toBeTruthy();
-    // The card itself, not a part beside it that names the same day (the band's facts, the Incidents resolved tile).
+    // The card itself, not a part beside it that names the same day.
     expect(card!.querySelector('[data-card="uptime-bars"], [data-card="metric-tile"]')).toBeNull();
     expect(card!.textContent).toContain(formatDuration(Date.parse(last.resolved!) - Date.parse(last.started)));
   });

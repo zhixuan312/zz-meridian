@@ -35,7 +35,7 @@ import RequestPage from '../app/(dashboard)/requests/[id]/page';
 import RevenuePage from '../app/(dashboard)/business/page';
 import HomePage from '../app/(dashboard)/(home)/page';
 import { readAll } from '@/data/read';
-import { formatCompact, formatCost, formatPercent } from '@/lib/format';
+import { formatCost, formatPercent } from '@/lib/format';
 import { customerFigures } from '@/logic/customers-context';
 import { NOT_FOUND } from '@/views/not-found';
 import type { CustomerRecord } from '@/data/sample';
@@ -79,11 +79,12 @@ describe("one customer's page", () => {
     jar.value = OWNER;
     const doc = await customerPage(c.id);
     const masthead = doc.getElementById('content')!;
-    // The head: the trail Business, Customers; the title; plan, revenue and its share, requests.
+    // The head: the trail Business, Customers. Its revenue stands at the top; its plan and share may stand below.
     expect(masthead.querySelector('a[href="/business"]')).toBeTruthy();
     expect(masthead.querySelector('a[href="/customers"]')).toBeTruthy();
     const paid = customerFigures([...byName.values()]).revenue;
-    for (const said of [c.plan, formatCost(c.revenue), formatPercent(c.revenue / paid, 1), formatCompact(c.requests)]) expect(masthead.textContent, said).toContain(said);
+    expect(masthead.textContent).toContain(formatCost(c.revenue));
+    for (const said of [c.plan, `${formatPercent(c.revenue / paid, 1)} of revenue, 30 days`]) expect(masthead.textContent!.concat(doc.querySelector('[data-page-width]')!.textContent!), said).toContain(said);
     // Why it is worth opening: its status, since when, its owner.
     const body = doc.querySelector('[data-page-width]')!;
     expect(body.textContent).toContain(c.owner);

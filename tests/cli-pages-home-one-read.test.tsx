@@ -59,7 +59,7 @@ describe("Home's one read", () => {
   it('is read once a request, by the title, the line, the actions and the body together', async () => {
     const read = vi.spyOn(homeTool, 'read');
     const html = await served({ period: '30d' });
-    expect(html).toContain('What we sell');
+    expect(html).toContain('Worth knowing');
     expect(read).toHaveBeenCalledTimes(1);
   });
 

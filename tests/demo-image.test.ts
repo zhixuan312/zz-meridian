@@ -14,53 +14,12 @@ afterEach(() => {
   for (const dir of temps.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
 
-/** A temporary copy of the files `apply.sh` touches, optionally with its name line removed from app.config.ts. */
-function copyForApply({ withName = true } = {}): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'meridian-demo-image-'));
-  temps.push(dir);
-  for (const f of ['.github/demo/apply.sh', 'src/app.config.ts', 'app/icon.ts', 'public/logo.svg', 'public/app-icon.svg']) {
-    fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
-    fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
-  }
-  if (!withName) {
-    const config = path.join(dir, 'src/app.config.ts');
-    fs.writeFileSync(config, fs.readFileSync(config, 'utf8').replace(/^  name: 'ZZ Meridian',\n/m, ''));
-  }
-  return dir;
-}
-
-const runApply = (cwd: string) => spawnSync('sh', ['.github/demo/apply.sh'], { cwd, encoding: 'utf8' });
-
 describe('the demo image mark', () => {
-  it('apply.sh only renames the app to Meridian and leaves the logo, icons and tab route as the template has them', () => {
-    const dir = copyForApply();
-    const before = fs.readFileSync(path.join(dir, 'src/app.config.ts'), 'utf8');
-    const run = runApply(dir);
-    expect(run.status, run.stderr).toBe(0);
-    const after = fs.readFileSync(path.join(dir, 'src/app.config.ts'), 'utf8');
-    expect(after).toBe(before.replace("  name: 'ZZ Meridian',", "  name: 'Meridian',"));
-    expect(fs.readFileSync(path.join(dir, 'public/logo.svg')).equals(fs.readFileSync(path.join(ROOT, 'public/logo.svg')))).toBe(true);
-    expect(fs.readFileSync(path.join(dir, 'public/app-icon.svg')).equals(fs.readFileSync(path.join(ROOT, 'public/app-icon.svg')))).toBe(true);
-    expect(fs.existsSync(path.join(dir, 'app/icon.ts'))).toBe(true);
-    expect(fs.existsSync(path.join(dir, 'app/icon.svg'))).toBe(false);
-    expect(fs.existsSync(path.join(dir, '.github/demo/icon.svg'))).toBe(false);
-    expect(fs.existsSync(path.join(dir, '.github/demo/icon-full.svg'))).toBe(false);
-  });
-
-  it('apply.sh exits non-zero when the config has no name line to rename', () => {
-    const dir = copyForApply({ withName: false });
-    const before = fs.readFileSync(path.join(dir, 'src/app.config.ts'), 'utf8');
-    const run = runApply(dir);
-    expect(run.status).not.toBe(0);
-    expect(run.stderr.trim().split('\n')).toHaveLength(1);
-    expect(fs.readFileSync(path.join(dir, 'src/app.config.ts'), 'utf8')).toBe(before);
-  });
-
   it('the template carries Meridian\'s logo, icon and tab route as its defaults', () => {
     expect((app as { logo?: unknown; icon?: unknown; iconGround?: unknown }).logo).toBe('/logo.svg');
     expect((app as { logo?: unknown; icon?: unknown; iconGround?: unknown }).icon).toBe('/app-icon.svg');
     expect((app as { logo?: unknown; icon?: unknown; iconGround?: unknown }).iconGround).toBe('#666197');
-    expect((app as { name: string }).name).toBe('ZZ Meridian');
+    expect((app as { name: string }).name).toBe('Meridian');
     expect(fs.existsSync(path.join(ROOT, 'app/icon.ts'))).toBe(true);
     expect(fs.existsSync(path.join(ROOT, 'app/icon.svg'))).toBe(false);
     for (const file of ['public/logo.svg', 'public/app-icon.svg']) {
@@ -69,9 +28,7 @@ describe('the demo image mark', () => {
     }
     expect(PAYLOAD_EXCLUDE.test('public/logo.svg')).toBe(false);
     expect(PAYLOAD_EXCLUDE.test('public/app-icon.svg')).toBe(false);
-    expect(PAYLOAD_EXCLUDE.test('.github/demo/apply.sh')).toBe(true);
-    expect(fs.existsSync(path.join(ROOT, '.github/demo/icon.svg'))).toBe(false);
-    expect(fs.existsSync(path.join(ROOT, '.github/demo/icon-full.svg'))).toBe(false);
+    expect(PAYLOAD_EXCLUDE.test('.github/workflows/demo.yml')).toBe(true);
   });
 
   it('the demo\'s four manifest icon versions follow the template\'s icon and ground', async () => {
@@ -87,17 +44,15 @@ describe('the demo image mark', () => {
     });
   });
 
-  it('the Dockerfile applies the mark before the build and serves public in the runtime image', () => {
+  it('the Dockerfile drops the build cache after the build and serves public in the runtime image', () => {
     const dockerfile = fs.readFileSync(path.join(ROOT, 'Dockerfile'), 'utf8');
     const buildStart = dockerfile.indexOf(' AS build');
     const runtimeStart = dockerfile.indexOf(' AS runtime');
     expect(buildStart).toBeGreaterThan(-1);
     expect(runtimeStart).toBeGreaterThan(buildStart);
     const build = dockerfile.slice(buildStart, runtimeStart);
-    const applyAt = build.indexOf('.github/demo/apply.sh');
     const buildAt = build.indexOf('pnpm build');
-    expect(applyAt).toBeGreaterThan(-1);
-    expect(buildAt).toBeGreaterThan(applyAt);
+    expect(buildAt).toBeGreaterThan(-1);
     const cacheAt = build.indexOf('rm -rf .next/cache');
     expect(cacheAt).toBeGreaterThan(buildAt);
     expect(cacheAt).toBeLessThan(build.indexOf('mkdir -p /runtime'));

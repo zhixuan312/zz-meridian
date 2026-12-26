@@ -57,7 +57,7 @@ describe('the assistant panel\'s starter questions (#69)', () => {
         </Tooltip.Provider>,
       );
     });
-    fireEvent.click(await screen.findByRole('button', { name: 'Assistant' }, { timeout: 10_000 }));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Ask' }, { timeout: 10_000 }))[0]);
     const list = await screen.findByRole('list', { name: 'Questions to start with' }, { timeout: 10_000 });
     await waitFor(() => expect(within(list).getAllByRole('button')).toHaveLength(2));
   });

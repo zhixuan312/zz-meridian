@@ -6,7 +6,7 @@
     "font-sans": {
       "$type": "fontFamily",
       "$value": [
-        "Geist",
+        "Sora",
         "ui-sans-serif",
         "system-ui",
         "-apple-system",
@@ -16,14 +16,14 @@
       "$description": "Every word and every number. The app loads the face and names it --font-face-sans; the family name is the fallback.",
       "$extensions": {
         "dev.zz.meridian": {
-          "css": "var(--font-face-sans, \"Geist\"), ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+          "css": "var(--font-face-sans, \"Sora\"), ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif"
         }
       }
     },
     "font-mono": {
       "$type": "fontFamily",
       "$value": [
-        "Geist",
+        "Sora",
         "ui-sans-serif",
         "system-ui",
         "-apple-system",

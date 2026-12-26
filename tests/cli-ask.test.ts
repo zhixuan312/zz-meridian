@@ -52,7 +52,7 @@ const answered = (said: string): Part[] => [
  * loading fallback as a hidden segment that a script swaps in, one of them holding a placeholder a later segment fills,
  * and in it a value shown once, marked `data-assistant="omit"` as the panel leaves it out.
  */
-const USAGE_PAGE = `<!DOCTYPE html><html><head><title>Usage · ZZ Meridian</title><style>.x{color:red}</style></head><body>
+const USAGE_PAGE = `<!DOCTYPE html><html><head><title>Usage · Meridian</title><style>.x{color:red}</style></head><body>
 <nav aria-label="Main"><a href="/">Rail entry Home</a></nav>
 <div data-scroll-region="" class="min-h-0"><main><h1>Usage</h1><p>Requests &amp; errors, 30 complete days</p>
 <!--$?--><template id="B:0"></template><div aria-busy="true">Loading the figures</div><!--/$--></main></div>

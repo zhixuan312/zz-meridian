@@ -336,27 +336,38 @@ describeSample('every page shares a context within its budget, and nothing hidde
 });
 
 describeSample('all time on the Home, which has no period before it', () => {
-  it('draws no change: each tile with a change says there is no earlier period, and the featured figure has no pill', () => {
+  /** The card of one figure, by its name. */
+  const tile = (c: HTMLElement, label: string) => c.querySelector<HTMLElement>(`h2[title="${label}"]`)!.parentElement!.parentElement!;
+  const revenue = (c: HTMLElement) => c.querySelector('[data-protagonist="Revenue"]')!;
+
+  it('draws no change: each tile with a change says there is no earlier period, and the revenue Tile states none', () => {
     const all = render(<Tooltip.Provider><HomeBody {...home('all')} /></Tooltip.Provider>);
     expect(all.container.querySelector('[data-change]')).toBeNull();
-    // Requests and compute cost, whose change is a percentage, and compute in use and gross margin, whose change is in points.
-    expect(within(all.container).getAllByText('No earlier period to compare')).toHaveLength(4);
+    // Requests and compute cost, whose change is a percentage, and gross margin, whose change is in points. Compute in
+    // use keeps its one line for its fullest region.
+    expect(within(all.container).getAllByText('No earlier period to compare')).toHaveLength(3);
+    expect(within(tile(all.container, 'Gross margin')).getByText('No earlier period to compare')).toBeTruthy();
+    expect(tile(all.container, 'Compute in use')).toHaveTextContent('The fullest is');
+    expect(tile(all.container, 'Compute in use')).not.toHaveTextContent('No earlier period to compare');
     expect(all.container.textContent).not.toMatch(/NaN|Infinity|vs previous period/);
-    // A period with days before it draws the pill and the three changes.
+    expect(revenue(all.container)).not.toHaveTextContent('on the period before');
+    // A period with days before it states how revenue moved, and every change.
     const month = render(<Tooltip.Provider><HomeBody {...home('30d')} /></Tooltip.Provider>);
-    expect(month.container.querySelector('[data-change]')).toHaveTextContent('vs previous period');
+    expect(revenue(month.container)).toHaveTextContent('on the period before');
     expect(within(month.container).queryByText('No earlier period to compare')).toBeNull();
   });
   it('says a share\'s change in points, in a line short enough for a phone\'s tile', () => {
-    const { container } = render(<Tooltip.Provider><HomeBody {...home('30d')} /></Tooltip.Provider>);
-    // The tiles of a share, Compute in use and Gross margin, say how far they moved as every tile says a change: against the previous period.
+    const data = home('30d');
+    const { container } = render(<Tooltip.Provider><HomeBody {...data} /></Tooltip.Provider>);
+    // Gross margin says how far it moved as every tile says a change: against the previous period.
     const notes = [...container.querySelectorAll('span[title]')].map((e) => e.textContent ?? '').filter((t) => / points vs /.test(t));
-    expect(notes).toHaveLength(2);
-    for (const note of notes) {
-      expect(note).toMatch(/^(up|down) \d+\.\d points vs previous period$/);
-      expect(note.length, note).toBeLessThanOrEqual('down 12.3 points vs previous period'.length);
-    }
-    expect(notes).toContain('up 0.3 points vs previous period');
+    expect(notes).toEqual(['up 0.3 points vs previous period']);
+    expect(notes[0].length).toBeLessThanOrEqual('down 12.3 points vs previous period'.length);
+    expect(tile(container, 'Gross margin')).toHaveTextContent(notes[0]);
+    // Compute in use, a share too, spends its line on the fullest region when the data has one.
+    const fullest = data.compute!.fullest!;
+    expect(fullest).toBeTruthy();
+    expect(tile(container, 'Compute in use')).toHaveTextContent(`The fullest is ${fullest.region}, at ${formatPercent(fullest.value, 1)}`);
   });
   it('draws no change in the MCP view either', () => {
     const { container } = render(<Tooltip.Provider><SurfaceOverride surface={{ kind: 'embed', connected: true, mode: 'inline', share: () => {}, ask: () => {} }}><EmbedHome {...home('all')} /></SurfaceOverride></Tooltip.Provider>);
@@ -392,17 +403,18 @@ function heading(doc: Document) {
 
 describeSample('a page is headed by the sentence its context leads with', () => {
   // The heading is read from the page as it is served, and the line from the context the page's view tool returns.
-  it('Home, for the period chosen', async () => {
+  it('Home, for the period chosen: headed by what needs a look, its context leading with the period\'s sentence', async () => {
     for (const period of ['30d', '90d'] as const) {
       const { read, drawn } = heading(await servedDocument(await HomePage({ searchParams: Promise.resolve({ period }) })));
-      const { context } = await homeTool.read({ period });
-      expect(drawn.length, period).toBeGreaterThan(20);
+      const { context, data } = await homeTool.read({ period });
+      // The period's sentence is the Tile's to state, so the heading says only which services are not operational.
+      const unwell = data.services?.unwell ?? '';
+      expect(drawn, period).toBe(unwell ? unwell[0].toUpperCase() + unwell.slice(1) : '');
       expect(read, period).toBe(`Home: ${drawn}`);
-      expect(context.insights[0].text, period).toBe(drawn);
-      expect(contextText(context).split('\n'), period).toContain(`- ${drawn}`);
+      expect(contextText(context).split('\n'), period).toContain(`- ${context.insights[0].text}`);
       expect(context.title).toBe('Home');
     }
-    // The two periods say different things, so the title is worked out and not written: a record at 30 days, the change at 90.
+    // The two periods say different things, so the lead is worked out and not written: a record at 30 days, the change at 90.
     expect((await homeTool.read({ period: '30d' })).context.insights[0].text).toMatch(new RegExp(`^The highest 30 days yet: ${MONEY}[\\d,.]+, the \\d+(st|nd|rd|th) record in a row$`));
     expect((await homeTool.read({ period: '90d' })).context.insights[0].text).toMatch(/^Revenue is up [\d.]+% on the 90 days before, and /);
   });

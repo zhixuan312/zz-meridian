@@ -103,7 +103,7 @@ describe('an address below a page the person may not open, which no route matche
     // The response is the same for every address: it holds the placeholder, never /_not-found, and reads no request.
     expect(markup).not.toContain('/_not-found');
     expect(markup).not.toContain(`${FEATURES.keys.title} is still here`);
-    expect(markup).toContain('shimmer');
+    expect(markup).toContain('bone');
     expect(markup).not.toContain('All services operational');
     expect(connection.calls).toBe(0);
     // Once the browser runs, the address and the ways back are resolved from the address that was opened.

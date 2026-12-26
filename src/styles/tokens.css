@@ -96,7 +96,7 @@
   --dur-loop-shimmer:1600ms;
   --dur-loop-pulse:2400ms;
   /* type */
-  --font-sans:var(--font-face-sans, "Geist"), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans:var(--font-face-sans, "Sora"), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono:var(--font-sans);
   /* motion */
   --dur-press:100ms;

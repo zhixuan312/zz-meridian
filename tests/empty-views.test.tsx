@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { Tooltip } from 'radix-ui';
 import { describe, expect, it } from 'vitest';
 import { UsageBody } from '@/views/usage';
@@ -56,6 +56,8 @@ describe('a page body with no data shows its empty state, not a route error', ()
     const hours = Array.from({ length: 24 }, (_, h) => ({ key: String(h), label: `${String(h).padStart(2, '0')}:00`, value: 0 }));
     const figures = { heat: Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 0)), hours, regions: [] };
     render(<UsageBody period="30d" day={null} head={{ title: null, facts: [] }} record={null} line={null} days={{ series: [runningDay], totals: { current: { ...totals, requests: runningDay.requests }, previous: null }, running: null }} calendar={{ days: [], running: false, busiest: null }} figures={figures} endpoints={[]} responses={[]} unread={[]} updatedAt={NOW} now={NOW} />);
+    // The card's sentence stands behind its title, so it is opened before it is read.
+    fireEvent.click(screen.getByRole('button', { name: /^When they come/ }));
     expect(screen.queryByText(/The busiest hour is/)).toBeNull();
     expect(screen.getByText(/No request was counted by hour/)).toBeTruthy();
   });
@@ -84,6 +86,6 @@ describe('a page body with no data shows its empty state, not a route error', ()
 describe('the API-keys link inside an embed', () => {
   it('is never drawn, whatever the viewer may open', () => {
     const view = fs.readFileSync(path.join(path.resolve(import.meta.dirname, '..'), 'app/embed/home/view.tsx'), 'utf8');
-    expect(view).toContain('<HomeBody {...p} finding={p.record} canOpenKeys={false} />');
+    expect(view).toContain('<HomeBody {...p} finding={p.record} lead="card" canOpenKeys={false} />');
   });
 });

@@ -65,7 +65,7 @@ describe('the tickets page, for someone who may', () => {
   it('says why a new ticket was refused inside the open form, and keeps what was typed', async () => {
     const createTicket = vi.fn(async (): Promise<Answer> => ({ ok: false, error: 'That service does not exist.' }));
     view({ createTicket });
-    fireEvent.click(screen.getByRole('button', { name: 'New ticket' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'New ticket' })[0]);
     const form = await screen.findByRole('dialog');
     fireEvent.change(within(form).getByLabelText(/^Title/), { target: { value: 'Rotate the gateway certificate' } });
     await act(async () => { fireEvent.click(within(form).getByRole('button', { name: 'Create ticket' })); });
@@ -80,7 +80,7 @@ describe('the tickets page, for someone who may', () => {
     let made!: (a: Answer) => void;
     const createTicket = vi.fn(() => new Promise<Answer>((resolve) => { made = resolve; }));
     view({ createTicket });
-    fireEvent.click(screen.getByRole('button', { name: 'New ticket' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'New ticket' })[0]);
     const form = await screen.findByRole('dialog');
     fireEvent.change(within(form).getByLabelText(/^Title/), { target: { value: 'Rotate the gateway certificate' } });
     await act(async () => { fireEvent.click(within(form).getByRole('button', { name: 'Create ticket' })); });
@@ -94,7 +94,7 @@ describe('the tickets page, for someone who may', () => {
     let made!: (a: Answer) => void;
     const createTicket = vi.fn(() => new Promise<Answer>((resolve) => { made = resolve; }));
     view({ createTicket });
-    fireEvent.click(screen.getByRole('button', { name: 'New ticket' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'New ticket' })[0]);
     const form = await screen.findByRole('dialog');
     fireEvent.change(within(form).getByLabelText(/^Title/), { target: { value: 'Rotate the gateway certificate' } });
     await act(async () => { fireEvent.click(within(form).getByRole('button', { name: 'Create ticket' })); });
@@ -115,7 +115,7 @@ describe('the tickets page, for someone who may', () => {
     fireEvent.keyDown(screen.getByRole('button', { name: 'Change state of Gateway answers 502 under load' }), { key: 'Enter' });
     await act(async () => { fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Move to closed' })); });
     expect(updateTicket).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: 'New ticket' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'New ticket' })[0]);
     const form = await screen.findByRole('dialog');
     expect(within(form).getByRole('button', { name: 'Create ticket' }).getAttribute('aria-busy')).toBeNull();
   });
@@ -125,8 +125,9 @@ describe('ticket creation without services', () => {
   it.each([true, false])('explains recovery at every available entrypoint, with an empty list: %s', (empty) => {
     const createTicket = vi.fn(fine);
     view({ rows: empty ? [] : rows, services: [], createTicket });
+    // The head's button and the list head's one for a phone (CSS shows one per width), and the empty list's own.
     const buttons = screen.getAllByRole('button', { name: 'New ticket' });
-    expect(buttons).toHaveLength(empty ? 2 : 1);
+    expect(buttons).toHaveLength(empty ? 3 : 2);
     for (const button of buttons) {
       expect(button.getAttribute('aria-haspopup')).toBeNull();
       fireEvent.click(button);
@@ -172,7 +173,7 @@ describe('tickets, when the offline runtime refuses the write', () => {
   it.each([OFFLINE, LOST])('keeps the new-ticket form open with what was typed, silently (%s)', async (message) => {
     const createTicket = vi.fn(async () => { throw new Error(message); });
     view({ createTicket });
-    fireEvent.click(screen.getByRole('button', { name: 'New ticket' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'New ticket' })[0]);
     const form = await screen.findByRole('dialog');
     fireEvent.change(within(form).getByLabelText(/^Title/), { target: { value: 'Rotate the gateway certificate' } });
     await act(async () => { fireEvent.click(within(form).getByRole('button', { name: 'Create ticket' })); });

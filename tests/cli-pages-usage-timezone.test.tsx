@@ -28,11 +28,13 @@ describe("Usage names the product's reporting timezone wherever it names a zone"
   it('in the cards, the Heatmap of hours and the context, never UTC', async () => {
     const { data } = await usageTool.read({ period: '30d' });
     const { container } = render(<Tooltip.Provider><UsageBody {...data} /></Tooltip.Provider>);
-    expect(container.textContent).toMatch(/Every weekday summed, Asia\/Singapore, over the last 30 complete days/);
+    // The card's sentence shows when its title is pressed, outside the body's own container.
+    fireEvent.click(screen.getByRole('button', { name: 'When they come' }));
+    expect(document.body.textContent).toMatch(/Every weekday summed, Asia\/Singapore, over the last 30 complete days/);
     fireEvent.click(screen.getByRole('radio', { name: 'By weekday and hour' }));
-    expect(container.textContent).toMatch(/Each weekday and hour, Asia\/Singapore, over the last 30 complete days/);
+    expect(document.body.textContent).toMatch(/Each weekday and hour, Asia\/Singapore, over the last 30 complete days/);
     expect(container.querySelector('figure[aria-label="Requests by weekday and hour"] thead th')).toHaveTextContent('Day (Asia/Singapore)');
-    expect(container.textContent).not.toMatch(/UTC/);
+    expect(document.body.textContent).not.toMatch(/UTC/);
     const context = contextText(usageContext(data));
     expect(context).toMatch(/Asia\/Singapore/);
     expect(context).not.toMatch(/UTC/);

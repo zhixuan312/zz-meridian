@@ -35,7 +35,7 @@ const consoleOf = (scope: string) => (
   </Tooltip.Provider>
 );
 async function openPanel(): Promise<HTMLElement> {
-  const launcher = await screen.findByRole('button', { name: 'Assistant' }, { timeout: 20_000 });
+  const launcher = (await screen.findAllByRole('button', { name: 'Ask' }, { timeout: 20_000 }))[0];
   await act(async () => { fireEvent.click(launcher); });
   await waitFor(() => expect(document.querySelector('[data-assistant]')).not.toBeNull(), { timeout: 20_000 });
   return document.querySelector('[data-assistant]') as HTMLElement;

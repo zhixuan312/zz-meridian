@@ -90,22 +90,20 @@ const lines = (el: Element) => [...el.querySelector('ul, ol')!.children];
 /** Whether `a` stands before `b` in the page. */
 const before = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
-describe("Home's nine parts, in order, from the sample", () => {
+describe("Home's parts, in order, from the sample", () => {
   it('for an Owner, each part drawn with the card the specification names', async () => {
     const doc = await served(PERSONAS.owner);
-    // 1. The head: one heading, the title, and the line under it with customers, requests, margin and the services.
+    // The head: one heading, naming the service that is not operational. The company's figures stand in the page.
     const h1 = doc.querySelectorAll('h1');
     expect(h1).toHaveLength(1);
     const masthead = doc.getElementById('content')!;
     jar.value = PERSONAS.owner;
     const { data } = await homeTool.read({ period: '30d' });
-    // The line under it states the data's own figures: the customers, the requests, the margin and the service.
-    for (const said of [String(data.customers!.count), formatCompact(data.requests!.value), formatPercent(data.grossMargin!.value, 1), data.services!.unwell!]) {
-      expect(masthead.textContent, said).toContain(said);
-    }
-    // 5. The card that states the year.
+    expect(masthead.textContent).toContain(data.services!.unwell!);
+    for (const said of [String(data.customers!.count), formatCompact(data.requests!.value), formatPercent(data.grossMargin!.value, 1)]) expect(doc.body.textContent, said).toContain(said);
+    // The card that states the year.
     const year = titled(doc, /^Requests grew [\d.]+% in a year, and p95 stayed between \d+ and \d+ ?ms$/);
-    // 6. A year, counted: at most five facts, each with its kind and a date, and the same line as the context's.
+    // A year, counted: at most five facts, each with its kind and a date, and the same line as the context's.
     const counted = part(doc, 'A year, counted');
     expect(lines(counted).length).toBeGreaterThanOrEqual(3);
     expect(lines(counted).length).toBeLessThanOrEqual(5);
@@ -116,20 +114,14 @@ describe("Home's nine parts, in order, from the sample", () => {
     const facts = context.insights.map((i) => /^(?:Total|Record|First): (.*)\.$/.exec(i.text)?.[1]).filter((t): t is string => Boolean(t));
     expect(contextText(context).length).toBeLessThanOrEqual(2800);
     for (const li of lines(counted)) expect(facts.some((fact) => li.textContent!.includes(fact)), li.textContent ?? '').toBe(true);
-    // 7 to 9 stand in order after it: what we sell, the two workspaces and the way into each, then worth knowing.
-    const sold = titled(doc, 'What we sell');
-    const business = doc.querySelector('a[href="/business"]')!;
-    const engineering = doc.querySelector('a[href="/engineering"]')!;
-    const worth = titled(doc, 'Worth knowing across the company');
-    expect(business).toBeTruthy();
-    expect(engineering).toBeTruthy();
-    expect(before(year, titled(doc, 'A year, counted'))).toBe(true);
-    expect(before(titled(doc, 'A year, counted'), sold)).toBe(true);
-    expect(before(sold, business)).toBe(true);
-    expect(before(business, engineering)).toBe(true);
-    expect(before(engineering, worth)).toBe(true);
-    // 9. Worth knowing: four lines in the order the specification gives, each opening the page where it is handled.
-    const known = lines(part(doc, 'Worth knowing across the company'));
+    // In order: the Tile, the company's figures, the running of it, what is worth knowing, then the year.
+    const tile = doc.querySelector('[data-tile]')!;
+    const company = titled(doc, /^The company, /);
+    const running = titled(doc, 'Running it');
+    const worth = titled(doc, 'Worth knowing');
+    for (const [x, y] of [[tile, company], [company, running], [running, worth], [worth, year], [year, titled(doc, 'A year, counted')]] as const) expect(before(x, y)).toBe(true);
+    // Worth knowing: four lines in the order the specification gives, each opening the page where it is handled.
+    const known = lines(part(doc, 'Worth knowing'));
     expect(known).toHaveLength(4);
     expect(known[0].textContent).toMatch(/Inference API|latency/i);
     expect(known[1].textContent).toMatch(/Northwind Labs[^]*12\.4%/);
@@ -143,11 +135,7 @@ describe("Home's nine parts, in order, from the sample", () => {
   it('for a Member, the same parts without compute cost and gross margin', async () => {
     const doc = await served(PERSONAS.member);
     expect(cards(doc)).toEqual([
-      'featured-metric', 'trend-chart',
-      'metric-tile:Customers', 'metric-tile:Tokens served', 'metric-tile:Requests',
-      'metric-tile:Days inside the band', 'metric-tile:Compute in use',
-      'column-chart', 'trend-chart',
-      'column-chart', 'composition-bar',
+      'metric-tile:Customers', 'metric-tile:Tokens served', 'metric-tile:Requests', 'metric-tile:Services operational', 'metric-tile:Days inside the band', 'metric-tile:Compute in use', 'column-chart',
     ]);
   });
 });
@@ -155,14 +143,14 @@ describe("Home's nine parts, in order, from the sample", () => {
 describe('Home holds with more in it, by its stated rules', () => {
   it('reads the share that counts as concentration from the configuration', async () => {
     cfg.share = 0.13;
-    const known = lines(part(await served(PERSONAS.owner), 'Worth knowing across the company'));
+    const known = lines(part(await served(PERSONAS.owner), 'Worth knowing'));
     expect(known).toHaveLength(3);
     for (const li of known) expect(li.textContent).not.toMatch(/Northwind Labs/);
   });
 
   it('keeps worth knowing to four lines when many customers are over the share', async () => {
     cfg.share = 0.001;
-    const known = lines(part(await served(PERSONAS.owner), 'Worth knowing across the company'));
+    const known = lines(part(await served(PERSONAS.owner), 'Worth knowing'));
     expect(known.length).toBeLessThanOrEqual(4);
     // The largest is the one named.
     expect(known.some((li) => /Northwind Labs/.test(li.textContent ?? ''))).toBe(true);
@@ -197,18 +185,17 @@ describe("Home's states", () => {
     const doc = await served(PERSONAS.owner);
     expect(doc.querySelectorAll('h1')).toHaveLength(1);
     expect(doc.body.textContent).toMatch(/no requests (have arrived|yet)|nothing has arrived/i);
-    expect(cards(doc)).not.toContain('featured-metric');
+    expect(doc.querySelector('[data-tile]')).toBeNull();
   });
 
   it('partial: a read that failed leaves its part saying so, and the rest stands', async () => {
-    store.fail.add('usage');
+    store.fail.add('compute');
     const doc = await served(PERSONAS.owner);
-    expect(cards(doc)).toContain('featured-metric');
-    expect(cards(doc)).not.toContain('composition-bar');
-    let card = titled(doc, 'What we sell').parentElement;
+    expect(doc.querySelector('[data-tile]')).toBeTruthy();
+    let card = titled(doc, 'Compute in use').parentElement;
     while (card && !/could not be read/i.test(card.textContent ?? '')) card = card.parentElement;
-    expect(card, 'the card that says so').toBeTruthy();
-    expect(card!.contains(doc.querySelector('[data-card="featured-metric"]'))).toBe(false);
-    expect(lines(part(doc, 'Worth knowing across the company')).length).toBeGreaterThan(0);
+    expect(card, 'the row that says so').toBeTruthy();
+    expect(card!.contains(doc.querySelector('[data-tile]'))).toBe(false);
+    expect(lines(part(doc, 'Worth knowing')).length).toBeGreaterThan(0);
   });
 });

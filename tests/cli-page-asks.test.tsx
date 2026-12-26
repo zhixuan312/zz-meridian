@@ -82,7 +82,8 @@ describe("each page's protagonist carries an Ask", () => {
     it(`${view.name}: the marked card carries an Ask`, async () => {
       const { container } = render(<Tooltip.Provider><ConsoleSurface ask={() => {}}>{await BODIES[view.name]()}</ConsoleSurface></Tooltip.Provider>);
       const marked = [...container.querySelectorAll<HTMLElement>('[data-protagonist]')];
-      await waitFor(() => expect(marked[0].querySelector('button[aria-label^="Ask: "]'), 'an Ask on the protagonist').toBeTruthy());
+      // The console draws no button: the card carries its question, and the assistant panel offers it.
+      await waitFor(() => expect(marked[0].querySelector('[data-ask]'), 'an Ask on the protagonist').toBeTruthy());
     });
   }
 });

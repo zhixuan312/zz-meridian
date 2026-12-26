@@ -395,34 +395,20 @@ describe('the page frame on a phone', () => {
     expect(within(detail.container).getAllByRole('button', { name: 'Resolve' })).toHaveLength(1);
   });
 
-  it('folds the summary to one line and opens it, with the sentence outside the button and a 44px target', () => {
+  it('draws no line under a finger, and no button to unfold one', () => {
     const sentence = 'The calls that reached the gateway, in the order the table shows them, newest first.';
-    render(<PageFrame name="Requests" title="Requests" description={sentence}>body</PageFrame>);
-    const open = screen.getByRole('button', { name: 'Show the whole summary' });
-    expect(open).toHaveAttribute('aria-expanded', 'false');
-    expect(open).not.toHaveTextContent(sentence);
-    expect(open.className).toContain('min-h-11');
-    expect(open.querySelector('svg')).not.toBeNull();
-    const folded = document.getElementById(open.getAttribute('aria-controls')!);
-    expect(folded).toHaveTextContent(sentence);
-    expect(folded!.parentElement).toBe(open.parentElement);
-    fireEvent.click(open);
-    expect(screen.getByRole('button', { name: 'Show one line' })).toHaveAttribute('aria-expanded', 'true');
-    expect(document.getElementById(open.getAttribute('aria-controls')!)).toHaveTextContent(sentence);
+    render(<PageFrame title="Requests" description={sentence}>body</PageFrame>);
+    expect(screen.queryByRole('button', { name: 'Show the whole summary' })).toBeNull();
+    const line = document.querySelector('[data-head-line]')!;
+    expect(line).toHaveTextContent(sentence);
+    expect(line.className).toContain('touch:hidden');
   });
 
-  it('keeps a link or control inside the summary pressable above the fold button', () => {
-    render(<PageFrame name="Requests" title="Requests" description={<>See <a href="/docs">the guide</a> for the full list.</>}>body</PageFrame>);
-    const open = screen.getByRole('button', { name: 'Show the whole summary' });
-    const sentence = document.getElementById(open.getAttribute('aria-controls')!)!;
-    const link = within(sentence).getByRole('link', { name: 'the guide' });
-    expect(open.contains(link)).toBe(false);
-    expect(sentence.contains(link)).toBe(true);
-    expect(sentence.className).toContain('pointer-events-none');
-    expect(sentence.className).toContain('[&_a]:pointer-events-auto');
-    expect(sentence.className).toContain('[&_button]:pointer-events-auto');
-    expect(sentence.className).toContain('relative z-10');
-    expect(open.className).toContain('z-0');
+  it('keeps a link inside the line, which is hidden under a finger', () => {
+    render(<PageFrame title="Requests" description={<>See <a href="/docs">the guide</a> for the full list.</>}>body</PageFrame>);
+    const line = document.querySelector<HTMLElement>('[data-head-line]')!;
+    expect(within(line).getByRole('link', { name: 'the guide' })).toBeTruthy();
+    expect(line.className).toContain('touch:hidden');
   });
 
   it('shows offline and update-ready on a desktop page with no freshness stamp', () => {

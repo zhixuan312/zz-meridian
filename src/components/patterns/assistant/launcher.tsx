@@ -24,7 +24,7 @@ export function AssistantLauncher({ open, onClick, onIntent, words }: { open: bo
         aria-expanded={open}
         data-open={open}
         data-assistant-launcher
-        className="press flex h-8 w-19 items-center justify-center gap-2 rounded-md border border-line-strong bg-surface text-sm font-medium text-ink shadow-control transition-colors duration-(--dur-hover) hover:bg-surface-sunk data-[open=true]:bg-surface-sunk"
+        className="press flex h-8 w-19 items-center justify-center gap-2 rounded-md border border-line-strong bg-surface text-sm font-medium text-ink shadow-control transition-[color,background-color,border-color,transform] duration-(--dur-hover) hover:bg-surface-sunk data-[open=true]:bg-surface-sunk"
       >
         <AgentMark size="sm" className="size-4 [&_svg]:size-2.5" />
         Ask

@@ -28,7 +28,6 @@ import { verificationOf } from '@/data/verification';
 import { ACTIVITY, DEMO_NOW, DEMO_UPDATED_AT, INCIDENTS, MODELS, SERVICES } from '@/system/fixtures/sample';
 import { COMPUTE, ENDPOINTS, USAGE } from '@/system/fixtures/company';
 import { RELEASES, RUNS, TICKETS } from '@/system/fixtures/sample-engineering';
-import { HomeBody } from '@/views/home';
 import { NowBody } from '@/views/now';
 import { nowContext } from '@/logic/now-context';
 import { nowData, type NowReads } from '@/logic/now-parts';
@@ -84,10 +83,10 @@ describe('Now names what could not be read, and only that', () => {
 describe("Home's What we sell names what could not be read", () => {
   it('blames the models when the models read failed and the usage was read', async () => {
     fail.names.add('models');
-    const { data } = await homeTool.read({ period: '30d' });
+    const { data, context } = await homeTool.read({ period: '30d' });
     expect(data.unread).toContain('the models');
     expect(data.unread).not.toContain('the usage by model');
-    const text = drawn(renderToStaticMarkup(<Tooltip.Provider><HomeBody {...data} /></Tooltip.Provider>));
+    const text = context.unknowns.join(' ');
     expect(text).toMatch(/The models could not be read/);
     expect(text).not.toMatch(/The usage by model could not be read/);
   });
@@ -95,9 +94,9 @@ describe("Home's What we sell names what could not be read", () => {
   it('names both when both failed', async () => {
     fail.names.add('models');
     fail.names.add('usage');
-    const { data } = await homeTool.read({ period: '30d' });
+    const { data, context } = await homeTool.read({ period: '30d' });
     expect(data.unread).toEqual(expect.arrayContaining(['the usage by model', 'the models']));
-    expect(drawn(renderToStaticMarkup(<Tooltip.Provider><HomeBody {...data} /></Tooltip.Provider>))).toMatch(/The usage by model and the models could not be read/);
+    expect(context.unknowns.join(' ')).toMatch(/The usage by model and the models could not be read/);
   });
 });
 

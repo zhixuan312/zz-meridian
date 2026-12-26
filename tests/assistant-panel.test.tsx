@@ -22,7 +22,7 @@ describe('the assistant in the shell', () => {
     // The launcher is a next/dynamic chunk, absent at first whatever the rule says: its module is loaded and the shell
     // given a turn to draw it, so a launcher drawn without the assistant would be there.
     await act(async () => { await import('@/components/patterns/assistant/launcher'); await new Promise((r) => setTimeout(r, 50)); });
-    expect(screen.queryByRole('button', { name: 'Assistant' })).toBeNull();
+    expect(screen.queryAllByRole('button', { name: 'Ask' })).toHaveLength(0);
     expect(document.querySelector('[data-assistant]')).toBeNull();
   });
 
@@ -31,7 +31,7 @@ describe('the assistant in the shell', () => {
     expect(document.querySelector('[data-assistant]')).toBeNull();
     // The assistant's code loads on demand (next/dynamic), so the launcher arrives a moment after the shell.
     // On a loaded machine the import can take longer than waitFor's default second; the test is about the panel, not the clock.
-    fireEvent.click(await screen.findByRole('button', { name: 'Assistant' }, { timeout: 10_000 }));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Ask' }, { timeout: 10_000 }))[0]);
     await waitFor(() => expect(document.querySelector('[data-assistant]')).not.toBeNull(), { timeout: 10_000 });
     const panel = document.querySelector('[data-assistant]') as HTMLElement;
     const send = within(panel).getByRole('button', { name: /send/i });

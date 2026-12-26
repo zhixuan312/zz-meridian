@@ -164,7 +164,8 @@ describe('the Customers page', () => {
     const every = (await collection('customers').query({})).rows as Row[];
     const staying = every.filter((c) => c.status !== 'left').length;
     const { container } = render(<Tooltip.Provider><CustomersView rows={(every as never[]).map(customerRow)} /></Tooltip.Provider>);
-    expect(container.textContent).toContain(`${staying} of ${staying}`);
+    // Nothing is filtered, so the count is one figure and not "N of M".
+    expect(container.querySelector('[data-count]')!.textContent).toBe(String(staying));
     // The status filter offers them: opened, its list holds Left beside the three statuses of a customer that has not.
     fireEvent.click(screen.getByRole('combobox', { name: 'Status' }));
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['All', 'Active', 'Trial', 'Past due', 'Left']);

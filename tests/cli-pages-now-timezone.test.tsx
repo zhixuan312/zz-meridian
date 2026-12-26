@@ -18,14 +18,21 @@ vi.mock('@/app.config', async (orig) => {
   return { ...real, app: { ...real.app, timezone: 'Asia/Singapore' } };
 });
 
+import { contextText } from '@/lib/shared-context';
 import { NowBody } from '@/views/now';
+import { nowContext } from '@/logic/now-context';
 import { nowTool } from '@/logic/tools';
 
 describe("Now names the product's reporting timezone wherever it names a zone", () => {
-  it('in the verification runs a day, never UTC', async () => {
+  it('in the context and on the page, never UTC', async () => {
     const { data } = await nowTool.read({});
     const { container } = render(<Tooltip.Provider><NowBody {...data} /></Tooltip.Provider>);
-    expect(container.textContent).toMatch(/The last 30 complete days(, and today so far)?, Asia\/Singapore/);
+    const context = contextText(nowContext(data));
+    expect(context).toMatch(/Asia\/Singapore/);
+    expect(context).not.toMatch(/UTC/);
+    // A ticket's title is what its reporter wrote, and one of the sample's names UTC: the page's own words are read without the tickets.
+    for (const ticket of container.querySelectorAll('a[href^="/operations-tickets"]')) ticket.remove();
+    expect(container.textContent).toMatch(/Days inside the band/);
     expect(container.textContent).not.toMatch(/UTC/);
   });
 });

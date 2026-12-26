@@ -42,6 +42,8 @@ describe('a column chart: its values at rest', () => {
   });
 
   it('formats them as the chart formats', () => {
+    // Values stand at rest only when every one fits whole, and these are long.
+    size.width = 960;
     const { container } = render(<ColumnChart label="Errors per day" columns={week.map((c) => ({ ...c, value: c.value * 100 }))} format={(n) => `${n.toLocaleString('en-US')} errors`} />);
     expect(column(container, 'd6').querySelector('[data-value]')).toHaveTextContent('7,000 errors');
   });
