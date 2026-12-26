@@ -8,7 +8,7 @@ Status: beta
 
 1. **Container**: `surface`, 1px `line` border, `radius-lg` 16px, `shadow-card`.
 2. **Top edge**: a 1px `highlight-top` line inset 12px from each side. Transparent in both themes: a card is flat paper.
-3. **Header** (`CardHeader`, optional): title, an optional description under it, actions on the right.
+3. **Header** (`CardHeader`, optional): title and actions on the right. A description waits behind the title: at rest nothing is drawn for it, and a press on the title shows it in the tooltip's panel.
 4. **Body** (`CardBody`): the content; `flush` removes the padding for a list or table that runs edge to edge, and a `Table` as its first child is then clipped by the body with its header row's top border dropped — the card's edge is the table's edge, with no second line under it and no square corner over the card's rounded one. A second table in the same body keeps its top border.
 5. **Footer** (`CardFooter`, optional): a quiet band with a hairline above: a link to the full view, a caption.
 
@@ -26,7 +26,7 @@ Status: beta
 | Part | Spec |
 |---|---|
 | Padding | `card-pad` 24px (16px compact), on all sides of the body |
-| Header | top `card-pad` minus 4px; title `t-card` 16px/600; description `t-caption` 12px `ink-3`, 4px under the title |
+| Header | top `card-pad` minus 4px; title `t-card` 16px/600 |
 | Body | 12px under the header |
 | Footer | 12px vertical, `card-pad` horizontal, `text-sm` 13px `ink-2` |
 | Radius | `radius-lg` 16px; anything nested inside steps down to `radius-md` 10px |
@@ -39,6 +39,8 @@ A card never sets its own outer margin: the row's gap places it. Cards in one ro
 |---|---|
 | Rest | as above |
 | Title cut | a header without `wrap` keeps its title to one line and cuts it with an ellipsis where it has no room; a title that is plain text carries its whole text as the heading's `title` |
+| Description at rest | the title alone; no mark and no line |
+| Description open | after a press on the title (pointer, finger, Enter or Space), the panel above it; a second press, Escape or focus leaving closes it. Hover underlines the title and opens nothing |
 | Hover (interactive only) | border `line-strong`, shadow `shadow-raise`, over `dur-enter` |
 | Focus (interactive only) | the 2px `accent` focus ring of the link that wraps the card |
 | Loading | the same card holding Skeletons in the shape of its content |
@@ -48,6 +50,8 @@ A card never sets its own outer margin: the row's gap places it. Cards in one ro
 ## Behaviour
 
 A card is not interactive unless it is one link; then the whole card is the target and nothing inside it is a second control. `interactive` only draws the hover: the caller wraps the card in its link (`<Link href="/customers/northwind" className="block rounded-lg"><Card interactive>…</Card></Link>`).
+
+A header given a `description` draws its title as a button (see the Tooltip's card, A part's description); without one the title is plain text. Do not put such a title inside a link.
 
 A header's title is one line unless the header takes `wrap`. Where a narrow column or the actions beside it leave it no room, it is cut with an ellipsis, and a title that is plain text carries its whole text as the heading's `title`, so a pointer reads it and the audit finds the cut held. A title built of elements gets no `title`: keep it short enough not to be cut, or pass `wrap`. Pass `wrap` whenever the title must be read whole, on a phone as much as at 1440px: a title the reader has to hover for is a label, not the point of the card.
 
@@ -65,13 +69,13 @@ A card is the unit an agent is asked about: on the embed surface a card's header
 
 - A card with a title is a region of its page: the title is an `h2` (`t-card`) so headings outline the page.
 - A cut title's whole text is its `title`, for a pointer. A screen reader reads the heading's own text, which is whole however it is drawn.
-- Contrast (light, meridian): title `ink` on `surface` 17.93:1; description `ink-3` on `surface` 5.13:1.
+- Contrast (light, meridian): title `ink` on `surface` 17.93:1; the description is read in the tooltip's panel, `ink-inverse` on `surface-inverse` 17.4:1.
 - The border and the highlight are decorative; the title and spacing carry the grouping.
 
 ## Content
 
 - Title: a noun phrase, sentence case, no full stop: "Busiest endpoints", "Monthly quota".
-- Description: what the numbers count or over what time: "Requests in the period", "p95, last 24 hours".
+- Description, read when asked for: what the numbers count or over what time: "Requests in the period", "p95, last 24 hours".
 
 ## Do and do not
 

@@ -14,7 +14,7 @@ Status: beta
 6. **Caption** (optional): one sentence that makes the period's number concrete. It is about the period the kicker names, not about whichever point is being read.
 7. **Finding** (optional): one quiet line under the change and the caption: a neutral 8px dot and one fact the figure does not say ("21 of the last 30 days were above the average day of the 30 before"). The dot is neutral because a finding here is a fact, not a warning.
 8. **Chart**: a Trend chart at `fill` height, or a Column chart at `fill` height when the points are periods and not days. A Column chart is given an axis formatter (`axisFormat`, from `AXIS_FORMATTERS`), so its ticks read as a scale ("$75") while the figure above a column keeps its cents.
-9. **Foot** (optional): a band inside the lit surface, under the chart and divided from it by a hairline, as a Card's footer is. It holds a few supporting figures, a label over each, and one link.
+9. **Foot** (optional): a band inside the lit surface, under the chart and divided from it by a hairline, as a Card's footer is. It holds a few supporting figures, a label over each, and one link. A supporting figure drawn by `FootFigures` may take a `hint`: its label is then a button that shows how it is counted when pressed, and nothing else is drawn for it.
 
 ## Variants
 
@@ -86,11 +86,12 @@ As Metric tile: `value`, `points`, `delta`, `intent`, `format`, and `compare` fo
 | Two figures, narrow | One column, a hairline between the halves |
 | Loading | The card has none of its own: the page's loading state draws its shape, a Skeleton of the figure and the chart area (Home's `loading.tsx`) |
 
-The card has no hover, pressed or focus state of its own: its chart, its actions and the foot's link bring theirs.
+The card has no hover, pressed or focus state of its own: its chart, its actions, the foot's link and a foot label with a hint bring theirs.
 
 ## Behaviour
 
 - Pointing at the chart, or moving through it with the arrow keys, points the page's Meridian; the figure follows it and lets go when the chart does.
+- A `FootFigures` label with a `hint` shows it on a press (pointer, finger, Enter or Space) and hides it on a second press, Escape or focus leaving. Hover underlines it and opens nothing.
 - Nothing in the card measures itself in script. The two layouts of the two-figure form are CSS, so there is no first frame in the other layout.
 
 ## Surfaces

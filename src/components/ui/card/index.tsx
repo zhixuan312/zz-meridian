@@ -1,7 +1,7 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { Tooltip } from '@/components/ui/tooltip';
+import { DescribedTitle } from '@/components/ui/tooltip/described-title';
 import { cn } from '@/lib/cn';
 
 /**
@@ -24,26 +24,6 @@ export function Card({ className, interactive, ...rest }: HTMLAttributes<HTMLDiv
 }
 
 /**
- * What a part would explain about itself, kept off its face. A page's head carries one About entry (`AboutPage`), which
- * lists every note on the page by the name of the part it belongs to; the note itself is never drawn in place.
- */
-export function AboutNote({ name, touch, children }: { name: string; /** Listed only under a finger: under a pointer the page draws these words itself. */ touch?: boolean; children: ReactNode }) {
-  return <span hidden data-about={name} data-about-touch={touch ? '' : undefined}>{children}</span>;
-}
-
-/** One mark that holds what would otherwise be a sentence on a card's face: it shows on hover, on focus and on a press.
- *  A console page hides it (src/styles/v7.css): there the page's one About entry says what every mark would. */
-export function InfoMark({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <Tooltip content={children} toggle>
-      <button type="button" aria-label={`About ${label}`} className="hit grid size-5 place-items-center rounded-full text-ink-3 hover:bg-fill-hover hover:text-ink-2">
-        <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.3" /><path d="M8 7.2v3.8M8 5h.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
-      </button>
-    </Tooltip>
-  );
-}
-
-/**
  * A card's one link, to the page that holds all of what the card shows a part of. It ends the title row and reads
  * "All" on every card: the title beside it says of what, and `label` says so to a screen reader.
  */
@@ -55,7 +35,7 @@ export function CardLink({ href, label }: { href: string; label: string }) {
   );
 }
 
-/** A card's head: title and an optional line under it on the left, actions on the right. */
+/** A card's head: the title on the left, which shows the description when pressed, and actions on the right. */
 export function CardHeader({
   title,
   count,
@@ -80,6 +60,8 @@ export function CardHeader({
   // A title that may be cut keeps its whole text where a pointer reads it (issue #33). Only plain text can be repeated
   // as an attribute; a title built of elements is the caller's to keep short or to wrap.
   const whole = !wrap && typeof title === 'string' ? title : undefined;
+  // A phone's card is one column wide: its title wraps whole there instead of being cut.
+  const clip = wrap ? undefined : 'truncate max-lg:text-pretty max-lg:whitespace-normal';
   return (
     // The head wraps rather than squeezing the title to a sliver (issue #87). The title's box has a floor — the width it
     // needs to keep a word or two whole — and the actions never shrink, so when the two cannot share a line the actions
@@ -88,17 +70,14 @@ export function CardHeader({
     // 32px past its own box, over the controls.
     <div data-card-head className={cn('flex flex-wrap items-start gap-x-4 gap-y-2 px-(--card-pad) pt-[calc(var(--card-pad)-4px)]', divided ? 'border-b border-line pb-3.75' : 'pb-1', className)}>
       <div className="min-w-32 flex-1">
-        {/* The card's face holds its title and its content. A line that explains the card is a note for the page's About
-            entry on a console page; where no page head stands over the card (a guest in a host), it waits behind one mark
-            beside the title under a pointer and stays as a line under a finger. */}
+        {/* The card's face holds its title and its content: what explains the card waits behind the title. */}
         <div className="flex min-w-0 items-baseline gap-2">
-          {/* A phone's card is one column wide: its title wraps whole there instead of being cut. */}
-          <h2 title={whole} className={cn('t-card min-w-0', wrap ? 'text-pretty [overflow-wrap:anywhere]' : 'truncate max-lg:text-pretty max-lg:whitespace-normal')}>{title}</h2>
+          {/* With a description the cut is inside the title's button, so the heading itself clips nothing. */}
+          <h2 title={whole} className={cn('t-card min-w-0', !description && clip, wrap && 'text-pretty [overflow-wrap:anywhere]')}>
+            {description ? <DescribedTitle description={description} clip={clip}>{title}</DescribedTitle> : title}
+          </h2>
           {count !== undefined ? <span data-count className="t-num shrink-0 text-sm whitespace-nowrap text-ink-2">{count}</span> : null}
-          {description ? <span data-card-mark className="hidden shrink-0 self-center desk:inline-flex"><InfoMark label={typeof title === 'string' ? title : 'this card'}>{description}</InfoMark></span> : null}
         </div>
-        {description ? <p data-card-line className="t-caption mt-1 text-pretty desk:hidden">{description}</p> : null}
-        {description ? <AboutNote name={typeof title === 'string' ? title : 'This part'}>{description}</AboutNote> : null}
       </div>
       {actions ? <div className="-my-1 flex shrink-0 items-center gap-1.5">{actions}</div> : null}
     </div>

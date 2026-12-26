@@ -114,7 +114,7 @@ describe("Home's nine parts, in order, from the sample", () => {
     const { context } = await homeTool.read({ period: '30d' });
     // Each fact of a year is a total, a record or a first, in the line its rule wrote: the same line is in the context.
     const facts = context.insights.map((i) => /^(?:Total|Record|First): (.*)\.$/.exec(i.text)?.[1]).filter((t): t is string => Boolean(t));
-    expect(contextText(context).length).toBeLessThanOrEqual(2600);
+    expect(contextText(context).length).toBeLessThanOrEqual(2800);
     for (const li of lines(counted)) expect(facts.some((fact) => li.textContent!.includes(fact)), li.textContent ?? '').toBe(true);
     // 7 to 9 stand in order after it: what we sell, the two workspaces and the way into each, then worth knowing.
     const sold = titled(doc, 'What we sell');

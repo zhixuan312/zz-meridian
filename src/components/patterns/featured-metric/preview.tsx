@@ -12,7 +12,8 @@ import { ColumnChart } from '@/components/charts/column-chart';
 import { TrendChart } from '@/components/charts/trend-chart';
 import { AskAbout } from '@/components/patterns/ask-about';
 import { Plane, Specimen, State } from '@/system/specimen';
-import { FeaturedMetric, type FeaturedFigure } from '.';
+import { TOOLTIP_CONTENT } from '@/components/ui/tooltip';
+import { FeaturedMetric, FootFigures, type FeaturedFigure } from '.';
 
 const s = demoSeries('30d').current;
 const dates = s.map((d) => d.date);
@@ -208,6 +209,15 @@ export default function FeaturedMetricPreview() {
               </>
             }
           />
+        </State>
+      </Specimen>
+      <Specimen label="A foot figure with a hint" note="Nothing is drawn for it. A press on the label shows it; a second press, Escape or focus leaving hides it.">
+        <State label="Rest" className="w-full max-w-110">
+          <FootFigures figures={[{ label: 'Error rate', value: formatPercent(month.errorRate, 2), hint: 'Share of requests answered with a 5xx or a 429.' }]} />
+        </State>
+        <State label="Open" className="w-full max-w-110">
+          <div className={`w-fit ${TOOLTIP_CONTENT}`}>Share of requests answered with a 5xx or a 429.</div>
+          <FootFigures figures={[{ label: 'Error rate', value: formatPercent(month.errorRate, 2) }]} />
         </State>
       </Specimen>
       <Specimen label="Points that are weeks" note="points need not be days. compare says what the change is against, in the caller's words, and pointLabel names the pointed point, here a week by its Monday. Without pointLabel the pill gives the date.">

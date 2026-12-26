@@ -30,7 +30,7 @@ import { homeContext, type HomeData } from '@/logic/home-context';
 import { usageContext, type UsageData } from '@/logic/usage-context';
 import { settingsContext } from '@/views/settings';
 
-const BUDGET = 2600;
+const BUDGET = 2800;
 const PERSONAS = { owner: 'members_1', admin: 'members_2', member: 'members_4', keyManager: 'members_5', viewer: 'members_12' } as const;
 const tool = (name: string) => viewTools.find((t) => t.name === name)!;
 

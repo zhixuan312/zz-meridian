@@ -7,8 +7,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import * as appConfig from '@/app.config';
 import type { NavGroup } from '@/lib/app-contract';
 import { cn } from '@/lib/cn';
-import { AboutPage } from '@/components/patterns/about-page';
-import { AboutNote } from '@/components/ui/card';
 import { usePreferences } from '@/components/base/providers';
 import { ConsoleSurface } from '@/components/base/surface';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -487,9 +485,6 @@ export function PageFrame({
   const stamped = Boolean(meta) || !online || updateReady;
   const beside = (
     <div data-head-tools className={cn('flex flex-wrap items-center gap-2.5 desk:h-9 desk:shrink-0 desk:flex-nowrap', actions ? 'max-lg:w-full max-lg:flex-nowrap max-lg:justify-between' : 'max-lg:contents')}>
-      {/* The page's one About entry opens the head's cluster under a pointer: standing first, it moves nothing when a
-          part's note brings it in. Under a finger it is the page's last row. */}
-      <AboutPage words className="hidden desk:mr-1.5 desk:inline-block" />
       {stamped ? <div data-head-stamp className="mr-1.5 text-xs text-ink-3 max-lg:hidden"><StatusLine meta={meta} /></div> : null}
       {actions}
       {/* On a phone the main action stands in the head of the list it adds to (`usePagePrimary`); only a page with no such
@@ -529,9 +524,9 @@ export function PageFrame({
           <p aria-hidden className={cn('min-w-0 truncate text-sm font-semibold transition-[opacity,transform] duration-(--dur-enter) ease-out max-lg:hidden', stuck ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0')}>
             {name ?? title}
           </p>
-          {/* A phone's bar holds two controls and no more: Ask and the bell. The About entry is the page's last row there
-              (below), and every place Search lists is in More. A wide window under a finger keeps the mark and Search. */}
-          <div className="ml-auto flex items-center gap-1.5 desk:hidden"><AboutPage className="size-9 rounded-full border border-line-strong bg-surface/60 text-ink-2 shadow-control max-lg:hidden" />{tools}</div>
+          {/* A phone's bar holds two controls and no more: Ask and the bell. Every place Search lists is in More. A wide
+              window under a finger keeps Search. */}
+          <div className="ml-auto flex items-center gap-1.5 desk:hidden">{tools}</div>
         </div>
       </div>
       {/* Under a pointer Ask stands at the top right of the page, where its panel opens: at rest it ends the head's row,
@@ -555,8 +550,6 @@ export function PageFrame({
               <div className="max-lg:sr-only desk:col-start-1 desk:row-start-1 desk:min-w-0"><PageTitle ref={head} title={title} /></div>
               {/* A page headed by its name keeps one line under it: what the page answers, or a record's facts. */}
               {description ? <div data-head-line title={typeof description === 'string' ? description : undefined} className={cn(SENTENCE, 'desk:col-span-2 desk:row-start-2 desk:truncate', !back && 'touch:hidden')}>{description}</div> : null}
-              {/* Under a finger a list page's line is not drawn: the bar names the page, and the line is the first note of its About entry. */}
-              {description && !back && typeof description === 'string' ? <AboutNote name="This page" touch>{description}</AboutNote> : null}
             </div>
             <div className="touch:contents desk:col-start-2 desk:row-start-1">{beside}</div>
           </div>
@@ -578,10 +571,6 @@ export function PageFrame({
       </header>
       <div data-page-width={width} className={cn('safe-x w-full pb-16 max-lg:pb-[calc(8rem+var(--safe-bottom,0px))]', WIDTH[width])}>
         <PrimaryCtx.Provider value={primary ?? null}>{children}</PrimaryCtx.Provider>
-        {/* A phone's About entry: its own words, the page's last row, starting on the line the cards' words start on and
-            clear of the main action that floats at the right. A page whose parts left no note draws none, and the row
-            takes no room. */}
-        <div data-about-foot className="mt-2 flex pl-(--card-pad) empty:hidden lg:hidden"><AboutPage words className="hit h-11 text-ink-2" /></div>
       </div>
     </div>
   );

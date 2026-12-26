@@ -1,7 +1,7 @@
 'use client';
 
 
-import { Suspense, createContext, use, useCallback, useContext, useEffect, useState } from 'react';
+import { Suspense, createContext, use, useCallback, useContext, useEffect, useId, useState } from 'react';
 import { useShareView } from '@/components/base/use-share-view';
 import type { SharedContext } from '@/lib/shared-context';
 import { Lock, Moon, Monitor, Sun } from 'lucide-react';
@@ -96,6 +96,8 @@ function Workspace({ may, record, save }: { may: SettingsMay; record: WorkspaceV
   const [from, setFrom] = useState(record);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | undefined>();
+  const nameId = useId();
+  const nameErrorId = useId();
   // Only a person who may change the workspace, with somewhere to save it, has anything to save or discard; everyone
   // else reads the values as they are.
   const editable = may.workspaceUpdate && save !== undefined;
@@ -140,10 +142,10 @@ function Workspace({ may, record, save }: { may: SettingsMay; record: WorkspaceV
       readOnly={!editable}
     >
       {/* Every setting is one row: its name and one line on the left, its control or its value on the right. */}
-      <SettingRow label="Name" description="An invitation to join names it.">
+      <SettingRow label={<label htmlFor={nameId}>Name</label>} description="An invitation to join names it.">
         <div className="w-80 max-w-full">
-          <Input aria-label="Workspace name" aria-invalid={nameError ? true : undefined} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
-          {nameError ? <p role="alert" className="mt-1.5 text-xs text-critical-ink">{nameError}</p> : null}
+          <Input id={nameId} aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? nameErrorId : undefined} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
+          {nameError ? <p id={nameErrorId} role="alert" className="mt-1.5 text-xs text-critical-ink">{nameError}</p> : null}
         </div>
       </SettingRow>
       {/* The address is read and never typed here, so it is a value, whole and wrapping, and not a field that refuses input. */}

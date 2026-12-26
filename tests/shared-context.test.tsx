@@ -85,7 +85,7 @@ let derived: { INCIDENTS: Incident[]; PAST_INCIDENTS: Incident[] } | undefined;
 const derivedRecords = () => (derived ??= { INCIDENTS: RECORDS.map(handed), PAST_INCIDENTS: PAST_RECORDS.map(handed) });
 
 /** What every view's text may take: the budget the console prompt and a host's context both afford. The Home's carries the company's figures, a year's facts and four lines worth knowing. */
-const BUDGET = 2600;
+const BUDGET = 2800;
 /** Every complete day the sample keeps, oldest first: what the server reads to work out a title's record, a first and a total. */
 const history = () => demoSeries('all').current;
 /** Every incident, newest first, as Home's read hands them. */

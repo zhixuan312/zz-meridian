@@ -396,10 +396,6 @@
   [data-wall] .card .grid { padding-left: 0; padding-right: 0; padding-top: 0; }
 }
 
-/* One About entry a page. On a console page no card carries a mark or a line that explains it: each is a note the
-   head's entry lists (`AboutPage`). A guest in a host has no page head, so there the marks stay. */
-[data-scroll-region] :is([data-card-mark], [data-card-line], button[aria-label^="About "]) { display: none; }
-
 /* One head. Under a pointer every page's head is one height, so the first card stands on one line whatever page is
    open: the page's name with its controls, level with the sign in the side bar, and one line. No row stands above the name. */
 @media (pointer: fine) and (min-width: 1024px) {

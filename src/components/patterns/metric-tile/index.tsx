@@ -4,9 +4,9 @@ import type { CSSProperties, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { formatDate } from '@/lib/format-date';
 import { fitFigure, formatBy, splitFigure, type NumberFormat } from '@/lib/format';
-import { AboutNote, Card } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Delta, type DeltaFormat } from '@/components/ui/delta';
-import { Tooltip } from '@/components/ui/tooltip';
+import { DescribedTitle } from '@/components/ui/tooltip/described-title';
 import { Sparkline } from '@/components/charts/sparkline';
 import { useMeridianIndex, usePointMeridian } from '@/components/charts/meridian';
 import { StatusDot, TONE_WORD } from '@/components/ui/status-dot';
@@ -64,7 +64,7 @@ export function MetricTile({
   className,
 }: {
   label: string;
-  /** What the number counts, behind the info button beside the label. */
+  /** What the number counts: shown when the label is pressed. */
   hint?: string;
   /** The figure: a number, or a word for a categorical state ("Likely new", "On track"), shown as it is. */
   value: number | string;
@@ -164,15 +164,9 @@ export function MetricTile({
       <div className="flex items-center gap-2">
         {icon ? <span className="text-ink-3 [&_svg]:size-3.5">{icon}</span> : null}
         {/* A long label is cut, and keeps the whole of itself in its title, as the compact tile's does. */}
-        <h2 className="t-small min-w-0 flex-1 truncate font-medium text-ink-2" title={label}>{label}</h2>
-        {hint ? <AboutNote name={label}>{hint}</AboutNote> : null}
-        {hint ? (
-          <Tooltip content={hint} toggle>
-            <button type="button" aria-label={`About ${label}`} className="hit grid size-5 place-items-center rounded-full text-ink-3 hover:bg-fill-hover hover:text-ink-2">
-              <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.3" /><path d="M8 7.2v3.8M8 5h.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
-            </button>
-          </Tooltip>
-        ) : null}
+        <h2 className={cn('t-small min-w-0 flex-1 font-medium text-ink-2', !hint && 'truncate')} title={label}>
+          {hint ? <DescribedTitle description={hint} clip="truncate">{label}</DescribedTitle> : label}
+        </h2>
       </div>
       <div className="grid grid-cols-1">
         <div data-tile-body className="min-w-0">

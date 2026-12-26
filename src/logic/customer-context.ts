@@ -36,6 +36,8 @@ export const requestsOf = (name: string) => `/requests?q=${encodeURIComponent(na
 
 /** The days a customer's figures cover: what it paid and sent is of the last 30 complete days. */
 const CUSTOMER_DAYS = 30;
+/** What the week's requests are and what they are measured against: the page's tile and the context say the same. */
+export const WEEK_REQUESTS_HINT = 'Its requests over the last 7 complete days, against the 7 before, with its last 14 days as the shape.';
 /** How many of its requests in the sampled log its page shows, newest first. */
 export const LATEST = 5;
 
@@ -99,10 +101,17 @@ export function customerContext(data: CustomerData): SharedContext {
   const busiest = busiestOf(c, now);
   const endpoints = endpointsOf(c);
   const evidence = requestsOf(c.name);
+  const thisWeek = thisWeekOf(c);
+  const change = weekOf(c);
   const facts: Fact[] = [
     { label: 'Plan and status', value: `${c.plan}, ${standingOf(c).replace(/^./, (s) => s.toLowerCase())}` },
     { label: 'Owner on our side', value: c.owner },
     { label: 'Requests, last 30 days', value: formatCompact(c.requests) },
+    {
+      label: 'Requests, last 7 days',
+      value: thisWeek === null ? '—' : `${formatCompact(thisWeek)}${change === null ? '' : `, ${change > 0 ? '+' : change < 0 ? '−' : ''}${formatPercent(Math.abs(change), 1)} vs the week before`}`,
+      definition: WEEK_REQUESTS_HINT,
+    },
     {
       label: 'Revenue, last 30 days',
       value: share === null ? formatCost(c.revenue) : `${formatCost(c.revenue)}, ${formatPercent(share, 1)} of the product's revenue over the same days`,
@@ -122,7 +131,6 @@ export function customerContext(data: CustomerData): SharedContext {
     { label: 'Customer since', value: formatDate(c.joined) },
     ...(latest ? [{ label: 'Its latest requests in the sampled log', value: latest.length ? `${latest.map((r) => r.id).join(', ')}, newest first: the latest ${latest.length} only, where the log holds more; explore_customer counts them all by status class` : 'none' }] : []),
   ];
-  const change = weekOf(c);
   // A title that states the week leaves this line to say what a week is; one that does not (a trial) leaves it the change.
   const stated = c.status === 'active' || c.status === 'past due';
   const insights: Insight[] = [

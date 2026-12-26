@@ -6,7 +6,7 @@ Status: beta
 
 ## Anatomy
 
-1. **Head**: a 14px icon, the label (`text-sm` 500, `ink-2`) and an optional info button whose tooltip says what the number counts. A label the tile cuts keeps the whole of itself in its title, in both sizes.
+1. **Head**: a 14px icon, the label (`text-sm` 500, `ink-2`). With a `hint` the label is a button that shows what the number counts; nothing else is drawn for it. A label the tile cuts keeps the whole of itself in its title, in both sizes.
 2. **Figure**: `t-figure` (32–42px, 600, −0.03em); the unit and the cents step down to half size in `ink-3`.
 3. **Change**: a Delta and "vs previous period" (on a tile too narrow for it the phrase wraps out of sight whole, rather than being cut to "vs previou…"; a screen reader still reads it), or the day the Meridian points at, followed by how it compares with what is usual ("2.7× usual", `ink-3`) when the tile has a `baseline`.
 4. **Finding** (optional): one line under the change, `text-xs` `ink-2` beside a status dot: what the period's figures say that the number does not. The dot is the finding's tone: the neutral dot (`ink-3`) for a fact ("The busiest day was 1 Oct, with 128K"), the `warning` dot for one that needs a look ("2.7× usual on 21 and 22 Sept"). The dot names that tone in words (`TONE_WORD`: "For information", "Needs attention"), since it is the only mark carrying it. Computed by code, the same line both agents read. With a `day` it is a button (24px target, 44px on touch) that points the page's Meridian at that day; hover takes `ink` over `dur-hover`.
@@ -16,7 +16,7 @@ The compact size has four parts of its own, listed under Sizes.
 
 ## Composition
 
-Card, Delta, Status dot, Tooltip, Sparkline. Tiles sit in a `Row split="tiles"`, or stacked in the narrow cell of a `2/3` row beside a Featured metric. Compact tiles sit in a wall: a grid the page lays out, two across and four from 59rem of the wall's own width (826px), the first width at which each of four tiles has the 14rem its change needs beside its name, so eight are two rows on a desk and four on a phone. The wall stands in a card whose head says what the figure is, over which days and what the change is against.
+Card, Delta, Status dot, the Tooltip's part description, Sparkline. Tiles sit in a `Row split="tiles"`, or stacked in the narrow cell of a `2/3` row beside a Featured metric. Compact tiles sit in a wall: a grid the page lays out, two across and four from 59rem of the wall's own width (826px), the first width at which each of four tiles has the 14rem its change needs beside its name, so eight are two rows on a desk and four on a phone. The wall stands in a card whose head says what the figure is, over which days and what the change is against.
 
 ## Data
 
@@ -90,11 +90,12 @@ The step is the tile's, not its content's. A container query measures a content 
 | Compact, no `delta` | No change is drawn |
 | Compact, no `points` | No Sparkline; the tile closes 12px under the line |
 
-A tile has no hover, pressed or selected state of its own: only its info button and a finding with a day are controls. A compact tile has no control.
+A tile has no hover, pressed or selected state of its own: only a label with a hint and a finding with a day are controls. A compact tile has no control.
 
 ## Behaviour
 
-- The info button shows what the number counts, on hover, on focus and on a press.
+- A label with a `hint` shows what the number counts when pressed (pointer, finger, Enter or Space), and hides it on a second press, Escape or focus leaving. Hover underlines it and opens nothing. A tile that is wrapped in a link takes no hint.
+- The open state is the panel above the label; `aria-expanded` says so.
 - A finding with a `day` points the page's Meridian at that day when pressed, and the person's next pointer takes over. A day the Meridian does not hold is still drawn, and pressing it points at nothing.
 - Apart from a finding's day, a tile follows the Meridian and never sets it, and it follows only when its points are the page's.
 - A compact tile is read, not pressed: nothing in it answers a pointer or a key.
@@ -107,7 +108,7 @@ A tile has no hover, pressed or selected state of its own: only its info button 
 
 ## Agents
 
-A view's shared context carries each tile's value, its change with what it is measured against, and its `hint` as the figure's definition, so both agents read the words the info button shows (decision 0011). When the Meridian points at a day, the context says that day's figures. A finding's text is written once and is the same line in the context; its tone is how the page draws it and is not sent. A compact tile shows no hint, so the view that draws a wall puts each figure's definition in its context itself.
+A view's shared context carries each tile's value, its change with what it is measured against, and its `hint` as the figure's definition, so both agents read the words a press on the label shows (decision 0011). When the Meridian points at a day, the context says that day's figures. A finding's text is written once and is the same line in the context; its tone is how the page draws it and is not sent. A compact tile shows no hint, so the view that draws a wall puts each figure's definition in its context itself.
 
 ## Accessibility
 

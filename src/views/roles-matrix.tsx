@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Check } from 'lucide-react';
-import { AboutNote, CardHeader } from '@/components/ui/card';
+import { CardHeader } from '@/components/ui/card';
 import { ACTIONS, FEATURES } from '@/data/features';
 import { ADD_ONS, MAIN_ROLES, whoCan, type AddOn, type MainRole } from '@/data/roles';
 import type { ProtectedNeed } from '@/lib/collection';
@@ -9,7 +9,7 @@ import type { ProtectedNeed } from '@/lib/collection';
  * The Roles & access matrix: which role may reach each page and run each action, read off the same tables the gates
  * read. The columns, the rows and every tick are generated — no role is listed here and no grant is written here — so
  * the table a person reads and the answer a page gives cannot disagree: editing `src/data/roles.ts` or
- * `src/data/features.ts` edits this section. The legend's two sentences are the only prose.
+ * `src/data/features.ts` edits this section. The section's description is the only prose.
  */
 
 /** Every column, in the table's own order: the four main roles, then the add-ons. */
@@ -87,13 +87,6 @@ export const RolesMatrix = memo(function RolesMatrix() {
           </tbody>
         </table>
       </div>
-      {/* What the ticks mean and the rules that hold on top of them are notes for the page's About entry: a card's foot holds no prose. */}
-      <AboutNote name="A tick">
-        A column is ticked where its own grants satisfy the whole need. An add-on column is the add-on alone, and an add-on adds to a main role rather than replacing it: a member&apos;s grants are their role&apos;s plus every add-on they hold.
-      </AboutNote>
-      <AboutNote name="Member rules">
-        The member rules hold on top of this table: at least one active Owner must remain, nobody may change their own role or add-ons or suspend or remove themselves, and a person who may not change the workspace may not change or remove an Owner.
-      </AboutNote>
     </section>
   );
 });

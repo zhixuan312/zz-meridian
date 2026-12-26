@@ -4,6 +4,9 @@ import { Tooltip as T } from 'radix-ui';
 import { useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
+/** The panel's surface, ink, radius, size and shadow: a tooltip's, and a part description's (`described-title.tsx`). */
+export const TOOLTIP_CONTENT = 'max-w-64 rounded-sm bg-surface-inverse px-2 py-1.5 text-xs leading-snug text-ink-inverse shadow-overlay';
+
 /**
  * A short explanation under the pointer or on keyboard focus. Never holds an action, never the only place a fact lives.
  * `toggle` is for a trigger whose only job is the explanation (an info button): a press or a tap opens and closes it,
@@ -38,7 +41,7 @@ export function Tooltip({
           side={side}
           sideOffset={6}
           collisionPadding={8}
-          className={cn('float-in z-(--layer-tooltip) max-w-64 rounded-sm bg-surface-inverse px-2 py-1.5 text-xs leading-snug text-ink-inverse shadow-overlay', className)}
+          className={cn('float-in z-(--layer-tooltip)', TOOLTIP_CONTENT, className)}
         >
           {content}
         </T.Content>

@@ -8,6 +8,7 @@ import { formatDay } from '@/lib/format-date';
 import { Meridian } from '@/components/charts/meridian';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Specimen, State } from '@/system/specimen';
+import { TOOLTIP_CONTENT } from '@/components/ui/tooltip';
 import { MetricTile } from '.';
 
 const s = demoSeries('30d').current;
@@ -68,6 +69,13 @@ export default function MetricTilePreview() {
           <MetricTile label="Latency p95" icon={<Gauge />} value={294} delta={-0.014} intent="down" points={s.map((d) => d.p95)} format={formatDuration} />
           <MetricTile label="Revenue" icon={<CircleDollarSign />} value={298.43} delta={0.062} intent="neutral" points={s.map((d) => d.revenue)} format={formatCost} />
         </div>
+      </Specimen>
+      <Specimen label="A hint" note="Nothing is drawn for it. A press on the label shows it; a second press, Escape or focus leaving hides it.">
+        <State label="Rest" className="w-72"><MetricTile className="w-full" label="Requests" hint="Every API call that reached the gateway." value={2_943_120} format={formatCompact} /></State>
+        <State label="Open" className="w-72">
+          <div className={`w-fit ${TOOLTIP_CONTENT}`}>Every API call that reached the gateway.</div>
+          <MetricTile className="w-full" label="Requests" value={2_943_120} format={formatCompact} />
+        </State>
       </Specimen>
       <Specimen label="Extreme values" note="The largest figures the formatters print, in the same row: an exact count in the billions, an enterprise month of revenue, a slow p95 and a change of several hundred per cent.">
         <div className="grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-4">

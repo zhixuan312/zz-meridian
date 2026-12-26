@@ -134,8 +134,12 @@ function Columns({
   const gap = opens(n).filter((w) => width - left > w).length;
   // A column wide enough for a figure keeps its value above it at rest; a narrower one shows it when pointed at.
   const column = n ? (width - left - gap * (n - 1)) / n : 0;
+  /** A value as it reads; a period with no data reads the product's word, and "so far" with it while it is running. */
+  const value = useCallback((v: number | null, running = false) => (v === null ? (running ? `${noData} so far` : noData) : format(v)), [format, noData]);
+  // Each column's figure, formatted when the bars or the format change: the cursor's re-renders only read them.
+  const totals = useMemo(() => bars.map((b, i) => value(b.none ? null : b.total, i === soFar)), [bars, value, soFar]);
   // v4: a value at rest is shown only where every one of them fits its column whole; a figure is never cut to "$1.5…".
-  const rest = column >= Math.max(REST, ...bars.filter((b) => !b.none).map((b) => format(b.total).length * 8.6 + 4));
+  const rest = column >= Math.max(REST, ...totals.filter((_, i) => !bars[i].none).map((t) => t.length * 8.6 + 4));
   const dense = n > DENSE && !signed;
   // Past 30 columns a plain chart draws its bars as one path per fill inside an inline SVG, not a div a column: a chart
   // of fifty columns committed about three hundred layout objects in the frame a period switch lands in, and the browser
@@ -166,9 +170,6 @@ function Columns({
     });
     return { W, H, slot, neutral, hotPath };
   })();
-  /** A value as it reads; a period with no data reads the product's word, and "so far" with it while it is running. */
-  const value = useCallback((v: number | null, running = false) => (v === null ? (running ? `${noData} so far` : noData) : format(v)), [format, noData]);
-  const totalOf = useCallback((b: Bar, i: number) => value(b.none ? null : b.total, i === soFar), [value, soFar]);
   // Moving the cursor re-renders the chart, and no row of its table changes with it, so the rows are built once per data.
   const caption = `${label}${highlight && highlightLabel ? `. ${drawn ? 'Ringed' : 'Accented'}: ${highlightLabel}` : ''}${widened ? `. ${widened}` : ''}`;
   const table = useMemo(
@@ -180,12 +181,12 @@ function Columns({
           <tr key={b.key}>
             <th scope="row">{b.label}{i === soFar ? ', so far' : null}{b.est ? ', estimate' : null}</th>
             {drawn ? b.values.map((v, k) => <td key={drawn[k].key}>{value(v, b.none && i === soFar)}</td>) : null}
-            <td>{totalOf(b, i)}</td>
+            <td>{totals[i]}</td>
           </tr>
         ))}
       </tbody>
     </table> : null),
-    [settled, caption, drawn, bars, soFar, value, totalOf],
+    [settled, caption, drawn, bars, soFar, value, totals],
   );
 
   const at = active !== null && active >= 0 && active < n ? active : null;
@@ -196,8 +197,8 @@ function Columns({
   // A period with no data says "so far" in its word, so the reading does not say it twice.
   const reading = on && at !== null
     ? on.none
-      ? `${on.label}: ${totalOf(on, at)}`
-      : `${on.label}: ${drawn ? `${drawn.map((p, k) => `${p.label} ${value(on.values[k])}`).join(', ')}, Total ${format(on.total)}` : format(on.total)}${at === soFar ? ', so far' : ''}${on.est ? ', estimate' : ''}`
+      ? `${on.label}: ${totals[at]}`
+      : `${on.label}: ${drawn ? `${drawn.map((p, k) => `${p.label} ${value(on.values[k])}`).join(', ')}, Total ${totals[at]}` : totals[at]}${at === soFar ? ', so far' : ''}${on.est ? ', estimate' : ''}`
     : null;
 
   return (
@@ -265,7 +266,7 @@ function Columns({
               const tip = pointed && !drawn;
               // At rest a label is held to its column. A running period with no data whose words do not fit says "So far",
               // never "No data…" cut mid-word; the tooltip, the readout, the announcement and the table say it whole (#71).
-              const full = totalOf(b, i);
+              const full = totals[i];
               const text = !tip && b.none && unfinished && full.length * CH > column ? 'So far' : full;
               const plainFill = !b.none && !drawn && !unfinished;
               const valueLabel = rest || pointed ? (
@@ -413,7 +414,7 @@ function Columns({
             ))}
             <p className="mt-1 flex items-center gap-2 border-t border-line pt-1 text-xs leading-6">
               <span className="text-ink-2">Total</span>
-              <span className="t-num ml-auto pl-4 font-semibold text-ink">{totalOf(on, at)}</span>
+              <span className="t-num ml-auto pl-4 font-semibold text-ink">{totals[at]}</span>
             </p>
           </Readout>
         ) : null}

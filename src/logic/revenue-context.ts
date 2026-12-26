@@ -217,8 +217,8 @@ export function revenueContext(data: RevenueData, order: WallOrder = 'largest'):
   if (days) {
     const r = days.revenue;
     facts.push({ label: M.revenue.label, value: formatCost(r.value), change: change(r.value, r.previous, period), definition: M.revenue.hint });
-    if (data.history) facts.push({ label: M.yearAgo.label, value: days.yearAgo ? `${signed(days.yearAgo.change)} ${yearAgoWords(days.yearAgo, period)}` : yearAgoWords(null, period) });
-    if (days.best) facts.push({ label: M.best.label, value: `${formatCost(days.best.value)} on ${formatDate(days.best.date)}; ${days.best.inPeriod} of the ${days.best.of} best kept are in the period` });
+    if (data.history) facts.push({ label: M.yearAgo.label, value: days.yearAgo ? `${signed(days.yearAgo.change)} ${yearAgoWords(days.yearAgo, period)}` : yearAgoWords(null, period), definition: M.yearAgo.hint });
+    if (days.best) facts.push({ label: M.best.label, value: `${formatCost(days.best.value)} on ${formatDate(days.best.date)}; ${days.best.inPeriod} of the ${days.best.of} best kept are in the period`, definition: M.best.hint });
     const whole = days.byPlan.reduce((s, p) => s + p.revenue, 0);
     facts.push({ label: M.whoPays.label, value: days.byPlan.map((p) => `${p.plan} ${costCompact(p.revenue)}, ${formatPercent(whole ? p.revenue / whole : 0, 1)}${c ? `, ${c.byPlan[p.plan]} ${plural(c.byPlan[p.plan], 'customer')}` : ''}`).join('; ') });
   }

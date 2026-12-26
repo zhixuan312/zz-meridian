@@ -4,8 +4,8 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { formatDate } from '@/lib/format-date';
 import { fitFigure, splitFigure } from '@/lib/format';
-import { AboutNote } from '@/components/ui/card';
 import { Delta } from '@/components/ui/delta';
+import { DescribedTitle } from '@/components/ui/tooltip/described-title';
 import { useMeridianIndex } from '@/components/charts/meridian';
 
 /** One figure of the card: what it is, its value, its change, the line that makes it concrete, one fact and its chart. */
@@ -71,10 +71,11 @@ export function FootFigures({ figures }: { figures: FootFigure[] }) {
     <dl data-cols="3" className="px-(--card-pad) touch:divide-y touch:divide-line">
       {figures.map((f) => (
         <div key={f.label} className="min-w-0 py-3.5">
-          <dt className="h-5 truncate text-sm leading-5 font-medium text-ink-2">{f.label}</dt>
+          <dt title={f.label} className={cn('h-5 text-sm leading-5 font-medium text-ink-2', !f.hint && 'truncate')}>
+            {f.hint ? <DescribedTitle description={f.hint} clip="truncate">{f.label}</DescribedTitle> : f.label}
+          </dt>
           <dd className="t-figure t-num mt-1.5 text-ink touch:text-xl touch:leading-7">{f.value}</dd>
           <dd className="mt-0.5 h-5 truncate text-xs leading-5 text-ink-3 @max-[56rem]:h-auto @max-[56rem]:overflow-visible @max-[56rem]:text-balance @max-[56rem]:whitespace-normal">{f.line}</dd>
-          {f.hint ? <AboutNote name={f.label}>{f.hint}</AboutNote> : null}
         </div>
       ))}
     </dl>

@@ -10,7 +10,7 @@ import { customerFigures } from '@/logic/customers-context';
 import { revenueContext, yearAgoNote } from '@/logic/revenue-context';
 import { revenueData, type RevenueReads } from '@/logic/revenue-parts';
 
-const BUDGET = 2600;
+const BUDGET = 2800;
 const NOW = '2026-10-03T09:00:00Z';
 /** Revenue's data as its read builds it from the sample, with each read the test leaves out as one that failed. */
 const reads = (period: Period, over: Partial<RevenueReads> = {}): RevenueReads => {

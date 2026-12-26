@@ -222,14 +222,14 @@ export function homeContext(data: HomeData, index: number | null = null): Shared
   }
   if (data.requests) facts.push({ label: M.requests.label, value: count(data.requests.value), change: change(data.requests.value, data.requests.previous, period), definition: M.requests.hint });
   if (data.grossMargin) facts.push({ label: M.grossMargin.label, value: pct(data.grossMargin.value), change: pointsChange(data.grossMargin.value, data.grossMargin.previous, period), definition: M.grossMargin.hint });
-  if (data.services) facts.push({ label: 'Services', value: `${data.services.operational} of ${data.services.of} operational${data.services.unwell ? `; ${data.services.unwell}` : ''}` });
+  if (data.services) facts.push({ label: 'Services', value: `${data.services.operational} of ${data.services.of} operational${data.services.unwell ? `; ${data.services.unwell}` : ''}`, definition: 'Each service\'s state now: neither degraded nor down.' });
   if (data.revenue) {
     const r = data.revenue;
     facts.push({ label: M.revenue.label, value: formatCost(r.value), change: change(r.value, r.previous, period), definition: M.revenue.hint });
     if (r.best) facts.push({ label: 'A day', value: `${formatCost(r.average)} of revenue; the best ${formatCost(r.best.value)} on ${formatDate(r.best.date)}` });
   }
   if (data.tokens) facts.push({ label: M.tokens.label, value: formatCompact(data.tokens.value), definition: M.tokens.hint });
-  if (data.band) facts.push({ label: M.band.label, value: data.band.text });
+  if (data.band) facts.push({ label: M.band.label, value: data.band.text, definition: M.band.hint });
   if (data.compute) {
     const k = data.compute;
     facts.push({ label: M.compute.label, value: `${pct(k.value)}${k.fullest ? `; the fullest ${k.fullest.region}, ${pct(k.fullest.value)}` : ''}`, definition: M.compute.hint });

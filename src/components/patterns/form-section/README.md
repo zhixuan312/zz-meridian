@@ -1,12 +1,12 @@
 # Form section
 
-A form section is a titled group of settings that saves on its own: its title and purpose on the left, its fields in a card on the right, and a save bar that appears the moment something changes.
+A form section is a titled group of settings that saves on its own: its title and purpose at the head of one card, its fields under them, and a save bar that appears the moment something changes.
 
 Status: beta
 
 ## Anatomy
 
-1. **Head**: the title (`t-card`) and one or two sentences (`t-small`, `ink-2`) saying what these settings change, for whom.
+1. **Head**: a row with the title (`t-card`) and its actions, and under the row one or two sentences (`t-caption`) saying what these settings change, for whom. The description is drawn in every tone: it is an instruction.
 2. **Actions** (`actions`, optional): beside the title, at its end, on the title's row at every width, a phone's included; the description stands under the row. The same contract as a Card header's actions: on a settings page, Ask about, in the first section's.
 3. **Card**: the fields, 20px apart, in a `surface` card with a `line` border.
 4. **Error banner** (when a save needs attention): a critical Banner above the fields. It does not claim the save failed: a missing response can follow a committed change.
@@ -30,8 +30,8 @@ Status: beta
 
 | Part | Spec |
 |---|---|
-| Layout | Two columns from 48rem of section width: 15rem head, the card fills up to `field-width`; one column below |
-| Gap | 40px between the columns, 20px between head and card when stacked |
+| Layout | One card: the head, then the fields, at every width |
+| Head | `card-pad` at the sides, `card-pad` minus 4px above; the description 4px under the title's row |
 | Actions | 16px from the title, at the top of its row; controls 6px apart, as a Card header's |
 | Card | `radius-lg` 16px, `card-pad` padding, `shadow-card` |
 | Save bar | `surface-raised` at 90% with a backdrop blur, `line` top border, small buttons |
@@ -65,7 +65,7 @@ The section holds no values: the page owns them, compares them with its last con
 
 ## Surfaces
 
-- **Console**: two columns on a form page; the card stops at `field-width`, so a field never stretches across a wide screen.
+- **Console**: one card a section on a form page.
 - **Mobile**: one column; the save bar spans the width above the safe area.
 - **Embed**: not offered. Settings belong to the console; an agent proposes a setting change as a Proposal instead.
 
@@ -78,7 +78,7 @@ An agent never edits a form section. A change it wants (a rate limit, a notifica
 - A real `<form>` with a `fieldset`; disabling the fieldset disables every control at once and says so to assistive technology.
 - The save bar's buttons leave the tab order when the bar is closed.
 - The error banner has `role="alert"`.
-- Contrast (dark, meridian): head text `ink-2` 8.0:1; critical title `critical-ink` 9.5:1; primary label 4.73:1.
+- Contrast (dark, meridian): critical title `critical-ink` 9.5:1; primary label 4.73:1.
 
 ## Content
 

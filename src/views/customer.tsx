@@ -13,7 +13,7 @@ import { formatCompact, formatCost, formatPercent, plural } from '@/lib/format';
 import { dayOf, formatDate, formatDay } from '@/lib/format-date';
 import { requestColumns } from '@/system/sample-cells';
 import {
-  LATEST, busiestOf, customerContext, endpointsOf, requestsOf, shareOf, standingOf, thisWeekOf, titleOf, weekOf, type CustomerData,
+  LATEST, WEEK_REQUESTS_HINT, busiestOf, customerContext, endpointsOf, requestsOf, shareOf, standingOf, thisWeekOf, titleOf, weekOf, type CustomerData,
 } from '@/logic/customer-context';
 import { STATUS_TONE } from '@/logic/customers-context';
 import { Unread } from './unread';
@@ -86,7 +86,7 @@ function tiles(data: CustomerData) {
     <MetricTile
       key="requests"
       label="Requests"
-      hint="Its requests over the last 7 complete days, against the 7 before, with its last 14 days as the shape."
+      hint={WEEK_REQUESTS_HINT}
       value={week ?? '—'}
       format="compact"
       delta={week === null ? null : weekOf(c)}

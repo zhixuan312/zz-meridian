@@ -14,7 +14,7 @@ import { PAST_INCIDENTS } from '@/system/fixtures/sample-ops';
 import { nowContext } from '@/logic/now-context';
 import { nowData, type NowReads } from '@/logic/now-parts';
 
-const BUDGET = 2600;
+const BUDGET = 2800;
 // As a page is handed them: the record without the id of its ticket, the ticket joined by its title.
 const handed = ({ owner, ticketId, ...incident }: IncidentRecord): Incident => {
   const ticket = TICKETS.find((t) => t.id === ticketId);

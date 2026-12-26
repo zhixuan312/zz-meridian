@@ -1,7 +1,8 @@
 'use client';
 
 import { ArrowUpRight, MoreHorizontal } from 'lucide-react';
-import { Specimen, Plane } from '@/system/specimen';
+import { Specimen, State, Plane } from '@/system/specimen';
+import { TOOLTIP_CONTENT } from '@/components/ui/tooltip';
 import { IconButton } from '@/components/ui/icon-button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardBody, CardFooter, CardHeader } from '.';
@@ -30,6 +31,23 @@ export default function CardPreview() {
           </Card>
         </Plane>
       </Specimen>
+      <Specimen label="A description" note="Nothing is drawn for it. A press on the title shows it; a second press, Escape or focus leaving hides it." stack>
+        <Plane className="grid gap-4 sm:grid-cols-2">
+          <State label="Rest" className="w-full">
+            <Card className="w-full">
+              <CardHeader title="Monthly quota" description="Requests used this billing month" />
+              <CardBody><p className="t-figure t-num">8.2M</p></CardBody>
+            </Card>
+          </State>
+          <State label="Open" className="w-full">
+            <div className={`w-fit ${TOOLTIP_CONTENT}`}>Requests used this billing month</div>
+            <Card className="w-full">
+              <CardHeader title={<span className="underline underline-offset-2">Monthly quota</span>} />
+              <CardBody><p className="t-figure t-num">8.2M</p></CardBody>
+            </Card>
+          </State>
+        </Plane>
+      </Specimen>
       <Specimen label="Divided" note="A hairline under the head when the body is a list or table that runs edge to edge." stack>
         <Plane>
           <Card className="max-w-md">
@@ -49,14 +67,18 @@ export default function CardPreview() {
       </Specimen>
       <Specimen label="Title cut, and wrapped" note="Beside its actions a long title has no room. Without wrap it is one line cut with an ellipsis, its whole text the heading's title for a pointer; with wrap it takes the lines it needs." stack>
         <Plane className="grid gap-4 sm:grid-cols-2">
-          <Card>
-            <CardHeader title="Requests by region and by model, the last 30 complete days" description="Without wrap" actions={<IconButton size="sm" label="More actions" icon={<MoreHorizontal />} />} />
-            <CardBody><p className="t-figure t-num">4.8M</p></CardBody>
-          </Card>
-          <Card>
-            <CardHeader title="Requests by region and by model, the last 30 complete days" description="With wrap" wrap actions={<IconButton size="sm" label="More actions" icon={<MoreHorizontal />} />} />
-            <CardBody><p className="t-figure t-num">4.8M</p></CardBody>
-          </Card>
+          <State label="Without wrap" className="w-full">
+            <Card className="w-full">
+              <CardHeader title="Requests by region and by model, the last 30 complete days" actions={<IconButton size="sm" label="More actions" icon={<MoreHorizontal />} />} />
+              <CardBody><p className="t-figure t-num">4.8M</p></CardBody>
+            </Card>
+          </State>
+          <State label="With wrap" className="w-full">
+            <Card className="w-full">
+              <CardHeader title="Requests by region and by model, the last 30 complete days" wrap actions={<IconButton size="sm" label="More actions" icon={<MoreHorizontal />} />} />
+              <CardBody><p className="t-figure t-num">4.8M</p></CardBody>
+            </Card>
+          </State>
         </Plane>
       </Specimen>
       <Specimen label="Flush, a table first" note="A flush body clips a table that is its first child, and drops the header row's top border: the card's edge is the table's edge, with no second line under it and no square corner over the card's round one." stack>

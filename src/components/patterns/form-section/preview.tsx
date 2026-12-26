@@ -65,7 +65,7 @@ export default function FormSectionPreview() {
           <Switch label="Weekly digest" description="Every Monday." />
         </FormSection>
       </Specimen>
-      <Specimen label="Danger zone" stack>
+      <Specimen label="Danger zone" note="The description is drawn under the title in this tone as in every other." stack>
         <FormSection tone="critical" title="Danger zone" description="Deleting removes every key, log and chart. It cannot be undone.">
           <SettingRow label="Delete this workspace" description="API keys stop working at once.">
             <Button variant="primary">Delete workspace</Button>

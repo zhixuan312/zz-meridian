@@ -2,7 +2,7 @@
 
 import { Stack } from '@/components/base/shell';
 import { ShareContext } from '@/components/base/use-share-view';
-import { AboutNote, Card, CardHeader } from '@/components/ui/card';
+import { Card, CardHeader } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { TrendChart } from '@/components/charts/trend-chart';
 import { FeaturedMetric } from '@/components/patterns/featured-metric';
@@ -11,7 +11,6 @@ import { StatusList } from '@/components/patterns/status-list';
 import { SERVICE_NOUN } from '@/logic/service-facts';
 import { unpackServices, type PackedService } from '@/logic/summarise';
 import { AskAbout } from '@/components/patterns/ask-about';
-import { formatDateTime } from '@/lib/format-date';
 import { formatUptime, meanUptime, operationalShare, servicesContext, stripDates, type ServicesData } from '@/logic/services-context';
 import { Unread } from './unread';
 
@@ -30,10 +29,8 @@ const FLOOR = 0.7;
  * The page's protagonist, its one Featured metric: the uptime the title states, written as the title writes it, the
  * longest run as its finding, and the share of the services operational on each day of their strips, the last the day
  * in progress, drawn running. Its mark is a wrapper whose display is `contents`, so the stack's layout is unchanged.
- * `builtAt` is the moment the uptime answer was built from the service records, and the card states it, so an uptime
- * that was not rebuilt is never read as freshly worked out.
  */
-function Uptime({ services, end, builtAt }: { services: ServicesData['services']; end: Date; builtAt?: string | null }) {
+function Uptime({ services, end }: { services: ServicesData['services']; end: Date }) {
   const share = operationalShare(services);
   const n = share.length;
   // The strips end today: the dates count back from it.
@@ -41,7 +38,6 @@ function Uptime({ services, end, builtAt }: { services: ServicesData['services']
   return (
     <div data-protagonist="Uptime" className="contents">
       {/* The page's head states the page's one sentence, so the leading card holds the figure and its line and no sentence. */}
-      <AboutNote name="Uptime">{`The mean of ${services.length} services' uptime over their last ${n} days, today included.${builtAt ? ` Derived at ${formatDateTime(builtAt)} from each service's own days.` : ''}`}</AboutNote>
       <FeaturedMetric
         className="w-full"
         kicker={`Uptime · last ${n} days`}
@@ -79,11 +75,8 @@ function Incidents({ incidents, end }: { incidents: NonNullable<ServicesData['in
   );
 }
 
-/**
- * What the body draws: the page's data, and the moment the uptime answer was built from the service records — absent
- * when that answer could not be built, and the card then states no derivation rather than a made-up one.
- */
-export type ServicesBodyData = ServicesData & { builtAt?: string | null };
+/** What the body draws: the page's data. */
+export type ServicesBodyData = ServicesData;
 
 /**
  * The Services page's body: its Featured metric, the uptime over the services' days, then each service, the worst first and the rest in the team's
@@ -91,7 +84,7 @@ export type ServicesBodyData = ServicesData & { builtAt?: string | null };
  * yet one card says so and nothing else is drawn.
  */
 export function ServicesBody(data: ServicesBodyData) {
-  const { services, incidents, builtAt } = data;
+  const { services, incidents } = data;
   const end = new Date(data.now);
   if (!services.length) {
     return (
@@ -109,7 +102,7 @@ export function ServicesBody(data: ServicesBodyData) {
   return (
     <Stack>
       <ShareContext context={servicesContext(data)} />
-      <Uptime services={services} end={end} builtAt={builtAt} />
+      <Uptime services={services} end={end} />
       {/* v5: the services, then the incidents, each the page's width: beside each other the shorter stood half empty. */}
       <Card className="overflow-hidden">
         <CardHeader title={PARTS.services} description="The worst first, then in the order the team reads its stack: the state now, p95, every day's mark and how long each has run" divided />
@@ -121,6 +114,6 @@ export function ServicesBody(data: ServicesBodyData) {
 }
 
 /** The console route's body: the histories arrive packed, one character a day, and are unpacked here where the strips are drawn. */
-export function PackedServicesBody({ services, builtAt, ...rest }: Omit<ServicesBodyData, 'services'> & { services: PackedService[] }) {
-  return <ServicesBody services={unpackServices(services)} builtAt={builtAt} {...rest} />;
+export function PackedServicesBody({ services, ...rest }: Omit<ServicesBodyData, 'services'> & { services: PackedService[] }) {
+  return <ServicesBody services={unpackServices(services)} {...rest} />;
 }

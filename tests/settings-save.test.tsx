@@ -85,6 +85,16 @@ describe('saving the workspace in Settings', () => {
     expect(sent).toEqual([]);
     expect(toasts).toEqual([]);
   });
+
+  it('marks an emptied name invalid and describes it by the refusal, until a name is typed again', () => {
+    render(<SettingsBody may={may} workspace={record} save={async () => ({ ok: true })} />);
+    type('');
+    expect(name().getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(name().getAttribute('aria-describedby')!)!.textContent).toBe('Give the workspace a name: an invitation names it.');
+    type('Acme Staging');
+    expect(name().hasAttribute('aria-invalid')).toBe(false);
+    expect(name().hasAttribute('aria-describedby')).toBe(false);
+  });
 });
 
 describe('what the workspace record holds', () => {

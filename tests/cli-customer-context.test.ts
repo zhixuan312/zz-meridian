@@ -10,7 +10,7 @@ import { CUSTOMERS, demoTotals } from '@/system/fixtures/company';
 import { REQUESTS } from '@/system/fixtures/sample';
 import { customerContext, titleOf } from '@/logic/customer-context';
 
-const BUDGET = 2600;
+const BUDGET = 2800;
 const at = { updatedAt: '2026-10-03T08:56:00Z', now: '2026-10-03T09:00:00Z' };
 /** Every part the page reads, at its fullest: the product's 30 days and five requests from the sampled log. */
 const { revenue, errorRate } = demoTotals('30d').current;

@@ -33,6 +33,10 @@ const ROLES_DEFINITION = [...MAIN_ROLES, ...ADD_ONS].map((role) => {
   return `${role}: ${held.length ? held.join(', ') : 'reads the dashboards'}`;
 }).join('; ');
 
+/** What a tick in the roles table means, and the rules the member gate holds on top of it (`member-mutations.ts`). */
+const TICK = `The column's own grants cover the whole need; add-on ${ADD_ONS.join(', ')} adds to a main role.`;
+const MEMBER_RULES = `At least one active ${MAIN_ROLES[0]} must remain; nobody may change their own role or remove themselves.`;
+
 const count = <K extends string>(rows: Member[], key: (m: Member) => K) => Object.entries(rows.reduce<Record<string, number>>((a, m) => ({ ...a, [key(m)]: (a[key(m)] ?? 0) + 1 }), {})).map(([k, n]) => `${n} ${k}`).join(', ');
 
 export function membersContext(rows: Member[], now: string): SharedContext {
@@ -58,6 +62,8 @@ export function membersContext(rows: Member[], now: string): SharedContext {
     facts: [
       { label: 'Members', value: `${rows.length}: ${count(rows, (m) => m.status)}` },
       { label: 'Roles', value: count(rows, (m) => m.role), definition: ROLES_DEFINITION },
+      { label: 'A tick', value: TICK },
+      { label: 'Member rules', value: MEMBER_RULES },
       { label: 'Teams', value: count(rows, (m) => m.team) },
       { label: 'Everyone', value: listed(rows, (m) => `${m.name} (${roleLabel(m)}, ${m.team}, ${m.status.toLowerCase()}, ${m.lastActive ? `seen ${idle(m) === 0 ? 'today' : `${idle(m)}d ago`}` : 'never seen'})`, MORE, NAMED.everyone) },
     ],

@@ -5,15 +5,14 @@ import { Lock } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
-import { AboutNote } from '@/components/ui/card';
 import { useUnsavedChanges } from '@/components/base/shell';
 
 /** The title column and the card column, shared by the form and the layout-only variant. */
 const GRID = 'grid';
 
 /**
- * A titled group of settings that saves on its own. Its title and one sentence sit on the left, the fields in a card on
- * the right (stacked on narrow widths). With `onSave`, editing shows a save bar that stays in view until the change is
+ * A titled group of settings that saves on its own. A card holds its title, one sentence under it and the
+ * fields. With `onSave`, editing shows a save bar that stays in view until the change is
  * saved or discarded; without it, every control applies at once and the section says so. `tone="critical"` is the
  * danger zone. `actions` stand beside the title, on its row at every width: an Ask about, as on a card's head.
  *
@@ -111,13 +110,14 @@ export function FormSection({
     <>
     <div className="min-w-0">
       <div data-box className={cn('relative rounded-lg border bg-surface shadow-card', tone === 'critical' ? 'border-critical/30' : 'border-line', flush && 'has-[>[data-flush]:first-child]:overflow-hidden')}>
-        {/* The section's title is its card's own, as every card's is; what it explains is a note for the page's About entry. */}
-        <header data-card-head className="flex items-start gap-4 px-(--card-pad) pt-[calc(var(--card-pad)-4px)]">
-          <div className="min-w-0 flex-1">
-            <h2 className={cn('t-card min-w-0', tone === 'critical' && 'text-critical-ink')}>{title}</h2>
-            {description ? (tone === 'critical' ? <p className="t-caption mt-1 text-pretty">{description}</p> : <AboutNote name={typeof title === 'string' ? title : 'This section'}>{description}</AboutNote>) : null}
+        {/* The section's title is its card's own, as every card's is; its description is an instruction, so it is drawn
+            under the title's row, in every tone. */}
+        <header data-card-head className="px-(--card-pad) pt-[calc(var(--card-pad)-4px)]">
+          <div className="flex items-start gap-4">
+            <h2 className={cn('t-card min-w-0 flex-1', tone === 'critical' && 'text-critical-ink')}>{title}</h2>
+            {actions ? <div className="-my-1 flex shrink-0 items-center gap-1.5">{actions}</div> : null}
           </div>
-          {actions ? <div className="-my-1 flex shrink-0 items-center gap-1.5">{actions}</div> : null}
+          {description ? <p className="t-caption mt-1 text-pretty">{description}</p> : null}
         </header>
         {/* A fieldset in both forms, so read-only disables what the section holds with or without a <form> around it.
             Read-only is not unavailable: its values are what the reader came for, so they stay legible in ink-2.
