@@ -6,7 +6,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const jar = vi.hoisted(() => ({ value: undefined as string | undefined }));
 const store = vi.hoisted(() => ({ fail: new Set<string>(), empty: new Set<string>() }));
-const cfg = vi.hoisted(() => ({ nextPlanAt: undefined as number | undefined }));
 vi.mock('next/headers', () => ({
   cookies: async () => ({ get: (n: string) => (n === 'zz_meridian_view_as' && jar.value !== undefined ? { name: n, value: jar.value } : undefined), set: () => {} }),
   headers: async () => new Headers(),
@@ -31,11 +30,6 @@ vi.mock('@/data/read', async (orig) => {
     readAll: async (name: string, q?: unknown) => { refuse(name); return store.empty.has(name) ? { rows: [], observedAt: at() } : real.readAll(name, q as never); },
   };
 });
-// The share that puts a customer close to the next plan, as a test sets it; the product's own otherwise.
-vi.mock('@/app.config', async (orig) => {
-  const real = await orig<typeof import('@/app.config')>();
-  return { ...real, facts: { ...real.facts, get nextPlanAt() { return cfg.nextPlanAt ?? real.facts.nextPlanAt; } } };
-});
 // Each card the page draws marks where it stands; a tile marks its label too, since the tiles are told apart by it.
 const mark = vi.hoisted(() => async (real: Record<string, unknown>, name: string, card: string) => {
   const { createElement } = await import('react');
@@ -56,7 +50,7 @@ import { servedDocument } from './served';
 
 const OWNER = 'members_1';
 
-beforeEach(() => { jar.value = undefined; store.fail.clear(); store.empty.clear(); cfg.nextPlanAt = undefined; });
+beforeEach(() => { jar.value = undefined; store.fail.clear(); store.empty.clear(); });
 
 /** Revenue as it is served to a person, every boundary resolved. */
 async function served(period = '30d', id = OWNER): Promise<Document> {
@@ -78,15 +72,6 @@ function part(doc: Document, title: string, inner = 'ul, ol'): Element {
   expect(el, title).toBeTruthy();
   return el!;
 }
-const STAGES = ['On a trial', 'Starter', 'Scale', 'Enterprise'];
-/** The part titled "From a trial to Enterprise": out to the ancestor that holds the four stages' lists. */
-function ladder(doc: Document): Element {
-  let el = titled(doc, 'From a trial to Enterprise').parentElement;
-  while (el && !STAGES.every((s) => el!.querySelector(`ul[aria-label="${s}"]`))) el = el.parentElement;
-  expect(el, 'From a trial to Enterprise').toBeTruthy();
-  return el!;
-}
-const NEXT_PLAN = /(of what|already pays more than) the smallest (Starter|Scale|Enterprise) customer/;
 
 describe("Revenue's figures and customer links from the sample", () => {
   it('announces the period and the revenue it shows', async () => {

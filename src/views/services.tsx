@@ -11,7 +11,7 @@ import { StatusList } from '@/components/patterns/status-list';
 import { SERVICE_NOUN } from '@/logic/service-facts';
 import { unpackServices, type PackedService } from '@/logic/summarise';
 import { AskAbout } from '@/components/patterns/ask-about';
-import { formatUptime, meanUptime, operationalShare, servicesContext, stripDates, type ServicesData } from '@/logic/services-context';
+import { formatUptime, lastedOf, meanUptime, operationalShare, servicesContext, stripDates, type ServicesData } from '@/logic/services-context';
 import { Unread } from './unread';
 
 /** The page's two parts after its Featured metric, by the titles the page and its specification name them with. */
@@ -37,13 +37,15 @@ function Uptime({ services, end }: { services: ServicesData['services']; end: Da
   const dates = stripDates(n, end);
   return (
     <div data-protagonist="Uptime" className="contents">
-      {/* The page's head states the page's one sentence, so the leading card holds the figure and its line and no sentence. */}
+      {/* The page's head states the page's one sentence. The card's one caption stands because the line under an uptime
+          figure is not uptime, and nothing else on the face says so. */}
       <FeaturedMetric
         className="w-full"
         kicker={`Uptime · last ${n} days`}
         actions={<AskAbout question={`Which service is hurting uptime over the last ${n} days, and why?`} />}
         value={meanUptime(services)}
         format={formatUptime}
+        caption="The line is the share of the services operational each day."
       >
         {/* A line on a floored axis, not an area from zero: uptime lives between 86% and 100%, where an area's height
             says nothing a reader can use and its fill is the whole plot. Every value is still drawn. */}
@@ -63,15 +65,23 @@ function Incidents({ incidents, end }: { incidents: NonNullable<ServicesData['in
   const { open, resolved } = incidents;
   return (
     // v5: one card with its title inside: the open incidents, then the resolved ones as rows under a hairline.
-    <Card className="overflow-hidden">
-      <CardHeader title={PARTS.incidents} description="The open ones first, then the resolved, newest first" />
-      <div className="divide-y divide-line">
-        {open.map((i) => <IncidentCard key={i.id} incident={i} now={end} variant="bare" />)}
-        {open.length ? null : <p className="px-(--card-pad) py-3 text-sm text-ink-2">No incident is open.</p>}
-        {resolved.map((i) => <IncidentCard key={i.id} incident={i} now={end} variant="row" />)}
-        {resolved.length ? null : <p className="t-caption px-(--card-pad) py-3">No incident has been resolved yet.</p>}
-      </div>
-    </Card>
+    <section aria-label={PARTS.incidents}>
+      <Card className="overflow-hidden">
+        <CardHeader title={PARTS.incidents} description="The open ones first, then the resolved, newest first" />
+        <div className="divide-y divide-line">
+          {open.map((i) => (
+            <div key={i.id}>
+              {/* The margin takes back what the padding adds, so the line costs its own height and no more. */}
+              <p className="t-caption -mb-1 px-(--card-pad) pt-1">Open for <span className="t-num font-medium text-ink-2">{lastedOf(i, end)}</span> so far</p>
+              <IncidentCard incident={i} now={end} variant="bare" />
+            </div>
+          ))}
+          {open.length ? null : <p className="px-(--card-pad) py-3 text-sm text-ink-2">No incident is open.</p>}
+          {resolved.map((i) => <IncidentCard key={i.id} incident={i} now={end} variant="row" />)}
+          {resolved.length ? null : <p className="t-caption px-(--card-pad) py-3">No incident has been resolved yet.</p>}
+        </div>
+      </Card>
+    </section>
   );
 }
 

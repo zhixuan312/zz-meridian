@@ -25,15 +25,10 @@ export const REVENUE_METRICS = {
   whoPays: { label: 'Who pays', hint: 'Each plan\'s share of the period\'s revenue.' },
   byWindow: { label: 'Revenue a period, by plan' },
   wall: { label: 'Every customer, the last 14 days' },
-  ladder: { label: 'From a trial to Enterprise' },
   worth: { label: 'Worth a look' },
   sold: { label: 'What they buy', hint: 'The period\'s revenue by model.' },
   regions: { label: 'Where they are', hint: 'Requests by region over the last 30 complete days.' },
 } as const;
-
-/** The stages of the ladder, from a trial up: a customer on a trial is on its first, whatever its plan, and each other on its plan's. */
-export const STAGES = ['On a trial', 'Starter', 'Scale', 'Enterprise'] as const;
-export type Stage = (typeof STAGES)[number];
 
 /** The wall's three orders, Largest first: the one a page opens on. */
 export const WALL_ORDERS = [
@@ -45,18 +40,6 @@ export type WallOrder = (typeof WALL_ORDERS)[number]['value'];
 
 /** A customer as the wall draws it: its name, plan, what it paid in 30 days, this week against last and its 14 days. */
 export type WallTile = { id: string; name: string; plan: Plan; revenue: number; week: number | null; trend: number[] };
-/** A customer as its stage lists it, with the share it pays of what the next stage's smallest customer pays, when that share is `facts.nextPlanAt` or more. */
-export type LadderRow = { id: string; name: string; revenue: number; next: { stage: Stage; share: number } | null };
-
-/**
- * How close a customer is to the next plan, as its row in the ladder says it: the share it pays of what the next plan's
- * smallest customer pays, or, once it pays more, that it already does (a share in the thousands reads as an error).
- */
-export const nextPlanWords = ({ stage, share }: { stage: Stage; share: number }) =>
-  share > 1 ? `already pays more than the smallest ${stage} customer` : `pays ${formatPercent(share, 0)} of what the smallest ${stage} customer pays`;
-/** The same in the context's list: in full for a stage's first customer, the share or "more" for the next. */
-const nextPlanShort = ({ stage, share }: { stage: Stage; share: number }, first: boolean) =>
-  share > 1 ? (first ? `more than the smallest ${stage}` : 'more') : `${formatPercent(share, 0)}${first ? ` of the smallest ${stage}` : ''}`;
 /** A line worth a look; where it names a customer, the name as the line writes it and the customer's page. */
 export type WorthLine = { text: string; customer?: { name: string; href: string } };
 
@@ -100,11 +83,6 @@ export type RevenueData = {
     pastDue: { count: number; share: number };
     /** The eight each order picks, and how many of every customer sent more this week than last. */
     wall: { orders: Record<WallOrder, WallTile[]>; sentMore: number; of: number };
-    /**
-     * Each stage's two that paid the most (three when it holds exactly three), and what each other customer of it
-     * paid: the Bar list folds those into "N others", summed. `line` counts who joined, moved up and left.
-     */
-    ladder: { stages: { label: Stage; shown: LadderRow[]; others: number[] }[]; line: string };
     worth: WorthLine[];
   } | null;
   /** What they buy: the period's revenue by model. */
@@ -204,7 +182,7 @@ const weekWords = (w: number | null) => (w === null ? 'no week before' : signed(
 /**
  * Revenue's context for `data`, with the wall in `order`. It leads with the title, then each part's figures with their
  * units, changes, definitions and windows, then the lines worth a look. It carries neither the windows of revenue a
- * period by plan, nor the wall's orders not chosen, nor the customers a stage folds.
+ * period by plan, nor the wall's orders not chosen.
  */
 export function revenueContext(data: RevenueData, order: WallOrder = 'largest'): SharedContext {
   const { period, days, customers: c } = data;
@@ -226,10 +204,6 @@ export function revenueContext(data: RevenueData, order: WallOrder = 'largest'):
     facts.push({ label: M.pastDue.label, value: `${c.pastDue.count}, ${formatPercent(c.pastDue.share, 1)} of the revenue of the last 30 days`, definition: M.pastDue.hint });
     const shown = WALL_ORDERS.find((o) => o.value === order)!.label.toLowerCase();
     facts.push({ label: M.wall.label, value: `${c.wall.sentMore} of ${c.wall.of} sent more this week than last; ${shown}: ${c.wall.orders[order].map((t) => `${t.name} ${costCompact(t.revenue)} ${weekWords(t.week)}`).join(', ')}` });
-    facts.push({
-      label: M.ladder.label,
-      value: `${c.ladder.stages.map((s) => `${s.label} ${s.shown.length + s.others.length}: ${s.shown.map((x, i) => `${x.name} ${costCompact(x.revenue)}${x.next ? ` (${nextPlanShort(x.next, !i)})` : ''}`).join(', ')}${s.others.length ? ` and ${s.others.length} others` : ''}`).join('; ')}. ${c.ladder.line}`,
-    });
   }
   if (data.sold) facts.push({ label: M.sold.label, value: data.sold.map((m) => `${m.label} ${costCompact(m.value)}`).join(', ') });
   if (data.regions) facts.push({ label: M.regions.label, value: data.regions.map((r) => `${r.label} ${formatCompact(r.value)}`).join(', '), definition: M.regions.hint });

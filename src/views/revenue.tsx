@@ -105,7 +105,7 @@ function WhoPays({ data }: { data: RevenueData }) {
   const total = days ? days.byPlan.reduce((n, p) => n + p.revenue, 0) : 0;
   return (
     <Card>
-      <CardHeader title={M.whoPays.label} description={`${PERIOD_LABEL[data.period]}: revenue by the plan of who paid, with how many customers each plan has`} />
+      <CardHeader title={M.whoPays.label} description={`${PERIOD_LABEL[data.period]}: revenue by the plan of who paid, with how many customers each plan has, trials included`} />
       <CardBody>
         {days?.series.length && total > 0 ? (
           <CompositionBar label="Revenue by plan" format={costCompact} stacked rows parts={days.byPlan.map((p) => ({ label: customers ? `${p.plan} · ${customers.byPlan[p.plan]}` : p.plan, value: p.revenue }))} />
@@ -119,11 +119,12 @@ function WhoPays({ data }: { data: RevenueData }) {
 
 /** What they buy: the period's revenue by the model bought, the largest first. */
 function Sold({ data }: { data: RevenueData }) {
+  if (!data.sold) return <Unread title={M.sold.label} what={['the usage by model', 'the models'].filter((n) => data.unread.includes(n)).join(' and ')} />;
   return (
     <Card>
       <CardHeader title={M.sold.label} description={`${PERIOD_LABEL[data.period]}: revenue by the model bought`} />
       <CardBody>
-        {data.sold ? <BarList label="Revenue by model" format={costCompact} items={data.sold.map((m) => ({ key: m.key, label: m.label, value: m.value }))} /> : <p className="py-1 text-sm text-ink-2">The usage by model could not be read.</p>}
+        <BarList label="Revenue by model" format={costCompact} items={data.sold.map((m) => ({ key: m.key, label: m.label, value: m.value }))} />
       </CardBody>
     </Card>
   );
@@ -220,7 +221,7 @@ function WorthALook({ customers }: { customers: Customers }) {
 const isEmpty = (data: RevenueData) => data.days !== null && data.days.series.length === 0 && data.history?.count === 0 && data.customers !== null && data.customers.count === 0;
 
 /**
- * Revenue's eight parts, in order: the head is the page frame's, and the Featured metric leads the body. Each part draws what the read handed it and works
+ * Revenue's six parts, in order: the head is the page frame's, and the Featured metric leads the body. Each part draws what the read handed it and works
  * nothing out; a part whose read failed says so in its own place. The wall's order is the person's, and the context
  * follows it.
  */

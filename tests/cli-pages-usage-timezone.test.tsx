@@ -29,7 +29,7 @@ describe("Usage names the product's reporting timezone wherever it names a zone"
     const { data } = await usageTool.read({ period: '30d' });
     const { container } = render(<Tooltip.Provider><UsageBody {...data} /></Tooltip.Provider>);
     // The card's sentence shows when its title is pressed, outside the body's own container.
-    fireEvent.click(screen.getByRole('button', { name: 'When they come' }));
+    fireEvent.click(screen.getByRole('button', { name: 'When they come, last 30 days' }));
     expect(document.body.textContent).toMatch(/Every weekday summed, Asia\/Singapore, over the last 30 complete days/);
     fireEvent.click(screen.getByRole('radio', { name: 'By weekday and hour' }));
     expect(document.body.textContent).toMatch(/Each weekday and hour, Asia\/Singapore, over the last 30 complete days/);

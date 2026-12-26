@@ -97,7 +97,7 @@ describe("Usage's figures from the sample", () => {
     expect(facts.length).toBeLessThanOrEqual(3);
     for (const li of facts) expect(li.textContent).toMatch(/\d{2} [A-Z][a-z]{2,3} \d{4}/);
     // What is asked for: the three largest endpoints and the rest in one row.
-    const asked = [...part(doc, 'What is asked for', 'ul[aria-label]').querySelector('ul[aria-label]')!.children];
+    const asked = [...part(doc, 'What is asked for, last 30 days', 'ul[aria-label]').querySelector('ul[aria-label]')!.children];
     expect(asked).toHaveLength(4);
     expect(asked[3].textContent).toMatch(/4 others/);
   });

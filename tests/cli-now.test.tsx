@@ -178,7 +178,8 @@ describe('Now with one incident, several and none, and with more than eight serv
     const services = part(doc, 'Services, now', '[data-card="status-list"]');
     expect(cards(services)).toEqual(['status-list:4']);
     expect(services.textContent).toContain(SERVICES.find((s) => s.status !== 'operational')!.name);
-    expect(services.querySelector('a[href="/services"]')!.textContent).toContain(String(SERVICES.length + 4));
+    expect(services.querySelector('a[href="/services"]')!.getAttribute('aria-label')).toBe('All services');
+    expect(services.textContent).toContain(String(SERVICES.length + 4));
   });
 });
 

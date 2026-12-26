@@ -118,7 +118,7 @@ function AsksFor({ data }: { data: CustomerData }) {
   const endpoints = endpointsOf(data.customer);
   return (
     <Card>
-      <CardHeader title="What it asks for" description="Its requests by endpoint, over the last 30 complete days" />
+      <CardHeader title="What it asks for, last 30 days" count={formatCompact(data.customer.requests)} description="Its requests by endpoint, over the last 30 complete days" />
       <CardBody>
         {endpoints.length ? (
           <BarList label="Requests by endpoint" format={formatCompact} limit={4} items={endpoints.map(([route, n]) => ({ key: route, label: route, value: n }))} />

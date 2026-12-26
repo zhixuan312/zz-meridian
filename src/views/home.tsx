@@ -121,6 +121,7 @@ function HomeTile({ data }: { data: HomeData }) {
           description: `Revenue a day, ${formatDay(days[0].date)} to ${running ? 'today' : formatDay(days[days.length - 1].date)}: ${formatCost(r.value)} in all`,
         } : undefined}
       />
+      <AskPeriod period={period} what="revenue" onDay={(day) => `Why does revenue on ${day} look the way it does?`} />
     </div>
   );
 }

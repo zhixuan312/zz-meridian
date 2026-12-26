@@ -97,6 +97,7 @@ function Services({ data, end }: { data: NowData; end: Date }) {
     <Card className="overflow-hidden">
       <CardHeader
         title={P.services}
+        count={services.length}
         description={shown.length < services.length ? 'The services not operational, then the three that have run longest' : 'State now, the last 90 days, uptime and p95'}
         actions={<><AskAbout question="Which service needs attention now, and why?" /><CardLink href="/services" label="All services" /></>}
         divided

@@ -108,7 +108,7 @@ function WhenTheyCome({ figures }: { figures: UsageFigures }) {
   return (
     <Card>
       <CardHeader
-        title={P.when}
+        title={`${P.when}, last 30 days`}
         description={when === 'hour' ? `Every weekday summed, ${app.timezone}, over the last 30 complete days.${busiest ? ` The busiest hour is ${busiest.label}.` : ' No request was counted by hour in this window.'}` : `Each weekday and hour, ${app.timezone}, over the last 30 complete days, in five steps of equal count.`}
       />
       <CardBody className="flex flex-col gap-4">
@@ -127,7 +127,7 @@ function WhenTheyCome({ figures }: { figures: UsageFigures }) {
 function WhereFrom({ figures }: { figures: UsageFigures }) {
   return (
     <Card>
-      <CardHeader title={P.where} description="Requests by region, with median latency, over the last 30 complete days" />
+      <CardHeader title={`${P.where}, last 30 days`} description="Requests by region, with median latency, over the last 30 complete days" />
       <CardBody>
         <BarList label="Requests by region" format={formatCompact} items={figures.regions.map((r) => ({ key: r.label, label: <span className="font-mono text-xs">{r.label}</span>, value: r.value, meta: `p50 ${formatDuration(r.p50)}` }))} />
       </CardBody>
@@ -139,7 +139,7 @@ function WhereFrom({ figures }: { figures: UsageFigures }) {
 function Asked({ endpoints }: { endpoints: NonNullable<UsageData['endpoints']> }) {
   return (
     <Card>
-      <CardHeader title={P.asked} description="Requests by endpoint over the last 30 complete days" />
+      <CardHeader title={`${P.asked}, last 30 days`} description="Requests by endpoint over the last 30 complete days" />
       <CardBody>
         <BarList
           label="Requests by endpoint"
@@ -156,7 +156,7 @@ function Asked({ endpoints }: { endpoints: NonNullable<UsageData['endpoints']> }
 function Answered({ responses }: { responses: NonNullable<UsageData['responses']> }) {
   return (
     <Card>
-      <CardHeader title={P.answered} description="Responses by status class over the last 30 complete days" />
+      <CardHeader title={`${P.answered}, last 30 days`} description="Responses by status class over the last 30 complete days" />
       <CardBody>
         <CompositionBar label="Responses by status class" format={formatCompact} parts={responses.map((r) => ({ ...r, color: STATUS_COLOR[r.label as keyof typeof STATUS_COLOR] ?? 'neutral' }))} />
       </CardBody>

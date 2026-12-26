@@ -99,10 +99,10 @@ describe('what the assistant is told of Usage', () => {
     }
   });
 
-  it('claims no period for them on the page either', async () => {
+  it('claims the last 30 days for them on the page, not the selected period', async () => {
     const { data } = await usageTool.read({ period: '7d' });
     const { container } = render(<Tooltip.Provider><UsageBody {...data} /></Tooltip.Provider>);
     expect(container.textContent).not.toMatch(/summed over the period|Requests in the period/);
-    expect(container.textContent?.match(/over the last 30 complete days/g)?.length).toBe(4);
+    expect(container.textContent?.match(/last 30 days/g)?.length).toBe(4);
   });
 });

@@ -35,7 +35,7 @@ import RequestPage from '../app/(dashboard)/requests/[id]/page';
 import RevenuePage from '../app/(dashboard)/business/page';
 import HomePage from '../app/(dashboard)/(home)/page';
 import { readAll } from '@/data/read';
-import { formatCost, formatPercent } from '@/lib/format';
+import { formatCompact, formatCost, formatPercent } from '@/lib/format';
 import { customerFigures } from '@/logic/customers-context';
 import { NOT_FOUND } from '@/views/not-found';
 import type { CustomerRecord } from '@/data/sample';
@@ -88,6 +88,8 @@ describe("one customer's page", () => {
     // Why it is worth opening: its status, since when, its owner.
     const body = doc.querySelector('[data-page-width]')!;
     expect(body.textContent).toContain(c.owner);
+    // What it asks for states the 30-day total of its requests in its head.
+    expect(titled(doc, 'What it asks for, last 30 days').closest('[data-card-head]')!.querySelector('[data-count]')!.textContent).toBe(formatCompact(c.requests));
     // Its latest requests: the sampled log filtered to it, with the way to all of them.
     titled(doc, 'Its latest requests');
     expect(body.querySelector(`a[href="/requests?q=${encodeURIComponent(c.name)}"]`)).toBeTruthy();

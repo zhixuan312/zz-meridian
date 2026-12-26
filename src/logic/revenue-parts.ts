@@ -16,24 +16,18 @@ import { PERIOD_DAYS, type Period } from '@/lib/period';
 import type { Totals } from '@/lib/totals';
 import { customerFigures, kept, sentMore, week } from './customers-context';
 import { windowsOf } from './home-parts';
-import { STAGES, revenueHead, revenueLine, type LadderRow, type RevenueData, type Stage, type WallOrder, type WallTile, type WorthLine } from './revenue-context';
+import { revenueHead, revenueLine, type RevenueData, type WallOrder, type WallTile, type WorthLine } from './revenue-context';
 import { customerAddress } from './customer-context';
 
-/** How many tiles the wall holds, customers a stage names, best days a tile counts and lines worth a look. */
+/** How many tiles the wall holds, best days a tile counts and lines worth a look. */
 const WALL = 8;
-const NAMED = 2;
 const BEST = 10;
 const WORTH_LINES = 4;
-/** The days ahead a trial's end is worth a look within, and the complete days the ladder's moves are counted over. */
+/** The days ahead a trial's end is worth a look within. */
 const TRIAL_DAYS = 14;
-const MOVE_DAYS = 30;
 
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
 const cents = (n: number) => Math.round(n * 100) / 100;
-const RANK: Record<Plan, number> = { Starter: 0, Scale: 1, Enterprise: 2 };
-/** The stage a customer stands on, and the stage above each. */
-const stageOf = (c: Pick<CustomerRecord, 'status' | 'plan'>): Stage => (c.status === 'trial' ? 'On a trial' : c.plan);
-const NEXT: Record<Stage, Stage | null> = { 'On a trial': 'Starter', Starter: 'Scale', Scale: 'Enterprise', Enterprise: null };
 
 /** What Revenue's read could read, each null when its read failed. */
 export type RevenueReads = {
@@ -86,39 +80,6 @@ function wallOf(counted: readonly CustomerRecord[]): Record<WallOrder, WallTile[
   const tiles = counted.map((c): WallTile => ({ id: c.id, name: c.name, plan: c.plan, revenue: c.revenue, week: week(c.trend), trend: c.trend }));
   const moved = (way: 1 | -1) => tiles.filter((t) => t.week !== null && t.week * way > 0).sort((a, b) => way * (b.week! - a.week!));
   return { largest: [...tiles].sort((a, b) => b.revenue - a.revenue).slice(0, WALL), fell: moved(-1).slice(0, WALL), growing: moved(1).slice(0, WALL) };
-}
-
-/**
- * The ladder: each stage's customers, the two that paid the most named and the rest handed as what each paid, and the
- * line counting who joined, who moved up a plan and who left over the last 30 complete days. A named customer's line
- * says what share it pays of what the next stage's smallest customer pays, once that share is `facts.nextPlanAt` or
- * more, read now: a product that changes it changes who is said to be close.
- */
-function ladderOf(rows: readonly CustomerRecord[], counted: readonly CustomerRecord[], today: string): NonNullable<RevenueData['customers']>['ladder'] {
-  const at = rules.nextPlanAt;
-  const members = new Map<Stage, CustomerRecord[]>(STAGES.map((s) => [s, counted.filter((c) => stageOf(c) === s).sort((a, b) => b.revenue - a.revenue)]));
-  const smallest = (s: Stage | null) => {
-    const paying = s ? members.get(s)!.filter((c) => c.revenue > 0) : [];
-    return paying.length ? paying.at(-1)!.revenue : null;
-  };
-  const stages = STAGES.map((label) => {
-    const all = members.get(label)!;
-    // A stage of exactly three names all three: the Bar list shows one row past its limit as itself.
-    const named = all.length === NAMED + 1 ? all : all.slice(0, NAMED);
-    const next = NEXT[label], floor = smallest(next);
-    const shown = named.map((c): LadderRow => {
-      const share = floor ? c.revenue / floor : 0;
-      return { id: c.id, name: c.name, revenue: c.revenue, next: next && floor && share >= at ? { stage: next, share } : null };
-    });
-    return { label, shown, others: all.slice(named.length).map((c) => c.revenue) };
-  });
-  const to = shiftDay(today, -1), from = shiftDay(to, -(MOVE_DAYS - 1));
-  const inside = (d: string | null) => d !== null && d >= from && d <= to;
-  const joined = counted.filter((c) => inside(c.joined)).length;
-  const movedUp = counted.filter((c) => inside(c.planSince) && c.previousPlan !== null && RANK[c.plan] > RANK[c.previousPlan]).length;
-  const left = rows.filter((c) => c.status === 'left' && inside(c.left)).length;
-  const counts = (n: number, did: string) => `${n || 'none'} ${did}`;
-  return { stages, line: `${counts(joined, 'joined')}, ${counts(movedUp, 'moved up')} and ${counts(left, 'left')} in the 30 days to ${formatDate(to)}` };
 }
 
 /**
@@ -185,7 +146,6 @@ export function revenueData(r: RevenueReads): RevenueData {
       byPlan: Object.fromEntries(PLANS.map((p) => [p, counted.filter((c) => c.plan === p).length])) as Record<Plan, number>,
       pastDue: { count: pastDue.length, share: revenue ? sum(pastDue.map((c) => c.revenue)) / revenue : 0 },
       wall: { orders: wallOf(counted), sentMore: counted.filter((c) => sentMore(c.trend)).length, of: counted.length },
-      ladder: ladderOf(r.customers, counted, today),
       worth: worthOf(counted, today),
     };
   }

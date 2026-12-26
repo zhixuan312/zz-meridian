@@ -39,7 +39,6 @@ describe("Revenue's context", () => {
     expect(fact('Past due')!.value).toMatch(new RegExp(`^${pastDue.length}, [\\d.]+% of the revenue of the last 30 days$`));
     expect(fact('Who pays')!.value).toMatch(/^Enterprise \$[\d.]+[KM], [\d.]+%, 24 customers; Scale /);
     expect(fact('Every customer, the last 14 days')!.value).toMatch(/^\d+ of \d+ sent more this week than last; largest: Northwind Labs /);
-    expect(fact('From a trial to Enterprise')!.value).toMatch(/14 joined, 1 moved up and none left in the 30 days to 02 Oct 2026$/);
   });
 
   it('leads with the title its page is headed by, then the record and the lines worth a look', () => {
