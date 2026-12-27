@@ -49,6 +49,26 @@ describe('what is refused before anything is read or written', () => {
   });
 });
 
+describe('a folder that is learned into again', () => {
+  const at = path.join(root, 'again'), quietly = async (...args: string[]) => { const log = vi.spyOn(console, 'log').mockImplementation((...a: unknown[]) => { printed += `${a.join(' ')}\n`; }); printed = ''; try { return await main(args); } finally { log.mockRestore(); } };
+  const deck = (folder: string) => { fs.mkdirSync(path.join(root, folder), { recursive: true }); return file(`${folder}/deck.pptx`, pptx()); };
+  it('keeps the files somebody put beside its typeface, and reads two files of one name as two', async () => {
+    const both = [deck('one'), deck('two')];
+    expect(await quietly(...both, '--out', at)).toBe(0);
+    fs.mkdirSync(path.join(at, 'fonts'), { recursive: true }); fs.writeFileSync(path.join(at, 'fonts/Licensed.woff2'), 'paid for');
+    expect(await quietly(...both, '--out', at)).toBe(0);
+    expect(fs.readFileSync(path.join(at, 'fonts/Licensed.woff2'), 'utf8')).toBe('paid for');
+    expect(fs.readdirSync(path.join(at, 'evidence')).filter((f) => f.endsWith('.json')).sort()).toEqual(['deck-2.json', 'deck.json']);
+    expect(printed.split('in place of the earlier reading of that name').length - 1).toBe(2);
+  }, 60_000);
+  it('is no folder of somebody else’s that happens to hold evidence', async () => {
+    const court = path.join(root, 'court'); fs.mkdirSync(path.join(court, 'evidence'), { recursive: true }); fs.mkdirSync(path.join(court, 'fonts'));
+    fs.writeFileSync(path.join(court, 'evidence/exhibit.txt'), 'a'); fs.writeFileSync(path.join(court, 'fonts/precious.txt'), 'b');
+    await expect(main([deck('three'), '--out', court])).rejects.toThrow(/holds other files and no brand/);
+    expect(fs.readFileSync(path.join(court, 'fonts/precious.txt'), 'utf8')).toBe('b');
+  });
+});
+
 describe('a website and a PowerPoint file, read at once', () => {
   const at = path.join(root, 'acme');
   let first = '', refused = '', url = '', before: ReturnType<typeof json>;
@@ -154,6 +174,11 @@ describe('the command line', () => {
     const plainly = (at: string) => Object.keys(bytesIn(at)).filter((f) => !f.startsWith('.'));
     expect(plainly(path.join(home, 'brands/gadget'))).toEqual(plainly(good));
     expect((await run('use', 'gadget', '--as', 'ours')).out).toMatch(/choose another name/);
+    // A name with no letter a to z is asked for: under one name, the second such brand took the place of the first.
+    const far = path.join(root, 'far'); fs.mkdirSync(far); brandFolder(far, (s) => { s.brand = '\u661f\u5df4\u514b'; });
+    const asked = await run('use', 'far'), told = await run('use', 'far', '--as', 'coffee');
+    expect([asked.code, told.code]).toEqual([1, 0]);
+    expect(asked.out).toContain('--as');
   }, 40_000);
   it('learns and draws from where npx keeps it, with nothing left behind', async (context) => {
     const at = path.join(root, 'deck'), sora = path.resolve('src/styles/fonts/Sora-Variable.woff2');

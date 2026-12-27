@@ -15,7 +15,7 @@ import {
 } from './files.js';
 import { BRIEF_TEMPLATE, managedBlock, upsertManagedBlock } from './context.js';
 import { aliasesOf } from './imports.js';
-import { askedLook, copyIn, ignoredNote, layCopy, lookName, recordedLook, wearsBrand, withIconGround, type Asked } from './look.js';
+import { askedLook, copyIn, fontsInTheWay, ignoredNote, layCopy, lookName, recordedLook, wearsBrand, withIconGround, type Asked } from './look.js';
 import { FIXED, adoptSetOf, managedPaths, parseManifest } from './ownership.js';
 import { MERIDIAN_SCRIPTS, TOOLCHAIN, compareMinimum, needOf, type Template } from './reconcile.js';
 
@@ -364,6 +364,8 @@ https://github.com/zhixuan312/zz-meridian/blob/master/skills/zz-meridian/referen
     if (brings && existingFile(at, brings) === 'conflict') conflicts.push(`public/${name}`);
     else if (!brings && fs.lstatSync(at).isFile()) ownDrawings.set(`public/${name}`, fs.readFileSync(at));
   }
+  // So do the files of its typeface, in `src/styles/fonts/`.
+  try { if (asked && asked !== 'ours') conflicts.push(...fontsInTheWay(asked.folder, root)); } catch (e) { return fail((e as Error).message); }
   // A new logo replaces the template's own icon, while an icon of the project's own stays. The template's own logo and
   // icon are copied as project-owned files only where the project has none, so update never manages them.
   if (defaults.icon) {

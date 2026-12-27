@@ -134,6 +134,8 @@ if (lookSrc === 'ours' && worn().name) throw new Error(`this project wears ${wor
 // Read and checked whole here, before the first write. Loaded only for a look: no other run needs the brand's readers.
 const wear = lookSrc !== undefined && lookSrc !== 'ours' ? await import('./learn/wear.ts') : null;
 const look = wear ? wear.readLook(path.resolve(process.cwd(), lookSrc!)) : null;
+const inTheWay = look && wear ? wear.fontsInTheWay(ROOT, look.face) : [];
+if (inTheWay.length) throw new Error(`the typeface of ${look!.system.brand} would be written over files of your own, and nothing was written:\n  ${inTheWay.join('\n  ')}\nRename or move them, then run this again`);
 const logoSrc = opt('--logo');
 const iconSrc = opt('--icon');
 const iconGround = opt('--icon-ground');

@@ -211,6 +211,8 @@ describe('the weights of a face', () => {
     const one = faceModule({ name: 'Halyard', files: [{ name: 'halyard.woff2', weights: [100, 900] }], licence: 'fonts/halyard-LICENSE.txt' });
     expect(one).toContain("localFont({ src: './fonts/halyard.woff2', weight: '100 900', variable: '--font-face-sans', display: 'swap' });");
     // A face whose digits are of many widths lends a table's digits from another, and still hands over one `face.variable`.
+    // The words of a licence are somebody else's: none of them ends the comment they stand in, however they are written.
+    for (const words of ['OFL **// ;run(); /*', 'OFL */ ;run(); /*', '***///*/run()']) expect(faceModule({ name: 'Halyard', files: [{ name: 'halyard.woff2', weights: [100, 900] }], licence: words }).split('*/')).toHaveLength(2);
     const lent = faceModule({ name: 'Halyard', files: [{ name: 'halyard.woff2', weights: [100, 900] }], licence: null, figures: { name: 'Figtree', file: 'Figtree.woff2', licence: 'fonts/Figtree-OFL.txt', weights: [300, 900] } });
     expect(lent).toMatch(/const figures = localFont\(\{ src: '\.\/fonts\/Figtree\.woff2'.*adjustFontFallback: false.*U\+0030-0039/); expect(lent).toContain('export const face = { variable: `${own.variable} ${figures.variable}` };');
     expect(one).not.toContain('const figures');

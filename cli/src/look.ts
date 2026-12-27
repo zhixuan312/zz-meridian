@@ -33,9 +33,11 @@ export function filesOf(folder: string): Files {
   return new Map([...out].sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
+// A clone on Windows may end each line of a text with CRLF: the same words, so the same digest.
+const written = (rel: string, bytes: Buffer): Buffer => (/\.(?:json|md|svg|txt)$/i.test(rel) ? Buffer.from(bytes.toString('latin1').replaceAll('\r\n', '\n'), 'latin1') : bytes);
 const digestOf = (files: Files): string => {
   const h = createHash('sha256');
-  for (const [rel, bytes] of files) h.update(`${rel}\0${createHash('sha256').update(bytes).digest('hex')}\n`);
+  for (const [rel, bytes] of files) h.update(`${rel}\0${createHash('sha256').update(written(rel, bytes)).digest('hex')}\n`);
   return h.digest('hex').slice(0, 12);
 };
 
@@ -60,7 +62,7 @@ export function filledIn(folder: string): string[] {
  * What was asked for: a brand, checked and ready to copy, Meridian's own look, or nothing. It writes nothing. `filled` is
  * what the release fills in a brand made for an older list of names, as lines to print.
  */
-export type Asked = { copy: Copy; isDefault: boolean; filled: string[] } | 'ours' | null;
+export type Asked = { copy: Copy; folder: string; isDefault: boolean; filled: string[] } | 'ours' | null;
 export function askedLook(value: string | undefined, options: { cwd: string; useDefault: boolean }): Asked {
   const look: Look = lookOf(value, options);
   if (look === null || look === 'ours') return look;
@@ -70,7 +72,14 @@ export function askedLook(value: string | undefined, options: { cwd: string; use
       ? `the default brand of this computer, ${look.name}, cannot be worn, and nothing was written: ${(e as Error).message}\nCorrect it, choose another with --look <name or folder>, or pass --look ours for Meridian's own look`
       : `--look: ${(e as Error).message}\nNothing was written.`);
   }
-  return { copy: copyOf(look.name, look.folder), isDefault: look.isDefault, filled };
+  return { copy: copyOf(look.name, look.folder), folder: look.folder, isDefault: look.isDefault, filled };
+}
+
+/** The project's own files the brand's typeface would write over. */
+export function fontsInTheWay(folder: string, root: string): string[] {
+  const r = runTool('scripts/learn/wear.ts', [folder, root], { quiet: true });
+  if (r.status !== 0) throw new Error(r.stderr.trim() || 'the typeface of the brand could not be read');
+  return r.stdout.split('\n').map((l) => l.trim()).filter(Boolean);
 }
 
 /** The copy to lay, where a brand was asked for. */

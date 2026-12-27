@@ -124,6 +124,9 @@ describe('a drawing', () => {
     ['a style that loads', SVG.replace('<path', '<style>@import "//example.com/a.css";</style><path'), /loads or runs/],
     ['a fill from elsewhere', SVG.replace('<path', '<path fill="url(https://example.com/a.svg#b)"'), /outside itself \(url\)/],
     ['an SVG drawn inside a data address', SVG.replace('<path', '<image href="data:image/svg+xml;base64,AAAA"/><path'), /outside itself/],
+    ['a stylesheet named beside it', `<?xml-stylesheet href="https://example.com/a.css"?>${SVG}`, /load something beside it/],
+    ['a picture named without url()', SVG.replace('<path', '<style>path{fill:image-set("https://example.com/a.png" 1x)}</style><path'), /loads or runs/],
+    ['an address written in escapes', SVG.replace('<path', '<path style="fill:\\75rl(https://example.com/a.png)"'), /loads or runs/],
     ['an entity declaration', `<!DOCTYPE svg [<!ENTITY a "b">]>${SVG}`, /not a readable SVG/],
     ['an address that changes', SVG.replace('<path', '<set attributeName="href" to="x"/><path'), /changes an address/],
   ])('%s', (_, text, want) => { const fault = svgFault(text); if (want) expect(fault).toMatch(want); else expect(fault).toBeNull(); });

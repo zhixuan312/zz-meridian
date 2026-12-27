@@ -24,7 +24,7 @@ import { readPdf } from './read-pdf.ts';
 import { pictureKind, readPicture } from './read-picture.ts';
 import { readSite } from './read-site.ts';
 import type { Move } from './solve.ts';
-import { FILE, isColour, plain, readList, readSystem, svgFault, TO_WRITE, writeSystem, type BrandSystem, type Value } from './system.ts';
+import { FILE, isColour, LICENCE, plain, readList, readSystem, svgFault, TO_WRITE, writeSystem, type BrandSystem, type Value } from './system.ts';
 import { designSystem, type Candidate, type Kind, type Open, type Said } from './values.ts';
 
 /** A sentence for the person who asked; everything else thrown here is a fault of ours. */
@@ -146,12 +146,12 @@ function choice(o: Open, system: BrandSystem): string[] {
 /** The pictures a person or an agent should look at: the product's first, then each source's first page. */
 const toLookAt = (kept: Map<string, Kept>) => [...kept.values()].sort((a, b) => Number(b.as === 'product') - Number(a.as === 'product')).flatMap(({ evidence: e }) => e.pictures.slice(0, e.source.kind === 'site' ? 6 : 2));
 
-function report(r: { folder: string; system: BrandSystem; open: Open[]; moved: Move[]; kept: Map<string, Kept>; failed: Read[]; held: string[]; words: string; page: string; said: string; aboutFace: string; seconds: number; named: boolean }): string {
+function report(r: { folder: string; /** The readings that took the place of an earlier one. */ again: Set<string>; system: BrandSystem; open: Open[]; moved: Move[]; kept: Map<string, Kept>; failed: Read[]; held: string[]; words: string; page: string; said: string; aboutFace: string; seconds: number; named: boolean }): string {
   const { system, folder } = r, out: string[] = [], put = (title: string, lines: string[]) => { if (lines.length) out.push('', title, ...lines); };
   const { shown } = system.themes, all = ([...shown, 'both'] as const).flatMap((p) => Object.values(system[p])), ours = all.filter((v) => v.from === 'derived' || v.from === 'ours').length;
   const must = r.open.filter((o) => o.unset), look = r.open.filter((o) => !o.unset), waits = PARTS.flatMap((p) => Object.entries(system[p]).filter(([n, v]) => v.value === null && !must.some((o) => o.theme === p && o.name === n)));
   out.push(`${system.brand}: ${r.kept.size} ${r.kept.size === 1 ? 'source' : 'sources'}, ${r.seconds.toFixed(0)} seconds.${r.named ? '' : ` The name is taken from the material: say another with --brand.`}`);
-  put('Read', [...r.kept.values()].flatMap(({ evidence: e, as }) => [`  ${e.source.ref}${as === 'product' ? '   (its product)' : ''}   ${e.pictures.length} ${e.pictures.length === 1 ? 'picture' : 'pictures'}`, ...e.notes.map((n) => `    ${n}`)]));
+  put('Read', [...r.kept].flatMap(([stem, { evidence: e, as }]) => [`  ${e.source.ref}${as === 'product' ? '   (its product)' : ''}${r.again.has(stem) ? '   (in place of the earlier reading of that name)' : ''}   ${e.pictures.length} ${e.pictures.length === 1 ? 'picture' : 'pictures'}`, ...e.notes.map((n) => `    ${n}`)]));
   put('Typeface', [`  ${r.aboutFace}`]);
   put('Not read', r.failed.map((f) => `  ${f.job.ref}: ${f.why}`));
   put('Written', [`  ${path.join(folder, FILE)}   ${all.length - ours} values from the material or from you, ${ours} worked out by rule${shown.length === 1 ? `; the ${shown[0] === 'light' ? 'dark' : 'light'} theme is made from them` : ''}`, `  ${path.join(folder, 'BRAND.md')}   ${r.words}`, `  ${r.page}`]);
@@ -177,15 +177,19 @@ export async function main(args: string[]): Promise<number> {
   if (o.out === undefined || !o.out.trim()) throw new Stop('--out names the folder the brand is written to');
   const folder = path.resolve(o.out), there = fs.statSync(folder, { throwIfNoEntry: false }), again = fs.existsSync(path.join(folder, FILE));
   if (there && !there.isDirectory()) throw new Stop(`${o.out} is a file, and --out names a folder`);
-  if (there && !again && !fs.existsSync(path.join(folder, 'evidence')) && fs.readdirSync(folder).some((f) => !f.startsWith('.'))) throw new Stop(`${o.out} holds other files and no brand: name a new folder`);
+  if (there && !again && !readBefore(folder).size && fs.readdirSync(folder).some((f) => !f.startsWith('.'))) throw new Stop(`${o.out} holds other files and no brand: name a new folder`);
 
   // Everything that was given is checked before anything is read, and everything is read before anything is written.
-  const before = readBefore(folder), byRef = new Map([...before].map(([stem, k]) => [k.evidence.source.ref, stem]));
+  const before = readBefore(folder);
   // What is named as the product is read once, as that, wherever else it is named.
   const bare = (p: string) => p.replace(/\/$/, ''), products = new Set((o.product ?? []).map(bare));
   const taken = new Set(before.keys()), jobs = [...(o.product ?? []).map((p) => jobOf(p, 'product', taken)), ...positionals.filter((p) => !products.has(bare(p))).map((p) => jobOf(p, null, taken))];
-  // The same source read again takes the place of its earlier reading.
-  for (const j of jobs) { const u = j.what === 'site' ? new URL(j.ref) : null, stem = byRef.get(u ? u.origin + u.pathname : path.basename(j.ref)); if (stem) j.stem = stem; }
+  // The same source read again takes the place of its earlier reading; two of one name take the places of two.
+  const free = new Set(before.keys()), placed = new Set<Job>();
+  for (const j of jobs) {
+    const u = j.what === 'site' ? new URL(j.ref) : null, ref = u ? u.origin + u.pathname : path.basename(j.ref), stem = [...before].find(([s, k]) => free.has(s) && k.evidence.source.ref === ref)?.[0];
+    if (stem) { j.stem = stem; free.delete(stem); placed.add(j); }
+  }
   if (!jobs.length && !before.size) throw new Stop(`name an address or a file to read: ${said} <address or file>... --out <folder>`);
   const logo = svgOf('--logo', o.logo), logoDark = svgOf('--logo-dark', o['logo-dark']), icon = svgOf('--icon', o.icon), fonts = fontsOf(o.font ?? []), brand = o.brand === undefined ? null : plain(o.brand, 80);
   if (logoDark && !logo && !fs.existsSync(path.join(folder, 'logo.svg'))) throw new Stop('--logo-dark is the logo for a dark ground: give the one for a light ground with --logo');
@@ -215,8 +219,13 @@ export async function main(args: string[]): Promise<number> {
 
     // An open typeface is looked up by its name, and never taken from the brand's own site.
     const list = readList(), weighed = [...kept.values()].map((k) => (k.as ? { evidence: k.evidence, as: k.as } : k.evidence)), looking = openFaceFor(weighed, told);
-    const { face: free, said: aboutFace } = await looking;
-    const { system, open, moved } = designSystem(weighed, { ...told, found: free }, list);
+    const { face, said: aboutFace } = await looking;
+    const { system, open, moved } = designSystem(weighed, { ...told, found: face }, list);
+
+    const hadFonts = [...(was?.face.files ?? []).map((f) => f.file), was?.face.licence].filter((f): f is string => typeof f === 'string' && LICENCE.test(f));
+    const brings = fonts.length ? fonts.map((f) => ({ file: f.file, bytes: f.bytes })) : face && system.face.files ? [...face.files, face.licence].map((f) => ({ file: `fonts/${f.name}`, bytes: f.bytes })) : [];
+    const theirs = brings.filter((f) => !hadFonts.includes(f.file) && fs.existsSync(path.join(folder, f.file)) && !fs.readFileSync(path.join(folder, f.file)).equals(f.bytes));
+    if (theirs.length) throw new Stop(`${theirs.map((f) => path.join(o.out!, f.file)).join(', ')} is a file this brand does not name, and would be written over: move it, then run this again`);
 
     // Only now is anything of the folder changed.
     fs.mkdirSync(place, { recursive: true });
@@ -228,9 +237,10 @@ export async function main(args: string[]): Promise<number> {
     }
     for (const [name, bytes] of [['logo.svg', logo], ['logo-dark.svg', logoDark], ['icon.svg', icon]] as const) if (bytes) fs.writeFileSync(path.join(folder, name), bytes);
     if (logo && !logoDark) fs.rmSync(path.join(folder, 'logo-dark.svg'), { force: true });
-    // The files of the face before this one go with it, unless it is the one that stands.
-    if (fonts.length || free || !system.face.files) fs.rmSync(path.join(folder, 'fonts'), { recursive: true, force: true });
-    if (fonts.length) { fs.mkdirSync(path.join(folder, 'fonts')); for (const f of fonts) fs.writeFileSync(path.join(folder, f.file), f.bytes); } else if (free && system.face.files) keepOpenFace(folder, free);
+    // The files of the face before this one go with it, unless it is the one that stands. Any other file there is somebody's.
+    if (fonts.length || face || !system.face.files) for (const f of hadFonts) fs.rmSync(path.join(folder, f), { force: true });
+    if (fs.existsSync(path.join(folder, 'fonts')) && !fs.readdirSync(path.join(folder, 'fonts')).length) fs.rmdirSync(path.join(folder, 'fonts'));
+    if (fonts.length) { fs.mkdirSync(path.join(folder, 'fonts'), { recursive: true }); for (const f of fonts) fs.writeFileSync(path.join(folder, f.file), f.bytes); } else if (face && system.face.files) keepOpenFace(folder, face);
     writeSystem(folder, system, list);
     const words = writeWords(folder, outline(system, [...kept.values()].map((k) => k.evidence)));
 
@@ -238,7 +248,7 @@ export async function main(args: string[]): Promise<number> {
     let page: string;
     try { page = `${path.join(folder, PAGE)}   the brand beside a dashboard that wears it: open it (${((await drawPage(folder, { specimen: o.specimen })) / 1e6).toFixed(1)} MB)`; } catch (e) { if (!(e instanceof ReadStop)) throw e; page = `The page was not drawn: ${e.message}`; }
     const held = [...PARTS.flatMap((p) => Object.keys(holds[p]).map((n) => `${p === 'both' ? '' : `${p} `}${n}`)), ...(holds.face ? ['the typeface'] : []), ...(was && !logo && assets.logo ? ['the logo'] : [])];
-    console.log(report({ folder: o.out, system, open, moved, kept, failed, held, words, page: page.replace(folder, o.out), said, aboutFace, seconds: (Date.now() - started) / 1000, named: Boolean(brand ?? was) }));
+    console.log(report({ folder: o.out, again: new Set([...placed].map((j) => j.stem)), system, open, moved, kept, failed, held, words, page: page.replace(folder, o.out), said, aboutFace, seconds: (Date.now() - started) / 1000, named: Boolean(brand ?? was) }));
     return 0;
   } finally {
     fs.rmSync(work, { recursive: true, force: true });

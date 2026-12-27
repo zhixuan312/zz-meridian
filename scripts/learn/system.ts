@@ -189,6 +189,7 @@ export function faultsIn(system: BrandSystem, list = readList()): { faults: Faul
 
 /** Why an SVG is not a safe drawing, or null. It is read as XML, so what a browser would run cannot hide in a comment. */
 export function svgFault(text: string): string | null {
+  if (/<\?(?!xml\s)/i.test(text)) return 'holds an instruction to load something beside it';
   let root: XmlNode;
   try { root = parseXml(text.replace(/^\uFEFF/, '').replace(/<!DOCTYPE\s+svg(?:\s+PUBLIC\s+"[^"<>]*"\s+"[^"<>]*")?\s*>/i, ''), 'it'); } catch (e) { return `is not a readable SVG: ${plain((e as Error).message, 120)}`; }
   const local = (s: string) => s.split(':').at(-1)!.toLowerCase();
@@ -206,7 +207,7 @@ export function svgFault(text: string): string | null {
       if (!name.startsWith('xmlns')) css.push(value);
     }
     for (const value of css) {
-      if (/@import|expression\(|javascript:/i.test(value) || (tag === 'style' && value.includes('\\'))) return 'holds a style that loads or runs something';
+      if (/@import|expression\(|javascript:|image-set\(|\bimage\(|\bsrc\(/i.test(value) || (value.includes('\\') && (tag === 'style' || value.includes('(')))) return 'holds a style that loads or runs something';
       for (const m of value.matchAll(/url\(\s*["']?\s*([^"')]*)/gi)) if (!/^(?:#|data:image\/(?:png|jpeg|webp);base64,)/i.test(m[1]!)) return 'leads to an address outside itself (url)';
     }
     queue.push(...n.children);

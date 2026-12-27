@@ -57,7 +57,9 @@ function keepBrand(args: string[]): number {
   const checked = runTool('scripts/learn/check.ts', [path.resolve(folder)], { quiet: true });
   if (checked.status !== 0) { console.error(checked.stdout.trim() || checked.stderr.trim()); return fail(`${folder} is not finished, and was not kept`); }
   const brand = String((JSON.parse(fs.readFileSync(path.join(folder, 'brand.json'), 'utf8')) as { brand?: unknown }).brand ?? '');
-  const name = named ?? (brand.normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+/, '').slice(0, 40).replace(/-+$/, '') || 'brand'), fault = nameFault(name);
+  const name = named ?? (brand.normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+/, '').slice(0, 40).replace(/-+$/, ''));
+  if (!name) return fail(`${brand || 'this brand'} has no letter from a to z to be kept under: give it a short name with --as, and nothing was kept until then`);
+  const fault = nameFault(name);
   if (fault) return fail(`${fault}${named === undefined ? ', with --as' : ''}`);
   const before = kept().some((k) => k.name === name), place = keep(path.resolve(folder), name);
   setDefault(name);
