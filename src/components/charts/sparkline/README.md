@@ -7,7 +7,7 @@ Status: beta
 ## Anatomy
 
 1. **Line**: 1.5px, round joins, drawn in real pixels across the container's full width. A day with no value breaks it.
-2. **Area**: the line's colour fading from 21% (10% on light) to 0, under each run of the line.
+2. **Area**: a flat wash of the line's colour at 12% (5.6% on light), under each run of the line.
 3. **Day mark** (on a Meridian, when the values are the page's): a 1px `ink-3` hairline at 45% and a 3px dot ringed in `surface`.
 
 ## Variants
@@ -45,7 +45,7 @@ Height 24px in a table cell, 28px in a compact Metric tile, 32 to 44px in a tile
 
 None by default: a sparkline is not interactive. It follows the page's Meridian but never sets it.
 
-With `readout` it is one Tab stop: the pointer picks a point, the arrow keys step through them from the last, Home and End go to the first and the last, and Escape or blur lets go. A readout panel names the day (when its values are the page's dates) and the value, "01 Oct" over "Requests 6K", and an `aria-live` line says the same words. A point with no value reads "No data", never zero. Without the prop every one of those states stays exactly as it was.
+With `readout` it is one Tab stop: the pointer picks a point, the arrow keys step through them from the last, Home and End go to the first and the last, and Escape or blur lets go. A readout panel names the day (when its values are the page's dates) and the value, "01 Oct 2026" over "6K", or the series' own name over it when the values are not the page's, and an `aria-live` line says the day, the name and the value. A point with no value reads "No data", never zero. Without the prop every one of those states stays exactly as it was.
 
 It follows only when its values are the page's: one for each of the Meridian's dates, which is the rule a chart joins the Meridian by. The cursor is a position in the page's list of dates, so on a line of any other length it would mark a different day: a customer's 14 days on a page of 30 draw no cursor. Outside a Meridian there is no cursor to draw.
 
@@ -59,7 +59,7 @@ Not applicable: it repeats a series the view already shares.
 
 ## Accessibility
 
-Without `readout`, decorative (`aria-hidden`): the figure beside it and the page's charts carry the numbers, and the title names the range for the pointer. With `readout`, an image named by that range and how to use it ("4K to 10K. Use the arrow keys to read a point."), one Tab stop, and each point announced. The neutral line holds 3.96:1 dark and 3.52:1 light on `surface`.
+Without `readout`, decorative (`aria-hidden`): the figure beside it and the page's charts carry the numbers, and the title names the range for the pointer. With `readout`, an image named by that range and how to use it ("4K to 10K. Use the arrow keys to read a point."), one Tab stop, and each point announced. The neutral line holds 3.91:1 dark and 3.64:1 light on `surface`.
 
 ## Content
 
@@ -86,4 +86,4 @@ import { Sparkline } from '@/components/charts/sparkline';
 <Sparkline values={c.seats} curve="step" domain={[0, 50]} color="neutral" height={24} />
 ```
 
-`values` is `(number | null)[]`; `curve` is `'monotone' | 'linear' | 'step'`; `domain` is `[number, number]`; `format` is `(n: number) => string`, how the title reads the range, a count unless given (a Metric tile passes its own, so a margin reads `62.0% to 71.0%`, not `0.62 to 0.71`).
+`values` is `(number | null)[]`; `color` is `accent`, `neutral` or a slot; `height` is in pixels; `readout` is `{ label, format? }`; `curve` is `'monotone' | 'linear' | 'step'`; `domain` is `[number, number]`; `format` is `(n: number) => string`, how the title reads the range, a count unless given (a Metric tile passes its own, so a margin reads `62.0% to 71.0%`, not `0.62 to 0.71`).

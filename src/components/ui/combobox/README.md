@@ -15,21 +15,22 @@ Status: beta
 
 ## Sizes
 
-The field takes Input's sizes: sm 32, md 38, lg 46px (compact 28, 32, 38). Options are 32px tall (taller with a description).
+The field takes Input's sizes: sm 32, md 38, lg 46px (28, 32, 36 under a pointer; 28, 32, 38 compact). Options are 32px tall (taller with a description).
 
 ## States
 
 | Part | State | Visual |
 |---|---|---|
 | Field | Rest, hover, invalid, disabled | as Input |
-| Field | Focus or open | border `accent`; the accent ring on keyboard focus; the chevron turns 180° over `dur-hover` |
+| Field | Focus | the 2px `accent` ring, 2px outside the frame |
+| Field | Open | the chevron turns 180° over `dur-hover` |
 | Option | Highlighted | fill `fill-hover` |
 | Option | Selected | the check, `aria-selected` |
 | Option | Disabled | `ink-disabled`, skipped by the keyboard, still visible so the reader knows it exists |
 | List | Loading | a spinner and "Loading options…", never the empty line |
 | List | No match | "No match for “…”" in `ink-3`, centred; the typed text stays |
 
-The list enters with `float-in` (rises 4px and fades over `dur-enter`) and leaves over `dur-exit` 140ms.
+The list enters with `float-in` (drops 4px into place from 97% over `dur-enter`) and leaves over `dur-exit` 140ms.
 
 ## Behaviour
 
@@ -55,7 +56,7 @@ Not applicable: a combobox is how a person chooses. An agent changing a saved ch
 - The input is `role="combobox"` with `aria-expanded`, `aria-controls` (while open) and `aria-activedescendant`; the list is `role="listbox"`; each row is `role="option"` with `aria-selected` and `aria-disabled`.
 - Focus never leaves the field: the rows are moved over with the arrow keys, and a press on a row picks it without taking focus, so the list cannot close before the pick lands.
 - An input method composing (Chinese, Japanese, Korean) owns Enter, Escape and the arrows until it is done.
-- Named by its Field or by `aria-label`. Value `ink` 18.1:1; descriptions `ink-3` on `surface-raised` 5.3:1; the check is a 3:1 mark.
+- Named by its Field or by `aria-label`. Value `ink` 18.5:1; descriptions `ink-3` on `surface-raised` 5.3:1; the check is a 3:1 mark.
 
 ## Content
 
@@ -95,4 +96,4 @@ A custom value, with the shape it must have:
 <Combobox allowCustom customPattern={/^[A-Z]{3}-\d{3}$/} options={codes} onValueChange={setCode} aria-label="Reference" />
 ```
 
-Props: `value`, `defaultValue`, `onValueChange`, `options` (`value`, `label`, `description`, `keywords`, `disabled`), `placeholder`, `size`, `leading`, `invalid`, `disabled`, `loading`, `allowCustom`, `customPattern`, `name`.
+Props: `value`, `defaultValue`, `onValueChange`, `options` (`value`, `label`, `description`, `keywords`, `disabled`), `placeholder`, `size`, `leading`, `invalid`, `disabled`, `loading`, `allowCustom`, `customPattern`, `name`, `required`, `id`, `className` and the `aria-*` a Field hands it. `ComboboxList` is the open list alone, for a preview.

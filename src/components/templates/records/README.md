@@ -9,7 +9,7 @@ Status: beta
 1. **Root**: one `Stack`, marked `data-template="records"`.
 2. **Summary row** (optional, `summary`): a `Row split="tiles"` whose direct children are the items of `summary` (an array, one node, or the children of a fragment); two to four tiles, columns chosen by their count. With `empty` (there are no records at all, not none that match a filter) it is not drawn: the table's empty state says so once, and a row of zeros above it would draw figures as if there were records.
 3. **Records** (`children`): a Data table with its Filter bar as `toolbar`.
-4. **Skeleton** (`RecordsSkeleton({ tiles?, rows?, h?, hp? })`): the arrangement while its data is on its way, a still card for the row of `tiles` summary tiles (none when not given) over one for the table, `h` high under a pointer and `hp` on a phone, the heights the table has with its first page of rows (Page loading says how a height is found). Without them it is as high as a head and `rows` rows. It adds no element of its own: it returns a fragment, so it sits inside a page's loading frame where `Records` will sit.
+4. **Skeleton** (`RecordsSkeleton({ tiles?, rows?, h?, hp? })`): the arrangement while its data is on its way, a still card for the row of `tiles` summary tiles (none when not given) over one for the table, `h` high from 1024px and `hp` below it, the heights the table has with its first page of rows (Page loading says how a height is found). Without them it is as high as a head and `rows` rows. It adds no element of its own: it returns a fragment, so it sits inside a page's loading frame where `Records` will sit.
 
 ## Composition
 
@@ -32,7 +32,7 @@ Each of the seven states has one disposition: covered by a named specimen in the
 ## Surfaces
 
 - **Console**: tiles in one row from the width their count needs, over the table.
-- **Mobile**: tiles stack in one column; the table keeps its own phone layout.
+- **Mobile**: the tiles are rows of one card; the table keeps its own phone layout.
 - **Embed**: not applicable until a page uses it in an embed.
 
 ## Agents

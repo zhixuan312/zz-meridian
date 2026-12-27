@@ -31,7 +31,7 @@ A button (or the browser's own install prompt) and the Dialog component for the 
 
 ## Sizes
 
-The row is `control-lg` 46px high on touch, 44px in the menu, with a 16px icon and 12px gaps. The sheet is Dialog `sm`.
+The row is 44px high with a 16px icon and 12px gaps. In the rail's menu it takes the menu's own row through `className`: 32px, 10px gaps. The sheet is Dialog `sm`.
 
 ## States
 
@@ -63,11 +63,11 @@ Not applicable: installing is a person's choice in their browser.
 
 - The row is a button named "Install <App name>"; Tab reaches it, Enter and Space press it.
 - The sheet is a modal dialog with a title "Install <App name>", two numbered text steps and a "Done" button; Escape, the scrim and Done close it, and focus returns to the row.
-- Contrast: label `ink-2` on `surface-raised` 8.7:1 in dark, 6.6:1 in light; the icon `ink-3` 7.0:1 dark, 4.9:1 light.
+- Contrast: label `ink-2` on `surface-raised` 7.3:1 in dark, 7.1:1 in light; the icon `ink-3` 5.8:1 dark, 5.3:1 light.
 
 ## Content
 
-- "Install <App name>", for example "Install ZZ Meridian".
+- "Install <App name>", for example "Install Meridian".
 - iPhone: "1. Tap Share in Safari." / "2. Choose Add to Home Screen."
 - Mac Safari: "1. In Safari's menu bar, choose File." / "2. Choose Add to Dock."
 - Button: "Done". Never say "Install now", "Get app" or interrupt with a banner.
@@ -85,3 +85,5 @@ import { InstallRow } from '@/components/patterns/install-row';
 
 <InstallRow label={`Install ${app.name}`} className="mx-0 w-full" />
 ```
+
+Props: `label`, `className`, and `preview` for the Atlas.

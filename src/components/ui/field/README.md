@@ -6,7 +6,7 @@ Status: beta
 
 ## Anatomy
 
-1. **Label**: `text-sm` 13px, `weight-medium`, `ink`. A required field adds a `critical-ink` asterisk.
+1. **Label**: `text-sm` 13px, `weight-medium`, `ink`. A required field adds an `ink-3` asterisk.
 2. **Optional tag** (optional): "Optional" in `text-xs` `ink-3`, when the form marks optional fields instead.
 3. **Action** (optional): a small link on the label's line, right-aligned: "Generate", "Use default". It carries `hit`, so it answers 44px to a finger though it reads as a word.
 4. **Control**: an Input, Textarea, Select or any control that takes the handed props.
@@ -43,7 +43,7 @@ An agent never fills a field. When an agent proposed the saved value, the hint c
 ## Accessibility
 
 - The label is a real `<label for>`; the hint or error is the control's description; the error has `role="alert"`.
-- Label `ink` 18.1:1; hint `ink-3` 5.3:1; error `critical-ink` on `surface` at least 4.5:1 in every theme (`pnpm contrast`).
+- Label `ink` 18.5:1; hint `ink-3` 5.3:1; error `critical-ink` on `surface` at least 4.5:1 in every theme (`pnpm contrast`).
 - The asterisk is decorative (`aria-hidden`); `aria-required` carries the meaning.
 
 ## Content
@@ -68,4 +68,4 @@ import { Input } from '@/components/ui/input';
 </Field>
 ```
 
-Props: `label`, `hint`, `error`, `required`, `optional`, `action`, `children(props)`.
+Props: `label`, `hint`, `error`, `required`, `optional`, `action`, `children(props)`, `className`.

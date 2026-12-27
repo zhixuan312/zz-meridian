@@ -11,7 +11,7 @@ Status: beta
 3. **Cells**: one per hour or per date, 2px apart, filled with the step its value earns.
 4. **Legend**: the figure's caption, right-aligned under the grid. The empty step and its name ("No requests"), then "Less", the five steps of the accent and "More".
 5. **Weeks shown**: on a calendar that cannot show every week, "The latest 19 of 52 weeks", at the leading edge of the caption.
-6. **Readout**: over the cell pointed at, on `surface-inverse`: the value, its unit and when; on a week of hours, when names the timezone ("Thu 14:00 UTC").
+6. **Readout**: over the cell pointed at, on `surface-inverse`: on a week of hours the value, its unit and when, with the timezone ("Thu 14:00 UTC"); on a calendar the date, then the value.
 7. **Screen-reader table**: every value given, whatever is drawn.
 
 ## Variants
@@ -36,9 +36,9 @@ The grid takes its container's width. The colour ramp has six steps: an empty `f
 
 | Part | By hour and grouped | Calendar |
 |---|---|---|
-| Cell | The column's width by 24px (28px from 640px), `radius-xs` | Square, sharing the width: never under 12px, and 28px tall at the most, wider than tall beyond that. 3px radius, as the legend's swatches |
+| Cell | The column's width by 24px (28px from 640px), `radius-xs` | Sharing the width, never under 12px wide; 12px tall, 18px under a pointer, whatever its width. 3px radius, as the legend's swatches |
 | Column labels | One line, 8px above the cells | 16px tall, 8px above the cells. The first column shown is named too, for the month of its first day, unless the next name is fewer than three columns on. The last column's name ends with its column |
-| Weekday names | All seven | All seven where a row is 16px or more; Monday, Wednesday and Friday where it is shorter |
+| Weekday names | All seven | All seven where a cell is 14px wide or more; Monday, Wednesday and Friday where it is narrower |
 | Legend | 12px swatches, 3px radius, 2px apart | The same |
 
 A calendar shows `floor((width - 40 - 8 + 2) / 14)` of the latest weeks, the width being the figure's own: 52 weeks from 774px, 19 on a 320px figure. While every week fits, the cells share the width.
@@ -75,7 +75,7 @@ The view that draws it shares its busiest windows in its context (`useShareView`
 - A labelled `figure` whose `sr-only` table holds every value: a week of hours as weekday by hour, its corner cell naming the timezone ("Day (UTC)"), a calendar as a row a date ("Thu 1 Oct 2026", then the value), for every date given.
 - The grid is a `role="group"` named with the figure's label and how to use the keys. The cell pointed at is read in an `aria-live="polite"` line: "Thu 14:00 UTC: 3,912 requests" on a week of hours ("Thu 14:00 Asia/Singapore: …" given that `timezone`), "Thu 1 Oct 2026 · 1,318 requests" on a calendar.
 - The ramp is one hue in monotone steps (sequential encoding), never a rainbow, and the legend explains direction in words and names the empty step. The steps are a magnitude, not a boundary: the exact value is in the readout and the table.
-- Labels and legend, `ink-3` on `surface`: 6.39:1 dark, 5.13:1 light. The ring and the dashed outline, `ink` on `surface`: 16.89:1 dark, 17.93:1 light; the outline is drawn on the card, not on the fill, so it holds whatever the day's step. The readout, `ink-inverse` on `surface-inverse`: 16.31:1 dark, 17.00:1 light. The focus outline, `accent` on `surface`: 3.71:1 dark, 5.71:1 light.
+- Labels and legend, `ink-3` on `surface`: 6.32:1 dark, 5.31:1 light. The ring and the dashed outline, `ink` on `surface`: 16.72:1 dark, 18.54:1 light; the outline is drawn on the card, not on the fill, so it holds whatever the day's step. The readout, `ink-inverse` on `surface-inverse`: 16.31:1 dark, 17.00:1 light. The focus outline, `accent` on `surface`: 3.87:1 dark, 5.70:1 light.
 
 ## Content
 

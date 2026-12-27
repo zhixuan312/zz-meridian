@@ -6,7 +6,7 @@ Status: beta
 
 ## Anatomy
 
-1. **Container**: a pill (`radius-full`), 22px tall, 8px horizontal padding.
+1. **Container**: a pill (`radius-full`), 22px tall, 8px horizontal padding, on the tone's ground.
 2. **Dot** (optional): a 6px circle in the tone's fill colour, 6px before the word.
 3. **Label**: one or two words, `text-xs` 12px, `weight-medium` 500.
 
@@ -19,6 +19,8 @@ Status: beta
 | Positive | Good: operational, healthy, paid | `positive-tint` | `positive-ink` | `positive` |
 | Warning | Needs attention: degraded, near a limit | `warning-tint` | `warning-ink` | `warning` |
 | Critical | Bad: failing, outage, past due | `critical-tint` | `critical-ink` | `critical` |
+
+What is normal is quiet. `positive` is the grey of `ink-3` and `positive-tint` is transparent, so only accent, warning and critical draw a tinted pill. Under a pointer a neutral or a positive badge has no ground and no side padding: it is its dot and its word in `ink-2`, regular weight, on the column's own edge.
 
 ## Sizes
 
@@ -42,7 +44,7 @@ Not applicable.
 
 ## Accessibility
 
-- Contrast (light, meridian): `positive-ink` on `positive-tint` 5.20:1, `warning-ink` on `warning-tint` 5.31:1, `critical-ink` on `critical-tint` 5.56:1, `accent-ink` on `accent-tint` 4.94:1. Every tone holds 4.5:1 in both themes.
+- Contrast on a card (light, meridian): `positive-ink` on `positive-tint` 7.09:1, `warning-ink` on `warning-tint` 5.48:1, `critical-ink` on `critical-tint` 5.74:1, `accent-ink` on `accent-tint` 5.14:1, and a neutral badge's `ink-2` on `fill-track` 6.14:1. Every tone holds 4.5:1 in both themes.
 - Colour is never the only signal: the word states the state.
 
 ## Content

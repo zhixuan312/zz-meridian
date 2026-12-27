@@ -28,7 +28,7 @@ Status: beta
 | State | What is drawn |
 |---|---|
 | Rest | The letters in `currentColor` |
-| A name the alphabet cannot draw | Nothing of this part: the caller asks `drawable(name)` first and sets the name in the brand's face |
+| A name the alphabet cannot draw | The name as plain text in the brand's face, `text-md` semibold, cut with an ellipsis where there is no room, as the Lockup sets it |
 
 It has no hover, pressed, focus, selected, disabled, loading or error state, and nothing moves.
 
@@ -36,7 +36,7 @@ It has no hover, pressed, focus, selected, disabled, loading or error state, and
 
 - `drawable(name)` is true for one word of at most ten letters, each of which the alphabet has. A space, a digit, a mark of punctuation, an eleventh letter or an empty name makes it false.
 - Capitals and small letters draw the same: the name is set in capitals.
-- The component does not check the name itself. Given a name with a character the alphabet lacks, or an empty one, it throws; call `drawable` first.
+- Given a name with a character the alphabet lacks, or an empty one, the component draws the name's plain text. It does not count letters: a name of eleven letters or more that the alphabet has is still drawn, so a caller that keeps the limit of ten asks `drawable` first.
 
 ## Surfaces
 
@@ -50,7 +50,7 @@ Not applicable.
 
 ## Accessibility
 
-- With `label` the drawing is an image named by it.
+- With `label` the drawing is an image named by it; a name set as plain text says itself where `label` is the same name.
 - Without `label` it is hidden from assistive technology, so the caller says the name once beside it as text, as the Lockup and the standalone head do for a screen reader.
 - It is not a control and takes no focus.
 - The ink follows `currentColor`, so the contrast is the text colour's. With `ink` on `ground` (dark, meridian) it is 17.92:1.

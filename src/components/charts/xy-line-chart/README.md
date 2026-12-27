@@ -10,11 +10,11 @@ Status: draft
 2. **Y axis**: a gridline and a label at every level, in `chart-grid` and `ink-3` at `text-2xs`; the level at zero is `chart-axis`. A stated `domain` puts its own ends there.
 3. **X axis**: the first value, the middle and the last, at `text-2xs` `ink-3`, each in `xFormat`.
 4. **Series**: a 2px line, the first in `accent` and each later in its categorical slot. A point with no `y` breaks the line there; the line never dips to zero for it.
-5. **Reference**: an optional vertical dashed level at an x, named above the plot ("Budget"), for a threshold a series is read against.
+5. **Reference**: an optional vertical dashed level at an x, named at the top of the plot ("Budget"), for a threshold a series is read against.
 6. **Cursor**: pointing at the plot, or stepping with the arrow keys, marks the nearest point of every series with a hollow ring and a hairline at its x.
 7. **Readout**: the x in words and every series' value there; a series with no point at that x says "No value" rather than interpolating one.
 8. **Axis names**: what x and y are, under the plot, at `text-2xs` `ink-3`: "Latency, ms" and "Share of requests".
-9. **Legend**: from two series, each with its line's swatch.
+9. **Legend**: from two series, under the axis names, each with its line's swatch.
 10. **Widened**: when a value is past a stated `domain`, one line above the plot naming the range drawn.
 
 ## Variants
@@ -98,5 +98,7 @@ import { XYLineChart } from '@/components/charts/xy-line-chart';
   references={[{ x: 250, label: 'Budget' }]}
 />
 ```
+
+Props: `series` (`key`, `label`, `points`: `x`, `y`), `label`, `xLabel`, `yLabel`, `xFormat`, `format`, `curve`, `references` (`x`, `label`), `domain`, `height`, `className`.
 
 Exports: `XYLineChart`, `XYSeries`, `XYPoint`.

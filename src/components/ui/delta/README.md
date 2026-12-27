@@ -18,6 +18,8 @@ Status: beta
 | Down | Latency, error rate, cost per request | `critical-ink` | `positive-ink` |
 | Neutral | Spend, volume where neither direction is good | `ink-2` | `ink-2` |
 
+A change for the better is quiet: `positive-ink` is the grey of `ink-2`, as a neutral change is, and only a change for the worse takes a colour. The pointer's title says which it is ("Up 5.7%, better").
+
 A change its format reads as no change is flat (under 0.05% for `percent` and `points`; a function format decides by its own reading): no arrow, `ink-2`, and the format reading no change ("0.0 pts" under `points`; "0%" with no format given). A missing comparison (`null`) is an em dash in `ink-3`: "we measured no change" and "there is nothing to compare with" are different facts.
 
 ## Sizes
@@ -42,7 +44,7 @@ Not applicable.
 
 ## Accessibility
 
-- Contrast (light): `positive-ink` 5.7:1, `critical-ink` 6.5:1 on `surface`.
+- Contrast (light): `positive-ink` 7.1:1, `critical-ink` 6.5:1 on `surface`.
 - The direction is spoken ("up 5.7%"), so the arrow's shape and colour are never the only signal.
 
 ## Content

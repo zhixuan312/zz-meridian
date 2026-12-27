@@ -6,7 +6,7 @@ Status: beta
 
 ## Anatomy
 
-1. **Box**: 16px, `radius-xs`, 1px `line-control` on `surface`; its hit area extends 8px on every side (32px).
+1. **Box**: 16px, `radius-xs`, 1px `line-control` on `surface`; its hit area extends 8px on every side (32px), 16px on a touch screen (48px).
 2. **Mark**: a 12px check, or a dash when indeterminate, in `on-accent`.
 3. **Label** (optional): `text-sm` `ink`, beside the box, clickable.
 4. **Description** (optional): one line under the label in `text-xs` `ink-3`. It describes the control (`aria-describedby`); the label alone names it.
@@ -36,7 +36,7 @@ Fill and outline change over `dur-hover`.
 ## Surfaces
 
 - **Console**: as specified.
-- **Mobile**: the 32px hit area holds; in a list of options, the whole row is the target.
+- **Mobile**: the hit area is 48px and the label's 44px; in a list of options, the whole row is the target.
 - **Embed**: not offered; choices that save happen in the console.
 
 ## Agents
@@ -47,7 +47,7 @@ Not applicable: choices are a person's. An agent selecting rows to act on propos
 
 - Radix Checkbox: `role="checkbox"` with `aria-checked` (`mixed` when indeterminate).
 - Named by its label, or by `aria-label` in a table.
-- `line-control` on `surface` holds 3:1 in every theme; `on-accent` on `accent` 5.6:1.
+- `line-control` on `surface` holds 3:1 in every theme; `on-accent` on `accent` 4.7:1 dark, 5.7:1 light (meridian).
 
 ## Content
 

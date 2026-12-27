@@ -69,3 +69,5 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 ```
 
 `PopoverClose` is also exported, for a control that closes the panel as it acts: the preview's Apply is one (`<PopoverClose asChild>`). `POPOVER_CONTENT` is the surface's class list, for static mocks. `PopoverAnchor` positions a panel against a control that is not a toggling trigger — the Combobox's field, which opens on typing and keeps focus while the list is open.
+
+`PopoverContent` takes `aria-label` or `aria-labelledby`, `align`, `sideOffset` (8 unless told) and every Radix content prop.

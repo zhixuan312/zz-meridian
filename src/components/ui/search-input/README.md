@@ -14,7 +14,7 @@ Status: beta
 
 ## Sizes
 
-Input's sizes: sm 32, md 38, lg 46px.
+Input's sizes: sm 32, md 38, lg 46px (28, 32, 36 under a pointer; 28, 32, 38 compact).
 
 ## States
 

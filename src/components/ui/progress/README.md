@@ -22,7 +22,7 @@ Meter:
 | Progress, accent (default) | A rollout, an import, a quota on track | `accent` |
 | Progress, neutral | A share with no judgement inside a dense row | `ink-3` |
 | Progress, warning or critical | A quota near or past its limit | `warning`, `critical` |
-| Meter | Usage against a plan, a risk level | under `warnAt` (70%) `positive`, then `warning`, from `criticalAt` (90%) `critical` |
+| Meter | Usage against a plan, a risk level | under `warnAt` (70%) `positive`, the quiet grey, then `warning`, from `criticalAt` (90%) `critical` |
 
 ## Sizes
 
@@ -59,7 +59,7 @@ An agent reading usage gets the numbers from the view's shared context, not from
 ## Accessibility
 
 - `role="progressbar"` (or `meter`) with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and a name: a string `label` names the bar, a drawn one names it by reference, and a bar with no label row (`sm` in a table cell) takes `aria-label`, which the type requires when `label` is absent.
-- The fill is reinforced by the figure; graphics contrast (light): `accent` 5.6:1 on `surface`.
+- The fill is reinforced by the figure; graphics contrast (light): `accent` 5.7:1 on `surface`.
 
 ## Content
 
@@ -80,4 +80,4 @@ import { Meter, Progress } from '@/components/ui/progress';
 <Meter value={0.78} label="Plan usage" />
 ```
 
-`Progress`: `value`, `max`, `label`, `valueLabel`, `tone`, `size`. `Meter`: `value` (0 to 1), `segments`, `warnAt`, `criticalAt`, `label`.
+`Progress`: `value`, `max`, `label`, `valueLabel`, `tone`, `size`, `aria-label`, `className`. `Meter`: `value` (0 to 1), `segments`, `warnAt`, `criticalAt`, `label`, `className`.

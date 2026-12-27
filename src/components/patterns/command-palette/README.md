@@ -12,17 +12,17 @@ Status: beta
 
 ## Composition
 
-A Dialog (`surface-raised`, `radius-xl` 24px, `shadow-overlay`, 600px wide, 14% of the viewport from the top) holding `CommandPanel`, which is the panel without its dialog: the Atlas renders it inline. Kbd for every key.
+A Dialog (`surface-raised`, `radius-xl` 24px (16px under a pointer), `shadow-overlay`, 600px wide, 14% of the viewport from the top) holding `CommandPanel`, which is the panel without its dialog: the Atlas renders it inline. Kbd for every key.
 
 ## Data
 
-Commands are built from the `nav` prop, the same groups the Rail gets (one "Go to" per destination, its group as the hint, or for a sub page its parent's label) and the appearance actions. A match ranks by where the query starts in the label, then by the original order; the hint also matches, so typing a parent's label finds its sub pages, and where a navigation names its groups ("billing" finds every entry under Billing; the sample's groups carry no name). Like the Rail's, `nav` carries each entry's icon as a component, so it cannot be built in a server component — see the Rail's README.
+Commands are built from the `nav` prop, the same groups the Rail gets (one "Go to" per destination, its group as the hint, or for a sub page its parent's label) and the appearance actions. A match ranks by where the query starts in the label, then by the original order; the hint also matches, so typing a parent's label finds its sub pages, and where a navigation names its groups the group's name finds its entries ("accounts" finds Revenue and Customers in the sample). Like the Rail's, `nav` carries each entry's icon as a component, so it cannot be built in a server component — see the Rail's README.
 
 ## States
 
 | State | What shows |
 |---|---|
-| Closed | Nothing; ⌘K or Ctrl K, or the Search pill, opens it |
+| Closed | Nothing; ⌘K or Ctrl K, or Search in the rail or the top bar, opens it |
 | Open, empty query | Every command, grouped, the first highlighted |
 | Field focused | The search band's hairline takes `accent` and the search icon `accent-ink`, over `dur-hover`: the same signal a field's outline gives |
 | Filtered | The matches, re-ranked; the highlight returns to the first |
@@ -40,7 +40,7 @@ The dialog enters with `dialog-in` (rise and fade over `dur-enter`) and leaves f
 ## Surfaces
 
 - **Console**: centred, 600px.
-- **Mobile**: a sheet from the bottom of the screen, `rounded-t-xl`, as every other dialog is under 640px; the ⌘K hint hides. Its result rows answer 44px under a finger (`pointer-coarse:h-11`) and stay 40px with a pointer.
+- **Mobile**: a sheet from the bottom of the screen, `rounded-t-xl`, as every other dialog is under 640px; the ⌘K hint hides, and on a touch screen the whole band of key hints does. Its result rows answer 44px under a finger (`pointer-coarse:h-11`) and stay 40px with a pointer.
 - **Embed**: absent; a view in a host has no global navigation.
 
 ## Agents
@@ -50,7 +50,7 @@ Not applicable. An agent runs tools directly; it never drives the palette.
 ## Accessibility
 
 - A dialog named "Search and commands"; the input is a combobox controlling the listbox, with `aria-activedescendant` on the highlighted option.
-- Contrast (dark): labels `ink` on `surface-raised` 15.5:1, hints and eyebrows `ink-3` 5.8:1.
+- Contrast (dark): labels `ink` on `surface-raised` 15.4:1, hints and eyebrows `ink-3` 5.8:1.
 
 ## Content
 
@@ -78,4 +78,4 @@ page's first load carries it. Anything that only opens it or names its key impor
 from `./open`, never from the palette's own file, or the palette comes back into that page's first load. A press that
 lands before the palette has mounted opens it as soon as it does.
 
-`CommandPanel` takes `query`, `onQuery`, `commands`, `at`, `onAt`, `onRun` for an inline rendering.
+`CommandPanel` takes `query`, `onQuery`, `commands`, `at`, `onAt`, `onRun`, `listRef` and `autoFocus` for an inline rendering. `CommandPalette` takes `nav` alone.

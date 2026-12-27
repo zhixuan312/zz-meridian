@@ -15,7 +15,7 @@ Status: beta
 |---|---|---|
 | Neutral | `ink-3` | Paused, unknown, never run |
 | Accent | `accent` | Syncing, in progress |
-| Positive | `positive` | Operational, fresh |
+| Positive | `positive`, the grey of `ink-3` | Operational, fresh: what is normal draws no colour |
 | Warning | `warning` | Degraded, stale |
 | Critical | `critical` | Outage, failing |
 
@@ -28,7 +28,7 @@ Status: beta
 | State | Spec |
 |---|---|
 | Static | the dot |
-| Live | the pulse loops (`m-pulse`, 2.4s, `ease-out`). One of the three loops the system allows. Under reduced motion the dot is still |
+| Live | the pulse loops (`m-pulse`, 2.4s, `ease-out`). One of the two loops the system allows. Under reduced motion the dot is still |
 
 ## Behaviour
 
@@ -46,7 +46,7 @@ Not applicable.
 
 ## Accessibility
 
-- Contrast (light) on `surface`: `positive` 3.4:1, `warning` 3.2:1, `critical` 4.3:1, all above the 3:1 graphics minimum in both themes.
+- Contrast (light) on `surface`: `positive` 5.3:1, `warning` 3.5:1, `critical` 4.7:1, all above the 3:1 graphics minimum in both themes.
 - Never the only signal: the word carries the state.
 
 ## Content

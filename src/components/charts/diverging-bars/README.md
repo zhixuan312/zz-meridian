@@ -9,8 +9,8 @@ Status: beta
 1. **Row**: the label in a column on the left (`text-sm`, `ink-2`; the highlighted row `ink` at `weight-medium`), the plot on the right. The label column takes a third of the width and the plot two thirds, 16px apart.
 2. **Zero line**: one 1px line through every row at the middle of the plot, in `chart-axis`.
 3. **Bar**: a rise extends right of the zero line, a fall left, each its value's share of its half of the plot. 12px tall, its data end rounded 4px. The neutral population in `chart-neutral`; the one highlighted row in `accent`. A row with no data, or a value of zero, draws no bar.
-4. **Figure**: the value at `text-2xs` (12px), tabular, `ink-2`, standing 4px beyond its bar's end, away from zero. No data reads `—` beside the zero line.
-5. **Gutter**: each end of the plot keeps room for the widest figure, its characters times 6.5px plus 4px, so the longest bar's figure stands inside the chart.
+4. **Figure**: the value at `text-2xs` (12px), tabular, `ink-2` (the highlighted row's `ink`, medium), standing 4px beyond its bar's end, away from zero. No data reads `—` beside the zero line.
+5. **Gutter**: each end of the plot keeps room for the widest figure, its characters times 7.5px plus 4px, so the longest bar's figure stands inside the chart.
 6. **Axis**: the levels under the plot at `text-2xs` (12px) in `ink-3`, each in the chart's format, with a 1px gridline in `chart-grid` through the rows at each; zero's is the zero line. A level whose words would touch a neighbour's at the drawn width keeps its gridline and hides its words, the ends and zero last.
 7. **Widened**: when a value is past a held `domain`, one line above the rows at `text-2xs` in `ink-3`: "Scale widened to +35 to show Delta".
 8. **Estimate key**: when a row is an estimate, one line under the chart at `text-2xs` in `ink-3`: "Hatched: estimate".
@@ -38,7 +38,7 @@ Rows are 20px tall and 12px apart; the bar is 12px inside its row; the axis row 
 |---|---|
 | Arriving | Bars grow from the zero line over `dur-grow`, 45ms apart in drawing order. |
 | Hover | The row's neutral bar steps up to `chart-neutral-strong` over `dur-hover`. |
-| Hover (a linked row's label) | The label takes `accent-ink` over `dur-hover`, and the bar steps up as on any row. |
+| Hover (a linked row's label) | The label keeps its colour, and the bar steps up as on any row. |
 | Focus (a linked row) | The label's link shows the 2px `accent` ring. |
 | No data | The row reads `—`, draws no bar and, sorted, stands after every value. |
 | All no data or zero | No bars, and the axis on the levels of ±1. |
@@ -66,7 +66,7 @@ The rows are shared as structured context by the view that draws the card (`useS
 
 ## Accessibility
 
-A labelled list (`aria-label`); each row's label and figure are text, so the bar and its side are reinforcement, never the only signal: the figure carries its sign. Each row's `title` names its label, its figure, `highlightLabel` on the highlighted row and `estimate` on an estimated one. The axis is hidden from a screen reader, which reads the figures; the widening line and the estimate key are text. A linked row is one link a row, named by its label. The accent bar holds 3.71:1 dark, 5.71:1 light on `surface`; the figures in `ink-2` hold 7.96:1 dark, 6.86:1 light, and the levels in `ink-3` 6.39:1 dark, 5.13:1 light.
+A labelled list (`aria-label`); each row's label and figure are text, so the bar and its side are reinforcement, never the only signal: the figure carries its sign. Each row's `title` names its label, its figure, `highlightLabel` on the highlighted row and `estimate` on an estimated one. The axis is hidden from a screen reader, which reads the figures; the widening line and the estimate key are text. A linked row is one link a row, named by its label. The accent bar holds 3.87:1 dark, 5.70:1 light on `surface`; the figures in `ink-2` hold 7.88:1 dark, 7.09:1 light, and the levels in `ink-3` 6.32:1 dark, 5.31:1 light.
 
 ## Content
 
@@ -91,3 +91,5 @@ import { DivergingBars, type DivergingItem } from '@/components/charts/diverging
 // Two charts held on one scale, the largest fall pointed at.
 <DivergingBars label="Change against the company, Enterprise" items={enterprise} domain={10} highlight="lumen-studio" highlightLabel="The largest fall" format={points} />
 ```
+
+Props: `items`, `label`, `format`, `domain`, `order` (`value` | `given`), `highlight?`, `highlightLabel`, `axis`, `className`.

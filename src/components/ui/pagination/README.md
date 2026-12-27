@@ -20,7 +20,7 @@ Status: beta
 
 ## Sizes
 
-Controls at `control-sm` 32px; page buttons at least 32px wide with 6px padding, 2px apart. Pages shown: the first, the last, and one either side of the current one. Within the first or last three pages, show the first or last four respectively; seven or fewer pages are all shown.
+Controls at `control-sm` 32px (28 under a pointer and compact); page buttons at least as wide as they are high with 6px padding, 2px apart. Pages shown: the first, the last, and one either side of the current one. Within the first or last three pages, show the first or last four respectively; seven or fewer pages are all shown.
 
 ## States
 
@@ -28,9 +28,10 @@ Controls at `control-sm` 32px; page buttons at least 32px wide with 6px padding,
 |---|---|
 | Rest | `ink-2` |
 | Hover | fill `fill-hover`, `ink` |
-| Current | `surface` fill, `line-strong` ring, `shadow-control`, `ink` semibold, `aria-current="page"` |
+| Current | `surface` fill, `line-strong` ring, `ink` semibold, `aria-current="page"` |
 | Focus | 2px `accent` outline |
 | Previous on page 1, Next on the last page | Disabled |
+| One page | no arrows and no numbers: the range alone, "All 8 requests" where the pager is narrow |
 
 ## Behaviour
 
@@ -52,7 +53,7 @@ An agent reads any page by its address; it never pages through the interface.
 ## Accessibility
 
 - `nav` labelled "Pagination"; page buttons named "Page 3"; the arrows "Previous page" and "Next page".
-- Range `ink-2` on `surface` 6.86:1 (light, meridian).
+- Range `ink-2` on `surface` 7.09:1 (light, meridian).
 
 ## Content
 
@@ -70,6 +71,8 @@ import { Pagination } from '@/components/ui/pagination';
 
 <Pagination page={page} pageSize={20} total={240} noun="requests" onPageChange={setPage} pageSizes={[10, 20, 50]} onPageSizeChange={setSize} />
 ```
+
+Props: `page` (one-based), `pageSize`, `total`, `onPageChange`, `pageSizes`, `onPageSizeChange`, `noun`, `className`.
 
 `pageList(page, count)` returns the numbers and gaps, for a custom layout.
 

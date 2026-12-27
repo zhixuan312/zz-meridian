@@ -6,7 +6,7 @@ Status: beta
 
 ## Anatomy
 
-1. **Ground**: the `pigment` colour, `radius-xl` 24px, with the shade `shadow-tile`; all words on it are `on-pigment`.
+1. **Ground**: the `pigment` colour, `radius-xl` 24px (16px under a pointer), with the shade `shadow-tile`; all words on it are `on-pigment`.
 2. **Kicker**: what is stated and over what time, `text-xs`.
 3. **Conclusion**: one figure or short phrase in the hero role (`text-hero`), one line high.
 4. **Sentence** (optional): one sentence, `text-base`.

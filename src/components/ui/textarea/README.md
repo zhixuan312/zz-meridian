@@ -35,7 +35,7 @@ An agent may draft text (an incident note, a summary) only as a Proposal the per
 
 ## Accessibility
 
-- Named by its Field. Text `ink` on `surface` 18.1:1.
+- Named by its Field. Text `ink` on `surface` 18.5:1.
 - The scroll inside a full textarea is the one exception to "one scroller": it is the person's own text.
 
 ## Content

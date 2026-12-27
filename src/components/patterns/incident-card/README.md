@@ -6,21 +6,22 @@ Status: beta
 
 ## Anatomy
 
-1. **Edge** (live only): a 2px line across the top in the state's colour.
+1. **Edge** (live, `card` only): a 2px line across the top in the state's colour.
 2. **State badge**: "Investigating", "Monitoring" or "Resolved", with a dot.
 3. **Severity badge**: "Minor" or "Major".
 4. **Identifier**: the incident's id, `t-caption`, right-aligned.
 5. **Title**: what is wrong, where: "Elevated latency on Inference API in eu-west-1", `t-card`.
 6. **Meta line**: the service, when it started (relative to now, exact on hover), and how long it lasted once resolved, in `t-caption`.
-7. **Owner and ticket** (optional, `card` only): a second caption line, "Owner Jonas Weber · Ticket Inference API p95 above target in eu-west-1". The owner is text in `ink-2`; the ticket is a link in `accent-ink`, named by the ticket's title. Either stands alone; with neither there is no line.
-8. **Timeline**: every update, newest first: a dot, how long after the incident's start it came, as a caption in `t-caption`, medium, with tabular figures ("after 42m", "at the start"), then the text in `t-small`. The newest dot of a live incident pulses.
+7. **Owner and ticket** (optional, not in a `row`): a second caption line, "Owner Jonas Weber · Ticket Inference API p95 above target in eu-west-1". The owner is text in `ink-2`; the ticket is a link in `accent-ink`, named by the ticket's title. Either stands alone; with neither there is no line.
+8. **Timeline**: every update, newest first: a dot, how long after the incident's start it came, as a caption in `t-caption`, medium, with tabular figures ("after 42m", "at the start"), then the text in `t-small`. The newest dot of a live incident pulses. `newest` draws only that many updates, as Now does with three.
 
 ## Variants
 
 | Variant | Use |
 |---|---|
-| `card` (default) | Each open incident on Now and on Services |
-| `row` | A compact entry in a list of past incidents: title (wraps, never truncated), severity, service, date, how long it lasted, state word. It names no owner and no ticket |
+| `card` (default) | An incident that stands on its own, as a card of its own |
+| `bare` | The same parts inside a card that already has a title, as each open incident on Now and on Services: no card and no edge of its own, and its title a step down (`text-sm` semibold, an `h3`) |
+| `row` | A compact entry in a list of past incidents, as on Services: title (wraps, never truncated), severity, service, date, how long it lasted, state word. It names no owner and no ticket |
 
 ## Sizes
 
@@ -67,8 +68,8 @@ A record may hold more than the card draws. The sample's `incidents` hold `owner
 
 ## Surfaces
 
-- **Console**: the `card` on Now and for each open incident on Services; a `row` for each resolved incident on Services.
-- **Mobile**: the cards stack under the services; the owner and the ticket wrap onto as many lines as they need. Nothing else changes.
+- **Console**: `bare`, in the Incidents card of Now and of Services, for each open incident; a `row` for each resolved incident on Services.
+- **Mobile**: the card stacks under the services; the owner and the ticket wrap onto as many lines as they need. Nothing else changes.
 - **Embed**: the inline Now view reduces a live incident to a warning Banner (title, state, started) with Ask; the card appears in fullscreen.
 
 ## Agents
@@ -80,7 +81,7 @@ An agent reads incidents through the shared context of Services and Now (title, 
 - The timeline is an ordered list labelled "Updates"; each time is a `<time>` element whose `datetime` is the update's own instant and whose text is the time since the start.
 - The owner is plain text after the word "Owner". The ticket is a link named by the ticket's title, after the word "Ticket", and is the card's only Tab stop.
 - State and severity are words, not colours alone.
-- Contrast (dark, meridian): title `ink` 16.9:1; the meta line and each update's time `ink-3` 6.4:1; update text and the owner `ink-2` 8.0:1; the ticket's link `accent-ink` 9.70:1; badges 8.1:1 and up.
+- Contrast (dark, meridian): title `ink` 16.7:1; the meta line and each update's time `ink-3` 6.3:1; update text and the owner `ink-2` 7.9:1; the ticket's link `accent-ink` 9.60:1; badges 7.9:1 and up.
 
 ## Content
 
@@ -106,4 +107,4 @@ import { IncidentCard } from '@/components/patterns/incident-card';
 <Card className="divide-y divide-line">{past.map((i) => <IncidentCard key={i.id} incident={i} now={DEMO_NOW} variant="row" />)}</Card>
 ```
 
-Props: `incident`, `now` (the data's clock, which the head's "started 3 h ago" is read against), `variant`, `className`. `owner` and `ticket` are fields of the incident, not props of the card.
+Props: `incident`, `now` (the data's clock, which the head's "started 3 h ago" is read against), `variant` (`card` | `bare` | `row`), `newest`, `className`. `owner` and `ticket` are fields of the incident, not props of the card.

@@ -11,7 +11,7 @@ Status: beta
 3. **Item**: icon (16px, `ink-3`), label, optional shortcut (`text-xs`, `ink-3`) at the end.
 4. **Label** (optional): a group's name in eyebrow style.
 5. **Separator**: a 1px `line` rule across the full width.
-6. **Check**: on the current choice in a radio group, `accent`, 16px.
+6. **Check**: on the current choice in a radio group, `accent`, 16px, in a column of its own at the row's start. The rows not chosen keep that column, so every option's words begin on one line.
 
 ## Variants
 
@@ -31,7 +31,7 @@ Minimum width 208px. Item height 32px (44px on a coarse pointer), padding 8px, r
 | Rest | label `ink` |
 | Highlighted (pointer or arrow keys) | fill `fill-hover` |
 | Disabled | label `ink-disabled`; skipped by the arrow keys |
-| Checked | the accent check at the end |
+| Checked | the accent check at the start |
 
 The surface enters with `float-in`: 4px down to place and 97% to full scale over `dur-enter` 240ms `ease-out`; it leaves over `dur-exit` 140ms.
 
@@ -84,3 +84,5 @@ import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/compo
 ```
 
 Also exported: `MenuGroup`, `MenuLabel`, `MenuRadioGroup`, `MenuRadioItem`, and `MENU_CONTENT` / `MENU_ITEM`, the classes a static mock draws with.
+
+`MenuContent` takes `align`, `sideOffset` (6 unless told) and every Radix content prop; `MenuItem` adds `shortcut` and `tone` (`critical`) to Radix's.

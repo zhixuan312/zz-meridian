@@ -6,13 +6,13 @@ Status: beta
 
 ## Anatomy
 
-1. **Card**: `surface`, `line` hairline, `radius-lg` 16px, `shadow-card`; the table runs edge to edge inside it.
-2. **Title** (optional): `title`, `description` and `actions` as a Card header, when the table is one card among others on a page; a hairline under it when no toolbar follows.
-3. **Toolbar** (optional): a band above the table, `card-pad` horizontal and 14px vertical padding, a `line` divider under it from 768px. It holds a Filter bar.
+1. **Card**: `surface`, `line` hairline, `radius-lg` 16px; the table runs edge to edge inside it.
+2. **Title** (optional): `title` with `count` beside it on its baseline, in `ink-2`. With no toolbar it is a Card header, with `description` behind the title and `actions` at its end, and a hairline under it. On a phone, below 744px, the page's main action stands at the end of this row (`usePagePrimary`), so nothing floats over the list.
+3. **Toolbar** (optional): a Filter bar. With a title the two share one row under a pointer, 52px high: the name and its count at the start, the search and the filters at the end; elsewhere the toolbar is under the title. Alone it is a band above the table. `card-pad` at the sides, a `line` divider under it from 768px. `description` and `actions` are drawn only without a toolbar.
 4. **Header row**: Table header cells, `surface-sunk`, 36px, `text-xs` 500 `ink-3`. A sortable head is a button with the sort arrow in `accent-ink`.
-5. **Rows**: `row-height` 52px (38px compact), a `line` divider between rows. The title column (`mobile: 'title'`, or the first) is the row's link when the row opens a record. The whole row takes the `fill-hover` tint on hover; the title keeps its colour and is never underlined.
+5. **Rows**: `row-height` 52px (44px under a pointer, 38px compact), a `line` divider between rows. The title column (`mobile: 'title'`, or the first) is the row's link when the row opens a record. The whole row takes the `fill-hover` tint on hover; the title keeps its colour and is never underlined.
 6. **Selection column** (optional): 40px with a Checkbox; the head's checkbox selects the page and shows indeterminate when part of it is chosen.
-7. **Footer**: Pagination, under a `line` divider, shown only when the rows do not fit on one page.
+7. **Footer**: Pagination, under a `line` divider, shown when the rows are more than the smallest page size offered.
 8. **Cards, not a second list** (when the table is under 640px wide, a phone or a half-width row on a wide screen): the same table's rows lay out as cards — the title and the status on one line, the facts under it in `text-xs` `ink-3`, separated by dots. It is the SAME tree: the row becomes a wrapping line, with a full-width break after the title and the status so the facts flow as one sentence ("391ms · Orbit Retail · 6 min ago", each fact whole), and each cell says which part of the card it is (`data-mobile`), so nothing is built twice and no device downloads a tree it cannot show.
 
 ## Variants
@@ -28,7 +28,7 @@ Status: beta
 
 ## Sizes
 
-Row height and card padding come from the density: comfortable 52px and 24px, compact 38px and 16px. The table never sets its own width. Every column is as wide as its content, and the spare sits between the columns, an equal share in every gap, so the gaps read even (the Table's Sizes). The `grow` column (the record's name) is at least 160px. A column whose cells `truncate` asks for its whole content width too and shrinks only when the table lacks room for every column; every column that must show its whole value keeps its content width. A column whose content is short and fixed (an ID, a key, a date) can take `width` (`w-28`), which it keeps. The selection checkbox sits over the lead column's left padding rather than in a column of its own, so no gap stands between a checkbox and the name it selects.
+Row height and card padding come from the density: comfortable 52px and 20 to 28px (44px and 20px under a pointer), compact 38px and 16px. The table never sets its own width. Every column is as wide as its content, and the spare sits between the columns, an equal share in every gap, so the gaps read even (the Table's Sizes). The `grow` column (the record's name) is at least 160px. A column whose cells `truncate` asks for its whole content width too and shrinks only when the table lacks room for every column; every column that must show its whole value keeps its content width. A column whose content is short and fixed (an ID, a key, a date) can take `width` (`w-28`), which it keeps. The selection checkbox sits over the lead column's left padding rather than in a column of its own, so no gap stands between a checkbox and the name it selects.
 
 ## States
 
@@ -106,5 +106,7 @@ const columns: Column<RequestRow>[] = [
 
 <DataTable caption="Requests" noun="requests" rows={rows} columns={columns} rowKey={(r) => r.id} rowHref={(r) => `/requests/${r.id}`} toolbar={<FilterBar … />} />
 ```
+
+Props: `rows`, `columns`, `rowKey`, `caption`, `noun`; the head's `title`, `count`, `description`, `actions` and `toolbar`; `rowHref` or `onRowOpen`; `state` with `onStateChange`, or `defaultState`; `pageSize`, `pageSizes`, `manual` with `total`; `loading`, `busy`, `error`, `onRetry`, `retrying`; `filtered`, `onClearFilters`, `empty`; `selectable`, `selected`, `onSelectedChange`; `className`. A `Column` takes `key`, `header`, `cell`, `sortValue`, `align`, `numeric`, `muted`, `truncate`, `title`, `hideBelow`, `grow`, `width`, `mobile` and `mobileCell`.
 
 Exports: `DataTable`, `Column`, `TableState`, `useTableQuery`, `useQueryState`, `useSearchDraft`, `sortRows`.

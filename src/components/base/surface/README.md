@@ -21,7 +21,7 @@ Status: beta
 | `ui/request-display-mode` | Expand: ask for fullscreen; the host may refuse |
 | `ui/message` | Ask: post a question into the conversation, as the person |
 | `ui/update-model-context` | Share: tell the model what is on screen |
-| `ui/open-link` | Open in ZZ Meridian, and a refused Expand |
+| `ui/open-link` | Open in Meridian, and a refused Expand |
 | `tools/call` | Act through a tool; a write returns a Proposal first |
 
 Protocol: MCP Apps 2026-01-26. The bridge (`src/lib/host.ts`) has no dependency; a product that uses `@modelcontextprotocol/ext-apps` can swap it without touching a component.
@@ -32,7 +32,7 @@ past the caller's promise handler.
 
 ## The token bridge
 
-On `data-surface="embed"`, the light is off, `ground` and `frame` are transparent, and the neutral roles take the host's variables, falling back to Meridian's own value for the theme:
+On `data-surface="embed"`, `ground` and `frame` are transparent, and the neutral roles take the host's variables, falling back to Meridian's own value for the theme:
 
 | Meridian | Host |
 |---|---|

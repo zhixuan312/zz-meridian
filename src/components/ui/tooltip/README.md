@@ -46,7 +46,7 @@ One size; it wraps at 256px. Offset 6px from its trigger; it flips side and stay
 ## Behaviour
 
 - Hover and focus open it; Escape or a press outside closes it.
-- `toggle` is for a trigger whose only job is the explanation, such as an info button: a press or a tap opens and closes it, so it works on touch. Never set it on a trigger that does something else (a button, a link): the press would open the tooltip instead.
+- `toggle` is for a trigger whose only job is the explanation, such as a quiet icon beside a field: a press or a tap opens and closes it, so the explanation reads on touch, where nothing hovers. Use it where a title cannot hold the words: a part with a title takes them behind that title (above). Never set it on a trigger that does something else (a button, a link): the press would open the tooltip instead.
 - It is never interactive: no links, no buttons inside.
 
 ## Surfaces
@@ -61,7 +61,7 @@ Not applicable.
 
 ## Accessibility
 
-- Contrast (light): `ink-inverse` on `surface-inverse` 17.4:1; both themes hold above 4.5:1.
+- Contrast (light): `ink-inverse` on `surface-inverse` 17.0:1; both themes hold above 4.5:1.
 - The trigger is described by the tooltip (`aria-describedby`); an icon-only trigger still needs its own `aria-label`.
 
 ## Content
@@ -83,4 +83,4 @@ import { Tooltip } from '@/components/ui/tooltip';
 <Tooltip content="Copy request ID"><IconButton aria-label="Copy request ID">…</IconButton></Tooltip>
 ```
 
-Props: `content`, `side` (`top` | `right` | `bottom` | `left`), `className`. The app's Providers mount the shared Tooltip provider (300ms delay).
+Props: `content`, `side` (`top` | `right` | `bottom` | `left`), `toggle`, `className`. `DescribedTitle` takes `description`, `clip` (classes that cut the title) and the title as children. The app's Providers mount the shared Tooltip provider (300ms delay).

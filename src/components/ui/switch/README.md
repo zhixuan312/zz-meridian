@@ -7,7 +7,7 @@ Status: beta
 ## Anatomy
 
 1. **Track**: a pill, 38 by 22px (32 by 18px small), `line-control` at 70% when off, `accent` when on.
-2. **Thumb**: an 18px (14px) `on-accent` circle (white, or near-black where the preset's `on-accent` is dark) with `shadow-control` and a `line` ring.
+2. **Thumb**: an 18px (14px) `on-accent` circle (white, or near-black where the preset's `on-accent` is dark) with a `line` ring.
 3. **Label** (optional): `text-sm` `ink`, left; the switch sits at the right end of the row.
 4. **Description** (optional): `text-xs` `ink-3` under the label. It describes the control (`aria-describedby`); the label alone names it.
 
@@ -48,7 +48,7 @@ An agent never flips a switch. It proposes the setting; the person approves; the
 ## Accessibility
 
 - Radix Switch: `role="switch"` with `aria-checked`; named by its label.
-- The off track holds 3:1 against `surface` through `line-control`; the thumb position, not only colour, shows the state.
+- The thumb's position, not only colour, shows the state. The off track, `line-control` at 70% on `surface`, measures 2.64:1 dark and 2.10:1 light at rest, and 4.09:1 and 3.11:1 under the pointer.
 
 ## Content
 

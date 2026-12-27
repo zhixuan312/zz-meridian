@@ -6,7 +6,7 @@ Status: beta
 
 ## Anatomy
 
-1. **Dot**: 16px circle, 1px `line-control` on `surface`; the hit area extends 8px.
+1. **Dot**: 16px circle, 1px `line-control` on `surface`; the hit area extends 8px, 16px on a touch screen.
 2. **Indicator**: a 6px `on-accent` dot on an `accent` fill when chosen.
 3. **Label**: `text-sm` `ink`.
 4. **Description** (optional): `text-xs` `ink-3` (`ink-2` in cards). It describes the control (`aria-describedby`); the label alone names it.
@@ -23,7 +23,7 @@ Status: beta
 
 | State | List | Cards |
 |---|---|---|
-| Rest | outline `line-control` | border `line`, `shadow-control` |
+| Rest | outline `line-control` | border `line` |
 | Hover | outline `ink-3` | border `line-strong` |
 | Chosen | fill `accent`, dot pops in with `ease-spring` | border `accent` doubled inside, fill `accent-tint` at 50% |
 | Focus (keyboard) | 2px `accent` outline on the dot | same |

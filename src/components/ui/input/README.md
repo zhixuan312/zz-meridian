@@ -6,7 +6,7 @@ Status: beta
 
 ## Anatomy
 
-1. **Frame**: the outline, fill and focus ring. Shared by Input, Textarea and the Select trigger (`controlFrame`).
+1. **Frame**: the outline, fill and focus ring. Shared by Input, Textarea, the Combobox and the Select trigger (`controlFrame`).
 2. **Leading slot** (optional): an icon or a currency sign, `ink-3`.
 3. **Text**: the value, or the placeholder in `ink-3`.
 4. **Trailing slot** (optional): a unit ("rpm", "per month"), a clear button or a key hint.
@@ -15,11 +15,11 @@ Status: beta
 
 | Size | Height | Padding | Text | Icon | Radius |
 |---|---|---|---|---|---|
-| sm | `control-sm` 32px (28 compact) | 10px | `text-sm` 13px | 14px | `radius-md` 10px |
-| md (default) | `control-md` 38px (32 compact) | 12px | `text-sm` 13px | 16px | `radius-md` 10px |
-| lg | `control-lg` 46px (38 compact) | 14px | `text-base` 14px | 18px | `radius-md` 10px |
+| sm | `control-sm` 32px (28 under a pointer and compact) | 10px | `text-sm` 13px | 14px | `radius-md` 10px |
+| md (default) | `control-md` 38px (32 under a pointer and compact) | 12px | `text-sm` 13px | 16px | `radius-md` 10px |
+| lg | `control-lg` 46px (36 under a pointer, 38 compact) | 14px | `text-base` 14px | 18px | `radius-md` 10px |
 
-Fill `surface`; border 1px `line-strong`; `shadow-control`. Slot to text: 6px (sm), 8px (md), 10px (lg).
+Fill `surface`; border 1px `line-strong`; no shadow. On a touch screen a field is at least 44px tall, whatever its size. Slot to text: 6px (sm), 8px (md), 10px (lg).
 
 ## States
 
@@ -27,12 +27,12 @@ Fill `surface`; border 1px `line-strong`; `shadow-control`. Slot to text: 6px (s
 |---|---|
 | Rest | border `line-strong`, placeholder `ink-3` |
 | Hover | border `line-control` at 40% |
-| Focus | border `accent` and a 3px ring of the accent at 22%; any focus (pointer or keyboard), because typing follows |
-| Invalid | border `critical`; a red ring on focus; the Field shows the error |
-| Disabled | fill `surface-sunk`, border `line`, text `ink-disabled`, no shadow, `not-allowed` cursor |
+| Focus | the ring every control has: 2px `accent`, 2px outside the frame; any focus (pointer or keyboard), because typing follows |
+| Invalid | border `critical`; the same ring on focus; the Field shows the error |
+| Disabled | fill `surface-sunk`, border `line`, text `ink-disabled`, `not-allowed` cursor |
 | Read only | fill `surface-sunk`; the text can still be selected and copied |
 
-Border, ring and fill change over `dur-hover` 160ms.
+Border and fill change over `dur-hover` 160ms; the ring is there at once.
 
 ## Behaviour
 
@@ -43,7 +43,7 @@ Border, ring and fill change over `dur-hover` 160ms.
 ## Surfaces
 
 - **Console**: as specified.
-- **Mobile**: use `lg` where the input is the screen's main task (sign in, a sheet's single field), so the target is 44px; set `inputMode` and `autoComplete` so the right keyboard opens.
+- **Mobile**: a field is at least 44px tall under a finger; use `lg` where the input is the screen's main task (sign in, a sheet's single field), and set `inputMode` and `autoComplete` so the right keyboard opens.
 - **Embed**: same; inputs in an embed are filters only (a search, a date). Data entry happens in the console.
 
 ## Agents
@@ -54,7 +54,7 @@ An agent never types into an input on a person's behalf. When it suggests a valu
 
 - Named by its Field's label (or `aria-label` when it stands alone, such as a table filter).
 - `aria-invalid` and `aria-describedby` come from the Field; the error is announced with `role="alert"`.
-- Text `ink` on `surface` 18.1:1; placeholder `ink-3` on `surface` 5.3:1. A placeholder is an example, never the label.
+- Text `ink` on `surface` 18.5:1; placeholder `ink-3` on `surface` 5.3:1. A placeholder is an example, never the label.
 
 ## Content
 

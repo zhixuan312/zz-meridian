@@ -19,7 +19,7 @@ Status: beta
 |---|---|---|---|---|
 | Neutral | `surface-sunk` | `line` | `ink-3` / `ink` | A fact to know: reporting is in UTC |
 | Accent | `accent-tint` | `accent-line` | `accent-ink` | Something new the product offers |
-| Positive | `positive-tint` | `positive` at 25% | `positive-ink` | Resolved, restored |
+| Positive | `positive-tint`, transparent | `positive` at 25% | `positive-ink` | Resolved, restored |
 | Warning | `warning-tint` | `warning` at 30% | `warning-ink` | Degraded, expiring, near a limit |
 | Critical | `critical-tint` | `critical` at 25% | `critical-ink` | Failing, blocked, expired |
 
@@ -73,3 +73,5 @@ import { Banner } from '@/components/ui/banner';
   Traffic is shifting to eu-central-1.
 </Banner>
 ```
+
+Props: `tone`, `title`, `children` (the body), `icon` (in place of the tone's), `action`, `onDismiss`, `className`.

@@ -6,7 +6,7 @@ Status: beta
 
 ## Anatomy
 
-1. **Mark**: the App mark at 32px, or 28px in a narrow head.
+1. **Mark**: the App mark at 32px, or 28px (`size`) in a narrow head.
 2. **Name**: `app.name` drawn in the alphabet (`Wordmark`), in ink, with no light: the mark carries the one light. Its frame is 0.6 of the mark's height, so its pen is as thick as the mark's, and it starts 0.3 of the mark's height after the mark.
 3. **Line** (optional): one line under the name, such as the workspace in view, in the eyebrow role.
 
@@ -25,7 +25,8 @@ The mark is the file `app.logo` names (`public/logo.svg` in a new project); the 
 ## Surfaces
 
 - **Console**: the first row of the side bar, with the workspace as its line. The row opens the workspace menu.
-- **Mobile**, **Embed**: not used; they show the App mark alone.
+  In the compact rail, 76px wide, it draws its mark alone.
+- **Mobile**, **Embed**: not used.
 
 ## Agents
 
@@ -51,3 +52,5 @@ import { Lockup } from '@/components/base/lockup';
 <Lockup />                       {/* the mark and the name */}
 <Lockup line="Engineering" />    {/* with the workspace in view */}
 ```
+
+Props: `name` (the product's own unless told), `line`, `size` (`28` | `32`).

@@ -10,7 +10,7 @@ Status: beta
 2. **Title**: inline `text-sm` 600; fullscreen `t-page` under a kicker with the product's name.
 3. **Meta**: the Freshness stamp.
 4. **Expand** (inline, when the view left something out): asks the host for fullscreen.
-5. **Open in ZZ Meridian**: leaves for the console page this view summarises.
+5. **Open in Meridian** (the product's name, `app.name`): leaves for the console page this view summarises.
 6. **Body**: the view's rows.
 
 ## Composition
@@ -32,14 +32,14 @@ The head responds to its own container, not the viewport: under 34rem (476px) th
 |---|---|
 | Inline | One job; Expand offered when there is more |
 | Fullscreen | The console page's rows, without the shell |
-| Not connected (opened outside a host) | Expand and Open in ZZ Meridian open new tabs |
+| Not connected (opened outside a host) | Expand and Open in Meridian open new tabs |
 | Loading (`EmbedBusy`) | The frame at once, from what the address already says, over a body of placeholder blocks (`blocks`: a chart, a row of tiles, a table). A `<Suspense>` with no fallback shows the host an empty rectangle, whose height it takes as the view's own |
 | Failed (`EmbedFailed`) | The frame, and a card that says the view did not load and that nothing was changed. The page catches a read that threw and draws this; `app/embed/error.tsx` is the last net under it for a view that fails to render, and imports nothing, because a segment's error boundary lands in the route's entry chunk and everything it imports lands with it — a boundary that drew this frame cost 28 KiB on every embed route's first load |
 
 ## Behaviour
 
 - Expand asks `ui/request-display-mode` for fullscreen; when the host refuses, it opens the console page instead (`ui/open-link`).
-- Open in ZZ Meridian always uses `ui/open-link` in a host; the frame never navigates itself.
+- Open in Meridian always uses `ui/open-link` in a host; the frame never navigates itself.
 - The body's height is reported on every change (`ui/notifications/size-changed`); an inline view never scrolls inside the host.
 
 ## Surfaces
@@ -59,7 +59,7 @@ The frame is where an agent's tool result appears. Its view shares what is on sc
 ## Content
 
 - The title names the view and its scope: "Home · Last 7 days", "Parallax AI · Requests".
-- The way out names the product: "Open in ZZ Meridian".
+- The way out names the product: "Open in Meridian".
 
 ## Do and do not
 
@@ -75,3 +75,5 @@ import { EmbedFrame } from '@/components/patterns/embed-frame';
   <Row split="tiles">…</Row>
 </EmbedFrame>
 ```
+
+Props: `title`, `meta`, `consolePath`, `expandable` (on unless told), `actions`, `children`, `className`. `EmbedBusy` takes `title`, `consolePath`, `name` and `blocks` (`chart`, `tiles`, `table`); `EmbedFailed` takes `title`, `consolePath` and `name`.

@@ -1,13 +1,13 @@
 # Copy field
 
-A copy field shows a value someone will take elsewhere (an ID, an endpoint, a secret) read-only in mono, with a Copy button that confirms with a check; a secret stays masked until Reveal.
+A copy field shows a value someone will take elsewhere (an ID, an endpoint, a secret) read-only, with a Copy button that confirms with a check; a secret stays masked until Reveal.
 
 Status: beta
 
 ## Anatomy
 
-1. **Well**: `control-md` tall, `surface-sunk`, 1px `line-strong`, `radius-md`, `shadow-control`.
-2. **Value**: `font-mono`, `text-xs`, `ink`, truncated at the end, with the whole of what is shown in its title (a masked secret titles its mask, never the secret).
+1. **Well**: `control-md` tall, `surface-sunk`, 1px `line-strong`, `radius-md`.
+2. **Value**: the sans with tabular figures (`font-mono`), `text-sm` 13px, `ink`, truncated at the end, with the whole of what is shown in its title (a masked secret titles its mask, never the secret).
 3. **Reveal** (secret only): an eye icon button that shows or hides the value.
 4. **Copy**: a 32px icon button; after a copy it shows a check in `positive-ink` for 1.6s.
 
@@ -52,7 +52,7 @@ An agent may read identifiers. It never receives a secret: views share masked va
 ## Accessibility
 
 - The value is named by `label`; each button has its own name ("Copy API key", "Reveal API key").
-- Contrast (light): value `ink` on `surface-sunk` above 16:1; icons `ink-3` 4.8:1.
+- Contrast (light): value `ink` on `surface-sunk` above 16:1; icons `ink-3` 5.0:1.
 
 ## Content
 

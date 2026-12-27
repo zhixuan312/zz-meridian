@@ -7,7 +7,7 @@ Status: beta
 ## Anatomy
 
 1. **Head**: a row with the title (`t-card`) and its actions, and under the row one or two sentences (`t-caption`) saying what these settings change, for whom. The description is drawn in every tone: it is an instruction.
-2. **Actions** (`actions`, optional): beside the title, at its end, on the title's row at every width, a phone's included; the description stands under the row. The same contract as a Card header's actions: on a settings page, Ask about, in the first section's.
+2. **Actions** (`actions`, optional): beside the title, at its end, on the title's row at every width, a phone's included; the description stands under the row. The same contract as a Card header's actions: a link to the full view, "All", or a control about the whole section. An Ask about here draws no control on the console; it leaves its question for the assistant's panel.
 3. **Card**: the fields, 20px apart, in a `surface` card with a `line` border.
 4. **Error banner** (when a save needs attention): a critical Banner above the fields. It does not claim the save failed: a missing response can follow a committed change.
 5. **Read-only notice** (`readOnly`, when the reader cannot change it): a lock and the words "Read-only". It never says who can change the section: a read-only page offers no control it withholds and says nothing about who holds it.
@@ -21,7 +21,7 @@ Status: beta
 |---|---|---|
 | Saves on its own | `onSave`, `onDiscard`, `dirty` | Text fields, selects: anything that should not apply on each keystroke |
 | Applies at once | no `onSave` | Switches and segmented controls; add a footnote that says so |
-| With actions | `actions` | A control about the whole section beside its title: Ask about on a settings page |
+| With actions | `actions` | A link or a control about the whole section, beside its title |
 | Danger zone | `tone="critical"` | Irreversible actions; the title and border take the critical tone |
 | Layout only | `as="div"` | The same head and card with no `<form>` around them: a card holding a table that runs edge to edge (tokens, people, members), or a form of its own, since forms cannot nest. Nothing submits, so there is no save bar — its children save themselves |
 | Layout only, flush | `as="div" flush` | The table runs to the card's edges; the card clips it and drops its header row's top border, so the card's edge is the table's edge |
@@ -33,7 +33,7 @@ Status: beta
 | Layout | One card: the head, then the fields, at every width |
 | Head | `card-pad` at the sides, `card-pad` minus 4px above; the description 4px under the title's row |
 | Actions | 16px from the title, at the top of its row; controls 6px apart, as a Card header's |
-| Card | `radius-lg` 16px, `card-pad` padding, `shadow-card` |
+| Card | `radius-lg` 16px, `card-pad` padding, no shadow |
 | Save bar | `surface-raised` at 90% with a backdrop blur, `line` top border, small buttons |
 
 ## States
@@ -55,7 +55,7 @@ Status: beta
 
 ## Composition
 
-A form element holding a fieldset, or — with `as="div"` — a plain element holding a div; Field, Input, Select, Switch and Segmented from Layer 2; Table when the section holds one; Banner for errors; Button for the save bar; Toast for confirmation; whatever `actions` holds, Ask about on a settings page. Settings pages stack sections 56px apart on a form page (`form-width`), which fills the canvas until it is wider than a form needs and then centres.
+A form element holding a fieldset, or — with `as="div"` — a plain element holding a div; Field, Input, Select, Switch and Segmented from Layer 2; Table when the section holds one; Banner for errors; Button for the save bar; Toast for confirmation; whatever `actions` holds. Settings stacks its sections one `stack-gap` apart on a form page (`form-width`), which fills the canvas until it is wider than a form needs and keeps the page's left edge past that.
 
 `SettingRow` is a section's own child and needs nothing from `FormSection`: with `as="div"` and no `onSave`, a switch that applies the moment it is flipped sits in the same layout, saving itself.
 
@@ -71,14 +71,14 @@ The section holds no values: the page owns them, compares them with its last con
 
 ## Agents
 
-An agent never edits a form section. A change it wants (a rate limit, a notification) arrives as a Proposal that names the setting, its value before and after, and why. The "Agents and MCP" section on Settings shows that approval is always required, locked on. Ask about in a section's `actions` hands the page to the assistant to ask about, never to change.
+An agent never edits a form section. A change it wants (a rate limit, a notification) arrives as a Proposal that names the setting, its value before and after, and why. The "Agents and MCP" section on Settings shows that approval is always required, locked on.
 
 ## Accessibility
 
 - A real `<form>` with a `fieldset`; disabling the fieldset disables every control at once and says so to assistive technology.
 - The save bar's buttons leave the tab order when the bar is closed.
 - The error banner has `role="alert"`.
-- Contrast (dark, meridian): critical title `critical-ink` 9.5:1; primary label 4.73:1.
+- Contrast (dark, meridian): critical title `critical-ink` 9.4:1; primary label 4.72:1.
 
 ## Content
 
@@ -96,9 +96,12 @@ An agent never edits a form section. A change it wants (a rate limit, a notifica
 
 ```tsx
 import { FormSection, SettingRow } from '@/components/patterns/form-section';
+import { CardLink } from '@/components/ui/card';
 
 <FormSection title="Workspace" description="How this workspace is named." dirty={dirty} saving={saving} onSave={save} onDiscard={reset}
-  actions={<AskAbout question="What do these settings change for this workspace?" />}>
+  actions={<CardLink href="/members" label="All members" />}>
   <Field label="Name">{(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
 </FormSection>
 ```
+
+Props: `title`, `description`, `actions`, `dirty`, `saving`, `error`, `readOnly`, `onSave`, `onDiscard`, `saveLabel`, `tone` (`default` | `critical`), `as` (`form` | `div`), `flush`, `footnote`, `className`. `SettingRow`: `label`, `description`, `children` (the control), `className`.

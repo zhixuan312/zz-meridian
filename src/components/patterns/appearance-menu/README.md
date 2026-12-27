@@ -6,7 +6,7 @@ Status: beta
 
 ## Anatomy
 
-1. **Trigger**: a 32px icon button (sliders icon) in the rail's account card.
+1. **Trigger**: an icon button (sliders icon), 32px, or 44px in the phone bar's More sheet.
 2. **Theme**: a radio group: System, Light, Dark, each with its icon, the choice checked in `accent`.
 3. **Accent**: one menu radio row per preset and the product's own accent when it is not a preset (`ACCENTS`), with a swatch, its name and the chosen check.
 4. **Density**: a radio group: Comfortable, Compact.
@@ -32,7 +32,8 @@ The menu floats in over `dur-enter`; the page re-themes at once (no transition o
 
 ## Surfaces
 
-- **Console** and **Mobile**: in the rail's account card (the drawer on phones); it opens upward.
+- **Console**: not in the frame. How the console looks is set in Settings, and the Command palette offers the themes. A product may place the menu where it wants it.
+- **Mobile**: in the account row of the phone bar's More sheet; it opens upward.
 - **Embed**: absent. The host decides the theme; the accent is the product's.
 
 ## Agents
@@ -61,3 +62,5 @@ import { AppearanceMenu } from '@/components/patterns/appearance-menu';
 
 <AppearanceMenu />
 ```
+
+Props: `className`, on the trigger.

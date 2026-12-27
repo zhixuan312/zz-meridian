@@ -6,13 +6,13 @@ Status: beta
 
 ## Anatomy
 
-1. **Block**: a rounded shape (`radius-xs` 5px by default) painted with the shimmer: `fill-track` with a band of `fill-active` sweeping left every 1.6s.
+1. **Bone**: one still mark (`.bone`), a rounded shape (`radius-xs` 5px by default) filled with `fill-track`. It does not move.
 
 ## Variants
 
 | Shape | Size | Use |
 |---|---|---|
-| Line | the text's line height (12px for 14px text), the width of a typical value | A title, a cell, a caption |
+| Line | 12px tall by default, the width of a typical value | A title, a cell, a caption |
 | Figure | 40px tall, `radius-sm` | A Metric tile's number |
 | Disc | `radius-full` at the avatar's size | An avatar |
 | Block | the chart's own height | A chart or a sparkline |
@@ -25,12 +25,12 @@ A skeleton takes the size of what it stands in for; it has no size of its own. L
 
 | State | Spec |
 |---|---|
-| Loading | the shimmer loops (one of the three loops the system allows) |
-| Reduced motion | still `fill-track`, no shimmer |
+| Loading | still; it fades in over `dur-enter` 240ms, `dur-enter` after it is drawn, so a wait too short to read shows no grey |
+| Reduced motion | there from the first frame, with no fade |
 
 ## Behaviour
 
-- A page's loading state is built from the same Rows, Cards and spacing as the page, holding skeletons: nothing moves when the data arrives.
+- A page's loading state is built from the same Rows, Cards and spacing as the page, holding skeletons: nothing moves when the data arrives. A console page's is a still card for each part, at the part's own height with two bones at its top (`NotYet` in Page loading).
 - One vocabulary per place: content that occupies layout shows a skeleton; a discrete action shows a Spinner. Never both in one place.
 
 ## Surfaces
@@ -44,7 +44,7 @@ While an agent's tool call is running, the view it will fill shows its skeleton;
 ## Accessibility
 
 - Skeletons are hidden (`aria-hidden`); the region that is loading carries `aria-busy="true"`.
-- No text, so no contrast requirement; the shimmer is subtle enough not to flash (well under three flashes a second).
+- No text, so no contrast requirement; nothing in it moves or flashes.
 
 ## Content
 
@@ -53,7 +53,7 @@ None.
 ## Do and do not
 
 - Do mirror the real layout: the same number of tiles, the same header.
-- Do not show a skeleton for less than 300ms of waiting; render nothing until then.
+- Do not hold a skeleton back with a timer of your own: the bone waits `dur-enter` before it is seen.
 - Do not combine a skeleton and a spinner.
 
 ## Implementation

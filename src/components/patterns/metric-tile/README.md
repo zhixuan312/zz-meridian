@@ -7,10 +7,12 @@ Status: beta
 ## Anatomy
 
 1. **Head**: a 14px icon, the label (`text-sm` 500, `ink-2`). With a `hint` the label is a button that shows what the number counts; nothing else is drawn for it. A label the tile cuts keeps the whole of itself in its title, in both sizes.
-2. **Figure**: `t-figure` (32–42px, 600, −0.03em); the unit and the cents step down to half size in `ink-3`.
+2. **Figure**: `t-figure` (20px under a pointer, 32 to 42px elsewhere, 600); its currency sign, its cents and its unit are part of it, at the same size and ink.
 3. **Change**: a Delta and "vs previous period" (on a tile too narrow for it the phrase wraps out of sight whole, rather than being cut to "vs previou…"; a screen reader still reads it), or the day the Meridian points at, followed by how it compares with what is usual ("2.7× usual", `ink-3`) when the tile has a `baseline`.
 4. **Finding** (optional): one line under the change, `text-xs` `ink-2` beside a status dot: what the period's figures say that the number does not. The dot is the finding's tone: the neutral dot (`ink-3`) for a fact ("The busiest day was 1 Oct, with 128K"), the `warning` dot for one that needs a look ("2.7× usual on 21 and 22 Sept"). The dot names that tone in words (`TONE_WORD`: "For information", "Needs attention"), since it is the only mark carrying it. Computed by code, the same line both agents read. With a `day` it is a button (24px target, 44px on touch) that points the page's Meridian at that day; hover takes `ink` over `dur-hover`.
 5. **Sparkline**: the period's shape, edge to edge at the foot, 40px tall.
+
+In a band (`Row split="tiles"`) a tile is a cell: a name, a figure and one line. Its sparkline and its finding are not drawn there, on any surface, whatever it is given; they are for a tile that stands as a card of its own. In Figure rows it is a row, with its finding and without its shape.
 
 The compact size has four parts of its own, listed under Sizes.
 
@@ -36,7 +38,7 @@ Card, Delta, Status dot, the Tooltip's part description, Sparkline. Tiles sit in
 | Variant | Use |
 |---|---|
 | Default | Every tile |
-| Emphasis | The one tile that carries the finding when there is no Featured metric: its figure in `accent-ink`, its sparkline in `accent` |
+| Emphasis | The one tile that carries the finding when there is no Featured metric: its figure in `accent-ink`, its sparkline in `accent`. In a band under a pointer or in a window under 768px, and in Figure rows, the figure stays `ink` like its neighbours' |
 | No sparkline | A count with no useful shape (active keys) |
 | With a finding that is a fact | A figure whose period holds something counted worth one line: a record, a total, N of M. The neutral dot. The line wraps rather than losing its end |
 | With a finding that needs a look | A figure whose period holds something unusual; at most one tile in a row, the one the finding is about. The `warning` dot |
@@ -59,8 +61,8 @@ It has no figure at the figure size, no hint, no icon and no finding, whatever i
 
 | Part | Compact | Default |
 |---|---|---|
-| Padding | `space-4` 16px at the sides, `space-3` 12px above | `card-pad` (20 to 28px) at the sides and below, 2px less above; a Sparkline runs to the bottom edge |
-| Radius, border, shadow | The Card's: `radius-lg`, `line`, `shadow-card` | The same |
+| Padding | `space-4` 16px at the sides, `space-3` 12px above | `card-pad` (20 to 28px, 20 under a pointer) at the sides and below, 2px less above; 14px above and below in a band under a pointer; a Sparkline runs to the bottom edge |
+| Radius, border | The Card's: `radius-lg`, `line` | The same; in a band the band's |
 | Rows | 2px apart; 8px above the Sparkline | 12px and 8px apart; 12px above the Sparkline |
 | Height with a Sparkline | About 92px with the change beside the name, 114px in three rows | About 175px at 1440px |
 
@@ -102,8 +104,8 @@ A tile has no hover, pressed or selected state of its own: only a label with a h
 
 ## Surfaces
 
-- **Console**: four across, or stacked three high beside a Featured metric. A wall of compact tiles is four across.
-- **Mobile**: two across on a phone, counted from the row's own width: four stay two across until 62rem and are four from there; three stay two across until 48rem, the last spanning the row, and are three from there; five or more run two across until 48rem and three from there, the odd last spanning the row. There is no single-row tile on a phone: the figure stands above its change line, and a tile with a sparkline puts it below the figure at the tile's edge. Compact tiles stay two to a row on a phone, each in its three-row layout.
+- **Console**: a band of two to four across, or stacked three high beside a Featured metric. A wall of compact tiles is four across.
+- **Mobile**: in a window under 768px a band is a card of rows: the name and its line at the start, the figure at the end, a hairline between two rows. From there it counts its columns from its own width: four stand two across until 62rem and four from there; three two across until 48rem, the last spanning the row, and three from there; five or more run two across until 48rem and three from there, the last spanning what its row leaves. Compact tiles stay two to a row on a phone, each in its three-row layout.
 - **Embed**: one to three across in an inline view; the same tile. A wall of compact tiles is two across at 360px.
 
 ## Agents
@@ -115,7 +117,7 @@ A view's shared context carries each tile's value, its change with what it is me
 - The label is the tile's heading (`h2`, one level under the page title). The figure is text; the sparkline is decorative, so the table behind the page's chart carries the series.
 - A finding's dot is decorative and never the only sign: the words say what was found, and the dot's colour only sorts a fact from something to look at.
 - A compact tile is heard in the order it is drawn: the name, the change, then the line. After the change a screen reader also hears what it is against (`compare`), in text that is visually hidden, because it may meet the tile without the card's head. Nothing in the tile is a Tab stop.
-- Contrast (dark): label `ink-2` 8.0:1; figure `ink` 17:1; unit `ink-3` 6.4:1. Compact: name `ink` 17:1; the line's figure `ink-2` 8.0:1; its note `ink-3` 6.4:1. Dots against `surface`: neutral 6.4:1, warning 9.1:1.
+- Contrast (dark): label `ink-2` 7.9:1; figure `ink` 17:1; the line's words `ink-3` 6.3:1. Compact: name `ink` 17:1; the line's figure `ink-2` 7.9:1; its note `ink-3` 6.3:1. Dots against `surface`: neutral 6.3:1, warning 9.0:1.
 
 ## Content
 

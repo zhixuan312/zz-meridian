@@ -1,15 +1,15 @@
 # Assistant
 
-The assistant is a panel beside the page where a person asks about what they are looking at, opened from the top bar.
+The assistant is a panel beside the page where a person asks about what they are looking at, opened by Ask, at the page's top right.
 
 Status: beta
 
 ## Anatomy
 
-1. **Launcher**: a round 36px button in the top-bar tools with the Agent mark, named "Assistant".
-2. **Panel**: a third column of the shell — an `aside` named "Assistant", on the `frame` wash with a `line` edge, same as the rail. Below 1024px the same panel is a modal dialog (the sheet) instead.
-3. **Head**: 56px; the Agent mark, "Assistant" (`t-card`), "Clear" and "Close" (small ghost buttons, an icon and the word; named "Clear conversation" and "Close assistant", which begin with the words shown).
-4. **Thread**: the messages in order, scrolling inside the panel, kept at the newest. Each question carries a quiet "On <page>" caption above its bubble. A change the assistant wants to make is a Proposal card in the message. A failed turn shows a critical Banner with Retry under the thread.
+1. **Launcher**: a button that reads "Ask", with the Agent mark before the word. Under a pointer it is a 32px button at the page's top right, level with the page's name (`words`). Under a finger it is a 36px pill, first in the top bar's tools; under 380px wide the word stands alone.
+2. **Panel**: a third column of the shell — an `aside` named "Assistant", on the ground with a `line` edge, as the rail is. Below 1024px the same panel is a modal dialog (the sheet) instead.
+3. **Head**: 56px; the Agent mark, "Assistant" (`t-card`), "Clear" and "Close" (small ghost buttons, an icon and the word; named "Clear conversation" and "Close assistant", which begin with the words shown). Clear is there only while there is a message to clear.
+4. **Thread**: the messages in order, scrolling inside the panel, kept at the newest. A question asked on another page than the one before it carries a quiet "On <page>" caption above its bubble. Once an answer has come, the page's questions not asked yet stand under it, under "More to ask about this page". A change the assistant wants to make is a Proposal card in the message. A failed turn shows a critical Banner with Retry under the thread.
 5. **Composer**: a Textarea (grows to six rows) and Send (primary, icon only), on a `line` top edge.
 
 ## Composition
@@ -18,33 +18,33 @@ Agent mark, Icon button, Textarea, Button, Banner, Proposal, Prose. The conversa
 
 ## Variants
 
-One. Width `assistant-width` (400px). Messages: a person's in a `fill-hover` bubble, `ink`, right-aligned; the assistant's is markdown read by `Prose` at `sm`, `ink-2`, under an "Assistant" caption (`t-caption`), in a block marked `data-assistant-text` — a reply may be a paragraph, a list, a table or a code block, so a check reads that handle rather than guessing which element the text landed in. The person's own message is plain text, as typed. All type is `t-small`.
+One. Width `assistant-width` (400px). Messages: a person's in a `fill-hover` bubble, `ink`, right-aligned; the assistant's is markdown read by `Prose` at `sm`, `ink-2`, on the panel's ground at the start of the line, with "Assistant" said to a screen reader and not drawn, in a block marked `data-assistant-text` — a reply may be a paragraph, a list, a table or a code block, so a check reads that handle rather than guessing which element the text landed in. The person's own message is plain text, as typed. All type is `t-small`.
 
 ## Sizes
 
-Head 56px, composer padding 12px, thread padding 16px, message gap 16px. Launcher 36px; the `hit` class gives 44px to a coarse pointer.
+Head 56px, composer padding 12px, thread padding 16px, message gap 16px. Launcher 32px high and 76px wide under a pointer, 36px high under a finger, where the `hit` class gives 44px.
 
 ## States
 
 | State | Look |
 |---|---|
 | Closed | Nothing renders; the launcher is `aria-expanded="false"` |
-| Open, empty | One sentence of help, `ink-3`, centred; under it, when the page in view shares questions (`SharedContext.questions`), one bordered `surface` button per question, full width, under "Questions to start with". Pressing one sends it as the person's own. A page that shares none keeps the sentence alone |
+| Open, empty | Under "Questions to start with", one bordered `surface` button per question, full width, at most five: the ones the page's cards ask (Ask about), then the ones its view shares (`SharedContext.questions`). Pressing one sends it as the person's own. A page that offers none shows one sentence of help instead, `ink-3`, centred |
 | Open, thread | Messages; the thread follows the newest |
-| Thread, several pages | Each question is captioned with the page it was asked on ("On Members") |
+| Thread, several pages | A question is captioned with the page it was asked on ("On Members") where that page is not the last one's |
 | Error | A critical alert with what happened and Retry; the thread stays |
 | Signed in as someone else | The thread is cleared and the alert says so: "You are signed in as someone else now, so the earlier conversation was cleared. Ask again.", with no Retry |
-| Cleared | Back to the empty state, and a reply still arriving is stopped; Clear conversation is disabled while there is no thread |
+| Cleared | Back to the empty state, and a reply still arriving is stopped. Clear conversation goes with the thread, so it is absent while there is none, and focus moves to the composer |
 | Waiting | Until the first words arrive, the thread ends with a Spinner and "Working on an answer" in `ink-3` (the Spinner is the status, so it is announced once); Send is disabled until the answer ends |
 | Change waiting | A Proposal with Approve and Dismiss ("Approve and remove" for a removal) |
 | Change applied, failed, dismissed or expired | The Proposal shows its state with no buttons; expired shows its reason |
 | Send disabled | 45% opacity, while the text is empty |
 
-The panel enters with no motion of its own yet; the launcher's states ease `color`, `background-color` and `border-color` with `--dur-hover`.
+From 1024px the column travels with the page's edge as the page narrows or widens, over `dur-enter` (Motion, and the Shell's Behaviour). The sheet appears at once and its scrim fades. The launcher's states ease `color`, `background-color` and `border-color` with `--dur-hover`, and a press takes it down 1px.
 
 ## Behaviour
 
-- The launcher opens and closes the panel; Close assistant and Escape close it (not the Escape that cancels an input method's composition). The conversation is kept, and so is a message typed and not sent.
+- The launcher opens and closes the panel; Close assistant and Escape close it (not the Escape that cancels an input method's composition). Opening the column puts focus on it, and closing it puts focus back on the launcher, unless the person has moved to something else. The conversation is kept, and so is a message typed and not sent.
 - Approve and Dismiss answer the waiting change; once the answer arrives the assistant continues on its own, and the page refreshes once after a change applies.
 - Queries never draw a card; a mutation with no preview draws nothing.
 - The thread lasts: it is kept in this browser's local storage under `<slug>.assistant`, the last 100 messages, until Clear conversation removes it. One thread serves the whole console and is sent nowhere but the assistant route.
@@ -55,31 +55,32 @@ The panel enters with no motion of its own yet; the launcher's states ease `colo
 - Retry asks for the answer again.
 - Enter sends; Shift+Enter adds a line.
 - On send the browser reads the page: `path`, the page's title (the route's declared `document.title`, or the `h1` in the scroll region for a route that declares none) and the text of the scroll region, and sends them with the messages to `/api/assistant`. A node marked `data-assistant="omit"` is left out of that text (`pageText` in `page-text.ts`): it is taken out of the layout for the one read and put back as it was. A value shown once, such as a newly issued key's secret or a one-time link, is drawn so marked, or outside the scroll region (a `Dialog` portals to the document's body), so a question asked while it is on screen never sends it.
-- When the assistant is off for the request, the shell renders no launcher and no panel, not even hidden markup: the launcher's place in the top bar is an empty, inert `data-assistant-slot`, and the panel's place is empty, because the column mounts only for an assistant that is on and has been opened.
+- When the assistant is off for the request, the shell renders no launcher and no panel, not even hidden markup: under a pointer nothing stands in the launcher's place, in the top bar its place from 1024px is an empty, inert `data-assistant-slot`, and the panel's place is empty, because the column mounts only for an assistant that is on and has been opened.
 
 ## Surfaces
 
 - **Console**: from 1024px a third column of the shell at `--assistant-width`; the page narrows by that much.
-- **Mobile** (under 1024px): the same panel as a sheet fixed to the right edge over the page, at most the viewport less 48px; below `sm` (40rem) the whole width, since a strip of cut page words beside it reads as nothing. Over the page it is a modal dialog on the `Dialog` primitives: named "Assistant", `aria-modal`, the page behind hidden from assistive technology, Tab held inside, and the scrim or Escape closing it.
+- **Mobile** (under 1024px): the same panel as a sheet fixed to the right edge over the page, at most the viewport less 48px; below 640px (`sm`) the whole width, since a strip of cut page words beside it reads as nothing. Over the page it is a modal dialog on the `Dialog` primitives: named "Assistant", `aria-modal`, the page behind hidden from assistive technology, Tab held inside, and the scrim or Escape closing it.
 
 The two shapes are drawn by CSS breakpoints. The one thing the panel reads in script is a `matchMedia` query for the same breakpoint, because a media query cannot come from CSS and the two shapes are not the same thing to a browser: the sheet must be modal and the column must not be. It is a media query, never a measurement of the window.
 - **Embed**: not applicable; the host is the assistant.
 
 ## Agents
 
-This is the agent's seat in the product. It reads the page the person is on and answers; it changes nothing without a person: every mutation arrives as a Proposal in the thread. Its replies carry the Agent mark in the head and the "Assistant" caption. It reads none of what a page marks `data-assistant="omit"`, and none of another person's or tenant's thread.
+This is the agent's seat in the product. It reads the page the person is on and answers; it changes nothing without a person: every mutation arrives as a Proposal in the thread. The Agent mark in the head and on the launcher says whose words the replies are. It reads none of what a page marks `data-assistant="omit"`, and none of another person's or tenant's thread.
 
 ## Accessibility
 
-- The launcher is a button named "Assistant" with `aria-expanded`; the panel is a complementary landmark named "Assistant" from 1024px, and a modal dialog named "Assistant" below it.
+- The launcher is a button named "Ask" with `aria-expanded`; the panel is a complementary landmark named "Assistant" from 1024px, and a modal dialog named "Assistant" below it.
 - The composer's textbox is named "Message"; Send and Close assistant are named buttons.
-- Escape closes. Contrast follows Textarea, Button and the frame wash.
+- Escape closes. Contrast follows Textarea, Button and the ground.
 
 ## Content
 
 - Empty: "Ask about this page: what a figure means, or why it moved."
 - Placeholder: "Ask about this page".
 - Page label: "On <page title>", for example "On API keys".
+- Questions: "Questions to start with", and "More to ask about this page" under an answer.
 - Clear: "Clear conversation". Error: what happened and what to do, in one line, with "Retry"; for example "The assistant could not reach its provider. Try again."
 
 ## Do and do not
@@ -102,3 +103,5 @@ is not tidiness: this file pulls in `useChat`, the AI SDK's client and zod schem
 draws while the panel is closed. The shell therefore mounts `AssistantColumn` the first time somebody opens the panel,
 and keeps it mounted after that so the thread survives closing and reopening. `scripts/assistant.ts` measures the split:
 it lists the page's scripts with the panel closed, opens it, and fails when opening it fetched nothing new.
+
+The shell draws both parts, so a product passes neither. For a preview or a frame of your own: `AssistantLauncher` takes `open`, `onClick`, `onIntent` (called when a press is likely) and `words` (the form under a pointer); `AssistantPanel` takes `messages`, `busy`, `onSend`, `onClose`, `onDecide`, `onClear`, `error`, `onRetry`, `questions`, `draft`, `onDraft`, `inline` and `className`; `AssistantColumn` is the panel with its thread, given `open`, `onClose`, `ask` and `onAsked`.

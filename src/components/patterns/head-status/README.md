@@ -6,7 +6,7 @@ Status: beta
 
 ## Anatomy
 
-1. **Dot**: the warning Status dot, named "Needs a look" for a reader who cannot see the colour.
+1. **Dot**: the warning Status dot, named "Needs attention", the word every warning dot has, for a reader who cannot see the colour.
 2. **Sentence**: `children`, in the type of the head it stands in.
 3. **Arrow**: a 14px arrow. The whole line is one link to `href`.
 

@@ -6,7 +6,7 @@ Status: beta
 
 ## Anatomy
 
-1. **Container**: a square at the control height. Secondary has a 1px `line-strong` border and `shadow-control`; ghost has none.
+1. **Container**: a square at the control height. Secondary has a 1px `line-strong` border; ghost has none.
 2. **Icon**: one Lucide icon at 1.75 stroke, `currentColor`.
 3. **Name**: `label`, required. It is the `aria-label`, and the tooltip when `tooltip` is set.
 
@@ -15,15 +15,15 @@ Status: beta
 | Variant | Use | Fill | Border | Icon |
 |---|---|---|---|---|
 | Ghost (default) | Card heads, toolbars, the close of a dialog | transparent | none | `ink-3` |
-| Secondary | Beside outlined controls: next to a Select or a secondary Button | `surface` | `line-strong`, `shadow-control` | `ink-2` |
+| Secondary | Beside outlined controls: next to a Select or a secondary Button | `surface` | `line-strong` | `ink-2` |
 
 ## Sizes
 
 | Size | Box | Icon | Radius |
 |---|---|---|---|
-| sm | `control-sm` 32px (28 compact) | 14px | `radius-md` 10px |
-| md (default) | `control-md` 38px (32 compact) | 16px | `radius-md` 10px |
-| lg | `control-lg` 46px (38 compact) | 18px | `radius-lg` 16px |
+| sm | `control-sm` 32px (28 under a pointer and compact) | 14px | `radius-md` 10px |
+| md (default) | `control-md` 38px (32 under a pointer and compact) | 16px | `radius-md` 10px |
+| lg | `control-lg` 46px (36 under a pointer, 38 compact) | 18px | `radius-lg` 16px |
 
 ## States
 
@@ -31,7 +31,7 @@ Status: beta
 |---|---|---|
 | Rest | as above | as above |
 | Hover | fill `fill-hover`, icon `ink` | fill `surface-sunk`, icon `ink` |
-| Pressed | scale 0.985 over `dur-press` | same |
+| Pressed | 1px down, over `dur-press` | same |
 | Focus (keyboard) | 2px `accent` outline, 2px offset | same |
 | Pressed toggle (`pressed`) | fill `fill-active`, icon `ink`, `aria-pressed="true"` | same |
 | Disabled | 45% opacity, no pointer events | same |
@@ -46,7 +46,7 @@ Fill and colour change over `dur-hover` 160ms.
 ## Surfaces
 
 - **Console**: as specified.
-- **Mobile**: in a toolbar that is the page's main interaction, use `lg` so the target is 44px.
+- **Mobile**: on a touch screen it answers in 44px around itself (`hit`), whatever its size.
 - **Embed**: same; an icon button in an embed acts through the host.
 
 ## Agents
@@ -56,7 +56,7 @@ Not applicable.
 ## Accessibility
 
 - The `label` is required by the type: an icon names nothing.
-- Icon `ink-3` on `surface` 5.13:1 (light, meridian); it clears 3:1 as a graphic in every theme.
+- Icon `ink-3` on `surface` 5.31:1 (light, meridian); it clears 3:1 as a graphic in every theme.
 - Use `tooltip` whenever the icon is not universally understood (refresh, copy); close and more need none.
 
 ## Content

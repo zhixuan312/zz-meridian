@@ -14,7 +14,7 @@ Status: beta
 
 ## Composition
 
-`Sheet`, `SheetContent`, `SheetTrigger`, `Menu` and its radio items, `Avatar`, `AppearanceMenu`, `Button`-styled links from `next/link`, and the `InstallRow` pattern at the foot of More and in the rail's workspace menu. Glass styles are in `base.css` and read the `glass-*` tokens.
+`Sheet`, `SheetContent`, `SheetTrigger`, `Menu` and its radio items, `Avatar`, `AppearanceMenu`, links from `next/link`, and the `InstallRow` pattern at the foot of More and in the rail's workspace menu. Glass styles are in `base.css` and read the `glass-*` tokens.
 
 ## Variants
 
@@ -26,7 +26,7 @@ Status: beta
 
 ## Sizes
 
-The capsule is 64px high (`h-16`) with a 4px inside inset (`p-1`); the dock is 16px from each side and the bottom. Each place is at least 44px in both directions, with a 20px icon (`size-5.5`) and a `text-2xs` label. The More sheet pages and account rows are 44px high (`h-11`); the account, View as, appearance and Sign out controls are 44px square or wide.
+The capsule is 64px high (`h-16`) with a 4px inside inset (`p-1`); the dock is 16px from each side and the bottom. Each place is at least 44px in both directions, with a 22px icon (`size-5.5`) and a `text-2xs` label. The More sheet pages and account rows are 44px high (`h-11`); the account, View as, appearance and Sign out controls are 44px square or wide.
 
 A place's label stands whole up to the place's own width less its 1px side padding: **68px of text at 390px**, where each of the five places is 70px wide, and **62px at 360px**, where each is 64px wide, measured in the bar's 12px medium type. A name longer than that ends in an ellipsis on the bar and stands whole in More.
 
@@ -55,13 +55,14 @@ A place's label stands whole up to the place's own width less its 1px side paddi
 - A workspace in More's names row opens that workspace's first page (its home when the person may open it, else its first permitted page). A workspace with no page the person may open is not listed.
 - A page reached by a link from a card or search switches both the rail and the bar to its workspace; Back switches both back, because both follow the address.
 - The capsule can be dragged: the lens follows the finger, scales while held, and releasing over a place navigates there; releasing over More opens the sheet. A release that navigates goes through the shell's leave guard, so a form with unsaved changes asks first and staying leaves the lens where it was.
+- While the page changes the bar stays over it, drawn as it is; the page area fades under it (the Shell's Behaviour).
 - More lists one workspace at a time. With more than one workspace the names row sits at the top; the sheet keeps its height when the workspace changes.
 - More closes on choosing a page, on Escape, on pressing outside, on choosing the current page, and on any change of address while it is open (Back, or Leave in the unsaved-changes question), even when the change did not come from a link in the sheet. It closes too when the window reaches 744px, where the bar is not drawn.
 
 ## Surfaces
 
 - **Console (744px and wider)**: hidden; the rail takes its place, compact to 1123px and the side bar from 1124px.
-- **Mobile (below 744px)**: as specified.
+- **Mobile (below 744px)**: as specified. The bar holds places only: Ask and the alerts are in the top bar, Search is what More lists, and the page's main action stands in its list's head or floats above the bar's end (Shell).
 - **Embed**: not shown.
 - **Preview**: `form="phone"` draws the bar whatever the window's width is, as the rail's `form` does; a product leaves it unset.
 
@@ -74,7 +75,7 @@ Not applicable: the bar is purely presentational navigation, and agents read and
 - The bar is a navigation landmark named "Main"; each place is a link or, for More, a button, and the current place carries `aria-current="page"` (More carries `aria-current="true"` when the page is off the bar).
 - The lens is `aria-hidden`; every place's icon and name is real text in the link, so nothing that can be pressed is hidden from assistive technology.
 - The More sheet is a modal dialog named by the product's name; focus returns to More when it closes.
-- Labels are `--glass-in` on the lit place and `--glass-in2` on the rest, at least 5:1 against the glass over the darkest content under it, in both themes (`src/lib/contrast-pairs.ts`).
+- Labels are `--glass-in` on the lit place and `--glass-in2` on the rest, at least 5:1 against the glass over the darkest content under it, in both themes (`src/lib/contrast-pairs.ts`): 16.89:1 lit and 11.49:1 at rest in dark.
 - Every press target in the capsule and the sheet is at least 44px.
 
 ## Content
@@ -102,5 +103,7 @@ import { PhoneBar, type BarWorkspace } from '@/components/patterns/phone-bar';
   viewAs={viewAs}
 />
 ```
+
+Props: `nav`, `all`, `path`, `user` (`null` while the session is still being found out: a skeleton in More), `signOut` (a route, `/sign-in` unless told, a function, or `null` to hide it), `viewAs` and `form` (previews only). `MorePanel` is the sheet's body alone, for a preview.
 
 `AppShell` takes the bar as its optional `bar` prop and places it over the page's foot below 744px.

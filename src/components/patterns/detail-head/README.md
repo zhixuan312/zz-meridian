@@ -6,23 +6,23 @@ Status: beta
 
 ## Anatomy
 
-1. **Kicker**: an arrow and the parent list ("← Requests"), a link, in the kicker style (`t-kicker`).
-2. **Name**: the record's name at page-title size, or its ID in mono at 60% of it (`mono`).
+1. **Kicker**: an arrow and the parent list ("← Requests"), a link, in the kicker style (`t-kicker`). In a PageFrame it is drawn under a finger from 1024px; under a pointer the rail marks the list, and below 1024px the top bar carries the way back.
+2. **Name**: the record's name at page-title size, or its ID (`mono`): at the same size under a pointer, at 60% of it elsewhere.
 3. **State**: a Badge with a dot beside the name ("503 Unavailable", "Active").
-4. **Facts**: three to five identifying facts under the name, in the lead size, separated by dots: the endpoint, the latency, the customer, when. A wrapped line never starts or ends on a dot.
-5. **Actions**: a secondary "More actions" icon button (a menu, destructive items last after a separator), and the one main action passed to PageFrame as `primary`. On a phone the primary floats above the bar's right end while the menu stays in the masthead.
+4. **Facts**: three to five identifying facts under the name, separated by dots: the endpoint, the latency, the customer, when. A wrapped line never starts or ends on a dot.
+5. **Actions**: a secondary "More actions" icon button (a menu, destructive items last after a separator), and the one main action passed to PageFrame as `primary`. On a phone the primary ends the head of the page's list, or floats above the bar's right end where there is none, while the menu stays in the masthead.
 
 ## Variants
 
 | Variant | Use |
 |---|---|
-| `detailHead()` into a PageFrame | Every console detail page |
+| `detailHead()` into a PageFrame | A console page about a record whose head needs no data to be a sentence, as a request's |
 | `DetailHead` block | An embed view or a sheet, where there is no PageFrame |
 | `compact` block | Inside an inline embed: a section-sized title and small facts |
 
 ## Sizes
 
-The name is `text-page` (clamp 36 to 56px); a mono ID is 60% of it. Facts are `text-md`. Actions are `control-md`. The compact block uses `text-xl` and `text-sm`.
+The name is `text-page` (28px under a pointer, clamp 36 to 56px elsewhere); outside the pointer grammar an ID is 60% of it. In a PageFrame the facts are the head's one line, `text-base` 14px in `ink-2`; in the block they are `t-lead`. Actions are `control-md`. The compact block uses `t-section` and `text-sm`.
 
 ## States
 
@@ -30,18 +30,18 @@ The name is `text-page` (clamp 36 to 56px); a mono ID is 60% of it. Facts are `t
 |---|---|
 | Rest | As above |
 | Scrolled | The PageFrame top bar shows the name small; the facts and actions scroll away with the masthead |
-| Phone | The head passes `back` to PageFrame (the parent list), a short name for the top line, the state beside the name, and the primary action to the floating button; the facts stay in the phone top line as the state line |
+| Phone | The head passes `back` to PageFrame (the parent list), a short name for the top line, the state for the line under it, and the primary action to its place on a phone; the facts stand in the masthead, over the actions |
 | A failing record | Its state Badge is `critical`, and Replay (or the fix) becomes the primary action |
 
 ## Behaviour
 
-- The kicker returns to the list, with the list's address (filters, page) intact when the browser keeps it.
+- The kicker and the back link return to the list, with the list's address (filters, page) intact when the browser keeps it.
 - Menu items run on select; a destructive one asks for confirmation on its own page or in a Dialog, never from the menu alone.
 
 ## Surfaces
 
 - **Console**: as specified.
-- **Mobile**: the name wraps; facts wrap; a back link returns to the parent list; the primary floats above the bar and secondary actions stay in the masthead.
+- **Mobile**: the top bar carries the back link, the name and the state; the facts wrap in the masthead, with the secondary actions under them; the primary leaves for the list's head or the bar's end.
 - **Embed**: the `compact` block, without the menu; Open in the console replaces the actions.
 
 ## Agents
@@ -84,3 +84,5 @@ import { detailHead } from '@/components/patterns/detail-head';
   })}
 >
 ```
+
+Props of both: `parent`, `name`, `mono`, `status`, `facts`, `actions` (secondary actions drawn beside the menu), `primary`, `more`. `DetailHead` also takes `compact` and `className`.

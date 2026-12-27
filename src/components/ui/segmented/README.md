@@ -7,15 +7,15 @@ Status: beta
 ## Anatomy
 
 1. **Track**: `surface-sunk` with an inset `line` hairline, `radius-md`, 2px padding; as wide as its options wherever it stands, a column that would stretch it included.
-2. **Thumb**: a `surface` pill with `shadow-control` and a `line` ring, `radius-sm`, under the current option.
+2. **Thumb**: a `surface` pill with a `line` ring, `radius-sm`, under the current option.
 3. **Option**: `text-sm` (`text-xs` small), `weight-medium`, 10px side padding; an optional 14px icon before the label. On touch each option is at least 44px wide, so its own box is the target and nothing reaches past the track.
 
 ## Sizes
 
 | Size | Height | Label |
 |---|---|---|
-| sm | `control-sm` 32px (28 compact) | `text-xs` 12px |
-| md (default) | `control-md` 38px (32 compact) | `text-sm` 13px |
+| sm | `control-sm` 32px (28 under a pointer and compact) | `text-xs` 12px |
+| md (default) | `control-md` 38px (32 under a pointer and compact) | `text-sm` 13px |
 
 ## States
 
@@ -49,7 +49,7 @@ An agent can open the view with an option already chosen (`?period=90d`). It doe
 ## Accessibility
 
 - Radix ToggleGroup (single): it renders a `radiogroup` named by `label`, one `radio` per option with `aria-checked`; arrow keys move between options, and Space or Enter chooses.
-- Labels `ink-2` on `surface-sunk` 6.9:1; the current option `ink` on `surface` 18.1:1.
+- Labels `ink-2` on `surface-sunk` 6.6:1; the current option `ink` on `surface` 18.5:1.
 - An option with only an icon needs a `title` and an accessible name.
 
 ## Content
@@ -69,4 +69,4 @@ import { Segmented } from '@/components/ui/segmented';
 <Segmented label="Reporting period" value={period} onChange={setPeriod} options={[{ value: '7d', label: '7D' }, { value: '30d', label: '30D' }]} />
 ```
 
-Props: `label`, `value`, `onChange`, `options` (`value`, `label`, `title`), `size`.
+Props: `label`, `value`, `onChange`, `options` (`value`, `label`, `title`), `size`, `className`.

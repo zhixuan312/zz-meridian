@@ -10,7 +10,7 @@ The names follow the HTML elements: `TableHead` is the `thead`, `TableHeader` is
 
 1. **Head band**: `surface-sunk`, a `line` rule above and below, 36px tall; head text `text-xs` medium `ink-3`, sentence case.
 2. **Sort control** (optional, per column): the head text as a button with a 12px arrow; the arrow shows on hover, and stays in `accent-ink` on the sorted column.
-3. **Row**: height `row-height` (52px, 38 compact); a `line` rule under each but the last.
+3. **Row**: height `row-height` (52px, 44 under a pointer, 38 compact); a `line` rule under each but the last.
 4. **Cell**: `text-sm`; 16px horizontal padding, the card padding on the first and last column, so text aligns with the card's head.
 5. **Numeric cell**: right-aligned, tabular figures.
 
@@ -59,7 +59,7 @@ An agent reads the same rows through the view's tool. A row an agent changed car
 
 - A real `table` with `caption` (visually hidden), `th scope="col"` and `aria-sort` on sortable heads.
 - `clipOnPhone` on a sortable head is for a table whose head is clipped below 640px (a DataTable's cards): the label stays as the head's text for a screen reader and the sort button is not drawn, so a clipped head never holds a focus stop nobody can see.
-- Head `ink-3` on `surface-sunk` 4.87:1; cells `ink` on `surface` 17.93:1 (light, meridian).
+- Head `ink-3` on `surface-sunk` 4.95:1; cells `ink` on `surface` 18.54:1 (light, meridian).
 
 ## Content
 
@@ -84,3 +84,5 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
   </TableBody>
 </Table>
 ```
+
+Props: `Table`: `caption`; `TableHead`: `sticky`; `TableRow`: `selected`, `interactive`; `TableHeader`: `align`, `hideBelow`, `sort`, `onSort`, `clipOnPhone`, `grow`; `TableCell`: `align`, `numeric`, `muted`, `truncate`, `hideBelow`. Each also takes its element's own attributes. `Cut` is a cut value alone, for a cell of your own.

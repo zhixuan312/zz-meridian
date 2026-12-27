@@ -9,15 +9,15 @@ Status: beta
 1. **Provider**: `<Meridian dates>` around a page's rows. It holds one list of dates and one index (the day pointed at, or none).
 2. **Cursor line**: a 1px vertical hairline in `ink-3` at 55%, from the top of the plot to its baseline, in every time chart on the page.
 3. **Marks**: a 4px dot on each series at that day, filled with the series colour, ringed 2px in `surface`.
-4. **Tooltip**: only on the chart under the pointer: the date as a mono eyebrow, then one row per series (swatch, label, value). Other charts show the line and the dots, never a second tooltip.
+4. **Tooltip**: only on the chart under the pointer: the date as an eyebrow, then one row per series (swatch, label, value). Other charts show the line and the dots, never a second tooltip.
 5. **Readouts**: Metric tiles and the Featured metric swap their figure for that day's value and their delta for the date; a Sparkline marks the day with a hairline and a dot. Each does so only when it has one value for each of the Meridian's dates.
 
 ## Variants
 
 | Variant | Use |
 |---|---|
-| Shared | Charts inside one `<Meridian>` whose `dates` have the same length follow one cursor. The default for a dashboard page. |
-| Alone | A chart outside a provider (or with a different number of dates) keeps a private cursor; nothing else moves. |
+| Shared | Charts inside one `<Meridian>` whose `dates` are the page's (as many, from the same first day to the same last) follow one cursor. The default for a dashboard page. |
+| Alone | A chart outside a provider (or over another span of dates) keeps a private cursor; nothing else moves. |
 | Not the page's points | A Metric tile, a Featured metric or a Sparkline inside the provider with any other number of values than the Meridian has dates does not read the cursor: it keeps its period's figure and draws no mark. |
 
 ## Sizes
@@ -41,7 +41,7 @@ The Meridian has no size of its own. The line is 1px; the dots 8px across (4px r
 - **When the dates change**: the selected date keeps its cursor at its new position. If the frame no longer holds that date, the cursor clears rather than reading another day or an index outside the frame.
 - **From a chart of other dates**: a Heatmap of a year of days does not share the page's list of dates. With `meridian` it points the Meridian at the day read through `usePointMeridian()` when the Meridian holds that date, and lets go of it through `useClearMeridian()` when it does not, and when the person lets go.
 - One index per page: the latest pointer wins. A chart, a column chart with `dates`, a tile and a sparkline all read it through `useMeridian` or `useMeridianIndex`.
-- One rule for who reads it: one value for each of the Meridian's dates. A chart joins by it (`useMeridian` compares the lengths), and a Metric tile, a Featured metric and a Sparkline read `useMeridianIndex()` and compare their own number of values with `dates.length` before they read the index. The index is a position in the page's list of dates, so a series of another length would read a different day: a tile of a customer's 14 days on a page of 30 keeps its period's figure. A compact Metric tile never reads the cursor in its line.
+- One rule for who reads it: one value for each of the Meridian's dates. A chart joins by it (`useMeridian` compares the lengths and the first and last dates), and a Metric tile, a Featured metric and a Sparkline read `useMeridianIndex()` and compare their own number of values with `dates.length` before they read the index. The index is a position in the page's list of dates, so a series of another length would read a different day: a tile of a customer's 14 days on a page of 30 keeps its period's figure. A compact Metric tile never reads the cursor in its line.
 
 ## Surfaces
 
@@ -57,7 +57,7 @@ The Meridian has no size of its own. The line is 1px; the dots 8px across (4px r
 ## Accessibility
 
 - Each chart's plot is focusable, a `role="img"` (Trend chart) or a `role="group"` of its marks (Column chart, Heatmap), with a label that says how to use the keys, and carries an `sr-only` table of every day and series: the tooltip is visual only, the table is the accessible source of the numbers.
-- The cursor line is decorative; the marks hold 3:1 (`accent` on `surface` 3.71:1 dark, 5.71:1 light).
+- The cursor line is decorative; the marks hold 3:1 (`accent` on `surface` 3.87:1 dark, 5.70:1 light).
 - Reduced motion: nothing animates; the line jumps with the pointer instead of gliding.
 
 ## Content

@@ -6,8 +6,8 @@ Status: beta
 
 ## Anatomy
 
-1. **Key**: a 20px-tall cap, at least 20px wide, `radius-xs`, 1px `line-strong` on `surface` with `shadow-control`.
-2. **Glyph**: `text-2xs` 12px, `weight-medium`, `ink-3`, in the sans face (symbols such as ⌘ and ↵ read better there than in mono).
+1. **Key**: a 20px-tall cap, at least 20px wide, `radius-xs`, 1px `line-strong` on `surface`.
+2. **Glyph**: at the size of the words it stands beside, `weight-medium`, `ink-3`, in the sans.
 
 ## States
 
@@ -48,3 +48,5 @@ import { Kbd } from '@/components/ui/kbd';
 
 <Kbd>⌘K</Kbd>
 ```
+
+Props: the key as `children`, and `className`.

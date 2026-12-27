@@ -12,7 +12,7 @@ Status: beta
    2. **Description** (optional): in `t-caption`, wrapping to a second line rather than losing its end.
    3. **Uptime bars**: the service's days, oldest on the left (the Uptime bars card).
    4. **Run** (optional): one line under the bars, in `t-caption`, saying how long the service has been operational: "Operational for 69 days · its longest in 90". The figure is `ink-2`, medium; the words around it are `ink-3`.
-   5. **State and latency**: the state word in its tone's ink, and `p95` latency in `t-caption`, right-aligned.
+   5. **State and latency**: the state word, in `ink-2` for an operational service and in its tone's ink for any other, and `p95` latency in `t-caption`, right-aligned.
 
 ## Variants
 
@@ -22,6 +22,8 @@ Status: beta
 | Without summary | `summary={false}` | Under a Card header that already says what the summary would |
 | Without descriptions | `descriptions={false}` | Inline embeds and narrow cards, where one line per service is enough |
 | With runs | `run` | A page about the services as they are now: each row says how long the service has been operational |
+| Compact | `compact` | A list beside another card, or an agent's card: one line a service, the strip alone at 20px, the share and the latency on the line under the state word, no description and no run |
+| The first few | `limit` | At most this many rows, the worst first, and one line that counts the rest: "2 more, operational". The summary still counts every service |
 
 ## Sizes
 
@@ -37,7 +39,7 @@ Status: beta
 
 | State | Summary | Row |
 |---|---|---|
-| All operational | Dot `positive`, still; text `ink` | Dot `positive`; word "Operational" in `positive-ink` |
+| All operational | Dot `positive`, still; text `ink` | Dot neutral (`ink-3`), still; word "Operational" in `ink-2`, regular: colour marks only what is not normal |
 | Degraded | Dot `warning`, pulsing; text `warning-ink` | Dot `warning`, pulsing; word "Degraded" in `warning-ink` |
 | Outage | Dot `critical`, pulsing; text `critical-ink` | Dot `critical`, pulsing; word "Down" in `critical-ink`, the word the summary and the run use for a service that is not up now ("Outage" is the Uptime bars' word for a day's mark) |
 | Hover on a bar | | The Uptime bars tooltip names the day and its state |
@@ -58,12 +60,12 @@ With `run`, a row reads one of these under its bars:
 ## Behaviour
 
 - Rows are not interactive; the page around them links to the incident. Pointing at a bar reads its day.
-- The list never scrolls on its own and never sorts: services keep the order the product defines, so a reader finds a service where it was yesterday.
+- The list never scrolls on its own. It draws the services in the order it is given, and sorts them, the worst first, only under `limit`.
 - A run is never cut and never moves the bars: it takes a line of its own under them, so the strip keeps its place and its width with `run` on or off.
 
 ## Composition
 
-A Card (`overflow-hidden`) holding: the summary line, then one row per service. Each row composes Status dot (Layer 2), the service text, Uptime bars (Layer 3) and the state text. On Services the summary follows the Card header "Each service, 90 days".
+A Card (`overflow-hidden`) holding: the summary line, then one row per service. Each row composes Status dot (Layer 2), the service text, Uptime bars (Layer 3) and the state text. On Services the summary follows the Card header.
 
 ## Data
 
@@ -80,9 +82,9 @@ The list names its rows `item` by default ("All items operational"). Pass `noun`
 
 ## Surfaces
 
-- **Console**: wide rows on Services and Now, with the summary and each service's run.
+- **Console**: wide rows on Services, with the summary and each service's run; compact rows with neither on Now, under a Card header.
 - **Mobile**: narrow rows; the bars drop under the name and still show every day, and a run keeps its line under them.
-- **Embed**: the inline Now view shows the list with its summary and without descriptions, under a Banner for any live incident.
+- **Embed**: the inline Now view shows the list compact, with its summary and at most four rows, under a Banner for any live incident.
 
 ## Agents
 
@@ -92,9 +94,9 @@ An embed that shows this list shares the summary, the affected services and the 
 
 - The summary has `role="status"`, so a change of state is announced.
 - State is said in words beside every dot; colour repeats it, never carries it alone.
-- Contrast (dark, meridian): `ink` on `surface` 16.9:1; state words: `positive-ink` 11.8:1, `warning-ink` 12.0:1, `critical-ink` 9.5:1; dots against `surface`: positive 8.6:1, warning 9.1:1, critical 5.9:1.
+- Contrast (dark, meridian): `ink` on `surface` 16.7:1; state words: `ink-2` 7.9:1, `warning-ink` 11.8:1, `critical-ink` 9.4:1; dots against `surface`: neutral 6.3:1, warning 9.0:1, critical 5.8:1.
 - Each Uptime bars figure carries a screen-reader sentence, and one more for each day that has a mark.
-- A run is a sentence of text in its row, read after the strip it counts; nothing about it is carried by colour. Its words are `ink-3` 6.4:1 and its figure `ink-2` 8.0:1.
+- A run is a sentence of text in its row, read after the strip it counts; nothing about it is carried by colour. Its words are `ink-3` 6.3:1 and its figure `ink-2` 7.9:1.
 
 ## Content
 
@@ -105,7 +107,7 @@ An embed that shows this list shares the summary, the affected services and the 
 
 ## Do and do not
 
-- Do keep the services in a fixed order.
+- Do keep the services in a fixed order, or the worst first where the list is read for what needs a look; one rule on every page.
 - Do pair every degraded or down row with an incident somewhere on the page.
 - Do not colour the whole row; the dot and the word are enough. A run is ink, in every state.
 - Do not show percentages to more than three decimals.
@@ -123,4 +125,4 @@ import { StatusList } from '@/components/patterns/status-list';
 </Card>
 ```
 
-Props: `services`, `end` (today), `summary`, `descriptions`, `run`, `noun`, `measure`, `metric`, `className`. `summarise(services, noun)` (from `src/logic/summarise.ts`, safe on the server) returns the worst state and its sentence for a page's own summary.
+Props: `services`, `end` (today), `summary`, `descriptions`, `run`, `compact`, `limit`, `noun`, `measure`, `metric`, `className`. `summarise(services, noun)` (from `src/logic/summarise.ts`, safe on the server) returns the worst state and its sentence for a page's own summary.

@@ -80,11 +80,11 @@ The ranking is shared as structured context by the view (`useShareView`), so an 
 
 ## Accessibility
 
-A labelled list (`aria-label`); each row's label and value are text, so the bar is reinforcement, never the only signal. A compare is text in the figure and the legend names both; an estimate is said in its row's title and the key, never by the hatch alone; a widened scale is said in a sentence. A linked row is one link a row, named by its label, so a keyboard has one Tab stop a row and a screen reader hears each name once. The accent bar holds 3.71:1 dark, 5.71:1 light on `surface`.
+A labelled list (`aria-label`); each row's label and value are text, so the bar is reinforcement, never the only signal. A compare is text in the figure and the legend names both; an estimate is said in its row's title and the key, never by the hatch alone; a widened scale is said in a sentence. A linked row is one link a row, named by its label, so a keyboard has one Tab stop a row and a screen reader hears each name once. The accent bar holds 3.87:1 dark, 5.70:1 light on `surface`.
 
 ## Content
 
-Labels are the items' own names (routes in mono); values use one formatter for the whole list.
+Labels are the items' own names (a route as it is written); values use one formatter for the whole list.
 
 ## Do and do not
 

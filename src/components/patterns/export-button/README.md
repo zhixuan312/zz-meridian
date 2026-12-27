@@ -11,7 +11,7 @@ Status: beta
 
 ## Composition
 
-Button and Toast, with `toCsv` and `downloadFile` from `src/lib/csv.ts`; with `href`, Button as a link and no Toast. It sits in a masthead's actions, after the period select, or in a card's head as a small ghost button.
+Button and Toast, with `toCsv` and `downloadFile` from `src/lib/csv.ts`; with `href`, Button as a link and no Toast. It sits beside a list's filters, or in a card's head as a small ghost button.
 
 ## Data
 
@@ -27,13 +27,14 @@ Button and Toast, with `toCsv` and `downloadFile` from `src/lib/csv.ts`; with `h
 
 | Variant | Use |
 |---|---|
-| Secondary, `md` | The masthead action (the default) |
+| Secondary, `md` | The default |
+| Secondary, `sm` | Beside a list's filters, as on Requests |
 | Ghost, `sm` | A card's head, for one card's rows |
 | Link (`href`) | A view whose rows are paged on the server |
 
 ## Sizes
 
-As Button: `md` is 38px high (`control-md`), `sm` 32px (`control-sm`).
+As Button: `md` is `control-md` 38px high (32 under a pointer), `sm` `control-sm` 32px (28 under a pointer).
 
 ## States
 
@@ -45,8 +46,8 @@ One press saves the file at once; there is no dialog. With `rows`, the file is b
 
 ## Surfaces
 
-- **Console**: in the masthead.
-- **Mobile**: hidden in the masthead where space is short (`max-sm:hidden`); a phone rarely wants a file.
+- **Console**: in the filter row of the list it exports.
+- **Mobile**, and any narrow bar: in the Filter bar's sheet (`carried`), under the filters it carries, the sheet's width.
 - **Embed**: not used. A host offers its own download, and an embed's job is one answer; link out with Open in the console instead.
 
 ## Agents
@@ -56,7 +57,7 @@ Not applicable: an export changes nothing. An agent that needs the rows reads th
 ## Accessibility
 
 - A button named by its text ("Export"); the toast is announced through the Toaster's live region.
-- Contrast as Button (secondary): `ink` on `surface` 15.6:1.
+- Contrast as Button (secondary): `ink` on `surface` 16.7:1.
 
 ## Content
 
@@ -75,3 +76,5 @@ import { ExportButton } from '@/components/patterns/export-button';
 <ExportButton rows={days} filename={`home-${period}.csv`} noun="days" />
 <ExportButton href="/api/export/requests?status=5xx" filename="requests-5xx.csv" noun="requests" />
 ```
+
+Props: `rows` or `href`, `filename`, `noun`, `one`, `label` ("Export" unless told), and the Button's props except `onClick` and `children`.

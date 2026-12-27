@@ -6,28 +6,28 @@ Status: beta
 
 ## Anatomy
 
-| Role | Class | Size | Weight · tracking · leading | Use |
-|---|---|---|---|---|
-| Display | `t-display` | `text-display` 52–104px | 600 · −0.035em · 0.96 | Sign-in, not found, the Atlas front door |
-| Page | `t-page` | `text-page` 36–56px | 600 · −0.035em · 1.02 | The page title: one per screen |
-| Hero | `t-hero` | `text-hero` 52–80px | 600 · −0.035em · 0.95 | The figure in a Featured metric |
-| Section | `t-section` | `text-xl` 24–32px | 600 · −0.022em · 1.1 | A heading inside a page, a dialog title, and a page's title when it is a sentence (Shell, "The title") |
-| Figure | `t-figure` | `text-2xl` 32–42px | 600 · −0.03em · 1 | A Metric tile's number |
-| Card | `t-card` | `text-md` 16px | 600 · −0.012em · 1.3 | A card's title |
-| Lead | `t-lead` | `text-md` 16px | 400 · `ink-2` · 1.6 | The sentence under a page title |
-| Body | `t-body` | `text-base` 14px | 400 · 1.55 | Running text; the inherited size |
-| Small | `t-small` | `text-sm` 13px | 400 · 1.5 | Secondary copy, table cells |
-| Caption | `t-caption` | `text-xs` 12px | 400 · `ink-3` · 1.45 | Meta lines, notes under charts |
-| Kicker | `t-kicker` | `text-xs` 12px | 500 · `ink-3`, as written, led by the slash | Where a title sits: "ZZ Meridian · Production" |
-| Eyebrow | `t-eyebrow` | `text-xs` 12px | 500 · `ink-3`, as written | Group labels, a readout's date, axis names |
-| Mono | `t-mono` | `text-sm` 13px, the sans (Sora) with tabular figures | 0 · 1.55 | Identifiers, keys, routes, hashes |
-| Number | `t-num` | inherited | tabular, lining | Any column of numbers |
+| Role | Class | Size | Under a pointer | Weight · tracking · leading | Use |
+|---|---|---|---|---|---|
+| Display | `t-display` | `text-display` 52–104px | 56px | 600 · −0.035em · 0.96 | Sign-in, not found, the Atlas front door |
+| Page | `t-page` | `text-page` 36–56px | 28px on 36px | 600 · −0.035em (−0.02em under a pointer) · 1.02 | The page's name: one per screen |
+| Hero | `t-hero` | `text-hero` 52–80px | 46px on 52px | 600 · −0.035em (−0.03em) · 0.95 | The figure in a Featured metric and on the Tile |
+| Section | `t-section` | `text-xl` 24–32px | 20px on 26px | 600 · −0.022em (−0.012em) · 1.1 (1.3 under a pointer) | A heading inside a page, a dialog's title |
+| Figure | `t-figure` | `text-2xl` 32–42px | 20px on 28px | 600 · −0.03em (−0.015em) · 1 | A Metric tile's number |
+| Card | `t-card` | `text-md` 16px | 16px on 20px | 600 · −0.012em · 1.3 | A card's title |
+| Lead | `t-lead` | `text-md` 16px | 14px on 24px | 400 · `ink-2` · 1.6 | An opening paragraph on a standalone page |
+| Body | `t-body` | `text-base` 14px | 14px on 22px | 400 · 1.55 | Running text; the inherited size |
+| Small | `t-small` | `text-sm` 13px | 13px on 20px | 400 · 1.5 | Secondary copy, table cells |
+| Caption | `t-caption` | `text-xs` 12px | 12px on 18px | 400 · `ink-3` · 1.45 | Meta lines, notes under charts |
+| Kicker | `t-kicker` | `text-xs` 12px | 12px on 16px | 500 · `ink-3`, as written | Where a title sits: "Meridian · Production" |
+| Eyebrow | `t-eyebrow` | `text-xs` 12px | 12px on 16px | 500 · `ink-3`, as written | Group labels, a readout's date, axis names |
+| Mono | `t-mono` | `text-sm` 13px, the sans (Sora) with tabular figures | 13px on 20px | 0 · 1.55 | Identifiers, keys, routes, hashes |
+| Number | `t-num` | inherited | inherited | tabular, lining | Any column of numbers |
 
-The large sizes are fluid (`clamp()` on the viewport width), so a title keeps its proportion from a laptop to a wide display.
+The large sizes are fluid (`clamp()` on the viewport width) on a phone, a tablet and in an embed. Under a pointer they are one fixed ladder, 12, 13, 14, 16, 20, 28 and 46px, so a page's one conclusion is the only large figure on it. Every line is a whole number of pixels high.
 
 ## Figures
 
-Inside `t-figure` and `t-hero`, three spans step down to half size in `ink-3`, so the integer carries the reading: `.unit.pre` (a currency sign, raised), `.frac` (cents) and `.unit` (%, ms, K, M). "$298.43" steps the cents down; "2.9M", "0.90%" and "294ms" keep the number whole.
+Inside `t-figure` and `t-hero` the figure is one style: its currency sign (`.unit.pre`), its cents (`.frac`) and its unit (`.unit`: %, ms, K, M) are the same size and ink as its digits. "$298.43", "2.9M", "0.90%" and "294ms" are each read as one figure.
 
 ## Behaviour
 
@@ -46,18 +46,18 @@ Not applicable.
 
 ## Accessibility
 
-- Contrast (dark): `ink` 17:1 on surface, `ink-2` 8.0:1, `ink-3` 6.4:1; light `ink-3` at least 4.7:1. Every role clears 4.5:1 on every plane in both themes.
+- Contrast (dark): `ink` 17:1 on surface, `ink-2` 7.9:1, `ink-3` 6.3:1; light `ink-3` at least 4.7:1. Every role clears 4.5:1 on every plane in both themes.
 - Three weights only (400, 500, 600); never a weight below 400 on a dark ground.
 
 ## Content
 
-- Kickers say where you are, never what to do. A page's title is a noun, or on a page that leads with figures a sentence that states them; a dialog's is a verb ("Rotate key").
+- Kickers say where you are, never what to do. A page's name is a noun, and on a page that leads with figures the line under it is a sentence that states them; a dialog's is a verb ("Rotate key").
 
 ## Do and do not
 
 - Do use the role for the job, even when two roles share a size.
 - Do not add a size or a weight; reach for the role that does the job.
-- Do not set `ink-3` (a caption) on an accent wash (`accent-tint`): it falls under 4.5:1 in light. Use `ink-2`, or `accent-ink` for the accent's own words.
+- Do not set `ink-3` (a caption) on an accent wash (`accent-tint`): it falls to 4.45:1 in light. Use `ink-2`, or `accent-ink` for the accent's own words.
 
 ## Implementation
 

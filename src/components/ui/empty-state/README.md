@@ -56,7 +56,7 @@ When an agent's query finds nothing, the view shows the filtered state with the 
 - No access is not an alert: nothing failed. Its root carries `data-no-access`, and the title and sentence carry the meaning.
 - Every kind's root carries `data-empty` with its kind. The navigation diagnostic reads `data-empty="first-run"` as data that arrived empty, and `data-empty="error"` as data that failed, so an empty list is not reported as a page that never got ready. A product's own empty state carries the same attribute.
 - The disc is decorative; the title carries the meaning.
-- Title `ink` on `surface` 17.93:1; sentence `ink-2` 6.86:1 (light, meridian).
+- Title `ink` on `surface` 18.54:1; sentence `ink-2` 7.09:1 (light, meridian).
 
 ## Content
 
@@ -78,3 +78,5 @@ import { EmptyState } from '@/components/ui/empty-state';
   Status 5xx and customer Northwind Labs found nothing in the last 7 days.
 </EmptyState>
 ```
+
+Props: `kind` (`first-run` | `filtered` | `error` | `no-access`), `title`, `children` (the sentence), `action`, `icon`, `layout` (`centered` | `inline`), `className`.

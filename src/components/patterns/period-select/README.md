@@ -21,11 +21,11 @@ The vocabulary lives in `src/lib/period.ts`: `PERIODS`, `PERIOD_LABEL`, `PERIOD_
 
 ## States
 
-As Segmented: rest `ink-2`, hover `ink`, chosen on the lifted thumb, focus ring. Changing the period re-renders the page: in the address, the page area fades to the new one with its rows standing still, and where the browser runs no view transitions, or the page holds the period itself, the rows arrive again in reading order.
+As Segmented: rest `ink-2`, hover `ink`, chosen on the thumb, focus ring. Changing the period re-renders the page: in the address, the page area fades to the new one with its rows standing still, and where the browser runs no view transitions, or the page holds the period itself, the rows arrive again in reading order.
 
 ## Surfaces
 
-- **Console**: in the masthead's actions.
+- **Console**: in the masthead's actions, on the row of the page's name.
 - **Mobile**: on the masthead's actions row; four short options fit at 360px.
 - **Embed**: the period is a tool argument. An inline view states it in its title ("Home · Last 7 days") instead of offering the control; fullscreen may show it.
 
@@ -53,3 +53,5 @@ import { PeriodSelect } from '@/components/patterns/period-select';
 
 <Suspense><PeriodSelect value={period} /></Suspense>
 ```
+
+Props: `value`, `onChange`, `periods`.

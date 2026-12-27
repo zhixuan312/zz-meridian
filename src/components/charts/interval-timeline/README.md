@@ -92,4 +92,6 @@ import { IntervalTimeline } from '@/components/charts/interval-timeline';
 />
 ```
 
+Props: `rows` (`key`, `label`, `runs`: `from`, `to`, `tone`, `label`), `label`, `start`, `end`, `tick`, `now`, `className`.
+
 Exports: `IntervalTimeline`, `TimelineRow`, `TimelineRun`.

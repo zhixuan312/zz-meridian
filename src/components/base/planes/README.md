@@ -1,43 +1,42 @@
 # Planes
 
-The planes are what a page stands on: a lit ground, a translucent frame for the rail, and surfaces that step toward the reader, so depth comes from light and planes rather than from borders everywhere.
+The planes are what a page stands on: a flat ground, which the rail shares, and surfaces that step away from it, so a page is parted by paper and hairlines and not by shadows.
 
 Status: beta
 
 ## Anatomy
 
-1. **Ground** (`ground`): the page. On it, fixed behind everything, the **light** (`glow-ground`: the accent from the top right, a trace of teal from the top left, a violet trace below), painted once as the root's background. There is no grain: a repeated texture under translucent cards stalls rasterisation on high-density screens (decision 0006).
-2. **Frame** (`frame`): the rail's translucent wash, blurred, with a `line` hairline on its edge.
-3. **Surface** (`surface`): cards and tables, one step toward the reader, with a lit top edge on dark (`highlight-top`).
+1. **Ground** (`ground`): the page, one flat colour. There is no light on it and no grain: `glow-ground` is `none` in this look, and a repeated texture stalls rasterisation on high-density screens (decision 0006).
+2. **Frame** (`frame`): the rail. It is transparent, so the rail stands on the ground, parted from the page by a `line` hairline.
+3. **Surface** (`surface`): cards and tables, one step from the ground, with a `line` hairline and no shadow.
 4. **Surface sunk** (`surface-sunk`): recessed areas inside a surface: table heads, wells, tracks.
 5. **Surface raised** (`surface-raised`): what floats: menus, dialogs, toasts, with `shadow-overlay`.
 6. **Surface inverse** (`surface-inverse`): tooltips and the cursor flag.
-7. **Scrim** (`scrim`): behind dialogs and the drawer.
+7. **Scrim** (`scrim`): behind dialogs and sheets.
 
 ## Values
 
 | Role | Dark (default) | Light |
 |---|---|---|
 | `ground` | `#0B0C10` | `#F1F2F4` |
-| `frame` | black at 22% | white at 42% |
-| `surface` | `#121319` | `#FFFFFF` |
-| `surface-sunk` | `#0C0D12` | `#F2F5FD` |
-| `surface-raised` | `#1B1D23` | `#FFFFFF` |
+| `frame` | transparent | transparent |
+| `surface` | `#14151A` | `#FFFFFF` |
+| `surface-sunk` | `#0F1014` | `#F6F7F9` |
+| `surface-raised` | `#1C1D23` | `#FFFFFF` |
 | `surface-inverse` | `#E9EBF3` | `#121319` |
-| Light | accent at 17%, teal at 5% | accent at 12%, teal at 4% |
+| `scrim` | `rgba(3,4,10,0.66)` | `rgba(16,18,28,0.36)` |
 
-The neutral leans blue-violet (275°) at low chroma, so the dark ground reads as night sky rather than grey.
+The neutrals are near grey with a trace of blue, so the pigment is the one colour a page fills with.
 
 ## Behaviour
 
-- The root carries the ground colour and the body stays transparent, so the light shows behind every page; the document never scrolls, so neither does the light.
-- The light is made of the accent, so a preset relights every page.
+- The root carries the ground colour and the body stays transparent. An accent changes no plane.
 - `data-theme` on any element scopes that subtree to a theme; the Atlas uses it to show both side by side.
 
 ## Surfaces
 
 - **Console** and **Mobile**: as specified.
-- **Embed**: no light; `ground` and `frame` are transparent so the host shows through, and the surfaces take the host's background colours through the token bridge.
+- **Embed**: `ground` and `frame` are transparent so the host shows through, and the surfaces take the host's background colours through the token bridge.
 
 ## Agents
 
@@ -45,14 +44,13 @@ Not applicable.
 
 ## Accessibility
 
-- Contrast is computed on every plane in both themes (`node scripts/contrast.ts`): `ink` on `ground` 18.1:1 (dark), `ink-3` on `ground` 6.9:1 (dark) and 4.7:1 (light).
-- The light is below any contrast threshold and never carries meaning.
+- Contrast is computed on every plane in both themes (`node scripts/contrast.ts`): `ink` on `ground` 17.9:1 (dark), `ink-3` on `ground` 6.8:1 (dark) and 4.7:1 (light).
 
 ## Do and do not
 
 - Do separate with planes and space first, hairlines second, shadows only for what floats.
-- Do not add a new plane colour; if something needs to stand apart, it is a Featured metric, not a sixth surface.
+- Do not add a new plane colour; if something needs to stand apart, it is a Featured metric or the overview's Tile, not a sixth surface.
 
 ## Implementation
 
-`src/styles/base.css` (the ground and the light) and the `surface` roles in `tokens/theme.*.tokens.json`. Utilities: `bg-ground`, `bg-frame`, `bg-surface`, `bg-surface-sunk`, `bg-surface-raised`, `bg-surface-inverse`, `bg-scrim`.
+`src/styles/base.css` (the ground) and the `ground`, `frame` and `surface` roles in `tokens/theme.*.tokens.json`. Utilities: `bg-ground`, `bg-frame`, `bg-surface`, `bg-surface-sunk`, `bg-surface-raised`, `bg-surface-inverse`, `bg-scrim`.

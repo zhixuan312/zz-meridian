@@ -6,8 +6,8 @@ Status: beta
 
 ## Anatomy
 
-1. **Actor**: a 24px Avatar for a person; a dot in a soft disc for the system (toned when the event is good or needs attention); an Agent mark for an agent; an empty disc in a dashed `line-strong` hairline, with no initials, for an actor the record does not hold, so nobody unknown reads as a person.
-2. **Sentence**: the actor (`ink` 500), the verb (`ink-2`) and the object (`ink`), which is a link to its record (`ink` 500, `accent-ink` on hover, a → after it) when it has one; for an agent, "· for Jonas Weber" in `ink-3`.
+1. **Actor**: a 24px Avatar for a person; a dot in a soft disc for the system (toned when the event needs attention or failed); an Agent mark for an agent; an empty disc in a dashed `line-strong` hairline, with no initials, for an actor the record does not hold, so nobody unknown reads as a person.
+2. **Sentence**: the actor (`ink` 500), the verb (`ink-2`) and the object (`ink`), which is a link to its record (`ink` 500, a → after it) when it has one; for an agent, "· for Jonas Weber" in `ink-3`.
 3. **Time**: relative (`text-xs`, `ink-3`, tabular), the exact time in its title.
 4. **Thread**: a 1px `line` joining the actors down the list.
 
@@ -39,7 +39,7 @@ This is where provenance lives. An agent's change reads "Claude raised the rate 
 ## Accessibility
 
 - An ordered list; each time is a `time` element with its ISO value.
-- Contrast (dark): verb `ink-2` 8.0:1 on surface, time `ink-3` 6.4:1.
+- Contrast (dark): verb `ink-2` 7.9:1 on surface, time `ink-3` 6.3:1.
 
 ## Content
 
@@ -57,3 +57,5 @@ import { ActivityFeed } from '@/components/patterns/activity-feed';
 
 <ActivityFeed events={events} now={updatedAt} />
 ```
+
+Props: `events`, `now` (the data's clock, never render time), `className`.

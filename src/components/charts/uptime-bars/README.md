@@ -6,7 +6,7 @@ Status: beta
 
 ## Anatomy
 
-1. **SVG**: one `<svg role="img">` per strip, labelled by the summary. One baseline `<rect>` in the operational fill spans each stretch of days with data, so a period with data on every day has one; one `<rect data-day data-state>` is drawn per non-operational day. A focus rect appears only while a day is focused.
+1. **SVG**: one `<svg role="img">` per strip, labelled by the summary. One baseline `<rect>` in the quiet operational fill spans each stretch of days with data, so a period with data on every day has one; one `<rect data-day data-state>` is drawn per non-operational day. A focus rect appears only while a day is focused.
 2. **Caption**: "90 days ago" (the span shown), a hairline, the uptime percentage in `ink-2`, a hairline, "Today", or the day the strip ends on when it is given `endLabel`.
 3. **Tooltip**: on hover or keyboard focus, the day's state and date, on `surface-inverse`. Centred over the day mid-strip and flush with the figure's edge at either end, so a card that clips its content never cuts it.
 4. **Screen-reader text**: one paragraph with the period and its uptime, then one sentence per degraded, outage or no-data day ("12 Sept 2026: Outage."), or "No incidents." There is no table of every day.
@@ -15,12 +15,12 @@ Status: beta
 
 | State of a day | Drawn as |
 |---|---|
-| Operational | The baseline: `positive` at 22%, so it recedes |
+| Operational | The baseline: `accent` at 16%, so it recedes |
 | Degraded | A `warning` mark |
 | Outage | A `critical` mark |
 | None | A `line-strong` mark with no baseline beneath it, so it never reads as up; read as "No data" and never counted as up |
 
-`size="lg"` draws a 56px strip for one that leads its card (Now's days inside the band); the default is 32px. `measure` is the word after the percentage: "uptime" by default, "on time" or "in stock" for other domains. A strip of complete days ends on the latest of them, not today: it takes that day as `end` and names it in `endLabel` ("02 Oct 2026"), so the caption never calls yesterday "Today".
+`size="lg"` draws a 56px strip for one that leads its card (Now's days inside the band); the default is 32px. `bare` draws the strip alone at 20px, its caption kept for a screen reader, for a list row that says the share beside it. `measure` is the word after the percentage: "uptime" by default, "on time" or "in stock" for other domains. A strip of complete days ends on the latest of them, not today: it takes that day as `end` and names it in `endLabel` ("02 Oct 2026"), so the caption never calls yesterday "Today".
 
 ## Sizes
 
@@ -51,7 +51,7 @@ The Services view shares each service's state and uptime as structured context; 
 
 ## Accessibility
 
-Every state has a word in the tooltip, the live region and the summary; colour is never the only signal. Status fills hold 3:1 on `surface` (positive 8.58:1 dark at full strength; warning 3.36:1 light).
+Every state has a word in the tooltip, the live region and the summary; colour is never the only signal. The marks hold 3:1 on `surface` (`warning` 8.96:1 dark and 3.48:1 light, `critical` 5.84:1 and 4.73:1). The operational baseline does not, at 1.18:1 dark and 1.24:1 light: it is the ground the marks stand on, and its days are counted in words.
 
 ## Content
 
@@ -69,3 +69,5 @@ import { UptimeBars } from '@/components/charts/uptime-bars';
 
 <UptimeBars label="Inference API over 90 days" days={service.days} uptime={service.uptime} end={DEMO_NOW} />
 ```
+
+Props: `days` (`operational` | `degraded` | `outage` | `none`), `uptime`, `end`, `endLabel`, `label`, `measure`, `size` (`md` | `lg`), `bare`, `className`.

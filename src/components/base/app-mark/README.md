@@ -18,9 +18,9 @@ mark:
 | Size | Use |
 |---|---|
 | 20px | The Embed frame's head |
-| 24px | Small headers, toasts |
-| 28px | The rail's brand row |
-| 32px | Sign-in, the Atlas |
+| 24px (default) | A small header of your own |
+| 28px | The head of a page that stands alone: sign-in, not found |
+| 32px | The sign in the rail (Lockup), the offline page |
 
 ## Behaviour
 
@@ -29,7 +29,8 @@ mark:
 
 ## Surfaces
 
-- **Console**, **Mobile**: in the rail.
+- **Console**: in the rail's sign, and alone in the compact rail.
+- **Mobile**: on the pages that stand alone; the phone's bar draws no mark.
 - **Embed**: at 20px in the Embed frame's head, so a reader knows whose card this is.
 
 ## Agents
@@ -54,3 +55,5 @@ import { AppMark } from '@/components/base/app-mark';
 <AppMark size={28} />                  {/* beside the name */}
 <AppMark size={32} label="Acme Ops" /> {/* on its own */}
 ```
+
+Props: `size` (`20` | `24` | `28` | `32`), `label`, `className`.

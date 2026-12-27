@@ -54,7 +54,7 @@ An agent selects a tab by opening the view's address (for example `?tab=failed`)
 
 - `role="tablist"`, `tab` with `aria-selected`, `tabpanel` labelled by its tab; the arrow keys move between tabs.
 - `LinkTabs` is a `nav` landmark named by `label`, its links in the Tab order, the current one `aria-current="page"`.
-- Current label `ink` on `surface` 17.93:1; rest `ink-2` 6.86:1; the indicator `accent` holds 3:1 on every surface (light, meridian).
+- Current label `ink` on `surface` 18.54:1; rest `ink-2` 7.09:1; the indicator `accent` holds 3:1 on every surface (light, meridian).
 
 ## Content
 
@@ -80,3 +80,5 @@ import { Tab, TabList, TabPanel, Tabs } from '@/components/ui/tabs';
   <TabPanel value="all">…</TabPanel>
 </Tabs>
 ```
+
+`Tabs`, `TabList`, `Tab` and `TabPanel` take their Radix props; `Tab` adds `count`. `LinkTabs` takes `tabs` (`key`, `label`, `href`, `count`), `active` (the current tab's key), `label` and `className`.
