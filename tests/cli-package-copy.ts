@@ -6,7 +6,7 @@ import { PAYLOAD_EXCLUDE } from '../cli/scripts/build-payload.ts';
 import { shippedPath } from '../cli/src/files.ts';
 import { fill } from '../scripts/learn/rules.ts';
 import { solve } from '../scripts/learn/solve.ts';
-import { writeSystem, type BrandSystem, type Value } from '../scripts/learn/system.ts';
+import { writeSystem, type BrandSystem, type Value, readList } from '../scripts/learn/system.ts';
 import { bin } from '../scripts/lib/bin.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -49,7 +49,7 @@ const drawing = (fill: string, box = '0 0 24 24') => `<svg xmlns="http://www.w3.
 /** A finished brand folder with its drawings, a picture of its evidence, and what a computer leaves beside them. */
 export function brandFolder(at: string, change: (s: BrandSystem) => void = () => {}): string {
   const { system } = solve(fill({
-    version: 1, names: 2, brand: 'Gadget', source: [{ kind: 'words', ref: 'a test', read: '2026-12-28' }],
+    version: 1, names: readList().version, brand: 'Gadget', source: [{ kind: 'words', ref: 'a test', read: '2026-12-28' }],
     themes: { default: 'light', shown: ['light'], why: 'worked out from the light one' },
     light: { ground: given('#FBF7EF'), pigment: given('#0B6B4F'), accent: given('#0B6B4F') }, dark: {},
     both: { 'radius-control': given(2), 'radius-card': given(4), 'weight-title': given(700) },

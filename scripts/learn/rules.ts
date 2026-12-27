@@ -234,6 +234,9 @@ export function fill(given: BrandSystem, list = readList()): BrandSystem {
   const form = (name: string) => system.both[name]?.value ?? null;
   // A value that waits for a person's choice (`chosen`, and null) is not a rule's to fill.
   const waits = (v?: Value) => v?.value === null && v.from === 'chosen';
+  // How a page is arranged is read when a brand is learned. A folder made before that was read keeps the engine's own
+  // arrangement, the first of the words, so that an update does not move a product's navigation.
+  for (const n of both) if (n.words && n.since && n.since > system.names && form(n.name) === null) system.both[n.name] = { value: n.words[0]!, from: 'ours', why: 'this brand was learned before a page\'s arrangement was read: learn it again to have its own' };
   for (const n of both) if (BOTH[n.name] && form(n.name) === null && !waits(system.both[n.name])) { const [value, why] = BOTH[n.name]!.make(form, facts); system.both[n.name] = { value, from: 'derived', why }; }
   const { default: first, shown } = system.themes;
   for (const theme of [first, first === 'light' ? 'dark' : 'light'].sort((a, b) => Number(shown.includes(b as Theme)) - Number(shown.includes(a as Theme))) as Theme[]) {

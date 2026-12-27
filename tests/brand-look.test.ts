@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { faceModule, shapeOf } from '../scripts/learn/wear.ts';
 import { fill } from '../scripts/learn/rules.ts';
 import { solve } from '../scripts/learn/solve.ts';
-import { writeSystem, type BrandSystem, type Value } from '../scripts/learn/system.ts';
+import { writeSystem, type BrandSystem, type Value, readList } from '../scripts/learn/system.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const made: string[] = [];
@@ -23,7 +23,7 @@ const given = (value: string | number): Value => ({ value, from: 'given' });
 function brand(change: (s: BrandSystem) => void = () => {}): string {
   const at = folder('brand');
   const { system } = solve(fill({
-    version: 1, names: 2, brand: 'Gadget', source: [{ kind: 'words', ref: 'a test', read: '2026-12-28' }],
+    version: 1, names: readList().version, brand: 'Gadget', source: [{ kind: 'words', ref: 'a test', read: '2026-12-28' }],
     themes: { default: 'light', shown: ['light'], why: 'worked out from the light one' },
     light: { ground: given('#FBF7EF'), pigment: given('#0B6B4F'), accent: given('#0B6B4F') }, dark: {},
     both: { 'radius-control': given(2), 'radius-card': given(4), 'weight-title': given(700), tag: given('outlined') },
@@ -77,7 +77,7 @@ beforeAll(async () => {
     (async () => {
       // A list that grew after this brand was made: the name it lacks has a rule.
       const at = project(), list = json(at, 'tokens/look.schema.json') as { version: number; names: { name: string; since?: number }[] };
-      list.version = 3; list.names.find((n) => n.name === 'link')!.since = 3;
+      list.version += 1; list.names.find((n) => n.name === 'link')!.since = list.version;
       fs.writeFileSync(path.join(at, 'tokens/look.schema.json'), JSON.stringify(list));
       older = { at, run: await wear(at, '--look', brand((s) => { delete s.light.link; delete s.dark.link; })) };
     })(),

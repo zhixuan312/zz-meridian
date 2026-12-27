@@ -13,6 +13,9 @@
  * page scrolls sideways, or the page has a main action and it is not in sight in the page's head (it still floats, or its
  * twin in a list's head is still drawn).
  *
+ * In a look whose navigation is a bar across the window (`shell`: top) the rail is that bar: from 744 it is as wide as the
+ * window and one height, a place says its name by itself, and nothing of the page stands under it.
+ *
  * It measures a production build that is already running; it changes no data.
  */
 import { holdArgs } from './lib/args.ts';
@@ -39,13 +42,14 @@ const HEIGHT = 900;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** What stands in the frame, read in the page. Lengths are CSS pixels. */
-type Frame = { rail: number; bar: boolean; compact: number; wide: number; sideways: number; search: boolean };
+type Frame = { across: boolean; tall: number; full: number; rail: number; bar: boolean; compact: number; wide: number; sideways: number; search: boolean };
 const FRAME = `(() => {
   const seen = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }); };
   const rail = document.querySelector('${RAIL}');
   const region = document.querySelector('[data-scroll-region]');
   const root = getComputedStyle(document.documentElement);
   return {
+    across: Boolean(rail && rail.querySelector('[data-top-bar]')), tall: seen(rail) ? rail.getBoundingClientRect().height : 0, full: window.innerWidth,
     rail: seen(rail) ? rail.getBoundingClientRect().width : 0,
     bar: seen(document.querySelector('[data-phone-bar]')),
     compact: parseFloat(root.getPropertyValue('--rail-compact')),
@@ -64,7 +68,15 @@ const BESIDE = `(() => {
   const edge = seen(rail) ? rail.getBoundingClientRect().right : 0;
   const region = document.querySelector('[data-scroll-region]');
   const under = [];
-  if (edge > 0) {
+  const across = Boolean(rail && rail.querySelector('[data-top-bar]'));
+  if (across) {
+    const foot = rail.getBoundingClientRect().bottom, main = document.querySelector('main');
+    for (const share of [0.02, 0.3, 0.5, 0.7, 0.98]) {
+      const top = document.elementFromPoint(window.innerWidth * share, foot - 4);
+      if (top && !rail.contains(top)) under.push(top.tagName.toLowerCase() + ':' + name(top));
+    }
+    if (main && main.getBoundingClientRect().top < foot - 0.5) under.push('main starts at ' + main.getBoundingClientRect().top);
+  } else if (edge > 0) {
     for (const x of [edge / 2, edge - 2]) {
       for (const share of [0.1, 0.3, 0.5, 0.7, 0.9]) {
         const top = document.elementFromPoint(x, window.innerHeight * share);
@@ -80,7 +92,7 @@ const BESIDE = `(() => {
   const inSight = actions.some((el) => {
     if (!seen(el)) return false;
     const r = el.getBoundingClientRect();
-    if (r.left < edge - 0.5 || r.right > window.innerWidth + 0.5 || r.top < 0 || r.bottom > window.innerHeight) return false;
+    if ((!across && r.left < edge - 0.5) || r.right > window.innerWidth + 0.5 || r.top < 0 || r.bottom > window.innerHeight) return false;
     const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return Boolean(top) && (el === top || el.contains(top));
   });
@@ -120,9 +132,10 @@ try {
   for (const width of [743, 744, 1023, 1024, 1123, 1124]) {
     await open(page, route, width);
     const f = await page.eval<Frame>(FRAME);
-    const want = width < 744 ? 0 : width < 1124 ? f.compact : f.wide;
+    const want = width < 744 ? 0 : f.across ? f.full : width < 1124 ? f.compact : f.wide;
     if (width === 744) line(f.compact === 76, 'the compact rail is 76 wide', `--rail-compact is ${f.compact}`);
     line(Number.isFinite(want) && Math.abs(f.rail - want) <= 0.5, `${width}: the rail is ${want} wide`, `it is ${f.rail}`);
+    if (f.across && width >= 744) line(f.tall >= 64 && f.tall <= 65, `${width}: the bar is 64 high and its line`, `it is ${f.tall}`);
     line(f.bar === width < 744, `${width}: the phone's bar is ${width < 744 ? 'drawn' : 'not drawn'}`);
     line(f.sideways <= 0, `${width}: the page does not scroll sideways`, f.sideways > 0 ? `by ${f.sideways}` : '');
     // Under 744 Search is behind More, in the phone's bar; from 744 no bar is drawn, so the frame itself must hold it.
@@ -149,9 +162,11 @@ try {
       }
       return false;
     };
+    // A bar writes every name out: there is nothing for a tooltip to say.
+    const across = await page.eval<boolean>(`Boolean(document.querySelector('${RAIL} [data-top-bar]'))`);
     for (const place of places) {
       line(place.name !== '', `768 ${from}: the place to ${place.href} has a name`);
-      if (place.name === '') continue;
+      if (place.name === '' || across) continue;
       await move(page, place.x, place.y);
       const hovered = await until(() => page.eval<string[]>(TOOLTIPS), said(place.name));
       line(said(place.name)(hovered), `768 ${from}: "${place.name}" says its name when hovered`, hovered.join(' | '));

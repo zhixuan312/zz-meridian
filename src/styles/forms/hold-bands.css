@@ -5,28 +5,29 @@
   & { --band-radius: calc(var(--radius-card) * 1.5); }
   & > main, & > aside[aria-label='Primary'] { background: var(--surface); }
   & > aside[aria-label='Primary'] { border-color: transparent; }
-  [data-page-width] { --stack-gap: 12px; }
+  [data-page-width] { --stack-gap: 12px; --paper: var(--surface); }
   @media (min-width: 744px) { [data-page-width] { --gutter: 16px; --card-pad: 28px; } [data-page-width='data'] { max-width: none; } }
-  [data-page-width] :is(:is([data-stack], [data-split]) > .card, [data-lead]) { border: 0; border-radius: var(--band-radius); background: var(--surface-sunk); box-shadow: none; }
+  [data-page-width] :is(:is([data-stack], [data-split]) > .card, [data-lead]) { --surface: var(--surface-sunk); border: 0; border-radius: var(--band-radius); background: var(--surface); box-shadow: none; }
+  [data-page-width] .btn-secondary { background: var(--paper); }
   [data-page-width] [data-split='tiles'] { border: 0; border-radius: var(--band-radius); background: var(--surface-sunk); box-shadow: none; }
   [data-page-width] [data-split='tiles'] > .card { border-radius: 0; background: none; box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line); }
   /* A table keeps the paper its rows are read on, with the band's edge around it. */
-  [data-page-width] :is([data-stack], [data-split]) > .card:has(table:not(.sr-only)) { border: 2px solid var(--surface-sunk); background: var(--surface); overflow: hidden; }
+  [data-page-width] :is([data-stack], [data-split]) > .card:has(table:not(.sr-only)) { --surface: var(--paper); border: 2px solid var(--surface-sunk); background: var(--surface); overflow: hidden; }
   .card:has(> [data-card-body] > [data-figure-rows]) > [data-card-body] { padding-top: 16px; }
   [data-figure-rows] { gap: 12px; }
   @media (max-width: 743.98px) { [data-page-width] { --card-pad: 14px; } }
-  [data-page-width] [data-figure-rows] > .card { padding: 18px clamp(14px, 4cqi, 20px); border-radius: var(--radius-card); background: var(--surface); }
+  [data-page-width] [data-figure-rows] > .card { --surface: var(--paper); padding: 18px clamp(14px, 4cqi, 20px); border-radius: var(--radius-card); background: var(--paper); }
   [data-figure-rows] > .card > :first-child h2 { color: var(--ink); font-weight: var(--weight-label); }
   [data-figure-rows] [data-value] { margin-block: 14px 8px; }
   /* The pair: the brand's colour and the words on it, changed about. */
   [data-split] > .card:has([data-figure-rows]) + .card:has([data-figure-rows]) {
-    --surface-sunk: var(--on-tile); --surface: color-mix(in oklab, var(--tile) 9%, var(--on-tile)); --ink: var(--tile); --ink-2: var(--tile); --ink-3: var(--tile);
+    --surface-sunk: var(--on-tile); --paper: color-mix(in oklab, var(--tile) 9%, var(--on-tile)); --ink: var(--tile); --ink-2: var(--tile); --ink-3: var(--tile);
     --warning-ink: var(--tile); --positive-ink: var(--tile); --critical-ink: var(--tile); color: var(--tile);
   }
   [data-page-width] [data-sentence-rows] { display: grid; gap: 8px; }
   @media (min-width: 1024px) { [data-page-width] [data-sentence-rows] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   [data-page-width] [data-sentence-rows] > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
-  [data-page-width] [data-sentence-rows] > li { border: 0; border-radius: var(--radius-card); background: var(--surface); padding: 8px 20px; font-weight: var(--weight-label); }
+  [data-page-width] [data-sentence-rows] > li { border: 0; border-radius: var(--radius-card); background: var(--paper); padding: 8px 20px; font-weight: var(--weight-label); }
   /* The leading figure. */
   [data-page-width] [data-tile] { padding: 32px 36px; border-radius: var(--band-radius); box-shadow: none; }
   [data-tile] [data-tile-grid] { column-gap: 40px; }

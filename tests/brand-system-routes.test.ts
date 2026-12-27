@@ -42,8 +42,8 @@ beforeAll(async () => {
   cli = path.join(pkg, 'dist/cli.js'); next = path.join(later, 'dist/cli.js');
   // The later release changes a managed file, and its list has a name (here `link`) that an older brand was made without.
   fs.appendFileSync(path.join(later, 'payload/src/styles/motion.css'), '/* changed by the later release */\n');
-  const since = (p: string, version: number) => { const f = path.join(p, 'payload/tokens/look.schema.json'), list = JSON.parse(fs.readFileSync(f, 'utf8')); list.version = version; list.names.find((x: { name: string }) => x.name === 'link').since = 3; fs.writeFileSync(f, JSON.stringify(list)); };
-  since(pkg, 2); since(later, 3);
+  const since = (p: string, version: number) => { const f = path.join(p, 'payload/tokens/look.schema.json'), list = JSON.parse(fs.readFileSync(f, 'utf8')); list.version = version; list.names.find((x: { name: string }) => x.name === 'link').since = readList().version + 1; fs.writeFileSync(f, JSON.stringify(list)); };
+  since(pkg, readList().version); since(later, readList().version + 1);
   dir('releases'); dir('bin');
   fs.symlinkSync(pkg, path.join(root, 'releases/package'));
   await said('tar', ['-czhf', 'zz-meridian-1.10.0.tgz', 'package'], path.join(root, 'releases'));
@@ -241,7 +241,7 @@ describe('brand --look', () => {
 describe('scripts/learn/check.ts', () => {
   it('says no fault, what an older list lacks and what fills it, or every fault', () => {
     expect(report(gadget)).toEqual({ finished: true, lines: ['no fault'] });
-    const list = readList(), newer: NameList = { version: 3, names: list.names.map((x) => (x.name === 'link' ? { ...x, since: 3 } : x)) };
+    const list = readList(), newer: NameList = { version: list.version + 1, names: list.names.map((x) => (x.name === 'link' ? { ...x, since: list.version + 1 } : x)) };
     expect(report(elder, newer)).toMatchObject({ finished: true, lines: ['no fault', '1 name of the look is newer than this brand, filled by rule:', expect.stringMatching(/^ {2}link: light .*, dark .* \(.*\)$/)] });
     expect(report(elder)).toEqual({ finished: false, lines: ['light link: is not set', 'dark link: is not set'] });
   });

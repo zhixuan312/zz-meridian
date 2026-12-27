@@ -8,8 +8,9 @@ You are done when somebody who built none of it, shown the brand's real page bes
 the brand's own product. A folder that passes every check and does not look like the brand is not done: the checks prove
 that it can be read, and only looking proves that it is them.
 
-A brand changes values: colours, typeface, weights, corners, the form of a tag, how large things are. It never changes
-the layout, the parts or what a page says.
+A brand changes values: colours, typeface, weights, corners, the form of a tag, how large things are. Four words also
+change how every page is arranged: where the navigation stands, what holds a part, how large the large words are, and how
+the leading days are drawn. A brand never changes what a page says, and no page is edited to wear one.
 
 ## 1. Gather the brand's own material
 
@@ -48,6 +49,10 @@ again what would not read.
 
 | Ask of the brand's own pages | Names |
 |---|---|
+| Take the colour away: what is left of it? Where does the **product's** navigation stand: a bar across the window, a column at the left, or a column with the page as a sheet beside it? | `shell` |
+| What holds its parts: a box each, nothing but hairlines, large round fields of colour, or strips with dense rows? | `hold` |
+| How large are its largest words, and how heavy: hardly larger than the text, large and light, or as large and heavy as the page holds? | `scale` |
+| How does it draw a quantity over time: thin strokes, full columns, or a line over a wash? | `trend` |
 | Is the typeface right: round or neutral, narrow or wide, and as dark as theirs? | `face`, `weight-*` |
 | What is its main colour spent on? Usually an action, rarely a large block | `pigment`, `tile`, `tile-mark` |
 | Is its data another colour than its button? `accent` draws the lit bar and line of a chart, the chosen tab's line, a ticked box and the focus ring; it is the main colour until you say otherwise | `accent`, `series-1`, `spark` |
@@ -65,7 +70,8 @@ again what would not read.
 
 A name of form takes one of these words: `tag` is `quiet` (a dot and a word), `marked` (a tag only where something needs a
 look), `filled` or `outlined`; `shade` is `none`, `soft` or `lifted`; `glow` is `lit` or `flat`; `rules` is `lines` or
-`room`; `density` is `compact`, `comfortable` or `roomy`.
+`room`; `density` is `compact`, `comfortable` or `roomy`; `shell` is `side`, `top` or `inset`; `hold` is `cards`, `open`, `bands` or
+`rows`; `scale` is `even`, `fine`, `loud` or `small`; `trend` is `pen`, `bars` or `line`. `docs/look.md` says what each draws.
 
 A picture gives colours and their shares, never what each is for: its JSON in `evidence/` lists every one, so match a part
 you see to the nearest value there and never guess a hex by eye. Give a list and a record of the product as pictures too,
@@ -96,8 +102,9 @@ away, correct it in step 3, and look again.
 
 Then have it judged by somebody who has not seen your reasoning. When you can start another agent, give it only the
 pictures, the brand's real pages and Meridian's worn ones, and ask: "Would you accept this as this company's own product?
-Score it from 1 to 10 and say what cost each point." Ask for what is the arrangement of the page apart from the rest: it is
-Meridian's and no value changes it. Below 8, correct what a value can correct and ask a fresh one, three rounds at most.
+Score it from 1 to 10 and say what cost each point." Then give it both pictures in grey, beside another brand's worn, and
+ask which of the two is this company's and why: an answer that needs the colour means that `shell`, `hold`, `scale` or
+`trend` is not theirs yet. Below 8, correct what a value can correct and ask a fresh one, three rounds at most.
 When what is left is nothing a value can draw (a button with a raised edge, a paid typeface nobody gave), stop there: keep
 the brand, and put the score and each of those remarks in `BRAND.md` and in the hand-over. With no other agent, answer the question yourself from the pictures
 alone, last thing, and say in the hand-over that nobody else has judged it.

@@ -1,6 +1,6 @@
 # 0019 · A brand is values with their sources
 
-Date: 2026-12-28 · Status: accepted
+Date: 2026-12-28 · Status: accepted; decision 0020 changes what it says of layout
 
 ## Context
 

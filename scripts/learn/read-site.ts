@@ -115,6 +115,7 @@ export async function readSite(address: string, options: SiteOptions): Promise<E
       const why = await browser.go(next, Math.min(8000, left() - 5000));
       if (why) { e.notes.push(`A further page could not be read: ${why}.`); continue; }
       const view = await take(n + 2, 'light', 1440);
+      if (!arrangementOf(view.view)) { forget(view); e.notes.push('A further page showed no words in the time there was, and is left out.'); continue; }
       if (left() > 4000) await faces(browser, e, [view], 1);
     }
   } catch (error) {

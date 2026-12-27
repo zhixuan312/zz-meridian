@@ -161,7 +161,7 @@ export function ShellTools({ alerts = [], now, rail }: { alerts?: Alert[]; /** T
       ) : (
         <Popover open={open} onOpenChange={setOpen}>
           <RailTip on={compact} name={name}><PopoverTrigger asChild>{bell}</PopoverTrigger></RailTip>
-          <PopoverContent side={compact ? 'right' : rail && SHELL !== 'top' ? 'top' : undefined} sideOffset={compact ? RAIL_GAP : undefined} align="end" className="w-88 p-0" aria-label="Alerts">
+          <PopoverContent side={compact ? 'right' : rail && SHELL !== 'top' ? 'top' : undefined} sideOffset={compact ? RAIL_GAP : undefined} align="end" className="w-88 overflow-hidden p-0" aria-label="Alerts">
             <AlertsPanel alerts={alerts} now={now} read={read} onOpen={onOpen} onMarkAll={markAll} />
           </PopoverContent>
         </Popover>

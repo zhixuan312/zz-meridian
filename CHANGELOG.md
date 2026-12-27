@@ -4,7 +4,25 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 ## [Unreleased]
 
+A learned brand now changes how a page is put together, not only its colours. Two brands could be told apart by their colour and by little else; now each has its own navigation, its own way to hold a part, its own size of words and its own way to draw days. No page is edited to take them.
+
+### Added
+
+- Four words of the look arrange every page. `shell`: the navigation is a column (`side`), a bar across the window (`top`) or a column with the page as a sheet beside it (`inset`). `hold`: a part stands in a card (`cards`), between hairlines (`open`), in a large field of colour (`bands`) or as dense rows under a strip (`rows`). `scale`: the large words are `even`, `fine`, `loud` or `small`. `trend`: the leading figure's days are strokes (`pen`), columns (`bars`) or a line (`line`). Meridian's own look is the first of each and is drawn as before.
+- `learn` reads them: it counts a site's fields of colour, boxes, hairlines and rows, and the size and weight of its largest words. Where the brand's product was not seen, `shell` is worked out and named as worth a look. `learn show` draws the dashboard in the brand's arrangement.
+- Decision 0020 says why, and `docs/look.md` what each word draws.
+
+### Changed
+
+- The look's list is version 3. A brand learned before keeps the arrangement a project has now; learn it again to have its own.
+- `frame.ts` holds a navigation across the window to its own rules: one height, every place named, nothing of a page under it.
+
 ### Fixed
+
+- `learn` no longer ranks a bright, pale button (a light green on white) under a darker one of a page further in.
+- In a dark theme a quiet bar that was too close to its track is moved away from the paper, and no longer into it.
+- A page that had drawn no words when it was read is left out, so the page `learn show` draws holds no blank picture.
+- The alerts panel cuts its list at its own round corners.
 
 - A logo whose animation brings an outside address in `image-set()` or in escapes is refused.
 - A failed step of `navigate.ts` says why the link could not be pressed: it is not there, it has not hydrated, or something lies on it.

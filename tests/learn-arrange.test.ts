@@ -3,6 +3,7 @@ import { emptyEvidence, type Arrangement, type Evidence } from '../scripts/learn
 import { arrangementOf } from '../scripts/learn/lib/arrange.ts';
 import { readView, type View } from '../scripts/learn/lib/roles.ts';
 import type { RawBox, RawFace } from '../scripts/learn/lib/walk.ts';
+import { fill } from '../scripts/learn/rules.ts';
 import { solve } from '../scripts/learn/solve.ts';
 import { designSystem } from '../scripts/learn/values.ts';
 
@@ -65,6 +66,16 @@ describe('the words that arrange a page', () => {
   });
   it('give a loud brand its title at the weight of its largest words', () => {
     expect(wordsOf(site('light', { title: 104, weight: 800, fields: 3 })).system.both.scale!.why).toBe('its largest words are 104px at 800, beside text of 16px');
+  });
+});
+
+describe('a brand that was learned before a page was read this way', () => {
+  it('keeps the arrangement it has, and says that learning it again gives its own', () => {
+    const { system } = designSystem([site('light', { title: 104, weight: 800, fields: 3 })]);
+    for (const name of ['shell', 'hold', 'scale', 'trend']) delete system.both[name];
+    const older = fill({ ...system, names: 2 });
+    expect(['shell', 'hold', 'scale', 'trend'].map((name) => older.both[name]!.value)).toEqual(['side', 'cards', 'even', 'pen']);
+    expect(older.both.shell).toMatchObject({ from: 'ours', why: expect.stringMatching(/learn it again/) });
   });
 });
 
