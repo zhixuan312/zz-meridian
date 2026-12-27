@@ -93,7 +93,7 @@ The body registers the seven collections its feature needs (`days`, `compute`, `
 
 ## Agents
 
-The page shares one context with both agents (decision 0011), built by `homeContext` in `src/logic/home-context.ts` from the figures the page draws. The page states each fact of a year in the line the context carries, under the same kind, so a person and an agent read one sentence. The activity feed, which marks an agent's own changes, is not on Home: it is one team's detail, on Now.
+The page shares one context with both agents (decision 0011), built by `homeContext` in `src/logic/home-context.ts` from the figures the page draws, and from the best day of revenue, which it states whenever there is one and the Tile draws only when the period is not a record. The page states each fact of a year in the line the context carries, under the same kind, so a person and an agent read one sentence. The activity feed, which marks an agent's own changes, is not on Home: it is one team's detail, on Now.
 
 ### What the agent reads
 

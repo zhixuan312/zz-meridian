@@ -10,7 +10,7 @@ Status: beta
 |---|---|---|---|
 | Head | PageFrame: "API keys" and one line, "Keys let your services call Meridian. Each one carries only the scopes it needs." Create key (primary) stands on the name's row, for someone who may create | The name with the line under it | The name in the top bar, the workspace under it; no line is drawn, and Create key ends the list's own head |
 | 1 | Banner (accent), only right after a key is created: "Copy {name} now", the full key in a Copy field marked `data-assistant="omit"`, dismissable | Full width | Full width |
-| 2 | Data table, "Every key" with how many beside its title: Name with its environment, Key (its hint, `zzm_live_…f601`, in mono, from 672px), Scopes (two and "+N", from 1152px), Created by and Created (from 896px), Last used, and Revoke | Columns | Cards: name and environment, "Created …" and "Used …", Revoke |
+| 2 | Data table, "Every key" with how many beside its title: Name with its environment, Key (its hint, `zzm_live_…f601`, in mono, from 672px), Scopes (two and "+N", or "All scopes" for a key that has every one, from 1152px), Created by and Created (from 896px), Last used, and Revoke | Columns | Cards: name and environment, "Created …" and "Used …", Revoke |
 | Sheet | Create a key: Name (required), Environment (a Segmented control: Live or Test), Scopes (checkboxes); Cancel and Create key | From the right, 440px | From the bottom |
 | Dialog | Revoke: "Revoke {name}?", what fails and that it cannot be undone, when it was last used; Cancel and Revoke key (primary) | Centred | Bottom sheet |
 

@@ -15,7 +15,7 @@ Nine parts under the head, in this order. Every chart and list is the card named
 | 2. Services, now | 2/3 | Card with a Status list, `compact` | How many there are beside its title, and "All" at the end of the title's row, to `/services`. A line a service, the ones not operational first: its state, its last 90 days, its uptime and its p95. Past eight services, the ones not operational, then the three with the longest current runs (below) |
 | 3. Open incident | 1/3 | Card with an Incident card, `bare` | The incident nobody has resolved: its state and severity, its owner and its ticket, which opens the Tickets page on it, and its newest three updates, newest first, each timed from its start ("at the start", "after 1.1h"). With several, "Open incidents": one under another, the most severe first and then the newest. With none, the card says so with when the last one was resolved and how long it lasted ("the last was resolved on 17 Aug 2026 and lasted 2.4h") |
 | 4. Models, now | 2/3 | Data table | A row a model over the last 30 complete days, the most requested first: its name with the route it serves beside it, its requests, "p95, median day", its first token on the median day (a dash where the model streams none; the column drops when the table is narrow), and "Errors, 5xx and 429" with their share |
-| 5. Compute in use | 1/3 | Card with a Bar list | GPU-hours used of those provisioned, a row a region, on the latest complete day; the fullest highlighted; each row's second line its GPUs provisioned |
+| 5. Compute in use | 1/3 | Card with a Bar list | GPU-hours used of those provisioned, a row a region, on the latest complete day; the fullest highlighted; beside each row's share, in a window 640px wide or more, its GPUs provisioned |
 | 6. Work | 2/3 | Card with a list | How many tickets are open or waiting beside its title, and "All" to every ticket. At most seven of them: high priority first, then those nobody owns, then the rest, the newest opened first inside each. Each opens the Tickets page on it, with its priority, its state and its owner or "Nobody owns it"; the reader's own is marked "Yours" |
 | 7. Shipping | 1/3 | Card with three lists | The releases in testing, each with what holds it ("Held by smoke on POST /v1/embeddings: failed"); the ones ready; the live version of each service; each list with its count, and "All" to every release |
 | 8. Slowest endpoints | 2/3 | Data table | The six slowest endpoints by p95, the slowest first, with their requests and error rates, over the 30 days the endpoints cover |
@@ -44,7 +44,7 @@ Up to eight services "Services, now" hands the Status list every one, the ones n
 
 ### At each width
 
-From 1024px the parts after the first stand in four rows, two thirds and one third, and in halves with a pointer where the page is less than 900px wide inside its gutters (a window under about 1040px beside the compact rail, from 1124px to about 1224px beside the side bar, or a wider one beside the open assistant); under 1024px every part stacks in reading order, the Featured metric first, then "Services, now". Where the Status list is narrow each row's strip drops under its name, and a Data table narrower than 640px becomes a card a row (the model or the endpoint, then its requests, its p95 and its errors). From 1124px the frame is the side bar, from 744px to 1123px a compact rail 76px wide, and under 744px the phone's bar. On a phone the top bar holds the name and, under it, the workspace and the freshness, and the head holds the sentence alone. No part scrolls sideways.
+From 1024px the parts after the first stand in four rows, two thirds and one third, and in halves with a pointer where the page is less than 900px wide inside its gutters (a window under about 1040px beside the compact rail, from 1124px to about 1224px beside the side bar, or a wider one beside the open assistant); under 1024px every part stacks in reading order, the Featured metric first, then "Services, now". Where the Status list is narrow each row's strip drops under its name, and a Data table narrower than 640px becomes a card a row (the model, then its requests, its p95 and its errors; the endpoint, then its p95, its requests and its errors). From 1124px the frame is the side bar, from 744px to 1123px a compact rail 76px wide, and under 744px the phone's bar. On a phone the top bar holds the name and, under it, the workspace and the freshness, and the head holds the sentence alone. No part scrolls sideways.
 
 ## States
 
@@ -82,7 +82,7 @@ The strips cross to the browser one character a day (`packNow` in `src/logic/now
 
 ## Agents
 
-The page's prepared query reads the tickets, so the agent here may also propose a new ticket or a change to one, as on Tickets: each is a Proposal a person approves. It shares one context with both agents (decision 0011), built by `nowContext` in `src/logic/now-context.ts` from the figures the page draws.
+The page's prepared query reads the tickets, so the agent here may also propose a new ticket or a change to one, as on Tickets: each is a Proposal a person approves. It shares one context with both agents (decision 0011), built by `nowContext` in `src/logic/now-context.ts` from the figures the page draws; it states the fullest region's GPUs in a window too narrow to draw them too.
 
 ### What the agent reads
 

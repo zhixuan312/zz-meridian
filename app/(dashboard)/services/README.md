@@ -12,7 +12,7 @@ Three parts under the head, in this order, each the page's width. The page leads
 |---|---|---|---|
 | Head | | Page frame | The page's name, "Services", and one sentence about the uptime and the longest clean run (below), with nothing under it. The freshness stands on the name's row; Ask, when there is an assistant, ends that row at the page's top right. No action: the product sends no incident updates, so it offers no subscription |
 | 1. Uptime | full | Featured metric with a Trend chart, line, with `height="fill"` | The page's protagonist, marked `data-protagonist="Uptime"` on a wrapper whose display is `contents`: "Uptime · last 90 days", the mean the sentence states and written as the sentence writes it ("99.94%"); and the share of the services operational on each of the 90 days, the last the day in progress, drawn running, which its caption names ("The line is the share of the services operational each day."), so the line is not read as uptime. The chart's axis starts at 70% (`floor`), or lower when a day was lower. No change: a service keeps no 90 days before these. With no service it is not drawn |
-| 2. Each service, 90 days | full | Card with a Status list, `run` | The summary of the worst state now and how many services there are, then every service, the ones not operational first and the rest in the team's order (the `order` of its record, the gateway first): what it is, its state, its p95 now, its last 90 days as a strip with its uptime, and how long it has run ("Operational for 69 days · its longest in 90", "Degraded today") |
+| 2. Each service, 90 days | full | Card with a Status list, `run` | The summary of the worst state now and, where the list is 28rem wide or more, how many services there are, then every service, the ones not operational first and the rest in the team's order (the `order` of its record, the gateway first): what it is, its state, its p95 now, its last 90 days as a strip with its uptime, and how long it has run ("Operational for 69 days · its longest in 90", "Degraded today") |
 | 3. Incidents | full | Card with Incident cards | One list in one card. The open ones first, newest first, each with a line above it of how long it has lasted so far ("Open for 3.2h so far"), its state and severity, its owner and its ticket, which opens the Tickets page on it, and every update, newest first, timed from its start. Then the resolved ones, newest first, a row each, saying how long it lasted ("lasted 2.4h"). With none open, or none resolved, one line says so |
 
 What a card lists, and in which order, waits behind a press on its title. The parts are one Suspense boundary, the page's body, under a head that renders at once.
@@ -89,7 +89,7 @@ Its first insight is the sentence the page draws, word for word. Its facts are t
 - 3 incidents resolved, newest first: "Upload failures for files over 50 MB" on 17 Aug 2026, lasted 2.4h; "Webhook deliveries delayed up to 9 minutes" on 01 Aug 2026, lasted 54m; "Embeddings returned 503 for 6 minutes in us-east-1" on 14 Jul 2026, lasted 6m.
 ```
 
-- **MCP App:** the text above as `ui/update-model-context`, with the same context as its structured part.
+- **MCP App:** no embed view; an MCP server returns this context as the `services` tool's text (`docs/agents.md`).
 - **Console assistant:** the same text in its prompt's `<view-context>` block, with the page's address and query, and the page text after it for anything the context does not cover.
 - **Handoff:** the Featured metric leaves its question for the assistant's panel, which opens on it: "Which service is hurting uptime over the last 90 days, and why?"
 
@@ -97,7 +97,7 @@ Its first insight is the sentence the page draws, word for word. Its facts are t
 
 Protagonist: Uptime.
 
-- "Which service has the lowest uptime over the last 90 days, and how low?" — the services' lowest uptime, with each service drilled in the team's order with its uptime
+- "Which service has the lowest uptime over the last 90 days, and how low?" — the services' lowest uptime, with each service drilled, in order of name, with its uptime
 - "What is the uptime of the services degraded or down now, against those operational?" — the services' uptime, by their state now
 - "How many incidents has each service had, and how many are still open?" — the incidents kept and those open, by service
 - "Which major incidents are on record, and who had them?" — the incidents where the severity is major, drilled, each with its owner

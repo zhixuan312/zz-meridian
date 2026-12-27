@@ -20,9 +20,9 @@ An agent may read anything the person may read. It changes nothing on its own. E
 
 | State | What shows |
 |---|---|
-| Pending | Accent edge and border, "Needs you" |
+| Pending | "Needs you" in accent ink |
 | Applying | Approve is busy; Dismiss disabled |
-| Applied | "Applied" in positive ink; the actions leave; the edge goes |
+| Applied | "Applied" in positive ink; the actions leave |
 | Dismissed | "Dismissed"; the actions leave |
 | Failed | "It did not apply. Nothing changed; try again or open the console." with Try again |
 

@@ -25,7 +25,7 @@ The tool `meridian_requests { status?, method?, region?, q? }`; the arguments ar
 
 ## Agents
 
-The Requests page's context (`app/(dashboard)/requests/(list)/README.md` lists it), read through the same `readRequests`, with the rows the view draws: the four latest inline, the page in fullscreen: 1,071 characters inline and 2,048 in fullscreen as the log opens, within the budget of 2,800 every context is held to. Ask posts what the console's Ask posts of the same rows: "What stands out in the latest requests, and why?", or with a filter "What do these requests with status 5xx have in common, and why?", and the context answers with figures. Pressing a row opens that request in the console through the host (`ui/open-link`).
+The Requests page's context (`app/(dashboard)/requests/(list)/README.md` lists it), read through the same `readRequests`, with the rows the view draws: the four latest inline, the page in fullscreen: 1,032 characters inline and 2,009 in fullscreen as the log opens, within the budget of 2,800 every context is held to. Ask posts what the console's Ask posts of the same rows: "What stands out in the latest requests, and why?", or with a filter "What do these requests with status 5xx have in common, and why?", and the context answers with figures. Pressing a row opens that request in the console through the host (`ui/open-link`).
 
 ### What the agent reads
 
@@ -35,4 +35,4 @@ The Requests page's context (`app/(dashboard)/requests/(list)/README.md` lists i
 ## Surfaces
 
 - **Embed inline**: as above, at 360 to 760px; no scrollbar of its own, the height is reported to the host.
-- **Embed fullscreen**: the table at the host's width. A row press or its focusable title button opens the request through the host, just like the inline list. The customer is text, as on the console: the embed's read does not carry customer ids, so no row offers a second link.
+- **Embed fullscreen**: the table at the host's width. A row press or its focusable title button opens the request through the host, just like the inline list. The customer is text, where the console links it: the embed's read does not carry customer ids, so no row offers a second link.

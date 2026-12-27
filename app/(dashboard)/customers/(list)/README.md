@@ -40,7 +40,7 @@ None yet: a `meridian_customer { id }` view would show one customer's card with 
 
 ## Surfaces
 
-- **Console**: as above. Between the two, in a window from 744px to 1023px beside the compact rail, the head is the phone's, the tiles stand two across with the third under them until the page is 48rem wide, and the table keeps its columns while it is 640px wide. **Mobile**: cards. **Embed**: not offered.
+- **Console**: as above. Between the two, in a window from 744px to 1023px beside the compact rail, the head is the phone's, the tiles are three rows of one card under a window 768px wide and from there stand two across with the third under them until the page is 48rem wide, and the table keeps its columns while it is 640px wide. **Mobile**: cards. **Embed**: not offered.
 
 ## Agents
 

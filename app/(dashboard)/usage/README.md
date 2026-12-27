@@ -15,7 +15,7 @@ Seven parts under the head, in this order. Every chart is the card named, and th
 | 2. A year of requests, a day a cell | full | Card with a Heatmap, calendar form, `scale="max"`, `meridian` | Every complete day kept and the day in progress, a cell a date and a column a week. Pointing at a day of the period points the Featured metric's chart at it |
 | 3. The period, counted | full | Sentence rows | At most three facts, each its kind (Record, First) and its line, from a rule of `src/lib/facts.ts` with its date (below). With none, one line says so |
 | 4. When they come, last 30 days | full | Card with a Segmented control, then a Column chart or a Heatmap | `By hour` first: requests by hour of day in the product's reporting timezone, every weekday summed, the busiest hour highlighted; `By weekday and hour`: the Heatmap's hours form on `scale="quantile"`, its `timezone` that same zone. The choice is the view's own, not the address |
-| 5. Where from, last 30 days | 1/3 | Card with a Bar list | Requests by region, each with its median latency |
+| 5. Where from, last 30 days | 1/3 | Card with a Bar list | Requests by region, each with its median latency in a window 640px wide or more |
 | 6. What is asked for, last 30 days | the row's other two thirds | Card with a Bar list | Requests by endpoint, the three most requested and the rest folded into "4 others", summed (`ASKED` in `src/logic/usage-context.ts`) |
 | 7. How it was answered, last 30 days | full | Card with a Composition bar | Responses by status class, in status colours: 2xx `neutral`, 3xx `neutral-ink`, 4xx `warning`, 5xx `critical` |
 
@@ -88,7 +88,7 @@ The hours, the regions, the endpoints and the responses each add up to the reque
 
 ## Agents
 
-The page itself takes no agent action. It shares one context with both agents (decision 0011), built by `usageContext` in `src/logic/usage-context.ts` from the figures the page draws, with the day the Meridian points at.
+The page itself takes no agent action. It shares one context with both agents (decision 0011), built by `usageContext` in `src/logic/usage-context.ts` from the figures the page draws, with the day the Meridian points at; it states each region's median latency in a window too narrow to draw it too.
 
 ### What the agent reads
 

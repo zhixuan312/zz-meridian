@@ -35,7 +35,7 @@ The page has no action, no server action and no control that reruns anything: th
 
 ## Surfaces
 
-- **Console**: as above. Between the two, in a window from 744px to 1023px beside the compact rail, the head is the phone's, the tiles stand two across with the third under them until the page is 48rem wide, and the table keeps its columns while it is 640px wide. **Mobile**: cards of text; a run's links to its release and to its endpoint's requests are in the table, from tablet width up, because a link one line of caption high is no target for a thumb. **Embed**: not offered.
+- **Console**: as above. Between the two, in a window from 744px to 1023px beside the compact rail, the head is the phone's, the tiles are three rows of one card under a window 768px wide and from there stand two across with the third under them until the page is 48rem wide, and the table keeps its columns while it is 640px wide. **Mobile**: cards of text, with no link, because a link one line of caption high is no target for a thumb; the table links a run to its endpoint's requests and, once it is 672px wide, to its release. **Embed**: not offered.
 
 ## Agents
 

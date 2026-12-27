@@ -47,7 +47,7 @@ Requests is the one page with an export. It stands with the filters it carries: 
 
 ## Surfaces
 
-- **Console**: as above. Between the two, in a window from 744px to 1023px beside the compact rail, the head is the phone's, the tiles stand two across with the third under them until the page is 48rem wide, and the table keeps its columns while it is 640px wide.
+- **Console**: as above. Between the two, in a window from 744px to 1023px beside the compact rail, the head is the phone's, the tiles are three rows of one card under a window 768px wide and from there stand two across with the third under them until the page is 48rem wide, and the table keeps its columns while it is 640px wide.
 - **Mobile**: the Filters button and sheet replace the filter selects; the table becomes cards.
 - **Embed**: see Embed view.
 
@@ -63,7 +63,7 @@ The filters in words and the span of time the log covers; freshness; the three f
 - 5 of the 9 errors and limits are in eu-west-1 (56%). Evidence: /requests?region=eu-west-1
 ```
 
-When a half hour holds fewer than 30 requests it says the change is too few to read as a trend, and when the summary reads only the newest 500 it says so. The tool states the first five rows: 1,124 characters as the log opens.
+When a half hour holds fewer than 30 requests it says the change is too few to read as a trend, and when the summary reads only the newest 500 it says so. The tool states the first five rows: 1,085 characters as the log opens.
 
 - **MCP App:** the text above as `ui/update-model-context`, with the same context as its structured part, from the inline view and from fullscreen alike, on load and on every change.
 - **Console assistant:** the same text in its prompt's `<view-context>` block, with the page's address and query, and the page text after it for anything the context does not cover.

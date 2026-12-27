@@ -31,12 +31,15 @@ If a chosen person becomes inactive while the form is open, the refusal keeps th
 
 ## The demo gate
 
-`proxy.ts` and `src/lib/demo-gate.ts` put a password in front of the whole product when `DEMO_PASSWORD` is set: every
-route but this one redirects here (303), and an API answers 401. Opening this page signs the demo out, which is the
-rail's Sign out. `DEMO_SECRET`, when set, keys the session instead of the password. Without `DEMO_PASSWORD` nothing is
-gated and the column shows the persona list. The panel is the only part of the page that
-reads the request; the rest prerenders (`gated-panel.tsx`, behind a Suspense boundary). Choosing a persona never
-bypasses the password: the gated form checks the password before the person, and sets nothing when either is wrong.
+`proxy.ts` and `src/lib/demo-gate.ts` put a password in front of the whole product when `DEMO_PASSWORD` is set: a
+route redirects here (303), and an API answers 401. Left open are this page, `/health` and the files a browser fetches
+with no session: Next's static files and images, the icons, the manifest, the service worker, the offline page, the
+iPhone launch pictures, and the product's mark (`app.logo`) when it is a local SVG. Opening this page signs the demo
+out, which is the rail's Sign out. `DEMO_SECRET`, when set, keys the session instead of the password. Without
+`DEMO_PASSWORD` nothing is gated and the column shows the persona list. The panel (`gated-panel.tsx`) and the service
+status in the foot, whose read asks who is signed in, wait for the request, each behind a Suspense boundary; the rest
+prerenders. Choosing a persona never bypasses the password: the gated form checks the password before the person, and
+sets nothing when either is wrong.
 The gate keeps a demo from casual visitors and is not a sign-in for real data: a wrong password waits 600 ms, but nothing
 counts attempts, so many sent at once are each answered. A product that holds real data puts its own sign-in in front.
 

@@ -37,7 +37,7 @@ The action accepts only a string name and trims it before saving. A blank or non
 ## Surfaces
 
 - **Console**: one column of cards, each setting a row.
-- **Mobile**: the same, each control under its setting's name; the save bar stands at the foot of its card and stays in view.
+- **Mobile**: the same, each control under its setting's name but the assistant's switch, which stays at the right of its own; the save bar stands at the foot of its card and stays in view.
 - **Embed**: not offered. An agent changes no setting: the person changes it on this page.
 
 ## Agents
@@ -53,7 +53,7 @@ Every section's current values, which neither an input's nor a switch's text car
 
 ## Accessibility
 
-- Each section is a form with its own submit; switches carry their label and description.
+- Workspace alone has a submit, for someone who may change it; switches carry their label and description.
 
 ## Content
 
