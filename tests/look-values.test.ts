@@ -49,7 +49,8 @@ describe('the look is in the token files', () => {
 
   it('both themes are flat and wear one pigment', () => {
     for (const scope of [root, dark, light]) {
-      for (const k of NONE) expect(norm(scope.get(k)), k).toBe('none');
+      // A shade is written as one nobody sees: `none` in a list of shades would void the ring beside it.
+      for (const k of NONE) expect(norm(scope.get(k)), k).toBe(k.startsWith('shadow') ? '00#0000' : 'none');
       expect(clear(scope.get('highlight-top')), 'highlight-top').toBe(true);
       expect(clear(scope.get('positive-tint')), 'positive-tint').toBe(true);
       expect(norm(scope.get('positive'))).toBe('var(--ink-3)');

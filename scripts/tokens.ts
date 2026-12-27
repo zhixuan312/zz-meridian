@@ -74,6 +74,8 @@ function color(v: any): string {
 }
 
 export function cssValue(t: Token): string {
+  // No shade is a shade nobody sees, never `none`: a utility lists it beside a ring, and one `none` in a list voids the whole of it.
+  if (t.type === 'shadow' && t.css === 'none') return '0 0 #0000';
   if (t.css) return t.css;
   const v = t.value;
   switch (t.type) {
