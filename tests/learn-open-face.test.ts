@@ -176,12 +176,14 @@ describe('a brand set in an open typeface', () => {
 describe('a stand-in for a typeface people know', () => {
   const standsFor = (name: string, over: Partial<Face> = {}) => chooseFace([row({ name, drawn: null, widthPerEm: 0.46, darkness: 0.21, ...over })])!;
   it('is of its kind, before width and darkness are asked', () => {
-    expect(['sohne-var', 'Söhne', 'HelveticaNeue', 'Neue Haas Unica', 'SF Pro Display', 'Segoe UI', 'Roboto', 'Arial', 'Suisse Intl', '-apple-system'].map((n) => standsFor(n).standIn)).toEqual(Array(10).fill('Inter'));
+    expect(['sohne-var', 'Söhne', 'HelveticaNeue', 'Neue Haas Unica', 'SF Pro Display', 'Segoe UI', 'Roboto', 'Arial', 'Suisse Intl', '-apple-system'].map((n) => standsFor(n, { widthPerEm: 0.5 }).standIn)).toEqual(Array(10).fill('Inter'));
+    // A narrow one of the kind (Söhne runs at 0.457 em) is nearer to Geist.
+    expect(standsFor('sohne-var', { widthPerEm: 0.457 }).standIn).toBe('Geist');
     expect(['Myriad Pro', 'Frutiger LT', 'Calibri', 'Lucida Grande'].map((n) => standsFor(n).standIn)).toEqual(Array(4).fill('Source Sans 3'));
     expect(['Circular Std', 'Gotham', 'Avenir Next', 'Proxima Nova'].map((n) => standsFor(n).standIn)).toEqual(Array(4).fill('Figtree'));
     expect(standsFor('Gotham', { widthPerEm: 0.53 }).standIn).toBe('Sora');
     expect(['Georgia', 'Tiempos Text'].map((n) => standsFor(n, { kind: null })).map((c) => [c.standIn, c.kind])).toEqual([['Source Serif 4', 'serif'], ['Source Serif 4', 'serif']]);
-    expect(standsFor('sohne-var').why).toBe('sohne-var is a neutral grotesque, and Inter is the one we hold');
+    expect(standsFor('Helvetica Neue', { widthPerEm: 0.5 }).why).toBe('Helvetica Neue is a neutral grotesque, and Inter is the nearer to it of the two we hold');
     expect(standsFor('Avenir Next').why).toBe('Avenir Next is a geometric face, and Figtree is the nearer to it of the two we hold');
   });
   it('is decided by width and darkness where the name says nothing, or a serif shares it', () => {

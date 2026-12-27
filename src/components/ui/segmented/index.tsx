@@ -4,9 +4,6 @@ import { ToggleGroup } from 'radix-ui';
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 
-/** The track's inset, the same on every side of the chosen option: 3px, and 4 in a roomy look. */
-const INSET = '[--inset:calc(3px+1px*var(--room))]';
-
 export type SegmentedOption<V extends string> = { value: V; label: React.ReactNode; title?: string };
 
 /**
@@ -73,8 +70,7 @@ export function Segmented<V extends string>({
       onValueChange={(v) => v && onChange(v as V)}
       aria-label={label}
       className={cn(
-        INSET,
-        'scroll-fade-x relative inline-flex w-fit min-w-0 max-w-full items-center overflow-x-auto rounded-md bg-surface-sunk p-(--inset) ring-1 ring-line ring-inset [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        'segments scroll-fade-x relative inline-flex w-fit min-w-0 max-w-full items-center overflow-x-auto rounded-md bg-surface-sunk p-(--inset) ring-1 ring-line ring-inset [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
         className,
       )}
     >

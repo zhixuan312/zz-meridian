@@ -4,7 +4,7 @@
  * the measure the readers use (`lib/ink.ts`), and a face by its class, then by whether it can be that dark, then by how
  * wide it runs. A brand's own typeface needs none of this: it is worn, where it is open, at the weights the brand declares.
  *
- *   node scripts/learn/faces.ts    measures the five on this computer, and prints the table below
+ *   node scripts/learn/faces.ts    measures each of them on this computer, and prints the table below
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,12 +13,13 @@ import type { Browser } from './lib/browse.ts';
 import type { SampleRow } from './lib/ink.ts';
 import type { OpenFace } from './open-face.ts';
 
-export type StandIn = 'Sora' | 'Inter' | 'Figtree' | 'Source Sans 3' | 'Source Serif 4';
+export type StandIn = 'Sora' | 'Inter' | 'Geist' | 'Figtree' | 'Source Sans 3' | 'Source Serif 4';
 const FONTS = path.join(import.meta.dirname, 'fonts');
 /** Both are published with these axes and under this licence: see `fonts/SOURCES.md`. */
 export const STAND_INS: Record<StandIn, { file: string; licence: string; kind: 'sans' | 'serif'; weights: [number, number] }> = {
   Sora: { file: path.join(FONTS, 'Sora.woff2'), licence: path.join(FONTS, 'Sora-OFL.txt'), kind: 'sans', weights: [100, 800] },
   Inter: { file: path.join(FONTS, 'Inter.woff2'), licence: path.join(FONTS, 'Inter-OFL.txt'), kind: 'sans', weights: [100, 900] },
+  Geist: { file: path.join(FONTS, 'Geist.woff2'), licence: path.join(FONTS, 'Geist-OFL.txt'), kind: 'sans', weights: [100, 900] },
   Figtree: { file: path.join(FONTS, 'Figtree.woff2'), licence: path.join(FONTS, 'Figtree-OFL.txt'), kind: 'sans', weights: [300, 900] },
   'Source Sans 3': { file: path.join(FONTS, 'SourceSans3.woff2'), licence: path.join(FONTS, 'SourceSans3-OFL.txt'), kind: 'sans', weights: [200, 900] },
   'Source Serif 4': { file: path.join(FONTS, 'SourceSerif4.woff2'), licence: path.join(FONTS, 'SourceSerif4-OFL.txt'), kind: 'serif', weights: [200, 900] },
@@ -32,7 +33,7 @@ export type Held = { weights: [number, number] }[];
  * as a geometric face is another brand, however near its width. By the start of the name, without its spaces and marks.
  */
 const KNOWN: { what: string; stands: StandIn[]; names: string }[] = [
-  { what: 'a neutral grotesque', stands: ['Inter'], names: 'sohne helvetica neuehaas haasgrot akkurat graphik suisse aktiv unica neueunica univers sfpro sfui sfcompact sanfrancisco applesystem blinkmacsystemfont systemui segoe roboto arial nimbussans theinhardt untitledsans neuemontreal maisonneue foundersgrotesk' },
+  { what: 'a neutral grotesque', stands: ['Inter', 'Geist'], names: 'sohne helvetica neuehaas haasgrot akkurat graphik suisse aktiv unica neueunica univers sfpro sfui sfcompact sanfrancisco applesystem blinkmacsystemfont systemui segoe roboto arial nimbussans theinhardt untitledsans neuemontreal maisonneue foundersgrotesk' },
   { what: 'a geometric face', stands: ['Figtree', 'Sora'], names: 'circular linetocircular gotham avenir futura gilroy cera productsans googlesans proxima centurygothic sofiapro airbnbcereal' },
   { what: 'a humanist face', stands: ['Source Sans 3'], names: 'myriad frutiger calibri lucidagrande lucidasans tahoma verdana trebuchet gillsans candara corbel freightsans whitney' },
   { what: 'a book face with serifs', stands: ['Source Serif 4'], names: 'times georgia garamond adobegaramond baskerville caslon adobecaslon minion tiempos cambria palatino bodoni didot publico canela freighttext' },
@@ -47,6 +48,7 @@ export type FaceTable = Record<StandIn, Drawn>;
 export const DRAWN: FaceTable = {
   Sora: { dark: [[0.076, 0.12, 0.161, 0.2, 0.237, 0.272, 0.305, 0.338], [0.075, 0.118, 0.16, 0.199, 0.236, 0.271, 0.305, 0.338], [0.074, 0.118, 0.159, 0.199, 0.236, 0.272, 0.307, 0.34]], wide: [0.501, 0.506, 0.511, 0.516, 0.52, 0.524, 0.528, 0.532] },
   Inter: { dark: [[0.057, 0.104, 0.149, 0.19, 0.221, 0.251, 0.28, 0.313, 0.347], [0.057, 0.105, 0.149, 0.19, 0.222, 0.252, 0.281, 0.314, 0.349], [0.057, 0.105, 0.149, 0.191, 0.224, 0.254, 0.284, 0.317, 0.352]], wide: [0.473, 0.48, 0.488, 0.495, 0.499, 0.503, 0.508, 0.513, 0.518] },
+  Geist: { dark: [[0.079, 0.119, 0.156, 0.191, 0.224, 0.255, 0.283, 0.31, 0.335], [0.078, 0.118, 0.156, 0.19, 0.223, 0.255, 0.285, 0.312, 0.338], [0.08, 0.12, 0.157, 0.192, 0.226, 0.257, 0.286, 0.313, 0.339]], wide: [0.454, 0.46, 0.467, 0.473, 0.484, 0.495, 0.506, 0.516, 0.527] },
   Figtree: { dark: [[0.138, 0.176, 0.202, 0.231, 0.263, 0.297, 0.327], [0.139, 0.177, 0.203, 0.232, 0.265, 0.299, 0.329], [0.139, 0.178, 0.205, 0.235, 0.268, 0.302, 0.332]], wide: [0.458, 0.462, 0.466, 0.47, 0.475, 0.481, 0.488] },
   'Source Sans 3': { dark: [[0.075, 0.104, 0.174, 0.202, 0.228, 0.273, 0.289, 0.305], [0.075, 0.104, 0.175, 0.203, 0.228, 0.274, 0.291, 0.306], [0.076, 0.105, 0.176, 0.205, 0.231, 0.277, 0.293, 0.309]], wide: [0.411, 0.417, 0.431, 0.437, 0.443, 0.455, 0.459, 0.464] },
   'Source Serif 4': { dark: [[0.072, 0.113, 0.178, 0.2, 0.223, 0.271, 0.289, 0.307], [0.072, 0.111, 0.175, 0.198, 0.221, 0.27, 0.289, 0.307], [0.072, 0.111, 0.175, 0.198, 0.221, 0.27, 0.289, 0.307]], wide: [0.461, 0.462, 0.463, 0.466, 0.47, 0.478, 0.481, 0.484] },
@@ -82,7 +84,7 @@ export type Setting = { role: Role; darkness: number | null; declared: number | 
 export type Chosen = {
   /** How much wider the stand-in runs than the brand's own typeface, in em a letter; 0 where nothing stands in. */
   wider: number;
-  /** `own`: what is drawn is the brand's own typeface, one of the five or the open one that was found. */
+  /** `own`: what is drawn is the brand's own typeface, one of those we hold or the open one that was found. */
   name: string; standIn: StandIn | null; open: OpenFace | null; own: boolean; kind: 'sans' | 'serif'; why: string; holds: Held; settings: Setting[];
   /** The drawn face's weight for the first of these parts the material shows, with what it was matched to: the words set most, or those nearest a size. */
   weigh: (roles: Role[], near?: number) => { weight: number; why: string; setting: Setting } | null;
@@ -92,7 +94,7 @@ const squash = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLower
 const same = (f: Face): StandIn | undefined => NAMES.find((n) => squash(f.name) === squash(n) || (f.loaded && f.drawn !== null && squash(f.drawn) === squash(n)));
 
 /**
- * The typeface that sets most of the material's words, and what is drawn for it: itself where it is one of the five or was
+ * The typeface that sets most of the material's words, and what is drawn for it: itself where it is one we hold or was
  * found open, else the one we hold of its kind, and where its kind is not known or two are held, the one that can be as
  * dark as its words and comes nearest in width.
  */
@@ -145,7 +147,7 @@ export function chooseFace(all: Face[], found: OpenFace | null = null, table = D
 }
 
 const hundreds = (name: StandIn) => { const [a, b] = STAND_INS[name].weights; return Array.from({ length: (b - a) / 100 + 1 }, (_, i) => a + i * 100); };
-/** Measures the five here, as Meridian draws words. A brand measured on this computer compares best with these. */
+/** Measures each of them here, as Meridian draws words. A brand measured on this computer compares best with these. */
 export async function measureStandIns(browser: Browser): Promise<FaceTable> {
   const out = {} as FaceTable, { measureFaces } = await import('./lib/ink.ts');
   // Which typeface was really drawn is a question to the stylesheet's own tools.

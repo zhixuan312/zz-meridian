@@ -265,6 +265,9 @@
   .btn-md { @apply h-(--control-md) gap-2 rounded-md px-[calc(var(--spacing)*3.5+6px*var(--room))] text-sm [&_svg]:size-4; }
   .btn-lg { @apply h-(--control-lg) gap-2 rounded-lg px-5 text-base [&_svg]:size-[18px]; }
 
+  /* A switch of a few options: the chosen one stands clear of its track by one inset on every side. */
+  .segments { --inset: calc(3px + 1px * var(--room)); }
+
   /* A state's tag. The look's word `tag` says how a state is drawn (scripts/tokens.ts turns it into the values read here):
      `--tag-quiet` 1 draws a normal state under a pointer as a dot and a word on no ground, 0 as a tag like the others;
      `--tag-line` is the width of an edge in the tag's own hue; `--tag-dot` is whether a dot stands before the word. */

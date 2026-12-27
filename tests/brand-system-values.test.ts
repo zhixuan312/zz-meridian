@@ -107,9 +107,9 @@ describe('four real brands', () => {
     expect(Number(s.both['track-text']!.value)).toBeLessThan(0);
     expect(v(s, 'both', 'radius-control', 'radius-card', 'radius-tag', 'shade', 'tag', 'rules', 'density')).toEqual([4, 6, 4, 'none', 'outlined', 'lines', 'comfortable']);
     // Declared 300; at 300 the stand-in would be a third too pale.
-    expect(s.face.standIn).toBe('Inter');
-    expect(Math.abs(darknessAt('Inter', Number(s.both['weight-title']!.value), 48) - 0.21)).toBeLessThan(0.006);
-    expect(Number(s.both['weight-title']!.value)).toBeGreaterThan(450);
+    expect(s.face.standIn).toBe('Geist');
+    expect(Math.abs(darknessAt('Geist', Number(s.both['weight-title']!.value), 48) - 0.21)).toBeLessThan(0.006);
+    expect(Number(s.both['weight-title']!.value)).toBeGreaterThan(400);
     expect(s.light.pigment).toMatchObject({ from: 'measured', seen: { file: 'page.png', on: '#FFFFFF' } });
     expect(v(s, 'light', 'positive-ink', 'positive-tint', 'info-tint')).toEqual(['#396E1F', '#EDFBE0', '#EDEEFE']);
   });
