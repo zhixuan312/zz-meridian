@@ -1,7 +1,7 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { DescribedTitle } from '@/components/ui/tooltip/described-title';
+import { DescribedHeading } from '@/components/ui/tooltip/described-title';
 import { cn } from '@/lib/cn';
 
 export { Card } from './card';
@@ -18,7 +18,7 @@ export function CardLink({ href, label }: { href: string; label: string }) {
   );
 }
 
-/** A card's head: the title on the left, which shows the description when pressed, and actions on the right. */
+/** A card's head: the title on the left, which shows the description when pressed if it is plain text, and actions on the right. */
 export function CardHeader({
   title,
   count,
@@ -45,6 +45,7 @@ export function CardHeader({
   const whole = !wrap && typeof title === 'string' ? title : undefined;
   // A phone's card is one column wide: its title wraps whole there instead of being cut.
   const clip = wrap ? undefined : 'truncate max-lg:text-pretty max-lg:whitespace-normal';
+  const heading = cn('t-card min-w-0', wrap && 'text-pretty [overflow-wrap:anywhere]');
   return (
     // The head wraps rather than squeezing the title to a sliver (issue #87). The title's box has a floor — the width it
     // needs to keep a word or two whole — and the actions never shrink, so when the two cannot share a line the actions
@@ -55,10 +56,7 @@ export function CardHeader({
       <div className="min-w-32 flex-1">
         {/* The card's face holds its title and its content: what explains the card waits behind the title. */}
         <div className="flex min-w-0 items-baseline gap-2">
-          {/* With a description the cut is inside the title's button, so the heading itself clips nothing. */}
-          <h2 title={whole} className={cn('t-card min-w-0', !description && clip, wrap && 'text-pretty [overflow-wrap:anywhere]')}>
-            {description ? <DescribedTitle description={description} clip={clip}>{title}</DescribedTitle> : title}
-          </h2>
+          {description ? <DescribedHeading title={title} description={description} whole={whole} clip={clip} className={heading} /> : <h2 title={whole} className={cn(heading, clip)}>{title}</h2>}
           {count !== undefined ? <span data-count className="t-num shrink-0 text-sm whitespace-nowrap text-ink-2">{count}</span> : null}
         </div>
       </div>

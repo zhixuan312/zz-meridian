@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn';
 import { compareValues } from '@/lib/sort';
 import { Button } from '@/components/ui/button';
 import { CardHeader } from '@/components/ui/card';
+import { DescribedHeading } from '@/components/ui/tooltip/described-title';
 import { Checkbox } from '@/components/ui/checkbox';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Pagination } from '@/components/ui/pagination';
@@ -219,9 +220,9 @@ export function DataTable<R>({
   title?: ReactNode;
   /** How many records the table holds, or how many of them match: it stands right after the title, on its baseline. */
   count?: ReactNode;
-  /** One line under the title: what the rows are, or how they are ordered. */
+  /** What the rows are, or how they are ordered: it waits behind the title, which shows it when pressed. */
   description?: ReactNode;
-  /** Beside the title: a link to the full view, an export. */
+  /** At the end of the title's row: a link to the full view, an export. */
   actions?: ReactNode;
   /** A band above the table, inside the card: a Filter bar. */
   toolbar?: ReactNode;
@@ -414,7 +415,8 @@ export function DataTable<R>({
   // in the phone layout (under 640px), and again whenever that container resizes. Above it the rows are columns and
   // nothing is read; a render that leaves the rows and the fact columns alone re-measures nothing.
   const box = useRef<HTMLElement>(null);
-  const primary = usePagePrimary();
+  // The main action goes in a list's head, so a list with no title asks for none.
+  const primary = usePagePrimary(title ? box : undefined);
   useLayoutEffect(() => {
     const root = box.current;
     const frame = root?.querySelector('table')?.parentElement;
@@ -448,19 +450,21 @@ export function DataTable<R>({
   return (
     <section ref={box} aria-label={caption} className={cn('card overflow-hidden', className)}>
       {/* The table's name heads its card, as every card's does. With a toolbar the two share one row under a pointer: the
-          name at its start with the count right after it, on its baseline, and the search and the filters at the row's
-          end. A number that stood after the controls read as the last control's value, so here the count keeps to what
+          name at its start with the count right after it, on its baseline, then the search and the filters, and the
+          table's own actions at the row's end. Under a finger the actions end the name's row and the toolbar is under
+          both. A number that stood after the controls read as the last control's value, so here the count keeps to what
           it counts; the bar's own copy of it is not drawn. */}
       {title && toolbar ? (
-        <div data-card-head className="flex flex-col gap-x-6 gap-y-3 px-(--card-pad) py-3.5 md:border-b md:border-line desk:h-13 desk:flex-row desk:items-center desk:py-0">
-          <div className="flex shrink-0 items-center gap-2">
+        <div data-card-head className={cn('flex gap-x-6 gap-y-3 px-(--card-pad) py-3.5 md:border-b md:border-line desk:h-13 desk:items-center desk:py-0', actions ? 'flex-wrap items-center desk:flex-nowrap' : 'flex-col desk:flex-row')}>
+          <div className={cn('flex items-center gap-2', actions ? 'min-w-24 flex-1 desk:min-w-0 desk:flex-none' : 'shrink-0')}>
             <div className="flex items-baseline gap-2">
-              <h2 className="t-card">{title}</h2>
+              {description ? <DescribedHeading title={title} description={description} className="t-card" /> : <h2 className="t-card">{title}</h2>}
               {count !== undefined ? <span data-count className="t-num text-sm whitespace-nowrap text-ink-2">{count}</span> : null}
             </div>
-            {phonePrimary('ml-auto')}
+            {actions ? null : phonePrimary('ml-auto')}
           </div>
-          <div className={cn('min-w-0 flex-1', count !== undefined && '[&_[data-count]]:hidden')}>{toolbar}</div>
+          <div className={cn('min-w-0 flex-1', actions && 'order-last basis-full desk:order-none desk:basis-0', count !== undefined && '[&_[data-count]]:hidden')}>{toolbar}</div>
+          {actions ? <div className="-my-1 ml-auto flex shrink-0 items-center gap-1.5 desk:-ml-4">{actions}{phonePrimary('')}</div> : null}
         </div>
       ) : title ? <CardHeader title={title} count={count} description={description} actions={primary || actions ? <>{actions}{phonePrimary('-my-1.5')}</> : undefined} className={primary ? 'phone:items-center' : undefined} divided /> : toolbar ? <div className="px-(--card-pad) py-3.5 md:border-b md:border-line">{toolbar}</div> : null}
       {body}

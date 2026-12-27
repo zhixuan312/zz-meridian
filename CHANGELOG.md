@@ -2,6 +2,26 @@
 
 Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very large feature release, is a major. Whatever the number, an entry says under Breaking what breaks and what to do instead.
 
+## [1.0.1] · 2026-12-28
+
+1.0.0 stopped drawing some of what a page passes to its parts, and said so nowhere. This release draws again what it can, and names the rest in a project that updates. Coming from 0.44.1, read the entry for 1.0.0 as well.
+
+### Breaking
+
+- `tiles-band-draws-no-finding`: since 1.0.0 a band of tiles (`<Row split="tiles">`) draws each tile's name, figure and one line, and hides a `finding` or a sparkline (`points`) passed to a `MetricTile` in it. Put what must be read in the tile's `note`, or move the tile into a `Row` with any other `split`. No type check, test or build says so: look at the page.
+- `shimmer-class-removed`: the class `shimmer` left in 1.0.0, and an element that writes it draws nothing. Use a still card, `NotYet`, or a `Skeleton`.
+
+### Fixed
+
+- A press made as a page changes is no longer lost. For a frame or two while a change of place starts, React answers no event: a button pressed then did nothing, and a link was followed as a full page load. The shell keeps such a press and gives it again when React listens.
+- A press that ends a move early no longer reports an `AbortError` in the console.
+- A Data table with a `title` and a `toolbar` draws its `actions` and its `description` again: the actions at the end of the title's row, the description behind the title.
+- On a phone, a page's main action stands in the first of its titled lists; it stood in every one.
+- A `FeaturedMetric`'s `foot` is on the card's inset whatever is put in it: a list or a paragraph of your own began at the card's edge.
+- A `CardHeader` whose title is a link and which has a `description` no longer puts the link inside a button. The title is drawn as given, and a screen reader is told the description.
+- While a page is on its way, its period control shows the period the address names; it could show the one pressed last on that page.
+- Three migrations of 1.0.0 name more of the files they hold for: `button-danger-removed` a file that writes the class `btn-danger`, `layout-face-and-ground` any file that loads a removed font, `shell-alerts-in-rail` a shell rendered outside `app/`. A project already on 1.0.0 is not told again.
+
 ## [1.0.0] · 2026-12-27
 
 ### Added

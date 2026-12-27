@@ -12,7 +12,10 @@ import { ConsoleSurface } from '@/components/base/surface';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useConnection, formatShowing } from '@/lib/kept';
 import dynamic from 'next/dynamic';
-import { MOVES, StillOnNavigation, movePage, usePressThrough, useStillMove } from './moves';
+import { MOVES, StillOnNavigation, movePage, useKeptPress, usePressThrough, useStillMove } from './moves';
+import { PagePrimary } from './primary';
+
+export { usePagePrimary } from './primary';
 
 // The assistant loads only where it is shown: a product without it, or a person who switched it off, never downloads it.
 // The launcher and the panel are two chunks, and that is the point: the launcher is the only part a page draws while the
@@ -58,13 +61,6 @@ const ShellCtx = createContext<{ tools: ReactNode; ask: ReactNode; alerts: React
  * shell holds a plain click on a link and a navigation that code starts through `useLeave`, and asks first. Outside a
  * shell (a card's preview, an embed, a test that draws a form alone) nothing is registered and `leave(go)` runs `go`.
  */
-const PrimaryCtx = createContext<ReactNode>(null);
-/** A page's main action, for a list to stand at the end of its own head on a phone, in an element marked
- *  `data-primary-slot`: where a page has one, the frame draws no floating copy (src/styles/base.css). */
-export function usePagePrimary(): ReactNode {
-  return useContext(PrimaryCtx);
-}
-
 const LeaveCtx = createContext<{ hold: () => () => void; leave: (go: () => void) => void }>({ hold: () => () => {}, leave: (go) => go() });
 
 /** Holds navigation while a local draft differs from its last confirmed record; this is not proof that a request did not commit. */
@@ -226,6 +222,7 @@ export function AppShell({
 }) {
   const guard = useLeaveGuard();
   usePressThrough();
+  const heard = useKeptPress();
   const main = useRef<HTMLElement>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
   // The panel's chunk is a third of a megabyte, so it is NOT in a page's first load: the column mounts the first time
@@ -283,7 +280,7 @@ export function AppShell({
   return (
     <LeaveCtx.Provider value={guard.value}>
     <ShellCtx.Provider value={shellValue}>
-      <div data-drawer-frame className="fixed inset-0 isolate flex overflow-hidden">
+      <div data-drawer-frame onPointerDownCapture={heard} onClickCapture={heard} className="fixed inset-0 isolate flex overflow-hidden">
         {/* The first stop for a keyboard: past the rail and the top bar, straight to the page's masthead (PageFrame). */}
         <a
           href="#content"
@@ -577,7 +574,7 @@ export function PageFrame({
         {toolbar ? <div className="mt-8 desk:mt-4">{toolbar}</div> : null}
       </header>
       <div data-page-width={width} className={cn('safe-x w-full pb-16 phone:pb-[calc(8rem+var(--safe-bottom,0px))]', WIDTH[width])}>
-        <PrimaryCtx.Provider value={primary ?? null}>{children}</PrimaryCtx.Provider>
+        <PagePrimary primary={primary}>{children}</PagePrimary>
       </div>
     </div>
     </ViewTransition>

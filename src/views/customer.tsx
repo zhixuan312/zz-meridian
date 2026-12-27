@@ -10,10 +10,10 @@ import { DataTable } from '@/components/patterns/data-table';
 import { MetricTile } from '@/components/patterns/metric-tile';
 import { AskAbout } from '@/components/patterns/ask-about';
 import { formatCompact, formatCost, formatPercent, plural } from '@/lib/format';
-import { dayOf, formatDate, formatDay } from '@/lib/format-date';
+import { dayOf, formatDate } from '@/lib/format-date';
 import { requestColumns } from '@/system/sample-cells';
 import {
-  LATEST, WEEK_REQUESTS_HINT, busiestOf, customerContext, endpointsOf, requestsOf, shareOf, standingOf, thisWeekOf, titleOf, weekOf, type CustomerData,
+  LATEST, WEEK_REQUESTS_HINT, customerContext, endpointsOf, requestsOf, shareOf, standingOf, thisWeekOf, titleOf, weekOf, type CustomerData,
 } from '@/logic/customer-context';
 import { STATUS_TONE } from '@/logic/customers-context';
 import { Unread } from './unread';
@@ -63,14 +63,12 @@ function Standing({ data }: { data: CustomerData }) {
 }
 
 /**
- * The three tiles: its requests this week against last with the busiest of its 14 days, what it paid with its share
- * of revenue, and its error rate with the product's own. Each names the window it covers. An array, so a row of tiles
- * counts its three.
+ * The three tiles: its requests this week against last, what it paid with its share of revenue, and its error rate
+ * with the product's own. Each names the window it covers. An array, so a row of tiles counts its three.
  */
 function tiles(data: CustomerData) {
   const c = data.customer;
   const share = shareOf(data);
-  const busiest = busiestOf(c, data.now);
   const product = data.product;
   // A record that does not hold two weeks has no week to read, and a tile that fell back to 0 would state "no requests"
   // as a measurement it never made. It draws the product's not-measured word instead.
@@ -84,8 +82,6 @@ function tiles(data: CustomerData) {
       format="compact"
       delta={week === null ? null : weekOf(c)}
       compare="vs the week before"
-      points={c.trend}
-      finding={busiest ? { text: `Busiest of its 14 days: ${formatDay(busiest.date)}, ${formatCompact(busiest.requests)}`, tone: 'neutral' } : undefined}
     />,
     <MetricTile
       key="paid"

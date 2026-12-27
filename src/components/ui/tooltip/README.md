@@ -85,4 +85,4 @@ import { Tooltip } from '@/components/ui/tooltip';
 <Tooltip content="Copy request ID"><IconButton label="Copy request ID" icon={<Copy />} /></Tooltip>
 ```
 
-Props: `content`, `side` (`top` | `right` | `bottom` | `left`), `toggle`, `className`. `DescribedTitle` takes `description`, `clip` (classes that cut the title) and the title as children. The app's Providers mount the shared Tooltip provider (300ms delay).
+Props: `content`, `side` (`top` | `right` | `bottom` | `left`), `toggle`, `className`. `DescribedTitle` takes `description`, `clip` (classes that cut the title) and the title as children; `DescribedHeading` is the `h2` a card's head puts it in, which leaves a title that is not plain text as given. The app's Providers mount the shared Tooltip provider (300ms delay).

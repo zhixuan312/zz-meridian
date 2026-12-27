@@ -108,6 +108,7 @@ writes nothing; run it first.
   in `MERGE.md`: `button-danger-removed`, `records-skeleton-filters-removed`, `key-value-columns-two-removed`,
   `layout-face-and-ground`, `shell-alerts-in-rail` (no test shows a missing bell: look at a page on a desktop),
   `page-lead-removed` and `record-beside-removed`. Your pages are yours: they take the new parts and colours, and keep their own arrangement.
+- 1.0.1 adds two, for what 1.0.0 stopped drawing: `tiles-band-draws-no-finding` (nothing fails: look at the page) and `shimmer-class-removed`.
 - A created project receives no test of Meridian's but `tests/setup.ts`, which is managed; `tests/examples/` is the team's starting point and stays the team's. A test an earlier release shipped is deleted when you left it untouched and staged when you edited it.
 - Everything it did and everything left to do is in `.meridian/update/<version>/MERGE.md`. Resolve the items, then run
   the pinned `npx zz-meridian@<version> update --finalize`; `--resume` continues an interrupted run and `--abort` restores

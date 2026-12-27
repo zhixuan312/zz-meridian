@@ -154,7 +154,7 @@ import { PageFrame, Row, Stack } from '@/components/base/shell';
 - `AppShell`: the props are the rail, the phone's `bar`, `tools`, `alerts`, `assistant` and children.
 - `PageFrame`: `title`, `name`, `speaksName`, `sentenceRoom`, `description`, `kicker`, `back`, `short` (the name the top bar carries below 1024px, when it is not the title), `status` (the state shown there in place of the freshness), `meta`, `actions`, `primary`, `toolbar` (tabs or filters that govern the whole page, under the masthead), `width` (`data`, `form` or `reading`), `named` (`false` on a page that belongs to no address, whose top line then names no workspace) and children.
 - `PageTitle`, `LinesPending`, `Stack`, `Row` (`split`) and `WIDTH`.
-- `useAssistantAvailable`, `useUnsavedChanges`, `useLeave`, `useRailAlerts` (the alerts, for the rail to place) and `usePagePrimary` (the page's main action, for a list to place at the end of its head on a phone).
+- `useAssistantAvailable`, `useUnsavedChanges`, `useLeave`, `useRailAlerts` (the alerts, for the rail to place) and `usePagePrimary` (the page's main action, for a list to place at the end of its head on a phone; a list that passes the ref of its own element shares it with the page's other lists, and only the first in the document gets it).
 
 ```tsx
 const leave = useLeave();

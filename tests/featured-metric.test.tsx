@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Meridian } from '@/components/charts/meridian';
-import { FeaturedMetric, type FeaturedFigure } from '@/components/patterns/featured-metric';
+import { FeaturedMetric, FootFigures, type FeaturedFigure } from '@/components/patterns/featured-metric';
 
 const weeks = ['2026-09-07', '2026-09-14', '2026-09-21', '2026-09-28'];
 const plain = (n: number) => String(n);
@@ -54,6 +54,18 @@ describe('the featured metric: one figure', () => {
     expect(foot).toContainElement(screen.getByRole('link', { name: 'How revenue is counted' }));
     expect(container.querySelector('section')).toContainElement(foot as HTMLElement);
     expect(container.querySelector('[data-chart="revenue"]')!.compareDocumentPosition(foot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("insets its foot once, whatever stands in it", () => {
+    // jsdom applies no stylesheet, so the inset is read from the utility that gives it, on the foot and not again inside it.
+    const inset = 'px-(--card-pad)';
+    for (const foot of [<dl key="dl"><dt>Error rate</dt><dd>0.90%</dd></dl>, <p key="p">Counted daily.</p>, <FootFigures key="f" figures={[{ label: 'Error rate', value: '0.90%' }]} />]) {
+      const { container, unmount } = render(<FeaturedMetric kicker="Requests" value={1} format={plain} foot={foot} />);
+      const band = container.querySelector('[data-foot]')!;
+      expect(band).toHaveClass(inset);
+      expect([...band.querySelectorAll('*')].filter((el) => el.classList.contains(inset))).toEqual([]);
+      unmount();
+    }
   });
 
   it('has no foot when given none', () => {

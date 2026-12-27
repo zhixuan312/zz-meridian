@@ -549,18 +549,65 @@ const tagsGiven = (root: string, module: string, name: string, test: (attrs: Map
  */
 const READS_DANGER_COLOUR = /(?<![\w-])(?:--(?:color-)?|(?:bg|text|border(?:-(?:[trblxyse]|bs|be))?|divide|outline|ring(?:-offset)?|inset-ring|(?:inset-|drop-|text-)?shadow|fill|stroke|decoration|accent|caret|placeholder|from|via|to)-)(?:critical-fill|on-critical)(?![\w-])(?!\s*:)/;
 
-/** The team's files that draw a `danger` button, or read either of its two colours in a script or a stylesheet of their own. */
-function dangerButtonOrColour(root: string): string[] | null {
-  const hits = new Set([
-    ...tagsGiven(root, 'src/components/ui/button', 'Button', (attrs) => /(['"`])danger\1/.test(attrs.get('variant') ?? '')) ?? [],
-    ...matching(root, (_, src) => READS_DANGER_COLOUR.test(uncommented(src))) ?? [],
-  ]);
+/** The team's own stylesheets under `app/` and `src/`, with their comments blanked. */
+function teamSheets(root: string): { rel: string; css: string }[] {
   const sheets: string[] = [];
   const owned = ownedIn(root);
   for (const dir of ['app', 'src']) walk(root, dir, sheets, /\.(?:css|scss|sass)$/, owned);
-  for (const rel of sheets) if (READS_DANGER_COLOUR.test((text(root, rel) ?? '').replace(/\/\*[\s\S]*?\*\//g, ' '))) hits.add(rel);
+  return sheets.map((rel) => ({ rel, css: (text(root, rel) ?? '').replace(/\/\*[\s\S]*?\*\//g, ' ') }));
+}
+
+/** Every string and template of a file that is code, not a comment, each as written between its quotes, with the code before it. */
+function stringsOf(src: string): { value: string; before: string }[] {
+  const out: { value: string; before: string }[] = [];
+  for (let i = 0; i < src.length;) {
+    const past = skipLiteral(src, i);
+    if (past === i) { i++; continue; }
+    if (src[i] !== '/') out.push({ value: src.slice(i + 1, past - 1), before: src.slice(Math.max(0, i - 60), i) });
+    i = past;
+  }
+  return out;
+}
+
+/**
+ * Whether a file writes the class `name`, as a whole word of a string: a `className`, over several lines too, or a string
+ * a class list is made of. The name of a module, and the value of an attribute that is not a class, are not one. A word
+ * in any other string is taken for the class: a line to look at, not an edit.
+ */
+function writesClass(src: string, name: string): boolean {
+  const word = new RegExp(`(?:^|[\\s'"\`])${name}(?=$|[\\s'"\`$])`);
+  if (!word.test(src)) return false;
+  const live = uncommented(src);
+  if ([...live.matchAll(/\bclass(?:Name)?\s*=\s*(["'])([^"']*)\1/g)].some((m) => word.test(m[2]!))) return true;
+  return stringsOf(live).some(({ value, before }) => word.test(value)
+    && !/\b(?:from|import|require)\s*\(?\s*$/.test(before)
+    && !/(?:^|\s)(?![\w:-]*class)[\w:-]+=\{?$/i.test(before));
+}
+
+/** The team's files that draw a `danger` button, write its class, or read either of its two colours in a script or a stylesheet of their own. */
+function dangerButtonOrColour(root: string): string[] | null {
+  const hits = new Set([
+    ...tagsGiven(root, 'src/components/ui/button', 'Button', (attrs) => /(['"`])danger\1/.test(attrs.get('variant') ?? '')) ?? [],
+    ...matching(root, (_, src) => READS_DANGER_COLOUR.test(uncommented(src)) || writesClass(src, 'btn-danger')) ?? [],
+    ...teamSheets(root).filter(({ css }) => READS_DANGER_COLOUR.test(css)).map(({ rel }) => rel),
+  ]);
   return hits.size > 0 ? [...hits].sort() : null;
 }
+
+/**
+ * The team's files that draw a band of tiles (`<Row split="tiles">`) and, in the same file, a tile with a `finding` or
+ * with `points`, neither of which a band draws. A compact tile is left out: it never drew a finding, and a band keeps its
+ * shape. A tile made in one file and put in a band by another is not seen.
+ */
+const tilesBandLosesParts = (root: string): string[] | null =>
+  matching(root, (rel, src) => {
+    const live = uncommented(src);
+    const row = localName(rel, live, 'src/components/base/shell', 'Row');
+    const tile = localName(rel, live, 'src/components/patterns/metric-tile', 'MetricTile');
+    return row !== null && tile !== null
+      && jsxTagAttrs(live, row).some((attrs) => /(['"`])tiles\1/.test(attrs.get('split') ?? ''))
+      && jsxTagAttrs(live, tile).some((attrs) => (attrs.has('finding') || attrs.has('points')) && !/(['"`])compact\1/.test(attrs.get('size') ?? ''));
+  });
 
 /** The team's files that import the room of the line under a page's title, or keep it in a loading state with `lead`. */
 const pageLeadKept = (root: string): string[] | null =>
@@ -617,6 +664,29 @@ function keepsOldFaceOrGround(src: string): boolean {
   }));
 }
 
+/** The folder of the two font files 1.0.0 removes, and the end of a path to either. */
+const FONTS = 'src/styles/fonts/';
+const REMOVED_FACE = /\/Geist(?:Mono)?-Variable\.woff2$/;
+
+/**
+ * The team's files that load a face the update removes: a layout by any mention of it, and any other script or stylesheet
+ * by a string or a `url()` that is a path to it. A copy of the file the team keeps in a folder of its own is not removed,
+ * so a path that leads to one is not this migration's.
+ */
+function oldFaceOrGround(root: string): string[] | null {
+  const removed = (rel: string, spec: string) => {
+    if (!REMOVED_FACE.test(spec)) return false;
+    const to = path.posix.join(path.posix.dirname(rel), spec);
+    return to.startsWith(FONTS) || (/(?:^|\/)styles\/fonts\/[^/]+$/.test(spec) && !fs.existsSync(path.join(root, to)));
+  };
+  const hits = new Set([
+    ...matching(root, (rel, src) => (appPath(rel) !== null && /^layout\.[jt]sx?$/.test(base(rel)) && keepsOldFaceOrGround(src))
+      || stringsOf(src).some(({ value }) => removed(rel, value))) ?? [],
+    ...teamSheets(root).filter(({ rel, css }) => [...css.matchAll(/\burl\(\s*['"]?([^'")]+?)['"]?\s*\)/g)].some((m) => removed(rel, m[1]!))).map(({ rel }) => rel),
+  ]);
+  return hits.size > 0 ? [...hits].sort() : null;
+}
+
 /** Whether an opening tag's text spreads props into the tag itself; a spread inside an attribute's value is not one. */
 function spreadsProps(tag: string): boolean {
   for (let i = 0; i < tag.length;) {
@@ -629,12 +699,13 @@ function spreadsProps(tag: string): boolean {
   return false;
 }
 
-/** The team's pages and layouts whose shell is handed the top bar's `tools` and no `alerts`. */
+/** The team's files that render the shell with the top bar's `tools` and no `alerts`, wherever they stand; a test of theirs is not a page. */
 const shellWithoutAlerts = (root: string): string[] | null =>
   matching(root, (rel, src) => {
-    if (appPath(rel) === null) return false;
-    const shell = localName(rel, src, 'src/components/base/shell', 'AppShell');
-    return shell !== null && jsxTagTexts(src, shell).some((tag) => {
+    if (rel.startsWith('tests/') || /\.(?:test|spec)\.[jt]sx?$/.test(rel)) return false;
+    const live = uncommented(src);
+    const shell = localName(rel, live, 'src/components/base/shell', 'AppShell');
+    return shell !== null && jsxTagTexts(live, shell).some((tag) => {
       const attrs = tagAttributes(tag);
       return attrs.has('tools') && !attrs.has('alerts') && !spreadsProps(tag);
     });
@@ -1131,8 +1202,8 @@ export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
     id: 'button-danger-removed',
     since: '1.0.0',
     applies: dangerButtonOrColour,
-    summary: "`Button` has no `danger` variant any more: the button that confirms an act that cannot be undone is `primary`, drawn in the pigment. The variant's two colours, `critical-fill` and `on-critical`, left the look's list with it.",
-    instructions: 'Since 1.0.0 `src/components/ui/button/index.tsx` has no `danger` variant, so a `<Button variant="danger">` of your own fails the type check. In each file listed, write `variant="primary"`. An act that cannot be undone is asked in a dialog, and the dialog\'s button that does it is the primary one, drawn in the pigment: where the old button acted on its first press, put that question in front of it. The variant\'s fill and label, `critical-fill` and `on-critical`, left the look\'s list, the token files and the stylesheets with it: a script or a stylesheet of yours that still reads either, as a custom property (`var(--critical-fill)`) or in a utility (`bg-critical-fill`, `text-on-critical`), stops painting that colour, and no type check or build says so. In each file listed that does, read `pigment` in place of `critical-fill` and `on-pigment` in place of `on-critical`, in the same form (`var(--pigment)`, `bg-pigment`, `text-on-pigment`). The status colours `critical`, `critical-ink` and `critical-tint` stay: leave them where they are. It is done when `test:t1` passes its type check, no `Button` of yours names `danger`, and no file of yours reads `critical-fill` or `on-critical`.',
+    summary: "`Button` has no `danger` variant any more: the button that confirms an act that cannot be undone is `primary`, drawn in the pigment. The variant's class, `btn-danger`, and its two colours, `critical-fill` and `on-critical`, left the look with it.",
+    instructions: 'Since 1.0.0 `src/components/ui/button/index.tsx` has no `danger` variant, so a `<Button variant="danger">` of your own fails the type check. In each file listed, write `variant="primary"`. An act that cannot be undone is asked in a dialog, and the dialog\'s button that does it is the primary one, drawn in the pigment: where the old button acted on its first press, put that question in front of it. The class `btn-danger` is gone too: an element of yours that writes it itself, such as a link drawn as a button, keeps its size and loses its ground, and no type check or build says so. In each file listed that does, write `btn-primary` in its place; where a stylesheet of your own defines `.btn-danger`, leave it. The variant\'s fill and label, `critical-fill` and `on-critical`, left the look\'s list, the token files and the stylesheets with it: a script or a stylesheet of yours that still reads either, as a custom property (`var(--critical-fill)`) or in a utility (`bg-critical-fill`, `text-on-critical`), stops painting that colour, and no type check or build says so. In each file listed that does, read `pigment` in place of `critical-fill` and `on-pigment` in place of `on-critical`, in the same form (`var(--pigment)`, `bg-pigment`, `text-on-pigment`). The status colours `critical`, `critical-ink` and `critical-tint` stay: leave them where they are. It is done when `test:t1` passes its type check, no `Button` of yours names `danger`, no element is left with a `btn-danger` that nothing defines, and no file of yours reads `critical-fill` or `on-critical`.',
     checks: ['test:t1'],
   },
   {
@@ -1154,9 +1225,9 @@ export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
   {
     id: 'layout-face-and-ground',
     since: '1.0.0',
-    applies: (root) => matching(root, (rel, src) => appPath(rel) !== null && /^layout\.[jt]sx?$/.test(base(rel)) && keepsOldFaceOrGround(src)),
-    summary: "The release ships one face, `src/styles/fonts/Sora-Variable.woff2`, and has a new ground: a layout of yours still names an old face or ground.",
-    instructions: "Your layout is yours, so an update does not touch it, but the update removes `src/styles/fonts/Geist-Variable.woff2` and `src/styles/fonts/GeistMono-Variable.woff2`: a layout that still loads them fails the build with `Font file not found`. The ground changed too, from `#EDF0F8` and `#090A0F`. In each layout listed, load the one face with `localFont({ src: '../src/styles/fonts/Sora-Variable.woff2', weight: '100 800', variable: '--font-face-sans', display: 'swap' })` from `next/font/local`, remove the second face and its class from the root element, and in `viewport.themeColor` write `groundOf('light')` and `groundOf('dark')` for the two colours, with `import { groundOf } from '@/lib/ground';` (`src/lib/ground.ts`, which the update delivers; `@meridian/lib/ground` in an adopted project). A face of your own from Google Fonts in `--font-face-sans` or `--font-face-mono` is replaced the same way, or shipped as a file and loaded with `next/font/local`. It is done when the build passes and the browser's own bar is the colour of the page.",
+    applies: oldFaceOrGround,
+    summary: "The release ships one face, `src/styles/fonts/Sora-Variable.woff2`, and has a new ground: a file of yours still names an old face or ground.",
+    instructions: "The files listed are yours, so an update does not touch them, but the update removes `src/styles/fonts/Geist-Variable.woff2` and `src/styles/fonts/GeistMono-Variable.woff2`: a layout, a module it imports its faces from or a stylesheet that still loads either fails the build, which cannot find the file. The ground changed too, from `#EDF0F8` and `#090A0F`. In each file listed that loads a face, load the one face with `localFont({ src: '../src/styles/fonts/Sora-Variable.woff2', weight: '100 800', variable: '--font-face-sans', display: 'swap' })` from `next/font/local`, with `src` the path from that file, and remove the second face and its class from the root element. In a stylesheet, point the `@font-face` at `Sora-Variable.woff2` with `font-weight: 100 800` and remove the one of the second face. In the layout, in `viewport.themeColor`, write `groundOf('light')` and `groundOf('dark')` for the two colours, with `import { groundOf } from '@/lib/ground';` (`src/lib/ground.ts`, which the update delivers; `@meridian/lib/ground` in an adopted project). A face of your own from Google Fonts in `--font-face-sans` or `--font-face-mono` is replaced the same way, or shipped as a file and loaded with `next/font/local`. It is done when the build passes and the browser's own bar is the colour of the page.",
     checks: TEST_RELEASE,
   },
   {
@@ -1164,7 +1235,7 @@ export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
     since: '1.0.0',
     applies: shellWithoutAlerts,
     summary: "Under a mouse or trackpad the alerts bell now stands at the foot of the side bar, and your `AppShell` is not handed `alerts`, so no bell is drawn there.",
-    instructions: "Since 1.0.0 the shell hides the top bar's tools under a pointer and draws the alerts bell at the foot of the side bar, and only when `AppShell` is handed `alerts`. Your layout hands it `tools` only, so on a desktop the bell is drawn nowhere. In each file listed, pass `alerts={<ShellAlerts alerts={alerts} rail />}` beside `tools`. `src/views/shell-alerts.tsx` is yours too: give `ShellAlerts` a `rail?: boolean` prop and hand it down to `ShellTools`, through the fallback and the component that reads the alerts, as the release's copy of that file does. No type check, test or build says this is missing: it is done when you have looked at a console page on a desktop with a mouse and the bell is at the foot of the side bar.",
+    instructions: "Since 1.0.0 the shell hides the top bar's tools under a pointer and draws the alerts bell at the foot of the side bar, and only when `AppShell` is handed `alerts`. Each file listed hands it `tools` only, so on a desktop the bell is drawn nowhere. In each file listed, pass `alerts={<ShellAlerts alerts={alerts} rail />}` beside `tools`. `src/views/shell-alerts.tsx` is yours too: give `ShellAlerts` a `rail?: boolean` prop and hand it down to `ShellTools`, through the fallback and the component that reads the alerts, as the release's copy of that file does. No type check, test or build says this is missing: it is done when you have looked at a console page on a desktop with a mouse and the bell is at the foot of the side bar.",
     checks: ['test:t1'],
   },
   {
@@ -1181,6 +1252,22 @@ export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
     applies: recordBesideKept,
     summary: "`record` no longer takes `beside`: the line it returns always ends with the record's figure.",
     instructions: 'Since 1.0.0 `record` in `src/lib/facts.ts` has no `beside` option, so a call of yours that passes it fails the type check. The option left the figure out of the line, for a record stated under the figure it is about; the release\'s pages say such a record in their own words instead. In each file listed, delete `beside` from the call. The line `record` returns then ends with the figure (`The highest 30 days of revenue yet: $1.2M`): where your page draws that line beside the same figure, as a Featured metric\'s `finding` does, write the line in that file, as the release\'s copy of `src/logic/revenue-context.ts` does (`The highest 30 days yet`), and keep `record` for whether there is a record and for its `run`. It is done when `test:t1` passes its type check and no card states one figure twice.',
+    checks: ['test:t1'],
+  },
+  {
+    id: 'tiles-band-draws-no-finding',
+    since: '1.0.1',
+    applies: tilesBandLosesParts,
+    summary: 'A band of tiles (`<Row split="tiles">`) draws each tile\'s name, figure and one line: a `finding` or a sparkline (`points`) passed to a `MetricTile` in it is no longer drawn.',
+    instructions: 'Since 1.0.0 a band is one card of cells, and a cell is a name, a figure and one line: `src/styles/base.css` hides a tile\'s `finding`, with the control that points at its day, and its sparkline there, at every width. A page of yours that passes either to a `MetricTile` inside `<Row split="tiles">` loses it, and no type check, test or build says so. In each file listed, find the tiles that stand in the band and decide for each what must still be read. Put words that must be read in the tile\'s one line, `note`, which is drawn when the tile has no `delta`, and delete the `finding`; or move the tile out of the band, into a `Row` with any other `split` (`full`, `1/2`, `thirds`, `2/3` or `1/3`), where it is a card of its own and is drawn whole. `points` passed to a tile in a band draws nothing at rest: keep it where the page has a `Meridian` and the figure should follow the day pointed at, and delete it otherwise. A tile of the same file that stands outside the band needs nothing. It is done when you have looked at the page and every warning it used to state is still on it.',
+    checks: ['test:t1'],
+  },
+  {
+    id: 'shimmer-class-removed',
+    since: '1.0.1',
+    applies: (root) => matching(root, (_, src) => writesClass(src, 'shimmer')),
+    summary: 'The class `shimmer` is gone: a loading state is still, and an element that writes the class draws nothing.',
+    instructions: 'Since 1.0.0 a card or a line that is on its way is drawn still, and `src/styles/motion.css` no longer has the class `shimmer`, which painted a grey band and swept a light over it. An element of yours that writes the class keeps its size and draws nothing, and no type check, test or build says so. In each file listed, draw the loading state from the release\'s parts: a card that is on its way is a still card, `NotYet` from `src/components/patterns/page-loading`, at the height the card will have (`h` under a pointer, `hp` on a phone), and a line inside a card is a `Skeleton` from `src/components/ui/skeleton` with the size the element had. Where a stylesheet of your own defines `.shimmer`, or the word is not a class, there is nothing to change. It is done when no element is left with a `shimmer` that nothing defines.',
     checks: ['test:t1'],
   },
 ];

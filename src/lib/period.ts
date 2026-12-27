@@ -10,9 +10,9 @@ export const PERIODS = ['7d', '30d', '90d', 'all'] as const;
 export type Period = (typeof PERIODS)[number];
 
 /**
- * The period the control last showed on a page in this browser, by the page's path: what its place draws while the control itself waits for the
- * address (a change of period, a page on its way), so the option just pressed stays raised and none is ever dropped.
- * Nothing on a server and before the first control has drawn.
+ * The period last pressed on a page in this browser, by the page's path: what the control's place draws while the page
+ * is on its way and its address names no period. An address that names one is what the page will show, so it goes first.
+ * Nothing on a server and before the first press.
  */
 const shown = new Map<string, string>();
 export const periodShown = { get: (path: string): string | null => shown.get(path) ?? null, set: (path: string, p: string) => { shown.set(path, p); } };

@@ -447,6 +447,8 @@ code, kbd, pre, samp { font-size: 1em; }
    drawn, and a page whose bar has no floating action over it needs no extra room at its foot. */
 @media not all and (min-width: 744px) {
   [data-scroll-region]:has([data-primary-slot]) [data-primary-float] { display: none; }
+  /* Of a page's lists the first holds it. The page takes the others' copies away once it runs; this is the HTML before. */
+  [data-scroll-region] :has([data-primary-slot]) ~ * [data-primary-slot] { display: none; }
 }
 
 /* The phone's bar is one body of glass with no ring at its edge: the lit rim is not drawn. */

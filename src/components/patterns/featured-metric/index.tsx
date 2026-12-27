@@ -42,7 +42,7 @@ export type FeaturedMetricProps = FeaturedFigure & {
   peer?: FeaturedFigure;
   /** How the pill names the pointed point when a point is not a day: "Week of 14 Sept". By default the date. */
   pointLabel?: (date: string) => string;
-  /** A band at the foot of the card: its supporting figures (`FootFigures`). */
+  /** A band at the foot of the card, on the card's inset: its supporting figures (`FootFigures`). */
   foot?: ReactNode;
   actions?: ReactNode;
   className?: string;
@@ -68,7 +68,7 @@ export type FootFigure = { label: string; value: string; line?: ReactNode; hint?
  */
 export function FootFigures({ figures }: { figures: FootFigure[] }) {
   return (
-    <dl data-cols="3" className="px-(--card-pad) touch:divide-y touch:divide-line">
+    <dl data-cols="3" className="touch:divide-y touch:divide-line">
       {figures.map((f) => (
         <div key={f.label} className="min-w-0 py-3.5">
           <dt title={f.label} className={cn('h-5 text-sm leading-5 font-medium text-ink-2', !f.hint && 'truncate')}>
@@ -198,7 +198,9 @@ export function FeaturedMetric({ peer, pointLabel, foot, actions, className, ...
       ) : (
         <Figure {...figure} pointLabel={pointLabel} actions={actions} />
       )}
-      {foot ? <div data-foot className="border-t border-line">{foot}</div> : null}
+      {/* The inset is the foot's, so whatever stands in it starts on the card's text edge. `FootFigures` keeps its own
+          room above and below, in its cells, since the hairlines between them run the foot's whole height. */}
+      {foot ? <div data-foot className="border-t border-line px-(--card-pad) not-has-[>[data-cols]]:py-3.5">{foot}</div> : null}
     </section>
   );
 }

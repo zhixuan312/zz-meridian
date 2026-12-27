@@ -1,6 +1,6 @@
 'use client';
 
-import { addTransitionType, startTransition, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { addTransitionType, startTransition, useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { usePathname } from 'next/navigation';
 
 /** What the page area runs in a transition, by the transition's type (src/styles/motion.css). One with no type, such as data
@@ -17,6 +17,18 @@ export function movePage(change: () => void) {
 }
 
 /**
+ * Ends a move at once. One that has not begun to draw is refused with an `AbortError`, which React then reports as an
+ * error of the page. Here it is what was asked for, so that one report is stopped, and nothing else is.
+ */
+function endMove(move: ViewTransition) {
+  const asked = (e: ErrorEvent) => { if ((e.error as Error | null)?.name === 'AbortError') { e.preventDefault(); e.stopImmediatePropagation(); } };
+  window.addEventListener('error', asked, true);
+  const done = () => setTimeout(() => window.removeEventListener('error', asked, true));
+  move.ready.then(done, done);
+  move.skipTransition();
+}
+
+/**
  * Keeps every control answering while the page moves. The browser finds nothing under the pointer inside an element whose
  * image it is drawing, so for as long as the move lasts a press on the page, the phone's bar or the assistant's column
  * would land on the frame behind it and be lost. Such a press ends the move at once and is handed to the control under
@@ -28,7 +40,7 @@ export function usePressThrough() {
     const onDown = (e: PointerEvent) => {
       const move = (document as Document & { activeViewTransition?: ViewTransition | null }).activeViewTransition;
       if (!move || !(e.target instanceof Element) || !e.target.querySelector('[data-scroll-region]')) return;
-      move.skipTransition();
+      endMove(move);
       const under = document.elementFromPoint(e.clientX, e.clientY);
       if (!under || under === e.target) return;
       e.stopImmediatePropagation();
@@ -42,6 +54,34 @@ export function usePressThrough() {
     document.addEventListener('pointerdown', onDown, true);
     return () => document.removeEventListener('pointerdown', onDown, true);
   }, []);
+}
+
+/**
+ * Keeps a press that React does not hear. From the moment it starts a move until the new page is in place, a frame or
+ * two, React answers no event: a button pressed then did nothing, and a link was followed by the browser as a full page
+ * load. The returned handler, on the frame's capture phase, hears every press in the frame that React answers. One it did not hear while a move
+ * runs is held back and given again on the next frame, until React answers it or the move is over and the browser may
+ * do what it would have done. A browser that does not say which transition runs is left as it is.
+ */
+export function useKeptPress(): (e: { nativeEvent: Event }) => void {
+  const last = useRef<Event | null>(null);
+  useEffect(() => {
+    const kept = (e: PointerEvent) => {
+      const moving = Boolean((document as Document & { activeViewTransition?: ViewTransition | null }).activeViewTransition);
+      if (last.current === e || !moving || !(e.target instanceof Element) || !e.target.closest('[data-drawer-frame]')) return;
+      const target = e.target;
+      e.preventDefault();
+      requestAnimationFrame(() => target.dispatchEvent(new PointerEvent(e.type, e)));
+    };
+    // The window hears an event after React, which listens on the document.
+    window.addEventListener('pointerdown', kept);
+    window.addEventListener('click', kept);
+    return () => {
+      window.removeEventListener('pointerdown', kept);
+      window.removeEventListener('click', kept);
+    };
+  }, []);
+  return useCallback((e) => { last.current = e.nativeEvent; }, []);
 }
 
 /** How long the longest arrival lasts, by the look's own durations. */

@@ -183,4 +183,4 @@ const decided: FeaturedFigure = {
 
 Props: those of one `FeaturedFigure` (`kicker`, `value`, `missing`, `points`, `format`, `delta`, `intent`, `compare`, `caption`, `finding`, and the chart as `children`), and the card's own: `peer`, `pointLabel`, `foot`, `actions`, `className`.
 
-`FootFigures` takes `figures`, a list of `FootFigure` (`label`, `value`, `line`, `hint`). The foot itself is only the band and its hairline: it has no padding and styles nothing put in it, so pass it `FootFigures`. `FeaturedMetricProps` is exported for a product that wraps the card.
+`FootFigures` takes `figures`, a list of `FootFigure` (`label`, `value`, `line`, `hint`). The foot itself is the band, its hairline and the card's inset: a plain element put in it (a `dl`, a paragraph) stands on the card's text edge, 14px from the hairline and the card's end, and is otherwise unstyled. `FootFigures` is the way to draw figures there. `FeaturedMetricProps` is exported for a product that wraps the card.

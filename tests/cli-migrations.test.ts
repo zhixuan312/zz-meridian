@@ -1132,3 +1132,94 @@ describe('the 1.0.0 migrations', () => {
     expect(byId('button-danger-removed').applies(root, '0.44.1')).toEqual(['src/views/edge.tsx']);
   });
 });
+
+describe('what the first review of 1.0.0 found an update did not say', () => {
+  const ROOT = path.resolve(import.meta.dirname, '..');
+  // The two class names are put together from their halves: this file is one of the release's own tree, which writes neither.
+  const DANGER = ['btn', 'danger'].join('-');
+  const STILL = ['shim', 'mer'].join('');
+  const SHELL = "import { AppShell } from '@/components/base/shell';\n";
+  const BAND = "import { Row } from '@/components/base/shell';\nimport { MetricTile } from '@/components/patterns/metric-tile';\n";
+  const TILES = 'tiles-band-draws-no-finding';
+  const FINDING = "finding={{ text: 'a run failed', tone: 'warning' }}";
+  const named = (id: string, files: Record<string, string>) => byId(id).applies(project(files), '0.44.1');
+
+  it('holds for none of the release\'s own files', () => {
+    for (const id of ['button-danger-removed', 'layout-face-and-ground', 'shell-alerts-in-rail', TILES, STILL + '-class-removed']) expect(byId(id).applies(ROOT, '0.44.1'), id).toBeNull();
+  });
+
+  it('a project on 1.0.0 is told of the two of 1.0.1, and one that stops at 1.0.0 is not', () => {
+    const root = project({ 'src/views/a.tsx': `${BAND}export const A = () => <Row split="tiles"><MetricTile label="Runs" value={1} ${FINDING} /><i className="${STILL}" /></Row>;\n` });
+    const ids = (from: string, to: string) => releaseMigrations(root, from, to).map((m) => m.id).filter((id) => byId(id).since === '1.0.1').sort();
+    expect(ids('1.0.0', '1.0.1')).toEqual([STILL + '-class-removed', TILES]);
+    expect(ids('0.44.1', '1.0.1')).toEqual([STILL + '-class-removed', TILES]);
+    expect(ids('0.44.1', '1.0.0')).toEqual([]);
+  });
+
+  it('names a file whose band of tiles is given a finding or a shape, whatever it calls the parts', () => {
+    const page = (row: string, tile: string) => ({ 'src/views/now.tsx': `${BAND}export const Now = () => <Row ${row}><MetricTile label="Runs" value={1} ${tile} /></Row>;\n` });
+    expect(named(TILES, page('split="tiles"', FINDING))).toEqual(['src/views/now.tsx']);
+    expect(named(TILES, page('className="x" split={wide ? \'tiles\' : \'thirds\'}', 'points={days}'))).toEqual(['src/views/now.tsx']);
+    expect(named(TILES, { 'app/page.tsx': "import { PageFrame, Row as Band } from '@meridian/components/base/shell';\nimport { MetricTile as Tile } from '@meridian/components/patterns/metric-tile';\nconst one = <Tile label=\"Runs\" value={1} points={[1, 2]} />;\nexport default () => <Band split=\"tiles\">{one}</Band>;\n" })).toEqual(['app/page.tsx']);
+    // The sample's own page of 0.44.1, whose tiles are made by a function of the same file.
+    expect(named(TILES, { 'src/views/customer.tsx': fs.readFileSync(path.join(ROOT, 'cli/test/fixture-0.44.1/src/views/customer.tsx.txt'), 'utf8') })).toEqual(['src/views/customer.tsx']);
+  });
+
+  it('does not name a band of plain tiles, a finding with no band, a compact tile, or the words in a comment', () => {
+    const file = (body: string) => named(TILES, { 'src/views/now.tsx': `${BAND}${body}\n` });
+    expect(file('export const Now = () => <Row split="tiles"><MetricTile label="Runs" value={1} delta={0.1} note="finding" /></Row>;')).toBeNull();
+    expect(file(`export const Now = () => <Row split="thirds"><MetricTile label="Runs" value={1} points={days} ${FINDING} /></Row>;`)).toBeNull();
+    expect(file('export const Now = () => <Row split="tiles"><MetricTile size="compact" label="Runs" value={1} points={days} /></Row>;')).toBeNull();
+    expect(file(`// <MetricTile ${FINDING} />\nexport const Now = () => <Row split="tiles">{/* points={days} */}<MetricTile label="Runs" value={1} /* ${FINDING} */ /></Row>;`)).toBeNull();
+    expect(file(`/* <Row split="tiles"> */\nexport const Now = () => <Row><MetricTile label="Runs" value={1} ${FINDING} /></Row>;`)).toBeNull();
+    // A part of the team's own under the same name is not the release's.
+    expect(named(TILES, { 'src/views/now.tsx': `import { Row } from './row';\nimport { MetricTile } from '@/components/patterns/metric-tile';\nexport const Now = () => <Row split="tiles"><MetricTile label="Runs" value={1} ${FINDING} /></Row>;\n` })).toBeNull();
+  });
+
+  it('says what a tile\'s line is and which splits draw a tile whole, as the shell has them', () => {
+    const shell = fs.readFileSync(path.join(ROOT, 'src/components/base/shell/index.tsx'), 'utf8');
+    const splits = [.../^const SPLIT = \{\n([\s\S]*?)^\} as const;$/m.exec(shell)![1]!.matchAll(/^ {2}'?([\w/]+)'?:/gm)].map((m) => m[1]!);
+    expect(splits).toHaveLength(5);
+    for (const split of splits) expect(byId(TILES).instructions).toContain(`\`${split}\``);
+    expect(byId(TILES).instructions).toContain('`note`');
+  });
+
+  it('names a shell without alerts in any file of the team\'s, and not a test, a comment or a shell that has them', () => {
+    const frame = 'export const Frame = ({ children }) => <AppShell rail={<R />} bar={<B />} tools={<T />}>{children}</AppShell>;\n';
+    const id = 'shell-alerts-in-rail';
+    expect(named(id, { 'src/views/console-frame.tsx': SHELL + frame })).toEqual(['src/views/console-frame.tsx']);
+    expect(named(id, { 'src/shell/frame.tsx': `import { AppShell as Shell } from '../components/base/shell';\n${frame.replaceAll('AppShell', 'Shell')}` })).toEqual(['src/shell/frame.tsx']);
+    expect(named(id, { 'src/views/console-frame.tsx': SHELL + frame.replace('tools=', 'alerts={<A />} tools=') })).toBeNull();
+    expect(named(id, { 'src/views/console-frame.tsx': `${SHELL}// <AppShell tools={<T />}> was here\nexport const Frame = () => <AppShell rail={<R />} />;\n` })).toBeNull();
+    expect(named(id, { 'tests/frame.test.tsx': SHELL + frame, 'src/views/frame.test.tsx': SHELL + frame })).toBeNull();
+  });
+
+  it('names whatever loads a removed face, and not a comment or a copy of the team\'s own', () => {
+    const id = 'layout-face-and-ground';
+    const fonts = (src: string, more: Record<string, string> = {}) => named(id, { 'app/layout.tsx': "import { sans } from './fonts';\n", 'app/fonts.ts': `import localFont from 'next/font/local';\nexport const sans = localFont({ src: ${src}, variable: '--font-face-sans' });\n`, ...more });
+    expect(fonts("'../src/styles/fonts/Geist-Variable.woff2'")).toEqual(['app/fonts.ts']);
+    expect(fonts("[{ path: '../src/styles/fonts/GeistMono-Variable.woff2' }]")).toEqual(['app/fonts.ts']);
+    expect(fonts("'../src/styles/fonts/Sora-Variable.woff2' /* was ../src/styles/fonts/Geist-Variable.woff2 */")).toBeNull();
+    expect(fonts("'./brand/Geist-Variable.woff2'", { 'app/brand/Geist-Variable.woff2': 'x' })).toBeNull();
+    // A picture drawn on the server reads the file by its path from the project's root; a stylesheet by its own.
+    expect(named(id, { 'src/lib-own/card.ts': "export const face = readFile('src/styles/fonts/Geist-Variable.woff2');\n" })).toEqual(['src/lib-own/card.ts']);
+    expect(named(id, { 'app/globals.css': "@font-face { font-family: G; src: url('../src/styles/fonts/Geist-Variable.woff2') format('woff2'); }\n" })).toEqual(['app/globals.css']);
+    expect(named(id, { 'app/globals.css': "/* url('../src/styles/fonts/Geist-Variable.woff2') */\n@font-face { src: url(/fonts/Geist-Variable.woff2); }\n" })).toBeNull();
+  });
+
+  it.each([['button-danger-removed', DANGER], [STILL + '-class-removed', STILL]])('%s names a file that writes the class as a whole word', (id, cls) => {
+    const file = (body: string) => named(id, { 'src/views/a.tsx': `${body}\n` });
+    for (const body of [
+      `export const A = () => <a className="btn ${cls} btn-md" href="/x">Go</a>;`,
+      `export const A = () => <a className={cn('btn', hot && '${cls}')}>Go</a>;`,
+      `export const A = () => <a className={\`btn \${hot ? '${cls}' : ''}\`}>Go</a>;`,
+      `export const A = () => <a className="\n  btn\n  ${cls}\n">Go</a>;`,
+      `const base = 'btn ${cls}';`,
+    ]) expect(file(body), body).toEqual(['src/views/a.tsx']);
+    for (const body of [
+      `export const A = () => <a className="btn ${cls}-soft my-${cls}">Go</a>;`,
+      `// className="${cls}"\nexport const A = () => <a className="btn" /* ${cls} */>Go</a>;`,
+      `import x from '${cls}';\nexport const A = () => <a id="${cls}">Go</a>;`,
+    ]) expect(file(body), body).toBeNull();
+  });
+});

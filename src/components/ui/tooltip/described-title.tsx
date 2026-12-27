@@ -40,3 +40,35 @@ export function DescribedTitle({
     </P.Root>
   );
 }
+
+/**
+ * The heading of a part that has a description. A title of plain text is the button that shows the words. Any other
+ * title is drawn as it is given, since it may hold a link or a control of its own and a button cannot hold one: its
+ * description is then not drawn, and stands beside the heading for a screen reader, which the heading points at.
+ */
+export function DescribedHeading({
+  title,
+  description,
+  whole,
+  clip,
+  className,
+}: {
+  title: ReactNode;
+  description: ReactNode;
+  /** The heading's own `title`: the whole text of one that may be cut. */
+  whole?: string;
+  clip?: string;
+  className?: string;
+}) {
+  const id = useId();
+  if (typeof title === 'string' || typeof title === 'number') {
+    // The cut is inside the title's button, so the heading itself clips nothing.
+    return <h2 title={whole} className={className}><DescribedTitle description={description} clip={clip}>{title}</DescribedTitle></h2>;
+  }
+  return (
+    <>
+      <h2 aria-describedby={id} className={cn(className, clip)}>{title}</h2>
+      <span id={id} className="sr-only">{description}</span>
+    </>
+  );
+}

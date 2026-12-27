@@ -51,7 +51,7 @@ A card never sets its own outer margin: the row's gap places it. Cards in one ro
 
 A card is not interactive unless it is one link; then the whole card is the target and nothing inside it is a second control. `interactive` only draws the hover: the caller wraps the card in its link (`<Link href="/customers/northwind" className="block rounded-lg"><Card interactive>…</Card></Link>`).
 
-A header given a `description` draws its title as a button (see the Tooltip's card, A part's description); without one the title is plain text. Do not put such a title inside a link.
+A header given a `description` draws its title as a button (see the Tooltip's card, A part's description); without one the title is plain text. A description behind a title needs a text title: a title built of elements, such as a link, is drawn as given, no press shows its description, and a screen reader is told it with the heading. Do not put such a title inside a link.
 
 From 1024px a header's title is one line unless the header takes `wrap`. Where a narrow column or the actions beside it leave it no room, it is cut with an ellipsis, and a title that is plain text carries its whole text as the heading's `title`, so a pointer reads it and the audit finds the cut held. A title built of elements gets no `title`: keep it short enough not to be cut, or pass `wrap`. Pass `wrap` whenever the title must be read whole, on a phone as much as at 1440px: a title the reader has to hover for is a label, not the point of the card.
 
