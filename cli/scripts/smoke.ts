@@ -180,7 +180,9 @@ if (args.includes('--adopt') || !sections.some((s) => args.includes(s))) {
   const bad = sh('npx', ['--yes', '--package', tarball, 'zz-meridian', 'adopt', '--allow-dirty', '--name', 'a\\b'], app);
   check(bad.status !== 0 && /backslash/.test(bad.stderr), 'a brand value with a backslash is refused before anything is copied', bad.stderr);
   const again = sh('npx', ['--yes', '--package', tarball, 'zz-meridian', 'adopt'], app);
-  check(again.status !== 0 && /already on Meridian 0\.\d+\.\d+ .*update/.test(again.stderr), 'a second adopt refuses and names update', again.stderr);
+  // Asserted `0\.\d+\.\d+` before, which no release past 0.x matches (this one is 1.0.0): it is the running version the
+  // refusal must name, whatever its major number.
+  check(again.status !== 0 && new RegExp(`already on Meridian ${VERSION.replaceAll('.', '\\.')} .*update`).test(again.stderr), 'a second adopt refuses and names update', again.stderr);
 }
 
 // ── shared by --update and --update-all ────────────────────────────────────────────────────────────────
@@ -213,7 +215,7 @@ const said = (r: Ran) => [r.out, r.err, r.log].join('\n');
  * The migrations `cli/src/migrations.ts` declares since 0.5.0: changes in the team's own files, resolved by editing them.
  * A release that adds a migration adds it here and to `bringReleaseOver`, or the origins before it fail at finalize.
  */
-const RELEASE_IDS = ['verify-modes', 'shell-assistant-promise', 'assistant-available-promise', 'clock-now-required', 'cache-components-config', 'connection-boundaries', 'authorized-read', 'scoped-invalidation', 'live-provider', 'authorized-endpoints', 'share-view-context', 'agent-reads-section', 'assistant-view-tools', 'nav-needs', 'agent-reads-own-group', 'refusal-declared', 'managed-exports-removed', 'view-tool-page-explore', 'agent-does-here-section', 'sample-pages-renamed', 'marker-measured-on-observe', 'view-page-matched-as-next', 'journey-moved', 'today-in-timezone', 'no-data-mark', 'table-grid', 'four-layers', 'direct-query-escape', 'app-description', 'live-stream-shutdown', 'missing-routes', 'use-size-callback-ref', 'self-hosted-fonts', 'nav-item-fields', 'workspace-homes-moved', 'env-reset-before-each', 'computed-series-slot', 'proposal-approve-required', 'open-command-moved', 'kept-file-lacks-export', 'explore-filter-type', 'reported-not-blocking', 'test-t2-gate', 'stage-perf-removed', 'offline-install', 'launch-picture', 'tab-icon-logo'];
+const RELEASE_IDS = ['verify-modes', 'shell-assistant-promise', 'assistant-available-promise', 'clock-now-required', 'cache-components-config', 'connection-boundaries', 'authorized-read', 'scoped-invalidation', 'live-provider', 'authorized-endpoints', 'share-view-context', 'agent-reads-section', 'assistant-view-tools', 'nav-needs', 'agent-reads-own-group', 'refusal-declared', 'managed-exports-removed', 'view-tool-page-explore', 'agent-does-here-section', 'sample-pages-renamed', 'marker-measured-on-observe', 'view-page-matched-as-next', 'journey-moved', 'today-in-timezone', 'no-data-mark', 'table-grid', 'four-layers', 'direct-query-escape', 'app-description', 'live-stream-shutdown', 'missing-routes', 'use-size-callback-ref', 'self-hosted-fonts', 'nav-item-fields', 'workspace-homes-moved', 'env-reset-before-each', 'computed-series-slot', 'proposal-approve-required', 'open-command-moved', 'kept-file-lacks-export', 'explore-filter-type', 'reported-not-blocking', 'test-t2-gate', 'stage-perf-removed', 'offline-install', 'launch-picture', 'tab-icon-logo', 'button-danger-removed', 'records-skeleton-filters-removed', 'key-value-columns-two-removed', 'layout-face-and-ground', 'shell-alerts-in-rail'];
 
 const filesUnder = (dir: string, rel = ''): string[] => {
   if (!fs.existsSync(path.join(dir, rel))) return [];
@@ -363,7 +365,8 @@ function bringReleaseOver(proj: string, route: string, reported: string[] = [], 
     return;
   }
   // Each file as a project created with this release holds it: the template after `create`'s product pass, which has no
-  // Atlas, no page specifications and no Atlas entries in its nav or its verify config.
+  // Atlas, no page specifications and no Atlas entries in its nav or its verify config. This is also the edit of the five
+  // 1.0.0 migrations, whose files are under `app/` and `src/views/`; an adopted fixture holds none of them.
   const created = createdRelease();
   // The template's console, its data seam, the logic its views read (since 0.28.0 a view imports `@/logic/…`, so a view
   // that came over without the logic beside it named an export its project's logic did not have yet) and the assistant's
@@ -417,18 +420,44 @@ function createdRelease(): string {
   return createdOnce;
 }
 
+/**
+ * A managed file both sides changed, staged with `base/`, `ours/` and `new/` copies, combined as `MERGE.md` tells a
+ * person: the release's `new/` version with the team's change applied again. The smoke's change is a line added at the
+ * file's end, so it is what the team's copy holds after the base copy's text. `other` for an item of another kind;
+ * `refused`, with the file named, when the team's copy does not begin with that text: it is not combined by guesswork.
+ */
+function combine(proj: string, session: string, file: string): 'combined' | 'other' | 'refused' {
+  const [base, ours, next] = ['base', 'ours', 'new'].map((d) => path.join(proj, session, d, file));
+  if (![base!, ours!, next!].every((f) => fs.existsSync(f))) return 'other';
+  const [was, team, release] = [base!, ours!, next!].map((f) => fs.readFileSync(f, 'utf8'));
+  if (!team!.startsWith(was!)) {
+    check(false, `${file}: the team's copy begins with the staged base copy's text, so the two versions can be combined`);
+    return 'refused';
+  }
+  write(proj, file, release! + team!.slice(was!.length));
+  return 'combined';
+}
+
 /** `references/update.md`: resolve in the project's own file, then one object per item with its reason and the files' current hashes. */
 function resolveAll(proj: string, version: string, reason: string, keepConfig = false) {
   const dir = path.join(proj, '.meridian/update', version);
   const stubs = [...read(dir, 'MERGE.md').matchAll(/```json\n([\s\S]*?)\n```/g)].map((m) => JSON.parse(m[1]!)).filter((s) => typeof s.id === 'string' && /^(file|migration):/.test(s.id));
   const reported = RELEASE_IDS.filter((id) => stubs.some((s) => s.id === `migration:${id}`));
   if (reported.length > 0) bringReleaseOver(proj, finalManifest(proj).route, reported, keepConfig);
-  const resolutions = stubs.map((s) => ({
-    id: s.id,
-    status: s.id.startsWith('migration:') && !reported.includes(s.id.slice('migration:'.length)) ? 'not-applicable' : 'resolved',
-    reason: reported.includes(s.id.slice('migration:'.length)) ? 'Made the change this release describes, in the project.' : reason,
-    files: Object.fromEntries(Object.keys(s.files).map((f) => [f, sha(path.join(proj, f))])),
-  }));
+  // Every file item kept the team's version whole before. In this release the kept card lacks `CardHeader`'s `count`,
+  // which the release's `DataTable` passes, so that project no longer type-checks: an edited file is combined instead.
+  const resolutions = stubs.flatMap((s) => {
+    const merged = s.id.startsWith('file:') ? combine(proj, `.meridian/update/${version}`, s.id.slice('file:'.length)) : 'other';
+    if (merged === 'refused') return [];
+    return [{
+      id: s.id,
+      status: s.id.startsWith('migration:') && !reported.includes(s.id.slice('migration:'.length)) ? 'not-applicable' : 'resolved',
+      reason: merged === 'combined' ? 'Combined the two versions: the release\'s, with our change applied again.'
+        : reported.includes(s.id.slice('migration:'.length)) ? 'Made the change this release describes, in the project.' : reason,
+      // Hashed after the combined file is written.
+      files: Object.fromEntries(Object.keys(s.files).map((f) => [f, sha(path.join(proj, f))])),
+    }];
+  });
   fs.writeFileSync(path.join(dir, 'resolutions.json'), `${JSON.stringify(resolutions, null, 2)}\n`);
   return resolutions;
 }
@@ -571,7 +600,7 @@ function mainUpgrade(): Upgraded {
   const beforeFinalize = finalManifest(proj);
   check(beforeFinalize.version === '0.3.0', 'the manifest still records 0.3.0 until finalize');
 
-  // Keep ours, as references/update.md says, then finalize.
+  // Resolve as MERGE.md says, then finalize. The card was kept as the team's version whole before; see resolveAll.
   const resolutions = resolveAll(proj, VERSION, 'Kept our version; the project works as it is.');
   check(resolutions.some((r) => r.id === `file:${CARD}`), `the resolutions name file:${CARD}`);
   const fin = zz(tarball, proj, ['update', '--finalize'], 'finalize');
@@ -657,13 +686,23 @@ function projectState(proj: string) {
 }
 
 /**
+ * The migrations of 1.0.0 that hold for an untouched project created on 0.44.1. The fifth, `layout-face-and-ground`,
+ * does not: the update replaces that project's untouched layout, so it is asserted where the team changed the layout.
+ */
+const CREATED_HITS = ['button-danger-removed', 'records-skeleton-filters-removed', 'key-value-columns-two-removed', 'shell-alerts-in-rail'];
+
+/** One migration's item in `MERGE.md`, from its heading to the next, or '' when the update did not report it. */
+const migrationSection = (merge: string, id: string) => merge.match(new RegExp(`^### migration:${id}\\n([\\s\\S]*?)(?=\\n### |\\n## |(?![\\s\\S]))`, 'm'))?.[0] ?? '';
+
+/**
  * A published origin brought to this release as an agent following references/update.md would: the team's work
  * committed, a dry-run that writes nothing, the update, every reported item resolved, finalize with the Tier 1 checks
- * and the build, and the team's bytes unchanged. Every assertion holds whatever the origin; what a release's migrations
- * change is tested in tests/cli-migrations.test.ts. resolveAll knows RELEASE_IDS: a release that adds a migration adds
+ * and the build, and the team's bytes unchanged. Every assertion holds whatever the origin but one, that the newest
+ * origin before 1.0.0 is told of the migrations it is owed; what a release's migrations change is tested in
+ * tests/cli-migrations.test.ts. resolveAll knows RELEASE_IDS: a release that adds a migration adds
  * it there and to bringReleaseOver, or the origins before it fail at finalize.
  */
-function originUpgrade(version: string, route: 'adopt' | 'create') {
+function originUpgrade(version: string, route: 'adopt' | 'create', newest: boolean) {
   const label = `${version} ${route === 'adopt' ? 'adopted' : 'created'}`;
   console.log(`\n── update: a published-${label} project`);
   let proj: string;
@@ -707,6 +746,12 @@ function originUpgrade(version: string, route: 'adopt' | 'create') {
     } else {
       check(merge.includes('### migration:launch-picture') && /^migration\s+launch-picture\b/m.test(up.out), `${label}: an adopted project still has the launch-picture item`, up.out + '\n' + merge);
     }
+  }
+  // A migration that never fires breaks no build, so the newest origin's report is read for the ones it is owed. Only an
+  // origin before 1.0.0 is owed them: from the release after that one the newest origin is 1.0.0, where none fires.
+  if (route === 'create' && newest && semverLess(version, '1.0.0')) {
+    const missing = CREATED_HITS.filter((id) => !migrationSection(merge, id) || !new RegExp(`^migration\\s+${id}\\b`, 'm').test(up.out));
+    check(missing.length === 0, `${label}: the update reports ${CREATED_HITS.join(', ')}`, `${up.out}\nnot reported: ${missing.join(', ')}`);
   }
   // Taken where the updater has applied and nothing of the fixture has touched tests/: only `classify`'s deletions can have removed these.
   if (route === 'create' && (up.status === 0 || up.status === 2)) {
@@ -774,15 +819,19 @@ function changedLayoutCreate(version: string) {
   check(read(proj, 'app/layout.tsx') === layout, `${label}: the update leaves the changed app/layout.tsx byte for byte`, said(up));
   const merge = read(proj, `.meridian/update/${VERSION}/MERGE.md`);
   check(!merge.includes('### file:app/layout.tsx'), `${label}: the changed app/layout.tsx is not staged as a conflict`, merge);
-  const section = merge.match(/^### migration:launch-picture\n([\s\S]*?)(?=\n### |\n## |(?![\s\S]))/m)?.[0] ?? '';
-  check(section.includes('`app/layout.tsx`'), `${label}: the launch-picture item names app/layout.tsx`, merge);
+  check(migrationSection(merge, 'launch-picture').includes('`app/layout.tsx`'), `${label}: the launch-picture item names app/layout.tsx`, merge);
+  // The same file still loads the faces and writes the grounds that 1.0.0 replaced, and the update may not write it.
+  if (semverLess(version, '1.0.0')) {
+    check(/^Paths: .*`app\/layout\.tsx`/m.test(migrationSection(merge, 'layout-face-and-ground')), `${label}: the layout-face-and-ground item names app/layout.tsx`, merge);
+  }
   done(proj);
 }
 
 if (args.includes('--update')) {
-  for (const version of origins(Number(opt('--origins') ?? 1))) {
-    originUpgrade(version, 'adopt');
-    originUpgrade(version, 'create');
+  // Newest first, so the first is the release just before this one.
+  for (const [i, version] of origins(Number(opt('--origins') ?? 1)).entries()) {
+    originUpgrade(version, 'adopt', i === 0);
+    originUpgrade(version, 'create', i === 0);
     if (!semverLess(VERSION, '0.43.0')) changedLayoutCreate(version);
   }
 }
@@ -791,7 +840,7 @@ if (args.includes('--update')) {
 if (args.includes('--update-all') && adoptedBase()) {
   mainUpgrade();
   const session = `.meridian/update/${VERSION}`;
-  /** An update that stops with items pending, resolved by keeping ours and finalized. */
+  /** An update that stops with items pending, resolved (see resolveAll) and finalized. */
   const finish = (proj: string, label: string, pkg = tarball, env: Record<string, string> = {}, version = VERSION, limit = FINALIZE_LIMIT_MS) => {
     resolveAll(proj, version, 'Kept ours; the project works as it is.');
     const fin = zz(pkg, proj, ['update', '--finalize'], `${label} finalize`, env);
