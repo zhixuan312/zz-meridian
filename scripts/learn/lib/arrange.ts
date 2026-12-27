@@ -26,6 +26,8 @@ export function arrangementOf(view: View): Arrangement | null {
   const once = (list: RawBox[]) => list.filter((b, i) => !list.slice(0, i).some((x) => lies(x, b)));
   // A field of colour, larger than a card: round at its corners, or from edge to edge and less than the whole page.
   const fields = once(all.filter((b) => b.r[3] >= 200 && b.r[3] < page.height * 0.6 && (b.corner >= 16 ? b.r[2] >= 420 : b.r[2] >= page.width * 0.98) && b.fill && b.fill[3] > 0.9 && chroma(toHex(b.fill)) > 0.02));
+  // The largest that is a colour to the eye: a pale wash is a paper, a dark one is a colour whatever its hue.
+  const fill = fields.filter((b) => chroma(toHex(b.fill!)) > 0.05 || Math.max(...b.fill!.slice(0, 3)) < 110).sort((a, b) => b.r[2] * b.r[3] - a.r[2] * a.r[3])[0]?.fill;
   const boxed = once(all.filter((b) => b.ctl < 0 && b.r[2] >= 180 && b.r[2] < 900 && b.r[3] >= 90 && b.r[3] < 800 && (b.line?.sides === 4 || (b.shadow && b.fill))));
   // A hairline that parts one thing from another across the page, or down it.
   const drawn = (b: RawBox, w: number, h: number) => (b.line !== null && b.line.sides < 4 && b.line.w <= 2) || (b.fill !== null && (b.r[2] <= 2 || b.r[3] <= 2)) ? b.r[2] >= w || (b.r[3] >= h && b.r[2] < 900) : false;
@@ -34,7 +36,7 @@ export function arrangementOf(view: View): Arrangement | null {
   const column = all.find((b) => b.nav >= 0 && b.r[0] <= 24 && b.r[2] >= 160 && b.r[2] <= 360 && b.r[3] >= 560);
   const sheet = column && all.some((b) => b.r[0] >= column.r[0] + column.r[2] - 4 && b.r[0] < 400 && b.r[1] >= 2 && b.r[1] <= 32 && b.r[2] >= 700 && b.r[3] >= 560 && b.corner >= 6 && (b.fill || b.line));
   return {
-    title: title.px, weight: title.weight, body, fields: fields.length, boxed: boxed.length, lines: lines.length, rows: rows.length, side: column ? (sheet ? 'inset' : 'flush') : null,
+    title: title.px, weight: title.weight, body, tall: page.full > 1100, fields: fields.length, fill: fill ? toHex(fill) : null, boxed: boxed.length, lines: lines.length, rows: rows.length, side: column ? (sheet ? 'inset' : 'flush') : null,
     seen: { file: view.file, theme: view.asked, width: view.width, at: title.at.v.map(Math.round) as [number, number, number, number] },
   };
 }

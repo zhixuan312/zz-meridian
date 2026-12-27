@@ -25,7 +25,7 @@ describe('how a page is put together, read off its boxes', () => {
       ...many(3, (i) => box([40 + i * 320, 1800, 300, 200], { line: { c: BLACK!, w: 1, sides: 4 } })),
       ...many(4, (i) => box([0, 2100 + i * 90, 1440, 1], { fill: BLACK })), ...many(5, (i) => box([40, 2600 + i * 40, 900, 40], { row: true })),
     ]));
-    expect(got).toMatchObject({ title: 104, weight: 800, body: 18, fields: 2, boxed: 3, lines: 4, rows: 5, side: null });
+    expect(got).toMatchObject({ title: 104, weight: 800, body: 18, fields: 2, fill: '#9FE870', tall: true, boxed: 3, lines: 4, rows: 5, side: null });
   });
   it('tells a product by the column at its left, and a sheet laid beside one', () => {
     const column = () => box([0, 0, 240, 900], { nav: 2 });
@@ -40,7 +40,7 @@ describe('how a page is put together, read off its boxes', () => {
 const seen = { file: 'page.png', theme: 'light' as const, width: 1440 };
 const site = (theme: 'light' | 'dark', ...arranged: Partial<Arrangement>[]): Evidence => ({
   ...emptyEvidence('site', 'https://halyard.example/'), pictures: ['page.png'], themes: { [theme]: { ground: theme === 'dark' ? '#0B0C0E' : '#FFFFFF', answers: [theme], picture: 'page.png' } },
-  arranged: arranged.map((a) => ({ title: 48, weight: 600, body: 16, fields: 0, boxed: 0, lines: 0, rows: 0, side: null, seen, ...a })),
+  arranged: arranged.map((a) => ({ title: 48, weight: 600, body: 16, tall: true, fields: 0, fill: null, boxed: 0, lines: 0, rows: 0, side: null, seen, ...a })),
 });
 const wordsOf = (e: Evidence) => { const { system, open } = designSystem([e]); return { words: ['shell', 'hold', 'scale', 'trend'].map((name) => system.both[name]!.value).join(' '), open: open.filter((o) => o.theme === 'both').map((o) => o.name), system }; };
 
@@ -51,6 +51,15 @@ describe('the words that arrange a page', () => {
     expect(wordsOf(site('dark', { title: 44, weight: 590, body: 15 }, { rows: 57 })).words).toBe('inset rows small line');
     expect(wordsOf(site('light', { title: 60, weight: 600, body: 18, boxed: 12 })).words).toBe('top cards even bars');
     expect(wordsOf(site('light', { title: 80, weight: 500, boxed: 20 })).words).toBe('top cards fine bars');
+  });
+  it('take a loud brand with no field of colour to cards, and one page behind a question for no page', () => {
+    expect(wordsOf(site('light', { title: 64, weight: 700, body: 17 })).words).toBe('top cards loud bars');
+    expect(wordsOf(site('light', { title: 20, weight: 700, tall: false }, { title: 104, weight: 800, fields: 3 })).words).toBe('top bands loud bars');
+  });
+  it('lay the leading figure on the largest field of colour, where the parts lie on fields', () => {
+    const { system } = wordsOf(site('light', { title: 104, weight: 800, fields: 3, fill: '#9FE870' }));
+    expect(system.light.tile).toMatchObject({ value: '#9FE870', from: 'measured' });
+    expect(wordsOf(site('light', { title: 48, boxed: 12, fields: 1, fill: '#9FE870' })).system.light.tile!.value).not.toBe('#9FE870');
   });
   it('read the navigation off a product, and name it as worth a look where none was seen', () => {
     expect(wordsOf(site('light', { title: 60, boxed: 12 })).open).toContain('shell');

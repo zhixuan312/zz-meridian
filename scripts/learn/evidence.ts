@@ -67,10 +67,11 @@ export type Shadow = { role: Role; value: string; count: number; seen: Seen };
 export type Density = { part: 'main-button' | 'second-button' | 'input' | 'row' | 'tag' | 'card-inset' | 'text-line'; px: number; count: number; width: number };
 /**
  * How one page at 1440 is put together. `title` and `body` are the sizes of its largest words and of its running text;
- * `fields` are areas of colour larger than a card, `boxed` its cards with an edge or a shade, `lines` the hairlines
+ * `tall` is false for a page no
+ * higher than a window, as one behind a question is; `fields` are areas of colour larger than a card, `fill` the largest, `boxed` its cards with an edge or a shade, `lines` the hairlines
  * across or down the page, `rows` the lines of a table or a list, `side` a column of places at the left.
  */
-export type Arrangement = { title: number; weight: number; body: number; fields: number; boxed: number; lines: number; rows: number; side: 'flush' | 'inset' | null; seen: Seen };
+export type Arrangement = { title: number; weight: number; body: number; tall: boolean; fields: number; fill: string | null; boxed: number; lines: number; rows: number; side: 'flush' | 'inset' | null; seen: Seen };
 export type Declared = { name: string; value: string; painted: boolean };
 /** A place in a picture, for the eye. The logo itself is never written: it is taken only when it is given as a file. */
 export type Logo = { seen: Seen; kind: 'svg' | 'image' | 'words' };

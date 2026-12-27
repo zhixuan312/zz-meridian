@@ -4,4 +4,7 @@
   [data-tile] [data-tile-drawing] [data-stroke='now'] { background: var(--spark); }
   /* So are the columns of a chart of a few. */
   [data-column] { max-width: 76%; }
+  /* A full column is no pen stroke: its end is softened, and never a half circle as wide as it is. */
+  [data-column]:is(.rounded-t-mark, :has(> .rounded-t-mark)), [data-column] > .rounded-t-mark { border-top-left-radius: min(var(--radius-mark), 8px); border-top-right-radius: min(var(--radius-mark), 8px); }
+  [data-column]:is(.rounded-b-mark, :has(> .rounded-b-mark)), [data-column] > .rounded-b-mark { border-bottom-left-radius: min(var(--radius-mark), 8px); border-bottom-right-radius: min(var(--radius-mark), 8px); }
 }
