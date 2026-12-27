@@ -3,6 +3,8 @@
 /* No part has a box (the look's word `hold`: open): the page is one sheet, its parts told apart by hairlines that run
    from edge to edge, and every part's words start on the page's own gutter. */
 [data-shell] {
+  /* With no box around them the words lie on the page, so the page is the paper they are measured on. */
+  & > main { --ground: var(--surface); background: var(--surface); }
   [data-page-width] { --stack-gap: 0px; --card-pad: var(--gutter); max-width: none; padding-inline: 0; }
   [data-page-width] :is(.card, [data-lead]) { border: 0; border-radius: 0; background: none; box-shadow: none; }
   [data-page-width] [data-stack] > * + * { border-top: 1px solid var(--line); }
@@ -21,12 +23,17 @@
   [data-page-width] [data-tile] { --on-tile: var(--ink); padding: 40px 0 0; border-radius: 0; background: none; box-shadow: none; outline: 0; color: var(--ink); }
   @media not ((pointer: fine) and (min-width: 1024px)) { [data-page-width] [data-tile] { padding-top: 12px; } }
   [data-tile] [data-tile-grid] { display: flex; flex-direction: column; gap: 28px; min-height: 0; }
-  [data-tile] [data-tile-grid] > :first-child, [data-tile] :is([data-tile-axis], [data-tile-legend]) { padding-inline: var(--gutter); }
+  /* Its days lie on paper too, so they take a comparison's colour and today the accent: what a coloured Tile draws them in would not be seen. */
+  [data-page-width] [data-tile] { --tile-mark: var(--chart-neutral-strong); --spark: var(--accent); }
+  [data-page-width] [data-tile] [data-light] { display: none; }
+  [data-page-width] [data-tile] [data-stroke='now'] { background: var(--accent); }
+  [data-page-width] [data-tile] [data-tile-grid] > :first-child { margin-left: 0; padding-inline: var(--gutter); }
+  [data-tile] :is([data-tile-axis], [data-tile-legend]) { padding-inline: var(--gutter); }
   [data-tile] [data-tile-kicker] { font-size: var(--text-sm); color: var(--ink-2); }
   [data-tile] [data-tile-sentence] { max-width: 28em; font-size: 22px; line-height: 30px; font-weight: var(--weight-regular); color: var(--ink-2); text-wrap: pretty; }
   [data-tile] [data-tile-facts] { margin-top: 0; padding-top: 16px; color: var(--ink-2); }
   [data-tile] [data-tile-facts] dd { color: var(--ink); }
-  [data-tile] [data-tile-drawing] { height: 176px; padding-right: 4px; color: var(--accent); }
+  [data-tile] [data-tile-drawing] { height: 176px; color: var(--accent); }
   [data-tile] [data-tile-drawing]:not(:has([data-trend-line])) { padding-inline: var(--gutter); }
   [data-tile] [data-tile-axis] { color: var(--ink-3); }
   [data-tile] [data-tile-legend] { margin-top: 4px; padding-bottom: 16px; color: var(--ink-3); }

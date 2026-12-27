@@ -3,7 +3,8 @@
    paper cards in it. The leading figure stands on the brand's own colour, and the second group of figures on its pair. */
 [data-shell] {
   & { --band-radius: calc(var(--radius-card) * 1.5); }
-  & > main, & > aside[aria-label='Primary'] { background: var(--surface); }
+  & > main { --ground: var(--surface); background: var(--surface); }
+  & > aside[aria-label='Primary'] { background: var(--surface); }
   & > aside[aria-label='Primary'] { border-color: transparent; }
   [data-page-width] { --stack-gap: 12px; --paper: var(--surface); }
   @media (min-width: 744px) { [data-page-width] { --gutter: 16px; --card-pad: 28px; } [data-page-width='data'] { max-width: none; } }

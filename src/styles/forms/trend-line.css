@@ -1,4 +1,6 @@
 /* The leading figure's days are a line over a wash (the look's word `trend`: line); the Tile draws it. */
 [data-shell] {
-  [data-tile] [data-tile-drawing] { align-items: stretch; }
+  /* The drawing takes the room it is given and asks for none. */
+  [data-tile] [data-tile-drawing] { position: relative; min-height: 96px; }
+  [data-tile] [data-trend-line] { position: absolute; inset: 0; }
 }
