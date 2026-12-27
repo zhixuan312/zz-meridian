@@ -317,7 +317,7 @@ export type PageWidth = keyof typeof WIDTH;
  * page loads as when it has arrived, or the sentence wraps differently in the two: `PageFrame` gives it the masthead's
  * whole width.
  */
-const SENTENCE = 'block min-h-6 text-base leading-6 font-regular tracking-[0] text-pretty text-ink-2 desk:mt-0.5';
+const SENTENCE = 'block min-h-6 text-base leading-6 font-regular tracking-(--track-text) text-pretty text-ink-2 desk:mt-0.5';
 
 /** The room of a line of the head: its height under a pointer and on a phone, in whole pixels, as a still card's is said (`NotYet`). */
 export type LineRoom = { h: number; hp?: number };

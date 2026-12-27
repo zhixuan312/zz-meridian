@@ -12,7 +12,7 @@ export function SentenceRows({ rows, narrow, className }: { rows: SentenceRow[];
   return (
     <ul data-sentence-rows className={cn('flex flex-col', className)}>
       {rows.map((r) => (
-        <li key={r.key} className={cn('flex min-w-0 items-center gap-4 border-b border-line py-2 text-sm last:border-0', narrow ? 'min-h-16' : 'min-h-11')}>
+        <li key={r.key} className={cn('flex min-w-0 items-center gap-4 border-t border-line py-2 text-sm first:border-0', narrow ? 'min-h-16' : 'min-h-11')}>
           {r.label ? <span className="t-eyebrow w-16 shrink-0">{r.label}</span> : null}
           <span className={cn('min-w-0 text-pretty text-ink', narrow && 'line-clamp-3')}>{r.text}</span>
         </li>

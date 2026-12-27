@@ -318,8 +318,8 @@
   .row-link:hover { color: var(--link-hover); }
   /* A row that is a whole sentence is read, not scanned: it stays ink, and its place in the list says it opens something. */
   [data-sentence-rows] .row-link:not(:hover) { color: inherit; }
-  /* In a roomy look a sentence takes half that look's step, so its two lines hold nearly the same words. */
-  [data-sentence-rows] > li { --text-sm: calc(13px + 1px * var(--room)); }
+  /* Its two lines hold the same words in a roomy look, so its rules stay level with the cards' beside it. */
+  [data-sentence-rows] > li { --text-sm: 13px; }
 
   /* A scrolling strip fades out at an edge with more behind it, so a cut-off item reads as "more this way", never as
      broken. The fade follows the strip's own scroll: none at rest when everything fits, none at the end it has reached.
