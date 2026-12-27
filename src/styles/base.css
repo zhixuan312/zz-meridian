@@ -7,6 +7,20 @@
 @custom-variant desk (@media (pointer: fine) and (min-width: 1024px));
 @custom-variant touch (@media not ((pointer: fine) and (min-width: 1024px)));
 
+/* The frame around a page is a second thing, and follows the window's width alone. It has two boundaries: from 744 a
+   rail stands beside the page (`framed`), and from 1124 it is the side bar (`wide`). Under 744 the phone's bar is the
+   frame (`phone`); between the two the rail is `compact`. A subtree that states its form (`data-rail-form`, which a
+   preview sets) has that form in any window. */
+@custom-variant framed (@media (min-width: 744px));
+@custom-variant wide (@media (min-width: 1124px));
+@custom-variant phone (@media not all and (min-width: 744px));
+@custom-variant compact {
+  @media (min-width: 744px) and (not (min-width: 1124px)) {
+    &:not(:where([data-rail-form], [data-rail-form] *)) { @slot; }
+  }
+  &:where([data-rail-form='compact'], [data-rail-form='compact'] *) { @slot; }
+}
+
 @layer base {
   *, *::before, *::after { box-sizing: border-box; }
 
@@ -428,7 +442,7 @@ code, kbd, pre, samp { font-size: 1em; }
 
 /* A phone's main action is drawn once: where a list on the page holds it in its head, the frame's floating copy is not
    drawn, and a page whose bar has no floating action over it needs no extra room at its foot. */
-@media not all and (min-width: 1024px) {
+@media not all and (min-width: 744px) {
   [data-scroll-region]:has([data-primary-slot]) [data-primary-float] { display: none; }
 }
 

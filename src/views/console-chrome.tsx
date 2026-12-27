@@ -46,26 +46,26 @@ const pending = (access: Access): access is Promise<ChromeAccess | null> => acce
 type RailProps = Omit<ComponentProps<typeof Rail>, 'nav' | 'user' | 'viewAs'> & { nav?: NavGroup[] };
 
 /**
- * The rail's shape while the person's own rail is on its way: the frame's space, held open so the page never shifts and
+ * The rail's shape while the person's own rail is on its way, compact or wide: the frame's space, held open so the page never shifts and
  * no destination is offered that this person may not have. It is deliberately a skeleton rather than the frame itself —
  * a fallback that drew the real rail would put a second copy of it in every page's HTML, which is what the HTML budget
  * in the test run refuses.
  */
 export function RailPending() {
   return (
-    <div aria-hidden className="flex h-full w-full flex-col">
-      <div className="flex h-16 items-center px-4">
-        <span className="flex min-w-0 flex-1 items-center gap-2.5">
+    <div aria-hidden className="flex h-full w-full flex-col compact:pl-px">
+      <div className="flex h-16 items-center px-4 compact:px-2.75">
+        <span className="flex min-w-0 flex-1 items-center gap-2.5 compact:justify-center">
           <Skeleton className="size-7 rounded-md" />
-          <span className="flex min-w-0 flex-1 flex-col gap-1.5"><Skeleton className="h-3 w-24" /><Skeleton className="h-2.5 w-16" /></span>
+          <span className="flex min-w-0 flex-1 flex-col gap-1.5 compact:hidden"><Skeleton className="h-3 w-24" /><Skeleton className="h-2.5 w-16" /></span>
         </span>
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 px-3 pt-3">
+      <div className="flex flex-1 flex-col gap-1.5 px-3 pt-3 compact:px-2.75">
         {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-7 w-full rounded-md" />)}
       </div>
-      <div className="m-3 flex items-center gap-3 p-2.5">
+      <div className="m-3 flex items-center gap-3 p-2.5 compact:mx-2.75 compact:mb-2.5 compact:justify-center compact:px-0 compact:py-1.5">
         <Skeleton className="size-8 rounded-full" />
-        <span className="flex flex-1 flex-col gap-1.5"><Skeleton className="h-3 w-24" /><Skeleton className="h-2.5 w-16" /></span>
+        <span className="flex flex-1 flex-col gap-1.5 compact:hidden"><Skeleton className="h-3 w-24" /><Skeleton className="h-2.5 w-16" /></span>
       </div>
     </div>
   );

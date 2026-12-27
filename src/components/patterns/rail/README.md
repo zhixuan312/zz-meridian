@@ -1,6 +1,6 @@
 # Rail
 
-The rail is the console's navigation: every destination in the product, grouped, with the current page marked by an accent-tinted pill that springs to the item you choose.
+The rail is the console's navigation: every destination in the product, grouped, with the current page marked by an accent-tinted pill that springs to the item you choose. It has two forms, chosen by the window's width: the side bar from 1124px, and from 744 to 1123px the compact rail, a column of marks 76px wide.
 
 Status: beta
 
@@ -13,6 +13,17 @@ Status: beta
 5. **Marker**: one pill behind the current item, `accent-tint` with an inset `accent-line` ring and a 2px `accent` edge on the left that carries a soft glow.
 6. **Account**: the person's avatar, name and role, and the Appearance menu, in a hairline card at the foot.
 
+## The compact rail
+
+From 744 to 1123px the same rail is a column of marks (`compact`, `src/styles/base.css`). Every mark stands on the middle line of the 76px, in a target 52px wide; nothing is cut, because what has no room is not drawn.
+
+1. **Sign**: the App mark alone. Pressing it opens the same menu. The product's name and the workspace stay in its accessible name.
+2. **Search** (under a fine pointer from 1024px, where the top bar holds no tools): its icon, above the places.
+3. **Places**: the icon alone, in a target as high as the side bar's row. The label is the link's accessible name and its tooltip. A count is a 6px `accent` dot on the icon's top right corner, said in the badge's own words in the name and the tooltip ("Services: 1 new"). A place under another is drawn like any place, after the place that holds it, whatever its branch is set to; the button that opens a branch is not drawn, and what it was set to is kept for the side bar.
+4. **Groups**: a hairline as wide as the targets, in the middle of the same 24px; no label.
+5. **Alerts** (where Search is): the bell, above the person.
+6. **Person**: the avatar alone, which opens the sign's menu.
+
 ## Composition
 
 App mark, Avatar and Appearance menu, on `frame` (a translucent wash with `backdrop-blur-xl`) and a `line` hairline on its right edge. The navigation is the `nav` prop, and the rail holds no route knowledge of its own. In the console it arrives through `ConsoleRail`: the `nav` from `src/app.config.ts`, or the product's own when it passes `nav` there, narrowed to what the person may open. A product whose destinations depend on the person (admin or member, platform or team) passes the groups that person may see. Pass the same groups to the Command palette and the phone bar. The workspace menu carries the install row above Workspace settings; the phone bar's More sheet carries the same row.
@@ -23,8 +34,9 @@ App mark, Avatar and Appearance menu, on `frame` (a translucent wash with `backd
 
 | Part | Value |
 |---|---|
-| Width | `rail-width` 260px |
-| Brand row | 64px tall, `space-4` 16px side padding |
+| Width, the side bar | `rail-width` 260px |
+| Width, the compact rail | `rail-compact` 76px, its marks centred at 38px in targets 52px wide |
+| Brand row | 64px tall, `space-4` 16px side padding (compact: a 52 by 44px target) |
 | Item | 36px tall, `radius-md` 10px, 12px side padding, icon to label `space-3` 12px |
 | List padding | `space-3` 12px sides, items 2px apart |
 | Count badge | 20px, `radius-full`, `warning-tint` and `warning-ink`, `text-2xs` 600 |
@@ -60,13 +72,16 @@ Colours change over `dur-hover` 160ms. The marker moves (`transform`, `height`) 
 - A branch is open on arrival when the current page is its parent's page or one of its sub pages, and closed otherwise. A change of the current navigation item to a parent or one of its sub pages opens that branch again, even one the person closed. Following the already-current item or another address under that same item does not reopen it. Otherwise a person's open or close stands for as long as the rail stays mounted, which spans every navigation inside the console: a branch they opened stays open elsewhere. The state is not stored, so a reload starts from the arrival rule. A rail that mounts applies the arrival rule afresh.
 - Only one element in the rail carries `aria-current` at a time: `page` on the current link, or `true` on the parent of a closed branch that holds the current page.
 - `nav` is what this person may open. A sub page whose parent is not in `nav` is drawn as a plain item in its group, with its icon; a parent with none of its sub pages in `nav` is a plain item. `declared` still lists every href, so an address under a destination the person may not open lights nothing.
-- `current` overrides the pathname (previews and tests); products leave it unset.
+- In the compact rail a tooltip to the right of a mark says its name on hover and on keyboard focus, and goes when the pointer leaves. The side bar draws the names, so it opens none. Focus that a press moved, or that a closed menu gave back, opens none either. A menu or a panel opens beside the rail, 6px clear of it.
+- The compact form is CSS's: the server's HTML is right at every width. Three things need the answer in the component (`useCompactRail`, a `matchMedia` read through `useSyncExternalStore`) and follow hydration: the tooltips, the person's menu, and the icon of a page under another with its place when its branch is closed.
+- `current` overrides the pathname and `form` the window's width (previews and tests); products leave both unset.
 - View as: the personas are radio items, so the arrows move through them and Enter switches. The one in view carries the check; a persona who is not Active is listed but disabled. A `choose` that rejects shows its message in a critical toast and changes nothing — the check stays on the person who is still signed in.
 
 ## Surfaces
 
 - **Console**: fixed at the left edge, its own scroll when the list outgrows the window.
-- **Mobile**: under 1024px the rail is hidden; the phone bar pattern replaces it, with the same workspace navigation filtered by the person's grants. On a touch screen (`pointer: coarse`) every parent, sub page and button row is 44px tall and the button's target is 44 by 44; on a fine pointer a sub page row is 32px and the button 28px.
+- **Between 744 and 1123px**: the compact rail, above. Its rows are the side bar's: 32px under a fine pointer from 1024px, 36px under a fine pointer below it, 44px on a touch screen.
+- **Mobile**: under 744px the rail is hidden; the phone bar pattern replaces it, with the same workspace navigation filtered by the person's grants. On a touch screen (`pointer: coarse`) every parent, sub page and button row is 44px tall and the button's target is 44 by 44; on a fine pointer a sub page row is 32px and the button 28px.
 - **Embed**: absent. A view in a host has one job and no navigation; it links out with Open in ZZ Meridian.
 
 ## Agents
@@ -75,6 +90,7 @@ Not applicable: navigation is how a person moves. An agent opens a view by its a
 
 ## Accessibility
 
+- Every place's link is named by its label, with its count when it has one, in both forms. In the compact rail the sign, Search, the alerts and the person are named too, and the keyboard meets them in the order they are drawn.
 - `nav` with the name "Main"; the current item carries `aria-current="page"`.
 - A parent's button has the accessible name `<label> pages` ("Usage pages") and `aria-expanded` set to `true` or `false`. While open, `aria-controls` names the branch's mounted list; while closed, it is omitted because that list is unmounted. It is a separate control from the parent's link, so the parent's page stays reachable from the rail. The parent of a closed branch that holds the current page carries `aria-current="true"`.
 - Contrast (dark, meridian): inactive label `ink-2` on the rail 8.7:1, group label `ink-3` 7.0:1, current label on the marker 9.3:1; light 6.6, 4.9 and 4.7:1.

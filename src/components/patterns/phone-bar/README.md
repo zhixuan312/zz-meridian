@@ -1,6 +1,6 @@
 # Phone bar
 
-The floating navigation capsule below 1024px: the current workspace's pages and More, with a lens that moves between them and a More sheet that holds the rest of the workspace.
+The floating navigation capsule below 744px: the current workspace's pages and More, with a lens that moves between them and a More sheet that holds the rest of the workspace.
 
 Status: beta
 
@@ -56,12 +56,12 @@ A place's label stands whole up to the place's own width less its 1px side paddi
 - A page reached by a link from a card or search switches both the rail and the bar to its workspace; Back switches both back, because both follow the address.
 - The capsule can be dragged: the lens follows the finger, scales while held, and releasing over a place navigates there; releasing over More opens the sheet. A release that navigates goes through the shell's leave guard, so a form with unsaved changes asks first and staying leaves the lens where it was.
 - More lists one workspace at a time. With more than one workspace the names row sits at the top; the sheet keeps its height when the workspace changes.
-- More closes on choosing a page, on Escape, on pressing outside, on choosing the current page, and on any change of address while it is open (Back, or Leave in the unsaved-changes question), even when the change did not come from a link in the sheet.
+- More closes on choosing a page, on Escape, on pressing outside, on choosing the current page, and on any change of address while it is open (Back, or Leave in the unsaved-changes question), even when the change did not come from a link in the sheet. It closes too when the window reaches 744px, where the bar is not drawn.
 
 ## Surfaces
 
-- **Console (desktop, 1024px and wider)**: hidden; the rail takes its place.
-- **Mobile (below 1024px)**: as specified.
+- **Console (744px and wider)**: hidden; the rail takes its place, compact to 1123px and the side bar from 1124px.
+- **Mobile (below 744px)**: as specified.
 - **Embed**: not shown.
 
 ## Agents
@@ -102,4 +102,4 @@ import { PhoneBar, type BarWorkspace } from '@/components/patterns/phone-bar';
 />
 ```
 
-`AppShell` takes the bar as its optional `bar` prop and places it over the page's foot below 1024px.
+`AppShell` takes the bar as its optional `bar` prop and places it over the page's foot below 744px.

@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Activity, BarChart3, CircleDollarSign } from 'lucide-react';
 import { nav, type NavItem } from '@/app.config';
+import { cn } from '@/lib/cn';
 import { Specimen } from '@/system/specimen';
 import { Rail } from '.';
 
 type RailProps = Parameters<typeof Rail>[0];
 
-const Column = ({ current, label, user, scopes, workspace, viewAs, groups = nav, closeBranch }: { current: string; label: string; user?: null; groups?: RailProps['nav']; scopes?: RailProps['scopes']; workspace?: string; viewAs?: RailProps['viewAs']; closeBranch?: string }) => {
+const Column = ({ current, label, user, scopes, workspace, viewAs, groups = nav, closeBranch, form = 'wide' }: { current: string; label: string; user?: null; groups?: RailProps['nav']; scopes?: RailProps['scopes']; workspace?: string; viewAs?: RailProps['viewAs']; closeBranch?: string; form?: RailProps['form'] }) => {
   const box = useRef<HTMLDivElement>(null);
   // Only a person's close leaves a branch closed while the page inside it is current, so this column closes it after mount, as a person would. It presses the button only while it reads open, which keeps it idempotent when strict mode runs the effect twice.
   useEffect(() => {
@@ -18,8 +19,8 @@ const Column = ({ current, label, user, scopes, workspace, viewAs, groups = nav,
   }, [closeBranch]);
   return (
     <figure className="flex w-(--rail-width) flex-col gap-2">
-      <div ref={box} className="relative h-150 w-full overflow-hidden rounded-lg border border-line bg-frame backdrop-blur-xl">
-        <Rail nav={groups} current={current} user={user} scopes={scopes} workspace={workspace} viewAs={viewAs} />
+      <div ref={box} className={cn('relative h-150 overflow-hidden', form === 'compact' ? 'w-[calc(var(--rail-compact)+1px)]' : 'w-full', 'rounded-lg border border-line bg-frame backdrop-blur-xl')}>
+        <Rail nav={groups} current={current} user={user} scopes={scopes} workspace={workspace} viewAs={viewAs} form={form} />
       </div>
       <figcaption className="text-2xs text-ink-3">{label}</figcaption>
     </figure>
@@ -34,6 +35,9 @@ const REVENUE: NavItem = { href: '/business', label: 'Revenue', icon: CircleDoll
 const USAGE: NavItem = { href: '/usage', label: 'Usage', icon: BarChart3, needs: 'public' };
 const REQUESTS: NavItem = { href: '/requests', label: 'Requests', icon: Activity, needs: 'public', under: '/usage' };
 const BRANCH: RailProps['nav'] = [{ label: 'Traffic', items: [REVENUE, USAGE, REQUESTS] }];
+/** The same three in two groups, and again with a count on Revenue. */
+const GROUPS: RailProps['nav'] = [{ label: 'Accounts', items: [REVENUE] }, { label: 'Traffic', items: [USAGE, REQUESTS] }];
+const COUNTED: RailProps['nav'] = [{ label: 'Accounts', items: [{ ...REVENUE, badge: '1' }] }, GROUPS[1]];
 /** What the person may open leaves out the sub pages (the parent is a plain item), or the parent (the sub page is a plain item with its icon). */
 const WITHOUT_SUBS: RailProps['nav'] = [{ label: 'Traffic', items: [REVENUE, USAGE] }];
 const WITHOUT_PARENT: RailProps['nav'] = [{ label: 'Traffic', items: [REVENUE, REQUESTS] }];
@@ -62,11 +66,18 @@ function ViewAs() {
 export default function RailPreview() {
   return (
     <>
-      <Specimen label="The rail" note="260px, on a translucent wash over the lit ground. The current page is an accent-tinted pill with a lit edge; it springs to the item you choose.">
+      <Specimen label="The side bar" note="260px, from a window 1124 wide, on a translucent wash over the lit ground. The current page is an accent-tinted pill with a lit edge; it springs to the item you choose.">
         <div className="flex flex-wrap gap-6">
           <Column current="/" label="Home is current" />
           <Column current="/services" groups={WITH_COUNT} label="Services is current, with a count badge a product sets on an entry (the sample sets none)" />
           <Column current="/" user={null} label="The session is still being found out: a skeleton, not a name" />
+        </div>
+      </Specimen>
+      <Specimen label="The compact rail" note="76px, in a window from 744 to 1123 wide: the same navigation as a column of marks on one line, each named by a tooltip on hover and on focus. Every column is the real Rail, told its form; point at a mark, or tab to it.">
+        <div className="flex flex-wrap gap-6">
+          <Column form="compact" groups={COUNTED} current="/usage" label="Usage is current. Revenue has a count: a dot on its mark's corner, said in its name and its tooltip" />
+          <Column form="compact" groups={GROUPS} current="/requests" label="Two groups parted by a hairline. Requests is a page under Usage: it is drawn like any place, after the place that holds it, with no toggle" />
+          <Column form="compact" current="/" user={null} label="The session is still being found out: a skeleton in the person's place" />
         </div>
       </Specimen>
       <Specimen label="Sub pages" note="An item that another names with under is drawn as a branch under it, on a guide line, without an icon. The parent is a link to its own page and a button beside it, named Usage pages, opens and closes the branch; a closed branch draws none of its links. Open a column's button to see it move. Every column is the real Rail on a navigation of its own: Revenue, Usage, and Requests under Usage.">
@@ -89,8 +100,8 @@ export default function RailPreview() {
           <SeveralWorkspaces />
         </div>
       </Specimen>
-      <Specimen label="Below 1024px" note="The rail is not drawn below 1024px: the shell shows the product's phone bar in its place, and the rail returns at 1024px.">
-        <p className="t-small max-w-[60ch] text-ink-2">One navigation, drawn by the rail on a desk and by the phone bar on a phone: nothing about navigation is defined twice.</p>
+      <Specimen label="Below 744px" note="The rail is not drawn below 744px: the shell shows the product's phone bar in its place. The compact rail returns at 744px, and the side bar at 1124px.">
+        <p className="t-small max-w-[60ch] text-ink-2">One navigation, drawn by the rail beside a page and by the phone bar on a phone: nothing about navigation is defined twice.</p>
       </Specimen>
     </>
   );

@@ -72,6 +72,7 @@
   --stack-gap:clamp(14px, 1.4vw, 20px);
   /* layout */
   --rail-width:260px;
+  --rail-compact:76px;
   --assistant-width:400px;
   --data-width:100%;
   --stage-width:1560px;

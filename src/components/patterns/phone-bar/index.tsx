@@ -27,7 +27,7 @@ const PLACE = 'glass-place flex min-w-0 flex-1 flex-col items-center justify-cen
 const DOCK = 'relative mx-auto flex max-w-120 items-center gap-2 px-[max(16px,var(--safe-left,0px))] pr-[max(16px,var(--safe-right,0px))] pb-[max(16px,calc(var(--safe-bottom,0px)-8px))]';
 
 /**
- * The phone bar below 1024px: one floating capsule of at most five places, the current workspace's pages and More.
+ * The phone bar below 744px: one floating capsule of at most five places, the current workspace's pages and More.
  *
  * The first three places never move, the fourth holds the page last opened from More in this workspace, and More is
  * always last. The lens leaves at the press and settles under the page once the address arrives; it can be held and
@@ -62,6 +62,15 @@ export function PhoneBar({
   if (openAt !== null && openAt !== path) setOpenAt(null);
   const open = openAt === path;
   const setOpen = (next: boolean) => setOpenAt(next ? path : null);
+  // From 744 the rail is the frame and the bar is not drawn, but an open sheet is a portal outside the bar: it stayed
+  // over the page, with the page behind it hidden from assistive technology. It closes as the window reaches the rail.
+  useEffect(() => {
+    if (openAt === null) return;
+    const framed = matchMedia('(min-width: 744px)');
+    const close = () => { if (framed.matches) setOpenAt(null); };
+    framed.addEventListener('change', close);
+    return () => framed.removeEventListener('change', close);
+  }, [openAt]);
   const router = useRouter();
   const leave = useLeave();
   const view = all.find((w) => w.active) ?? all[0];
@@ -150,7 +159,7 @@ export function PhoneBar({
     ),
   ];
   return (
-    <nav ref={barEl} aria-label="Main" data-phone-bar className="pointer-events-none absolute inset-x-0 bottom-0 z-(--layer-rail) lg:hidden">
+    <nav ref={barEl} aria-label="Main" data-phone-bar className="pointer-events-none absolute inset-x-0 bottom-0 z-(--layer-rail) framed:hidden">
       <Sheet open={open} onOpenChange={setOpen}>
         <div className={DOCK}>
           <div

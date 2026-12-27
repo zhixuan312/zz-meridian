@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type FocusEvent, type ReactElement } from 'react';
 import { Bell, Search } from 'lucide-react';
+import { Slot } from 'radix-ui';
 import { slug } from '@/app.config';
 import { cn } from '@/lib/cn';
 import { formatDateTime, formatRelative } from '@/lib/format-date';
@@ -10,6 +11,7 @@ import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { Kbd } from '@/components/ui/kbd';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { StatusDot, TONE_WORD } from '@/components/ui/status-dot';
+import { Tooltip } from '@/components/ui/tooltip';
 import { openCommand, usePaletteKey } from '@/components/patterns/command-palette/open';
 
 /** One thing that needs a person: what happened, where to act on it, and whether they have seen it. */
@@ -38,6 +40,26 @@ function subscribePhone(onChange: () => void) {
   return () => mq.removeEventListener('change', onChange);
 }
 
+/** The range the rail is compact in, as the `compact` variant writes it (src/styles/base.css). */
+const COMPACT = '(min-width: 744px) and (not (min-width: 1124px))';
+function subscribeCompact(onChange: () => void) {
+  const mq = matchMedia(COMPACT);
+  mq.addEventListener('change', onChange);
+  return () => mq.removeEventListener('change', onChange);
+}
+
+/**
+ * Whether the window draws the rail in its compact form. What the form looks like is the `compact` variant's; this is
+ * for what CSS cannot decide: a tooltip that must not open in the side bar, a branch drawn whatever the person set it
+ * to. The server and the first client render both answer false, the side bar, and the answer follows hydration.
+ */
+export function useCompactRail(): boolean {
+  return useSyncExternalStore(subscribeCompact, () => matchMedia(COMPACT).matches, () => false);
+}
+
+/** From a mark's target to a menu or a panel beside the compact rail: the 12 of the rail past the target, and 6 clear of it. */
+export const RAIL_GAP = 18;
+
 /** The alerts this tab has opened, kept for the session so a reload does not bring them back as new. */
 const READ_KEY = `${slug}.alerts-read`;
 const readIds = (): string[] => {
@@ -45,12 +67,33 @@ const readIds = (): string[] => {
 };
 
 /**
- * The global tools of every console page: search and commands (⌘K), and alerts. Under a finger they stand in the top
- * bar, which stays put while the page scrolls. Under a pointer there is no top bar: the side bar draws Search as a row
- * under the product's sign (`SearchRow`) and the alerts beside the person at its foot (`rail`). Alerts open a panel; each
- * alert links to where it is handled.
+ * The name of a mark in the compact rail, in a tooltip beside the rail on hover and on the keyboard's focus. In the side
+ * bar the name is drawn, so there is no tooltip there: `on` says which form it is.
+ *
+ * A press moves the focus too, at once or when the menu it opened closes and gives the focus back. A tooltip opened by
+ * that would stay with the pointer long gone, so the focus after a press opens none.
  */
-export function ShellTools({ alerts = [], now, rail }: { alerts?: Alert[]; /** The data's clock, for "36 min ago". */ now: Date; /** The side bar's form: the alerts alone, as a quiet square beside the person. */ rail?: boolean }) {
+export function RailTip({ on, name, children }: { on: boolean; name: string; children: ReactElement }) {
+  const pressed = useRef(false);
+  if (!on) return children;
+  const onFocus = (e: FocusEvent) => {
+    if (pressed.current || !e.currentTarget.matches(':focus-visible')) e.preventDefault();
+    pressed.current = false;
+  };
+  return (
+    <Tooltip side="right" content={name} className="ml-3">
+      <Slot.Root onPointerDown={() => { pressed.current = true; }} onFocus={onFocus}>{children}</Slot.Root>
+    </Tooltip>
+  );
+}
+
+/**
+ * The global tools of every console page: search and commands (⌘K), and alerts. Under a finger they stand in the top
+ * bar, which stays put while the page scrolls. Under a pointer there is no top bar: the rail draws Search under the
+ * product's sign (`SearchRow`) and the alerts at its foot (`rail`), beside the person in the side bar and above them in
+ * the compact rail. Alerts open a panel; each alert links to where it is handled.
+ */
+export function ShellTools({ alerts = [], now, rail }: { alerts?: Alert[]; /** The data's clock, for "36 min ago". */ now: Date; /** The rail's form: the alerts alone, a quiet square beside the person, or a mark like a place's in the compact rail. */ rail?: boolean }) {
   const [read, setRead] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState(false);
   // Read after hydration: the server render has no session storage.
@@ -65,23 +108,24 @@ export function ShellTools({ alerts = [], now, rail }: { alerts?: Alert[]; /** T
   const markAll = () => keep(new Set([...read, ...alerts.map((a) => a.id)]));
   const paletteKey = usePaletteKey();
   const phone = useSyncExternalStore(subscribePhone, () => matchMedia(PHONE).matches, () => false);
+  const compact = useCompactRail() && Boolean(rail);
   const bell = (
     <button
       type="button"
       aria-label={name}
-      title={name}
+      title={compact ? undefined : name}
       data-rail-alerts={rail ? '' : undefined}
       className={cn(
         'press hit relative grid place-items-center',
         rail
-          ? 'size-8 shrink-0 rounded-md text-ink-3 hover:bg-fill-hover hover:text-ink data-[state=open]:bg-fill-active data-[state=open]:text-ink'
+          ? 'size-8 shrink-0 rounded-md text-ink-3 hover:bg-fill-hover hover:text-ink aria-expanded:bg-fill-active aria-expanded:text-ink compact:w-full'
           : 'size-9 rounded-full border border-line-strong bg-surface/60 text-ink-2 shadow-control backdrop-blur-md hover:text-ink data-[state=open]:text-ink',
       )}
     >
       <Bell className="size-4" strokeWidth={1.75} />
       {/* The bell's count is the one badge: white on the pigment with a ring of the ground's colour, and 99+ past 99
           (the family's rule 138). No alert unread draws no number. */}
-      {unread ? <span aria-hidden className={cn('t-num absolute grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-2xs leading-none font-semibold text-on-accent ring-2', rail ? '-top-0.5 -right-0.5 ring-frame' : '-top-1 -right-1 ring-ground')}>{unread > 99 ? '99+' : unread}</span> : null}
+      {unread ? <span aria-hidden className={cn('t-num absolute grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-2xs leading-none font-semibold text-on-accent ring-2', rail ? '-top-0.5 -right-0.5 ring-frame compact:right-auto compact:left-1/2 compact:ml-0.5' : '-top-1 -right-1 ring-ground')}>{unread > 99 ? '99+' : unread}</span> : null}
     </button>
   );
   const onOpen = (id: string) => { keep(new Set(read).add(id)); setOpen(false); };
@@ -91,7 +135,7 @@ export function ShellTools({ alerts = [], now, rail }: { alerts?: Alert[]; /** T
         <button
           type="button"
           onClick={openCommand}
-          className="press hit flex h-9 items-center gap-2.5 rounded-full border border-line-strong bg-surface/60 pr-1.5 pl-3 text-sm text-ink-3 shadow-control backdrop-blur-md transition-[color,background-color,border-color,transform] hover:border-line-control/40 hover:text-ink-2 max-lg:hidden @max-[40rem]:w-9 @max-[40rem]:justify-center @max-[40rem]:px-0"
+          className="press hit flex h-9 items-center gap-2.5 rounded-full border border-line-strong bg-surface/60 pr-1.5 pl-3 text-sm text-ink-3 shadow-control backdrop-blur-md transition-[color,background-color,border-color,transform] hover:border-line-control/40 hover:text-ink-2 phone:hidden @max-[40rem]:w-9 @max-[40rem]:justify-center @max-[40rem]:px-0"
         >
           <Search className="size-4" strokeWidth={1.75} />
           {/* Below 40rem the word is only its own name: `sr-only`, never `hidden`, so the icon-only button is still announced (#83). */}
@@ -114,8 +158,8 @@ export function ShellTools({ alerts = [], now, rail }: { alerts?: Alert[]; /** T
         </Dialog>
       ) : (
         <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>{bell}</PopoverTrigger>
-          <PopoverContent side={rail ? 'top' : undefined} align="end" className="w-88 p-0" aria-label="Alerts">
+          <RailTip on={compact} name={name}><PopoverTrigger asChild>{bell}</PopoverTrigger></RailTip>
+          <PopoverContent side={compact ? 'right' : rail ? 'top' : undefined} sideOffset={compact ? RAIL_GAP : undefined} align="end" className="w-88 p-0" aria-label="Alerts">
             <AlertsPanel alerts={alerts} now={now} read={read} onOpen={onOpen} onMarkAll={markAll} />
           </PopoverContent>
         </Popover>
@@ -125,21 +169,22 @@ export function ShellTools({ alerts = [], now, rail }: { alerts?: Alert[]; /** T
 }
 
 /**
- * Search in the side bar: a row as tall and as wide as a place, its shortcut written at its end. It opens the command
- * bar, which ⌘K opens anywhere; the side bar draws no field.
+ * Search in the rail: a row as tall and as wide as a place, its shortcut written at its end, or its mark alone in the
+ * compact rail. It opens the command bar, which ⌘K opens anywhere; the rail draws no field.
  */
-export function SearchRow() {
+export function SearchRow(props: ComponentProps<'button'>) {
   const paletteKey = usePaletteKey();
   return (
     <button
       type="button"
       onClick={openCommand}
       data-rail-row
-      className="press flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-ink-2 transition-[color,background-color,border-color,transform] duration-(--dur-hover) hover:bg-fill-hover hover:text-ink"
+      {...props}
+      className="press flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-ink-2 transition-[color,background-color,border-color,transform] duration-(--dur-hover) hover:bg-fill-hover hover:text-ink compact:justify-center compact:px-0"
     >
       <Search className="size-4 shrink-0 text-ink-3" strokeWidth={1.75} />
-      <span title="Search" className="min-w-0 flex-1 truncate">Search</span>
-      <Kbd className="keyboard-only">{paletteKey}</Kbd>
+      <span title="Search" className="min-w-0 flex-1 truncate compact:hidden">Search</span>
+      <Kbd className="keyboard-only compact:hidden">{paletteKey}</Kbd>
     </button>
   );
 }

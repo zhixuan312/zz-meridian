@@ -430,9 +430,9 @@ export function DataTable<R>({
     ro.observe(frame);
     return () => ro.disconnect();
   }, [shown, loading, factKeys]);
-  // On a phone the page's main action ends this head: it adds to this list, so it stands beside the list's name, and
-  // nothing floats over a row. Under a pointer it is in the page's head, and this copy is not drawn.
-  const phonePrimary = primary ? <div data-primary-slot className="-my-1.5 ml-auto self-center lg:hidden [&_button]:min-h-11">{primary}</div> : null;
+  // Over the phone's bar the page's main action ends this head: it adds to this list, so it stands beside the list's
+  // name, and nothing floats over a row. Beside the rail it is in the page's head, and this copy is not drawn.
+  const phonePrimary = primary ? <div data-primary-slot className="-my-1.5 ml-auto self-center framed:hidden [&_button]:min-h-11">{primary}</div> : null;
   return (
     <section ref={box} aria-label={caption} className={cn('card overflow-hidden', className)}>
       {/* The table's name heads its card, as every card's does. With a toolbar the two share one row under a pointer: the

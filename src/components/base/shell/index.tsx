@@ -31,7 +31,7 @@ const LeaveQuestion = dynamic(loadLeaveQuestion);
  * The shell and the layout contract, in one file. src/components/base/shell/README.md is the prose for it.
  *
  *   AppShell             fixed to the viewport: the document never scrolls; the ground and its light show through
- *   ├─ rail              a translucent wash with a hairline edge, its own scroll; desktop only
+ *   ├─ rail              a translucent wash with a hairline edge, its own scroll: marks alone from 744px, the side bar from 1124px
  *   ├─ main
  *      ├─ PageFrame      the one scroller on the page, vertical only
  *      │  ├─ top bar     sticky glass: the back link on a detail page, the phone's name and status line, the compact
@@ -40,7 +40,7 @@ const LeaveQuestion = dynamic(loadLeaveQuestion);
  *      │  │              actions and the primary; scrolls away with the content
  *      │  └─ Stack       rows, one gap apart
  *      │     └─ Row      one card, or cards split 1/2, 2/3, 1/3, or a row of tiles
- *      └─ bar            the phone bar below 1024px, a floating capsule over the page's foot
+ *      └─ bar            the phone bar below 744px, a floating capsule over the page's foot
  *   └─ assistant         optional, and the person can switch it off: a third column from 1024px, a sheet below; not in the page while closed
  *                        whether it exists arrives as a promise: the layout never waits for it, and its launcher and column resolve it behind their own boundaries
  *
@@ -137,7 +137,7 @@ function useLeaveGuard() {
   return { value, question };
 }
 
-/** The alerts, for the foot of the side bar under a pointer, where they stand beside the person. */
+/** The alerts, for the foot of the rail under a pointer, where they stand beside the person, or above them in the compact rail. */
 export function useRailAlerts(): ReactNode {
   return useContext(ShellCtx).alerts;
 }
@@ -244,11 +244,11 @@ export function AppShell({
   children,
 }: {
   rail: ReactNode;
-  /** The phone bar below 1024px: a bar laid over the page's foot, or nothing. */
+  /** The phone bar below 744px: a bar laid over the page's foot, or nothing. */
   bar?: ReactNode;
   /** Global tools in the top bar under a finger: search, alerts. */
   tools?: ReactNode;
-  /** The alerts alone, for the foot of the side bar under a pointer, where they stand beside the person. */
+  /** The alerts alone, for the foot of the rail under a pointer. */
   alerts?: ReactNode;
   /** Whether this request has an assistant, as a promise the request resolves: adds its launcher to the tools and its panel as the third column, unless the person switched it off. */
   assistant: Promise<boolean>;
@@ -313,7 +313,7 @@ export function AppShell({
         >
           Skip to content
         </a>
-        <aside aria-label="Primary" className="hidden h-full w-(--rail-width) shrink-0 border-r border-line bg-frame backdrop-blur-xl backdrop-saturate-150 lg:flex">
+        <aside aria-label="Primary" className="hidden h-full w-(--rail-compact) shrink-0 border-r border-line bg-frame backdrop-blur-xl backdrop-saturate-150 framed:flex wide:w-(--rail-width)">
           <Suspense fallback={null}>{rail}</Suspense>
         </aside>
         <main ref={main} className="relative flex min-w-0 flex-1 flex-col"><ConsoleSurface ask={ask}>{children}</ConsoleSurface>{bar}</main>
@@ -437,7 +437,7 @@ export function PageFrame({
   short?: ReactNode;
   /** The state shown beside the workspace in the phone's top bar, in place of the freshness stamp. */
   status?: ReactNode;
-  /** The page's one main action. Under a pointer it stands after `actions`; on a phone, at the end of the head of the list it adds to, and afloat over the bar's end only on a page with no list. */
+  /** The page's one main action. Beside the rail it stands after `actions`; over the phone's bar, at the end of the head of the list it adds to, and afloat over the bar's end only on a page with no list. */
   primary?: ReactNode;
   /** The sentence speaks for the name — it opens with it — so the name is not announced beside it (`PageTitle`). Only
    *  needed when the sentence reads data and cannot be compared with the name until it has arrived. */
@@ -477,9 +477,9 @@ export function PageFrame({
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  // The freshness stamp and the page's controls are one cluster. On a phone the stamp moves to the top bar's status
-  // line and the primary floats above the bar, so what remains of the cluster is the secondary actions, kept together
-  // on one row; when no secondary action stands there, the cluster leaves no room in the masthead.
+  // The freshness stamp and the page's controls are one cluster. Under 1024 the stamp moves to the top bar's status
+  // line, so what remains of the cluster is the actions, kept together on one row. Over the phone's bar the primary
+  // leaves it too, and floats; when no secondary action stands there, the cluster leaves no room in the masthead.
   // A desktop page without a freshness stamp still shows a connection state (offline or a waiting update) where the
   // stamp would stand; online with neither, the place stays empty.
   const stamped = Boolean(meta) || !online || updateReady;
@@ -487,11 +487,11 @@ export function PageFrame({
     <div data-head-tools className={cn('flex flex-wrap items-center gap-2.5 desk:h-9 desk:shrink-0 desk:flex-nowrap', actions ? 'max-lg:w-full max-lg:flex-nowrap max-lg:justify-between' : 'max-lg:contents')}>
       {stamped ? <div data-head-stamp className="mr-1.5 text-xs text-ink-3 max-lg:hidden"><StatusLine meta={meta} /></div> : null}
       {actions}
-      {/* On a phone the main action stands in the head of the list it adds to (`usePagePrimary`); only a page with no such
-          list keeps it afloat over the bar's end. */}
+      {/* Over the phone's bar the main action stands in the head of the list it adds to (`usePagePrimary`); only a page
+          with no such list keeps it afloat over the bar's end. Beside the rail it stands here, an ordinary button. */}
       {primary ? (
-        <div data-primary-float className="max-lg:pointer-events-none max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(5.75rem+max(0px,var(--safe-bottom,0px)-24px))] max-lg:z-(--layer-sticky) max-lg:flex max-lg:justify-end max-lg:px-(--gutter)">
-          <div className="pointer-events-auto max-lg:rounded-full max-lg:shadow-overlay max-lg:[&_button]:h-13 max-lg:[&_button]:rounded-full max-lg:[&_button]:px-5">{primary}</div>
+        <div data-primary-float className="phone:pointer-events-none phone:fixed phone:inset-x-0 phone:bottom-[calc(5.75rem+max(0px,var(--safe-bottom,0px)-24px))] phone:z-(--layer-sticky) phone:flex phone:justify-end phone:px-(--gutter)">
+          <div className="pointer-events-auto phone:rounded-full phone:shadow-overlay phone:[&_button]:h-13 phone:[&_button]:rounded-full phone:[&_button]:px-5">{primary}</div>
         </div>
       ) : null}
     </div>
@@ -569,7 +569,7 @@ export function PageFrame({
         )}
         {toolbar ? <div className="mt-8 desk:mt-4">{toolbar}</div> : null}
       </header>
-      <div data-page-width={width} className={cn('safe-x w-full pb-16 max-lg:pb-[calc(8rem+var(--safe-bottom,0px))]', WIDTH[width])}>
+      <div data-page-width={width} className={cn('safe-x w-full pb-16 phone:pb-[calc(8rem+var(--safe-bottom,0px))]', WIDTH[width])}>
         <PrimaryCtx.Provider value={primary ?? null}>{children}</PrimaryCtx.Provider>
       </div>
     </div>

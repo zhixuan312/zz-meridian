@@ -424,7 +424,15 @@
         "value": 260,
         "unit": "px"
       },
-      "$description": "The navigation rail, expanded."
+      "$description": "The navigation rail, expanded: the side bar, from a window 1124 wide."
+    },
+    "rail-compact": {
+      "$type": "dimension",
+      "$value": {
+        "value": 76,
+        "unit": "px"
+      },
+      "$description": "The navigation rail in its compact form, marks alone: a window from 744 to 1123 wide."
     },
     "assistant-width": {
       "$type": "dimension",
