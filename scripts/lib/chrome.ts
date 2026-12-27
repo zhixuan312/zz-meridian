@@ -12,6 +12,23 @@ export const CHROME = process.env.CHROME ?? (process.platform === 'darwin' ? '/A
 const SANDBOX = process.platform === 'linux' && process.env.CI === 'true' ? ['--no-sandbox'] : [];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /**
+ * `untrusted` is for a page that is not ours (scripts/learn): Chrome keeps its sandbox whatever the machine, takes no
+ * download, loads no extension, answers no dialog, and does not start where the sandbox cannot be had. `proxy` sends
+ * everything the browser asks for, this computer's own addresses included, through one address. `binary` names another Chrome.
+ */
+export type LaunchOptions = { untrusted?: boolean; proxy?: string; binary?: string };
+const UNSAFE = /^--(?:no-sandbox|disable-setuid-sandbox|disable-namespace-sandbox|disable-seccomp-filter-sandbox|disable-web-security|single-process|no-zygote|load-extension)\b/;
+/** The arguments Chrome is started with. */
+export function chromeArgs(dir: string, { untrusted = false, proxy }: LaunchOptions = {}): string[] {
+  return [
+    ...(untrusted
+      ? ['--enable-automation', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update', '--block-new-web-contents', '--deny-permission-prompts', '--mute-audio', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp']
+      : SANDBOX),
+    ...(proxy ? [`--proxy-server=${proxy}`, '--proxy-bypass-list=<-loopback>'] : []),
+    '--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-color-profile=srgb', '--remote-debugging-port=0', `--user-data-dir=${dir}`, 'about:blank',
+  ];
+}
+/**
  * How long one DevTools command may stay unanswered: a transport guard, not a product bound. It only ends a connection
  * that has nothing else to end it, and the deep fixture that plants a hang blocks the page for 40 s so that this guard,
  * never a budget, ends it. A caller whose page deliberately waits longer than this inside one command says so and passes
@@ -145,19 +162,31 @@ function guard(proc: ChildProcess, dir: string): ChildProcess | undefined {
   return g;
 }
 
-export async function launch(): Promise<Page> {
+export async function launch(options: LaunchOptions = {}): Promise<Page> {
   // Port 0 lets Chrome pick a free port and write it into its own profile, so this never attaches to another
   // session's browser that happens to hold a guessed port.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'meridian-chrome-'));
-  const proc = spawn(CHROME, [...SANDBOX, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-color-profile=srgb', '--remote-debugging-port=0', `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore' });
+  const proc = spawn(options.binary ?? CHROME, chromeArgs(dir, options), { stdio: options.untrusted ? ['ignore', 'ignore', 'pipe'] : 'ignore' });
+  // What Chrome says of its sandbox is the reason a person is given; nothing else it prints is kept.
+  let said = '';
+  proc.stderr?.on('data', (chunk: Buffer) => { said = (said + chunk.toString('latin1')).slice(-8000); });
   const handle: Launched = { proc, dir, guard: guard(proc, dir) };
   launched.add(handle);
   try {
-    return await attach(proc, dir, handle);
+    const page = await attach(proc, dir, handle, options.untrusted === true);
+    if (options.untrusted) await assertSandboxed(page);
+    return page;
   } catch (e) {
     reap(handle);
+    if (options.untrusted && /sandbox/i.test(said)) throw new ChromeSandboxError();
     throw e;
   }
+}
+
+/** The arguments the running browser really has: a wrapper script or a managed policy can add one that `chromeArgs` did not. */
+async function assertSandboxed(page: Page) {
+  const line = (await page.send('Browser.getBrowserCommandLine', {}, 5000)).result.arguments as string[];
+  if (line.some((arg) => UNSAFE.test(arg))) throw new ChromeSandboxError();
 }
 
 /**
@@ -166,8 +195,12 @@ export async function launch(): Promise<Page> {
  * check that could not run, with the reason, rather than as a page that failed or as a stack trace.
  */
 export class ChromeStartError extends Error {}
+/** Chrome cannot have its sandbox here, so a page that is not ours is not opened. */
+export class ChromeSandboxError extends ChromeStartError {
+  constructor() { super('Chrome cannot run with its sandbox on this computer, so a website is not opened. Run it as an ordinary user (not root, not a container that forbids user namespaces) with an unmodified Chrome.'); }
+}
 
-async function attach(proc: ChildProcess, dir: string, handle: Launched): Promise<Page> {
+async function attach(proc: ChildProcess, dir: string, handle: Launched, untrusted: boolean): Promise<Page> {
   // A path that names no browser emits `error` on the child rather than exiting it, and an unhandled one ends the whole
   // run with a stack trace: it is the first kind of "did not start", so it is captured here and reported as one.
   let spawnError: ChromeStartError | undefined;
@@ -212,7 +245,8 @@ async function attach(proc: ChildProcess, dir: string, handle: Launched): Promis
     // nobody to give one, the next open() timed out (30 s, measured on a form with a typed-in value). A check that opens
     // another address has chosen to leave, so it says so. Only this question is answered: an alert or a confirm the page
     // raises itself is the page's behaviour, and a check should meet it as it is.
-    if (m.method === 'Page.javascriptDialogOpening' && m.params.type === 'beforeunload') ws.send(JSON.stringify({ id: ++id, method: 'Page.handleJavaScriptDialog', params: { accept: true } }));
+    // A page that is not ours gets no answer but "no": its alert would otherwise hold the browser until the time is up.
+    if (m.method === 'Page.javascriptDialogOpening' && (untrusted || m.params.type === 'beforeunload')) ws.send(JSON.stringify({ id: ++id, method: 'Page.handleJavaScriptDialog', params: { accept: m.params.type === 'beforeunload' } }));
     if (m.id && pending.has(m.id)) { pending.get(m.id)!(m); pending.delete(m.id); return; }
     if (m.method === 'Runtime.exceptionThrown') {
       const details = m.params.exceptionDetails ?? {};
@@ -248,8 +282,8 @@ async function attach(proc: ChildProcess, dir: string, handle: Launched): Promis
     // Exports stay inside this browser's disposable profile, never the person's Downloads folder. The protocol policy
     // also enables downloads in headless-shell, where profile preferences alone did not save them.
     const downloadPath = path.join(dir, 'Downloads');
-    fs.mkdirSync(downloadPath, { recursive: true });
-    await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath });
+    if (!untrusted) fs.mkdirSync(downloadPath, { recursive: true });
+    await send('Browser.setDownloadBehavior', untrusted ? { behavior: 'deny' } : { behavior: 'allow', downloadPath });
     top = (await send('Page.getFrameTree')).result.frameTree.frame.id;
     await send('Page.setInterceptFileChooserDialog', { enabled: true });
   } catch (e) {
