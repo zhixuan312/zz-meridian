@@ -95,8 +95,8 @@ The token bridge, applied by `EmbedSurface` on every embed route (`app/embed/lay
 | `line` | `--color-border-primary` |
 | `line-strong` | `--color-border-secondary` |
 | `font-sans` | `--font-sans` |
-| `radius-md` | `--border-radius-md` |
-| `radius-lg` | `--border-radius-lg` |
+| `radius-control` | `--border-radius-md` |
+| `radius-card` | `--border-radius-lg` |
 
 What does not bridge: the accent, the status colours and the chart slots (they carry meaning, and the host has no equivalent), and how a figure is set (tabular digits, its unit at its own size, so a number reads the same in the console and in a chat).
 

@@ -63,7 +63,9 @@ The console has its own assistant: one panel, opened by Ask at the top right of 
 
 Dark is the default, written on `:root`; the light theme follows the operating system or an explicit choice. Five accent presets — Indigo (`meridian`, the default), Azurite, Verdigris, Cobalt violet and Ink — each set a hue and a chroma, and may override the theme's lightness and opacity where their hue needs it. `meridian` is a calm blue-violet without gradients, the same as the product's own mark; `accent-sweep` sets how far an accent's gradients turn in hue and lightness (1 as drawn, 0 flat at one hue), and `on-fill` is the text and icon colour on `accent-fill` (default `on-accent`). Two densities (comfortable, compact) change the control heights and the rhythm, never the type. All three are attributes (`data-theme`, `data-accent`, `data-density`) on the root or on any subtree.
 
-A look is values under a fixed list of 98 names (`tokens/look.schema.json`): paper, ink, lines, the pigment, status and chart colours, shade, glass, the face and the tempo. The default look has one face, Sora. `docs/look.md` says what is the engine's, what is a look's and what is a product's own content.
+A look is values under a closed list of names (`tokens/look.schema.json`): papers, ink, lines, the brand's colour, links, states, charts, corners, weights, the face, and a few words that say how a state is drawn or how large things are. A brand sets some, and the engine works out the rest. `docs/look.md` says what is the engine's, what is a look's and what is a product's own content.
+
+**Your brand, learned once.** `npx zz-meridian@latest learn <your website, a PowerPoint, a brand guide…>` turns a brand's own material into its design system: a folder of values, each with where it came from, and a page that shows them beside the brand's own. Every dashboard made on that computer afterwards wears it, and each project keeps its own copy through every update (`docs/look.md`, "Learning a brand").
 
 ## This repository
 
@@ -113,6 +115,7 @@ names the route before it runs anything:
 | "Make this admin panel look professional", "change this product into our new dashboard" | `adopt` here, keeping your data layer and routes, when it is Next.js with the App Router; otherwise `create` next to it and port your pages |
 | "Build an ops dashboard for our shipments", "turn this schema into a dashboard" | `create` in a new folder |
 | "Based on this folder, make a new dashboard in another folder" | `create` in that folder, reading this one and leaving it untouched |
+| "Learn our brand, here is our site", "make our dashboards look like us" | `learn`, once; every dashboard after wears it |
 | "Update Meridian", "change our brand colour" | `update` or `brand`, in a project that already has Meridian |
 
 The journey from that command to the standard — the order of the steps and what "met" means — is the skill's `SKILL.md`.

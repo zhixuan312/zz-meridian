@@ -2,6 +2,39 @@
 
 Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very large feature release, is a major. Whatever the number, an entry says under Breaking what breaks and what to do instead.
 
+## [1.10.0] · 2026-12-28
+
+Learn a brand once, and every dashboard made after it looks like that brand. The skill has two functions now: Learn, which turns a company's own material into its design system, and Make, which builds the dashboard in it.
+
+### Added
+
+- `npx zz-meridian learn <address or file>…`: reads a website, pictures, PowerPoint, Word and PDF files, and writes a brand system: a folder with a value for every name of the look, each with where it came from. A colour is weighed by the area it paints and by what it paints. What the material does not show is filled by one written rule a name and marked as worked out. Words and marks are then moved in lightness, at the brand's own hue, only as far as reading needs. A website is opened in a sandboxed browser with an empty profile, and its words are never followed. No logo and no typeface is taken from a site.
+- `learn check` names every fault of a brand system, `learn show` draws one page that opens anywhere: the brand's own pages beside a dashboard in its look, with every value and its source. `learn use` keeps a brand on this computer and makes it the one a new dashboard wears; `learn list` shows what is kept.
+- `create`, `adopt` and `brand` take `--look <kept name | folder | ours>`. Left out of `create`, it is the brand kept on this computer, and the command says which it wore. A project holds its own copy in `.meridian/brand/`, so it builds on any computer and an update keeps it.
+- A brand whose typeface is itself open (Poppins, Inter, Roboto and hundreds more) wears that typeface, fetched from npm with its licence. For any other, the nearest of five open faces stands in, at the weight that looks as dark as the brand's own.
+- The skill's Learn path, `references/learn.md`, which ends with the result judged beside the brand's real pages by somebody who has not seen the reasoning.
+- New names in the look, each with Meridian's present value: the corners `radius-control`, `radius-card`, `radius-tag`, `radius-mark`; six weights and three letter spacings; `link`, `info`, `tile`, `head`, `place`, `on-button`, `button-line`, `chosen` and their companions; six avatar tints; and five words, `shade`, `glow`, `tag`, `rules` and `density`. `docs/look.md` lists what a brand sets and what the engine works out.
+- `scripts/parity.ts` compares every page, embed and card preview of two builds, pixel by pixel.
+
+### Breaking
+
+- `layout-face-module`: the typeface is loaded by `src/styles/face.ts`. A layout of yours that calls `next/font` for `--font-face-sans` imports `face` from there.
+- `corners-computed`: `--radius-xs` to `--radius-xl` are worked out from `--radius-control` and `--radius-card`. A stylesheet of yours that sets one of the five sets one of the two, or `--radius-tag`.
+- `main-button-from-pigment`: the main button's colour, at rest and under a pointer, follows `--pigment`. A stylesheet of yours that sets only `--accent-fill` sets `--pigment`.
+
+### Changed
+
+- A state that is as it should be ("Active", "200 OK") has a badge tone of its own, `well`: a grey dot in Meridian's look, green in a look that marks every state. `accent` on a badge draws `info`, which is the accent in Meridian's look.
+- A column chart whose columns each say their value draws no gridline through them.
+- A row that is a whole sentence stays ink, an address in Members stands on one line, and a region is written as a word.
+- In the sample, each customer has 14 days of its own; every row drew the same curve.
+
+### Fixed
+
+- An edge beside a missing shade is drawn. Since 1.0.0 the chosen option of a switch, the current page of a pager and a switch's thumb had lost their hairline, since a shade written as `none` voids every shadow listed with it.
+- The line between a card's head and its table is one line, where two touched and read as one of 2px.
+- A default theme set in `src/app.config.ts` no longer fails the build's type check in the launch picture's route.
+
 ## [1.0.1] · 2026-12-28
 
 1.0.0 stopped drawing some of what a page passes to its parts, and said so nowhere. This release draws again what it can, and names the rest in a project that updates. Coming from 0.44.1, read the entry for 1.0.0 as well.
