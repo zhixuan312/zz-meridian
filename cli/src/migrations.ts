@@ -573,6 +573,34 @@ const pageLeadKept = (root: string): string[] | null =>
     return loading !== null && jsxTagAttrs(live, loading).some((attrs) => attrs.has('lead'));
   });
 
+/** `src` with every string and template blanked to spaces, so a word inside one is not read as code. */
+function unquoted(src: string): string {
+  let out = '';
+  for (let i = 0; i < src.length;) {
+    const past = skipLiteral(src, i);
+    if (past === i) { out += src[i++]; continue; }
+    out += src.slice(i, past).replace(/[^\n]/g, ' ');
+    i = past;
+  }
+  return out;
+}
+
+/** The team's files that still pass `beside` to `record`, the option `src/lib/facts.ts` no longer has. */
+const recordBesideKept = (root: string): string[] | null =>
+  matching(root, (rel, src) => {
+    if (!/\bbeside\b/.test(src)) return false;
+    const live = uncommented(src);
+    const taken = importsOf(rel, live).filter(({ from }) => from === 'src/lib/facts');
+    const calls = taken.flatMap(({ names, locals, namespace }) => [
+      ...(names.includes('record') ? [esc(locals[names.indexOf('record')]!)] : []),
+      ...(namespace ? [`${esc(namespace)}\\.record`] : []),
+    ]);
+    return calls.some((name) => [...live.matchAll(new RegExp(`(?<![\\w.$])${name}\\(`, 'g'))].some((m) => {
+      const open = m.index + m[0].length - 1;
+      return /\bbeside\b\s*[:,}]/.test(unquoted(live.slice(open, closeOf(live, open) + 1)));
+    }));
+  });
+
 /**
  * Whether a layout still says what 1.0.0 replaced: a face file the update removes, a face from Google Fonts in one of the
  * tokens' two variables (the face's own `variable`, not a mention elsewhere), or one of the old grounds by hand.
@@ -1145,6 +1173,14 @@ export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
     applies: pageLeadKept,
     summary: "A page headed by a sentence draws no line under its title any more, and the room kept for that line is gone: `LeadRoom` is removed and `LoadingPage` no longer takes `lead`.",
     instructions: 'Since 1.0.0 `PageFrame` draws `description` only on a page headed by its name. A page headed by a sentence passes `name` beside it, and a `description` passed there is never drawn, so `src/components/patterns/page-loading/index.tsx` no longer exports `LeadRoom` and its `LoadingPage` has no `lead` prop: a file of yours that still uses either fails the type check. In each page listed, delete the `description` passed beside `name`, the function that computed it and the import of `LeadRoom`, with any other import only that function read. In each loading state listed, delete `lead` from `LoadingPage`. A page headed by its name keeps its `description`. A workspace\'s `audience`, which only that line read, is no longer in the type either: it breaks nothing where your `src/app.config.ts` keeps it, and may be deleted with every read of it. It is done when `test:t1` passes its type check.',
+    checks: ['test:t1'],
+  },
+  {
+    id: 'record-beside-removed',
+    since: '1.0.0',
+    applies: recordBesideKept,
+    summary: "`record` no longer takes `beside`: the line it returns always ends with the record's figure.",
+    instructions: 'Since 1.0.0 `record` in `src/lib/facts.ts` has no `beside` option, so a call of yours that passes it fails the type check. The option left the figure out of the line, for a record stated under the figure it is about; the release\'s pages say such a record in their own words instead. In each file listed, delete `beside` from the call. The line `record` returns then ends with the figure (`The highest 30 days of revenue yet: $1.2M`): where your page draws that line beside the same figure, as a Featured metric\'s `finding` does, write the line in that file, as the release\'s copy of `src/logic/revenue-context.ts` does (`The highest 30 days yet`), and keep `record` for whether there is a record and for its `run`. It is done when `test:t1` passes its type check and no card states one figure twice.',
     checks: ['test:t1'],
   },
 ];

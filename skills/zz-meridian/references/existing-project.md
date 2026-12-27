@@ -161,7 +161,7 @@ exists).
 An update never edits their files. For each interface a release changed where one of their files still has the old
 shape, it reports a migration in `MERGE.md`, with the files it found and what to write (`update.md`, "Resolving a
 migration"). 1.0.0 is a breaking release: updating to it takes the new look, and a project that does not want that look
-stays on 0.44.1. Its six, each listed only for the files it holds for:
+stays on 0.44.1. Its seven, each listed only for the files it holds for:
 
 | Migration | The edit |
 |---|---|
@@ -171,6 +171,7 @@ stays on 0.44.1. Its six, each listed only for the files it holds for:
 | `layout-face-and-ground` | A layout that loads the earlier font files fails the build: load the one face, `Sora-Variable.woff2`, as `--font-face-sans`, and take `themeColor` from `groundOf` |
 | `shell-alerts-in-rail` | Pass `alerts` to `AppShell` beside `tools`. No type check, test or build shows a missing bell: look at a page on a desktop |
 | `page-lead-removed` | A page headed by a sentence draws no line under it: delete the `description` passed beside `name`, the function that worked it out, the import it needed, and `lead` on `LoadingPage`. A workspace's audience sentence is read by nothing any more and may go with it |
+| `record-beside-removed` | `record` takes no `beside`, and its line always ends with the figure: delete the option, and where the line is drawn beside that same figure, write the line in that file |
 
 A project created from Meridian whose layout nobody edited has it replaced, and is not asked for the fourth.
 

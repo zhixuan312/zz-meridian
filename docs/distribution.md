@@ -211,7 +211,7 @@ Forty-three arrived after 0.5.0 and are resolved as the skill's `references/upda
 | `authorized-endpoints` | `app/api/assistant/route.ts`, or an `actions.ts` Server Action file, without a `resolveAccess` call | `cache.md`, "The assistant route": call `resolveAccess()` first and bring `tools.ts` and `respond.ts` over |
 
 1.0.0 is a breaking release: a project that updates takes the new look, and a project that does not want it stays on
-0.44.1. Its six are reported, like every other, only for the files of the team's own that still have the old shape:
+0.44.1. Its seven are reported, like every other, only for the files of the team's own that still have the old shape:
 
 | Id | Reported when a team-owned file still has | What to write instead |
 |----|-------------------------------------------|-----------------------|
@@ -221,6 +221,7 @@ Forty-three arrived after 0.5.0 and are resolved as the skill's `references/upda
 | `layout-face-and-ground` | a layout that loads a font file the update removes, or writes the old grounds as `themeColor` | the one face, `Sora-Variable.woff2`, as `--font-face-sans`, and `groundOf('light')` and `groundOf('dark')` from `src/lib/ground.ts` |
 | `shell-alerts-in-rail` | an `AppShell` handed `tools` and no `alerts` | `alerts={<ShellAlerts alerts={alerts} rail />}` beside `tools`, or the bell is drawn nowhere under a mouse; no check, test or build says so, so look at a page |
 | `page-lead-removed` | a page that imports the page-loading card's lead room, or a loading state that passes `lead` | nothing: delete the `description` passed beside `name`, the function that worked it out, the import and `lead` |
+| `record-beside-removed` | a call of `record` from `src/lib/facts.ts` that passes `beside` | nothing: delete the option; where the line is drawn beside its own figure, write the line in that file |
 
 The consumer smoke (`--update`) updates a project adopted and a project created with each of the newest releases before this one (`--origins`: three in the consumer gate). It resolves the migrations the update reports, as `references/update.md` tells an agent: a created origin, whose files are the template's,
 takes the release's versions of the affected team-owned files (never a test) and the files that arrived with them; an adopted origin,

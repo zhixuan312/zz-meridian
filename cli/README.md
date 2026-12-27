@@ -104,10 +104,10 @@ writes nothing; run it first.
   such as `cache-components-config` or `nav-needs`. `cli/src/migrations.ts` holds every one; resolve them as the skill's
   `references/update.md` says.
 - 1.0.0 is a breaking release: updating to it takes the new look. A project that wants to keep the look it has stays on
-  0.44.1. The update reports up to six migrations, each only for the files of yours it holds for, with what to write
+  0.44.1. The update reports up to seven migrations, each only for the files of yours it holds for, with what to write
   in `MERGE.md`: `button-danger-removed`, `records-skeleton-filters-removed`, `key-value-columns-two-removed`,
-  `layout-face-and-ground`, `shell-alerts-in-rail` (no test shows a missing bell: look at a page on a desktop) and
-  `page-lead-removed`. Your pages are yours: they take the new parts and colours, and keep their own arrangement.
+  `layout-face-and-ground`, `shell-alerts-in-rail` (no test shows a missing bell: look at a page on a desktop),
+  `page-lead-removed` and `record-beside-removed`. Your pages are yours: they take the new parts and colours, and keep their own arrangement.
 - A created project receives no test of Meridian's but `tests/setup.ts`, which is managed; `tests/examples/` is the team's starting point and stays the team's. A test an earlier release shipped is deleted when you left it untouched and staged when you edited it.
 - Everything it did and everything left to do is in `.meridian/update/<version>/MERGE.md`. Resolve the items, then run
   the pinned `npx zz-meridian@<version> update --finalize`; `--resume` continues an interrupted run and `--abort` restores

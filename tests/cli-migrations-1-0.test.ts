@@ -6,8 +6,11 @@ import { RELEASE_MIGRATIONS, releaseMigrations } from '../cli/src/migrations.ts'
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const FIXTURE = path.join(ROOT, 'cli/test/fixture-0.44.1');
-const IDS = ['button-danger-removed', 'records-skeleton-filters-removed', 'key-value-columns-two-removed', 'layout-face-and-ground', 'shell-alerts-in-rail', 'page-lead-removed'];
+const IDS = ['button-danger-removed', 'records-skeleton-filters-removed', 'key-value-columns-two-removed', 'layout-face-and-ground', 'shell-alerts-in-rail', 'page-lead-removed', 'record-beside-removed'];
 const LEAD = 'page-lead-removed';
+const BESIDE = 'record-beside-removed';
+const REVENUE_LOGIC = 'src/logic/revenue-context.ts';
+const USAGE_LOGIC = 'src/logic/usage-parts.ts';
 const HOME_LOADING = 'app/(dashboard)/(home)/loading.tsx';
 const USAGE_PAGE = 'app/(dashboard)/usage/page.tsx';
 const REQUEST = 'src/views/request.tsx';
@@ -40,11 +43,11 @@ function project(change: Change = (_, text) => text): string {
   return root;
 }
 
-/** The six migrations a project gets, each with the paths it names, sorted. */
+/** The seven migrations a project gets, each with the paths it names, sorted. */
 const reported = (root: string, source = '0.44.1', target = '1.0.0') =>
   Object.fromEntries(releaseMigrations(root, source, target).filter((m) => IDS.includes(m.id)).map((m) => [m.id, [...m.paths].sort()]));
 
-/** The edits the six migrations ask for, made on the files of 0.44.1. */
+/** The edits the seven migrations ask for, made on the files of 0.44.1. */
 const edited: Change = (rel, text) => {
   let out = text
     .replace(/variant="danger"/g, 'variant="primary"')
@@ -56,7 +59,9 @@ const edited: Change = (rel, text) => {
     .replace(/\nasync function Lead\([\s\S]*?\n\}\n/, '\n')
     .replace('import { Busy, LeadRoom } from', 'import { Busy } from')
     .replace(/^\s*lead\n/m, '')
-    .replace(' lead meta=', ' meta=');
+    .replace(' lead meta=', ' meta=')
+    // The option `record` lost: the call keeps everything else it passed.
+    .replace(/, beside: true \}/g, ' }');
   if (rel === LAYOUT) {
     out = out
       .replace(/^const sans = .*$/m, "const sans = localFont({ src: '../src/styles/fonts/Sora-Variable.woff2', weight: '100 800', variable: '--font-face-sans', display: 'swap' });")
@@ -71,7 +76,7 @@ const edited: Change = (rel, text) => {
 };
 
 describe('the migrations of 1.0.0', () => {
-  it('are the six the release names, each since 1.0.0 and reported once', () => {
+  it('are the seven the release names, each since 1.0.0 and reported once', () => {
     for (const id of IDS) {
       const m = RELEASE_MIGRATIONS.find((x) => x.id === id);
       expect(m, id).toBeDefined();
@@ -91,6 +96,7 @@ describe('the migrations of 1.0.0', () => {
       'layout-face-and-ground': [LAYOUT],
       'shell-alerts-in-rail': [DASHBOARD],
       [LEAD]: LEAD_FILES,
+      [BESIDE]: [REVENUE_LOGIC, USAGE_LOGIC],
     });
   });
 
@@ -136,6 +142,30 @@ describe('the migrations of 1.0.0', () => {
       ? `${edited(rel, text)}\n// LeadRoom is gone.\nexport const who = workspaces.business.audience;\nconst lead = who.length;\nexport function Other() { return <Standalone lead={lead} />; }\n`
       : edited(rel, text));
     expect(reported(project(namesakes))).toEqual({});
+  });
+
+  it('the option `record` lost is named where a call still passes it, however the call is written, and nowhere else', () => {
+    const only = (kept: string): Change => (rel, text) => (rel === kept ? text : edited(rel, text));
+    expect(reported(project(only(REVENUE_LOGIC)))).toEqual({ [BESIDE]: [REVENUE_LOGIC] });
+    expect(reported(project(only(USAGE_LOGIC)))).toEqual({ [BESIDE]: [USAGE_LOGIC] });
+    // The function under another name, the option in its short form, and the module taken whole.
+    const renamed: Change = (rel, text) => (rel === USAGE_LOGIC ? text.replace('periods, record, type Fact', 'periods, record as highest, type Fact').replace(/\brecord\(/g, 'highest(') : edited(rel, text));
+    expect(reported(project(renamed))).toEqual({ [BESIDE]: [USAGE_LOGIC] });
+    const short: Change = (rel, text) => (rel === USAGE_LOGIC ? `${edited(rel, text)}\nconst beside = true;\nexport const again = record([1, 2], { needs: 1, what: 'day', format: String, beside });\n` : edited(rel, text));
+    expect(reported(project(short))).toEqual({ [BESIDE]: [USAGE_LOGIC] });
+    const whole: Change = (rel, text) => (rel === REQUEST ? `${edited(rel, text)}\nimport * as facts from '@/lib/facts';\nexport const again = facts.record([1, 2], { needs: 1, what: 'day', format: String, beside: true });\n` : edited(rel, text));
+    expect(reported(project(whole))).toEqual({ [BESIDE]: [REQUEST] });
+    // The word in a comment, in the text a call passes, as a name of the file's own, and on a `record` of another
+    // module: none is the option.
+    const namesakes: Change = (rel, text) => {
+      if (rel === USAGE_LOGIC) return `${edited(rel, text)}\n// record(values, { beside: true }) is gone.\nconst beside = true;\nexport const other = { beside, line: record([1, 2], { needs: 1, what: 'figure beside: the card', format: String }) };\n`;
+      if (rel === REQUEST) return `${edited(rel, text)}\nimport { record } from './records';\nexport const kept = record([1, 2], { beside: true });\n`;
+      return edited(rel, text);
+    };
+    expect(reported(project(namesakes))).toEqual({});
+    const m = RELEASE_MIGRATIONS.find((x) => x.id === BESIDE)!;
+    expect(`${m.summary} ${m.instructions}`).toContain('`beside`');
+    expect(m.instructions).toContain('src/lib/facts.ts');
   });
 
   it('the destructive button\'s fill, read by a style of the team\'s own, is named with the button', () => {

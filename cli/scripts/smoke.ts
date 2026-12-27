@@ -215,7 +215,7 @@ const said = (r: Ran) => [r.out, r.err, r.log].join('\n');
  * The migrations `cli/src/migrations.ts` declares since 0.5.0: changes in the team's own files, resolved by editing them.
  * A release that adds a migration adds it here and to `bringReleaseOver`, or the origins before it fail at finalize.
  */
-const RELEASE_IDS = ['verify-modes', 'shell-assistant-promise', 'assistant-available-promise', 'clock-now-required', 'cache-components-config', 'connection-boundaries', 'authorized-read', 'scoped-invalidation', 'live-provider', 'authorized-endpoints', 'share-view-context', 'agent-reads-section', 'assistant-view-tools', 'nav-needs', 'agent-reads-own-group', 'refusal-declared', 'managed-exports-removed', 'view-tool-page-explore', 'agent-does-here-section', 'sample-pages-renamed', 'marker-measured-on-observe', 'view-page-matched-as-next', 'journey-moved', 'today-in-timezone', 'no-data-mark', 'table-grid', 'four-layers', 'direct-query-escape', 'app-description', 'live-stream-shutdown', 'missing-routes', 'use-size-callback-ref', 'self-hosted-fonts', 'nav-item-fields', 'workspace-homes-moved', 'env-reset-before-each', 'computed-series-slot', 'proposal-approve-required', 'open-command-moved', 'kept-file-lacks-export', 'explore-filter-type', 'reported-not-blocking', 'test-t2-gate', 'stage-perf-removed', 'offline-install', 'launch-picture', 'tab-icon-logo', 'button-danger-removed', 'records-skeleton-filters-removed', 'key-value-columns-two-removed', 'layout-face-and-ground', 'shell-alerts-in-rail', 'page-lead-removed'];
+const RELEASE_IDS = ['verify-modes', 'shell-assistant-promise', 'assistant-available-promise', 'clock-now-required', 'cache-components-config', 'connection-boundaries', 'authorized-read', 'scoped-invalidation', 'live-provider', 'authorized-endpoints', 'share-view-context', 'agent-reads-section', 'assistant-view-tools', 'nav-needs', 'agent-reads-own-group', 'refusal-declared', 'managed-exports-removed', 'view-tool-page-explore', 'agent-does-here-section', 'sample-pages-renamed', 'marker-measured-on-observe', 'view-page-matched-as-next', 'journey-moved', 'today-in-timezone', 'no-data-mark', 'table-grid', 'four-layers', 'direct-query-escape', 'app-description', 'live-stream-shutdown', 'missing-routes', 'use-size-callback-ref', 'self-hosted-fonts', 'nav-item-fields', 'workspace-homes-moved', 'env-reset-before-each', 'computed-series-slot', 'proposal-approve-required', 'open-command-moved', 'kept-file-lacks-export', 'explore-filter-type', 'reported-not-blocking', 'test-t2-gate', 'stage-perf-removed', 'offline-install', 'launch-picture', 'tab-icon-logo', 'button-danger-removed', 'records-skeleton-filters-removed', 'key-value-columns-two-removed', 'layout-face-and-ground', 'shell-alerts-in-rail', 'page-lead-removed', 'record-beside-removed'];
 
 /**
  * The migrations a team settles by deciding, with what this smoke decides: it makes no edit for them, so its resolution
@@ -374,9 +374,10 @@ function bringReleaseOver(proj: string, route: string, reported: string[] = [], 
     return;
   }
   // Each file as a project created with this release holds it: the template after `create`'s product pass, which has no
-  // Atlas, no page specifications and no Atlas entries in its nav or its verify config. This is also the edit of the six
-  // 1.0.0 migrations, whose files are under `app/` and `src/views/` (`page-lead-removed`'s are the four pages and their
-  // loading states, `LEAD_FILES`); an adopted fixture holds none of them.
+  // Atlas, no page specifications and no Atlas entries in its nav or its verify config. This is also the edit of the seven
+  // 1.0.0 migrations, whose files are under `app/`, `src/views/` and `src/logic/` (`page-lead-removed`'s are the four
+  // pages and their loading states, `LEAD_FILES`; `record-beside-removed`'s are two modules of the logic); an adopted
+  // fixture holds none of them.
   const created = createdRelease();
   // The template's console, its data seam, the logic its views read (since 0.28.0 a view imports `@/logic/…`, so a view
   // that came over without the logic beside it named an export its project's logic did not have yet) and the assistant's
@@ -698,10 +699,10 @@ function projectState(proj: string) {
 }
 
 /**
- * The migrations of 1.0.0 that hold for an untouched project created on 0.44.1. One of the six, `layout-face-and-ground`,
+ * The migrations of 1.0.0 that hold for an untouched project created on 0.44.1. One of the seven, `layout-face-and-ground`,
  * does not: the update replaces that project's untouched layout, so it is asserted where the team changed the layout.
  */
-const CREATED_HITS = ['button-danger-removed', 'records-skeleton-filters-removed', 'key-value-columns-two-removed', 'shell-alerts-in-rail', 'page-lead-removed'];
+const CREATED_HITS = ['button-danger-removed', 'records-skeleton-filters-removed', 'key-value-columns-two-removed', 'shell-alerts-in-rail', 'page-lead-removed', 'record-beside-removed'];
 
 /** One migration's item in `MERGE.md`, from its heading to the next, or '' when the update did not report it. */
 const migrationSection = (merge: string, id: string) => merge.match(new RegExp(`^### migration:${id}\\n([\\s\\S]*?)(?=\\n### |\\n## |(?![\\s\\S]))`, 'm'))?.[0] ?? '';

@@ -112,7 +112,7 @@ follow steps 1 to 8: the project is already built.
   to resolve every one, and `references/cache.md` and `references/live.md` say what the starters they name must do.
   1.0.0 is a breaking release: a project that updates to it takes the new look, and one that wants to keep the look it
   has stays on 0.44.1. Say so before the real update; `references/existing-project.md` ("What a later update asks")
-  names its six migrations.
+  names its seven migrations.
   When the project is already on the running version, `update` prints `already at <version>; nothing to update`:
   say so in a one-line hand-over and stop. After an update that changed files, it is finished when the project meets
   the standard again (`references/standard.md`): run the loop on what it changed.
