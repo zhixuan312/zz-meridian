@@ -2,6 +2,9 @@
 [data-shell] {
   [data-tile] [data-tile-drawing] [data-stroke] { width: 76%; min-width: 3px; border-radius: min(var(--radius-mark), 999px); }
   [data-tile] [data-tile-drawing] [data-stroke='now'] { background: var(--spark); }
+  /* The first and the last stroke stand on the edges their labels do. */
+  [data-tile] [data-tile-drawing] > :first-child { justify-content: flex-start; }
+  [data-tile] [data-tile-drawing] > :last-child { justify-content: flex-end; }
   /* So are the columns of a chart of a few. */
   [data-column-body] { max-width: 76%; }
   /* A full column is no pen stroke: its end is softened, and never a half circle as wide as it is. */

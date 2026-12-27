@@ -24,11 +24,11 @@
   @media (pointer: fine) and (min-width: 1024px) {
     /* A figure is one line: its name, what is said of it, and the figure at the end. */
     [data-page-width] [data-figure-rows] > .card { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; min-height: 40px; padding: 0; align-items: center; }
-    [data-figure-rows] > .card > :first-child { min-height: 20px; }
-    [data-figure-rows] > .card > :first-child h2 { font-size: var(--text-sm); }
-    [data-figure-rows] [data-tile-line] { grid-column: 2; grid-row: 1; flex-wrap: nowrap; }
+    [data-page-width] [data-figure-rows] > .card > :first-child { min-height: 20px; align-self: center; }
+    [data-page-width] [data-figure-rows] > .card > :first-child h2 { font-size: var(--text-sm); }
+    [data-page-width] [data-figure-rows] [data-tile-line] { grid-column: 2; grid-row: 1; flex-wrap: nowrap; align-self: center; }
     [data-figure-rows] [data-tile-line] [data-note] { -webkit-line-clamp: 1; }
-    [data-figure-rows] [data-figure-box], [data-figure-rows] [data-value] { grid-column: 3; grid-row: 1; }
+    [data-page-width] [data-figure-rows] > .card [data-tile-body] > :first-child { grid-column: 3; grid-row: 1; }
     [data-page-width] [data-figure-rows] > .card [data-value] { font-size: var(--text-sm); line-height: 20px; letter-spacing: var(--track-text); }
     [data-page-width] [data-sentence-rows] > li { min-height: 40px; padding-block: 0; }
     [data-page-width] [data-sentence-rows] > li > .line-clamp-3 { -webkit-line-clamp: 1; }
@@ -46,8 +46,13 @@
   [data-tile] [data-tile-kicker] { color: var(--ink-3); }
   [data-tile] [data-tile-sentence] { font-size: var(--text-sm); line-height: 20px; font-weight: var(--weight-label); }
   [data-tile] [data-tile-facts] { margin-top: 0; padding-top: 4px; color: var(--ink-2); }
-  [data-tile] [data-tile-drawing] { height: 160px; margin-inline: 20px; color: var(--accent); }
+  [data-tile] [data-tile-drawing] { flex: none; height: 160px; margin-inline: 20px; color: var(--accent); }
   [data-tile] [data-tile-axis] { color: var(--ink-3); }
   [data-tile] [data-tile-legend] { margin-top: 0; padding-bottom: 12px; color: var(--ink-3); }
-  [data-tile] [data-tile-legend] > :first-child { background: var(--accent); }
+  [data-tile]:has([data-trend-line]) [data-tile-legend] > :first-child { background: var(--accent); }
+  /* The first and the last stroke stand on the edges their labels do. */
+  [data-tile] [data-tile-drawing] > :first-child { justify-content: flex-start; }
+  [data-tile] [data-tile-drawing] > :last-child { justify-content: flex-end; }
+  /* A thin stroke in so wide a drawing reads as a fence: here it is a slim column. */
+  [data-tile] [data-tile-drawing] [data-stroke] { width: 40%; min-width: 3px; }
 }

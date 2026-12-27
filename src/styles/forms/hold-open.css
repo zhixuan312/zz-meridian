@@ -19,7 +19,7 @@
   [data-figure-rows] { border-top: 1px solid var(--line); }
   [data-page-width] [data-figure-rows] > .card { padding: 18px var(--card-pad) 20px; box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line); }
   [data-figure-rows] [data-value] { margin-top: 6px; }
-  /* The leading figure stands on the page itself, over its days, which run from edge to edge. */
+  /* The leading figure stands on the page itself, over its days, which start and end where their labels do. */
   [data-page-width] [data-tile] { --on-tile: var(--ink); padding: 40px 0 0; border-radius: 0; background: none; box-shadow: none; outline: 0; color: var(--ink); }
   @media not ((pointer: fine) and (min-width: 1024px)) { [data-page-width] [data-tile] { padding-top: 12px; } }
   [data-tile] [data-tile-grid] { display: flex; flex-direction: column; gap: 28px; min-height: 0; }
@@ -33,9 +33,13 @@
   [data-tile] [data-tile-sentence] { max-width: 28em; font-size: 22px; line-height: 30px; font-weight: var(--weight-regular); color: var(--ink-2); text-wrap: pretty; }
   [data-tile] [data-tile-facts] { margin-top: 0; padding-top: 16px; color: var(--ink-2); }
   [data-tile] [data-tile-facts] dd { color: var(--ink); }
-  [data-tile] [data-tile-drawing] { height: 176px; color: var(--accent); }
-  [data-tile] [data-tile-drawing]:not(:has([data-trend-line])) { padding-inline: var(--gutter); }
+  [data-tile] [data-tile-drawing] { flex: none; height: 176px; margin-inline: var(--gutter); color: var(--accent); }
   [data-tile] [data-tile-axis] { color: var(--ink-3); }
   [data-tile] [data-tile-legend] { margin-top: 4px; padding-bottom: 16px; color: var(--ink-3); }
-  [data-tile] [data-tile-legend] > :first-child { background: var(--accent); }
+  [data-tile]:has([data-trend-line]) [data-tile-legend] > :first-child { background: var(--accent); }
+  /* The first and the last stroke stand on the edges their labels do. */
+  [data-tile] [data-tile-drawing] > :first-child { justify-content: flex-start; }
+  [data-tile] [data-tile-drawing] > :last-child { justify-content: flex-end; }
+  /* A thin stroke in so wide a drawing reads as a fence: here it is a slim column. */
+  [data-tile] [data-tile-drawing] [data-stroke] { width: 40%; min-width: 3px; }
 }

@@ -7,7 +7,8 @@
   & > aside[aria-label='Primary'] { background: var(--surface); }
   & > aside[aria-label='Primary'] { border-color: transparent; }
   [data-page-width] { --stack-gap: 12px; --paper: var(--surface); }
-  @media (min-width: 744px) { [data-page-width] { --gutter: 16px; --card-pad: 28px; } [data-page-width='data'] { max-width: none; } }
+  /* One left edge: the sign, the page's name, the leading figure and the name of every part start on the same line. */
+  @media (min-width: 744px) { [data-page-width] { --gutter: 16px; --card-pad: 28px; } [data-page-width='data'] { max-width: none; } header#content, [data-scroll-region] > .sticky, [data-top-bar] { --gutter: 44px; } }
   [data-page-width] :is(:is([data-stack], [data-split]) > .card, [data-lead]) { --surface: var(--surface-sunk); border: 0; border-radius: var(--band-radius); background: var(--surface); box-shadow: none; }
   [data-page-width] .btn-secondary { background: var(--paper); }
   [data-page-width] [data-split='tiles'] { border: 0; border-radius: var(--band-radius); background: var(--surface-sunk); box-shadow: none; }
@@ -25,20 +26,21 @@
     --surface-sunk: var(--on-tile); --paper: var(--on-tile); --line: color-mix(in srgb, var(--tile) 26%, transparent); --ink: var(--tile); --ink-2: var(--tile); --ink-3: var(--tile);
     --warning-ink: var(--tile); --positive-ink: var(--tile); --critical-ink: var(--tile); color: var(--tile);
   }
+  [data-page-width] [data-split] > .card:has([data-figure-rows]) + .card:has([data-figure-rows]) { box-shadow: inset 0 0 0 1px var(--line); }
   /* Its cells are its own paper with an edge, so their words read exactly as the pair does. */
   [data-page-width] [data-split] > .card:has([data-figure-rows]) + .card:has([data-figure-rows]) [data-figure-rows] > .card { box-shadow: inset 0 0 0 1px var(--line); }
   [data-page-width] [data-sentence-rows] { display: grid; gap: 8px; }
   @media (min-width: 1024px) { [data-page-width] [data-sentence-rows] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   [data-page-width] [data-sentence-rows] > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
-  [data-page-width] [data-sentence-rows] > li { border: 0; border-radius: var(--radius-card); background: var(--paper); padding: 8px 20px; font-weight: var(--weight-label); }
+  [data-page-width] [data-sentence-rows] > li { border: 0; border-radius: var(--radius-card); background: var(--paper); padding: 8px 20px; font-weight: var(--weight-label); --text-sm: calc(13px + 2px * var(--room)); }
   /* The leading figure. */
-  [data-page-width] [data-tile] { padding: 32px 36px; border-radius: var(--band-radius); box-shadow: none; }
+  [data-page-width] [data-tile] { padding: 32px var(--card-pad); border-radius: var(--band-radius); box-shadow: none; }
   [data-tile] [data-tile-grid] { column-gap: 40px; }
   [data-tile] [data-tile-kicker] { font-size: var(--text-base); line-height: 20px; font-weight: var(--weight-label); }
   [data-tile] [data-tile-sentence] { font-size: 22px; line-height: 26px; font-weight: var(--weight-card); letter-spacing: -0.02em; text-wrap: balance; }
   [data-tile] [data-tile-drawing] { flex: 1; min-height: 160px; height: auto; }
   [data-tile] [data-tile-scale] { justify-content: stretch; }
   /* On the bar, the place in view is a pill of the pair. */
-  [data-top-place]:is([aria-current='page'], [data-holds]) { height: 40px; padding-inline: 16px; border-radius: var(--radius-pill); background: var(--on-tile); color: var(--tile); }
+  [data-top-place]:is([aria-current='page'], [data-holds]) { height: 40px; padding-inline: 16px; border-radius: var(--radius-md); background: var(--on-tile); color: var(--tile); }
   [data-top-place]:is([aria-current='page'], [data-holds])::after { display: none; }
 }

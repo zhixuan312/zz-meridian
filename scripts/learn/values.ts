@@ -229,16 +229,20 @@ function hueFrom(sources: Source[], of: Of, out: Record<string, Value>, ask: Ask
   const roles = Object.keys(WEIGHT) as Role[];
   const strong = (c: Colour) => lch(c.value).C > 0.08;
   const named = sources.flatMap((s) => s.e.declared.filter((d) => /brand|primary|accent/i.test(d.name) && /^#[0-9a-f]{6}$/i.test(d.value) && lch(d.value).C > 0.08));
-  const weigh = (c: Colour) => WEIGHT[c.role!]! * Math.min(1, lch(c.value).C / 0.15) * (1 + Math.log10(Math.max(1, c.count))) * (named.some((d) => apart(d.value, c.value) < 1.5) ? 2 : 1);
+  const weigh = (c: Colour) => c.role === 'section' || c.role === 'card' ? 4 + Math.min(4, (c.area ?? 0) * 20) : WEIGHT[c.role!]! * Math.min(1, lch(c.value).C / 0.15) * (1 + Math.log10(Math.max(1, c.count))) * (named.some((d) => apart(d.value, c.value) < 1.5) ? 2 : 1);
+  // A large field of colour is the brand's as surely as a mark is, whatever is written on it.
+  const field = (c: Colour) => c.paint === 'fill' && (c.role === 'section' || c.role === 'card') && (c.area ?? 0) >= 0.02;
   for (const s of sources) {
-    const all = [...of(s, roles, ['fill', 'words', 'line']), ...of(s, ['main-button', 'input'], ['line'], 'focus')].filter(strong);
+    const spent = [...of(s, roles, ['fill', 'words', 'line']), ...of(s, ['section', 'card'], ['fill']).filter(field)].filter(strong);
+    // A focus ring may be the browser's own blue or a kit's: it speaks for the brand only where the brand spends its hue elsewhere too.
+    const all = [...spent, ...of(s, ['main-button', 'input'], ['line'], 'focus').filter((c) => strong(c) && spent.some((x) => turn(lch(x.value).h, lch(c.value).h) < 16))];
     // One hue is one candidate, whatever its shades: words on a dark ground are a paler shade of the brand's colour.
     const hues: { weight: number; of: Colour[] }[] = [];
     for (const c of [...all].sort((a, b) => weigh(b) - weigh(a) || a.value.localeCompare(b.value))) { const at = hues.find((g) => turn(lch(g.of[0]!.value).h, lch(c.value).h) < 16); if (at) { at.weight += weigh(c); at.of.push(c); } else hues.push({ weight: weigh(c), of: [c] }); }
     hues.sort((a, b) => b.weight - a.weight);
     if (!hues[0]) continue;
     const marks = hues[0].of.filter((c) => c.paint !== 'words' && !(c.role === 'tag' && lch(c.value).C < 0.1)), best = marks[0] ?? hues[0].of[0]!, name = named.find((d) => apart(d.value, best.value) < 1.5);
-    out.accent = valueOf(best, `the main button has no hue; this is the strongest one the brand spends on its ${best.state === 'focus' ? 'focus rings' : `${best.role}s`}${name ? `, named "${plain(name.name, 40)}"` : ''}`);
+    out.accent = valueOf(best, `the main button has no hue; this is the strongest one the brand spends on its ${best.role === 'section' || best.role === 'card' ? 'largest fields' : `${best.role}s`}${name ? `, named "${plain(name.name, 40)}"` : ''}`);
     // A line drawn with some transparency is a digit off the colour the brand names.
     if (name && name.value.toUpperCase() !== best.value) { out.accent.value = name.value.toUpperCase(); out.accent.from = 'read'; }
     const words = hues[0].of.find((c) => c.paint === 'words' && Math.abs(lch(c.value).L - lch(best.value).L) > 0.08);

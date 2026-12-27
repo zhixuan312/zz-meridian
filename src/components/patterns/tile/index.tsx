@@ -55,7 +55,8 @@ function TrendLine({ values, top, running }: { values: (number | null)[]; top: n
       ))}
       {running && values.length > 1 && values.at(-2) != null ? (() => {
         const x = 100 - step, y = at(values.at(-2)!), end = at(values.at(-1) ?? 0), m = n(100 - step / 2);
-        return <path d={`M${n(x)} ${n(y)}C${m} ${n(y)} ${m} ${n(end)} 100 ${n(end)}`} fill="none" stroke="currentColor" strokeWidth={2} strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />;
+        const d = `M${n(x)} ${n(y)}C${m} ${n(y)} ${m} ${n(end)} 100 ${n(end)}`;
+        return <><path d={`${d}V100H${n(x)}Z`} fill={`url(#${id})`} /><path d={d} fill="none" stroke="currentColor" strokeWidth={2} strokeDasharray="3 4" vectorEffect="non-scaling-stroke" /></>;
       })() : null}
     </svg>
   );

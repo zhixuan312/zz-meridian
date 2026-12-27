@@ -98,6 +98,19 @@ describe('a brand that was learned before a page was read this way', () => {
   });
 });
 
+describe('the hue of a brand whose button has none', () => {
+  const seenIn = (value: string, over: object) => ({ value, paint: 'fill' as const, area: 0.01, role: 'main-button' as const, on: '#FFFFFF', count: 1, seen, ...over });
+  const black = (...more: Evidence['colours']): Evidence => ({ ...site('light', { title: 60 }), colours: [seenIn('#000000', {}), ...more] });
+  it('is that of its largest field, over a yellow it set one title in', () => {
+    const { light } = wordsOf(black(seenIn('#C7B9FF', { role: 'section', area: 0.19 }), seenIn('#FECC1D', { paint: 'words', role: 'heading', area: 0.0007, count: 35, on: '#000000' }))).system;
+    expect(light.accent).toMatchObject({ stated: '#C7B9FF', why: expect.stringMatching(/largest fields/) });
+  });
+  it('is no focus ring the brand spends nowhere else: that may be the browser’s own blue', () => {
+    expect(wordsOf(black(seenIn('#005FCC', { paint: 'line', area: null, state: 'focus' }))).system.light.accent!.value).toBe('#000000');
+    expect(wordsOf(black(seenIn('#5E69D1', { paint: 'line', area: null, state: 'focus' }), seenIn('#6873D8', { role: 'tag', count: 3 }))).system.light.accent!.value).toMatch(/^#[56]/);
+  });
+});
+
 describe('what a second look at Wise found', () => {
   it('a bright pale button outranks a dark one no larger', () => {
     const press = (y: number, fill: RawBox['fill']) => { const b = box([100, y, 160, 48], { tag: 'button', fill, corner: 24 }); b.ctl = b.i; return b; };

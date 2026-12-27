@@ -19,6 +19,7 @@ A learned brand now changes how a page is put together, not only its colours. Tw
 
 ### Fixed
 
+- A brand whose button is black takes its accent from its largest field of colour, and no longer from a focus ring that may be the browser's own blue or from one yellow title.
 - `learn` no longer ranks a bright, pale button (a light green on white) under a darker one of a page further in.
 - In a dark theme a quiet bar that was too close to its track is moved away from the paper, and no longer into it.
 - A page that had drawn no words when it was read is left out, so the page `learn show` draws holds no blank picture.

@@ -6,11 +6,20 @@
   [data-tile] :is([data-tile-grid], [data-tile-grid] > :first-child) { margin-left: -10px; padding-left: 10px; }
   [data-tile] [data-tile-grid] > :first-child { container-type: inline-size; }
   [data-tile] .t-hero { font-size: clamp(40px, 100cqi / (var(--figure-chars, 5) * var(--face-width) * 0.66), 200px); line-height: 0.86; margin-block: 0.12em 0.14em; margin-left: -0.045em; letter-spacing: calc(-0.05em + var(--track-figure)); }
+  /* Beside so tall a figure the days take the height there is, where nothing else has said how high they stand. */
+  :where([data-tile] [data-tile-drawing]) { flex: 1; height: auto; min-height: 96px; }
+  :where([data-tile] [data-tile-scale]) { justify-content: stretch; }
   @media (pointer: fine) and (min-width: 1024px) {
     & { --text-page: 40px; }
     .t-hero { font-size: 88px; line-height: 84px; letter-spacing: calc(-0.05em + var(--track-figure)); }
     .t-page { line-height: 44px; letter-spacing: calc(-0.035em + var(--track-title)); }
     .t-card { font-size: 26px; line-height: 30px; letter-spacing: calc(-0.03em + var(--track-title)); }
-    .t-figure[data-fit], .t-figure, [data-page-width] [data-figure-rows] [data-value], [data-page-width] [data-split='tiles'] > .card .t-figure[data-fit] { font-size: 48px; line-height: 48px; letter-spacing: calc(-0.045em + var(--track-figure)); }
+    /* In a card's rows the figure stands between its name and its line, level with the two. */
+    [data-figure-rows] > .card { align-items: center; }
+    [data-figure-rows] > .card [data-tile-body] > :first-child { grid-column: 2; grid-row: 1 / span 2; }
+    [data-figure-rows] > .card > :first-child { align-self: end; }
+    [data-figure-rows] [data-tile-line] { grid-column: 1; align-self: start; }
+    [data-page-width] [data-figure-rows] [data-value] { font-size: var(--loud-figure, 36px); line-height: var(--loud-figure, 40px); letter-spacing: calc(-0.04em + var(--track-figure)); }
+    .t-figure[data-fit], .t-figure, [data-page-width] [data-split='tiles'] > .card .t-figure[data-fit] { font-size: 48px; line-height: 48px; letter-spacing: calc(-0.045em + var(--track-figure)); }
   }
 }
