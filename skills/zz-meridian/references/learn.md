@@ -34,7 +34,9 @@ npx zz-meridian@latest learn <address or file> [more addresses or files] --out <
 It takes under a minute for an address, needs Chrome for one, and writes `brand.json` (every value, its source and the
 reason), `evidence/` (pictures of what it read, and `brand.html`, the page of step 5) and the outline of `BRAND.md`. It takes no logo and no font from a site.
 A typeface that is itself open is fetched from where it is published, with its licence; another gets the open face nearest to it.
-Give `--logo` and `--font` only for files the person may use.
+Give `--logo` and `--font` only for files the person may use. When the brand is the person's own, that includes the logo and
+the typeface it publishes for itself (a press kit, a brand page, its own package): fetch those and say where they came from.
+For anybody else's brand, use neither without their word.
 
 ## 3. Look, and settle what it could not
 
@@ -47,7 +49,8 @@ again what would not read.
 | Ask of the brand's own pages | Names |
 |---|---|
 | Is the typeface right: round or neutral, narrow or wide, and as dark as theirs? | `face`, `weight-*` |
-| What is its main colour spent on? Usually an action and the data, rarely a large block | `pigment`, `accent`, `tile`, `tile-mark` |
+| What is its main colour spent on? Usually an action, rarely a large block | `pigment`, `tile`, `tile-mark` |
+| Is its data another colour than its button? `accent` draws the lit bar and line of a chart, the chosen tab's line, a ticked box and the focus ring; it is the main colour until you say otherwise | `accent`, `series-1`, `spark` |
 | How large are its words and controls: a control of 48px, 40 or 32? | `density` |
 | What is a link drawn in: the brand's colour, a blue of its own, the ink? | `link`, `link-hover` |
 | What does the second button look like: ink, or the brand's colour in outline? | `on-button`, `button-line` |
@@ -59,6 +62,16 @@ again what would not read.
 | Does it lie on pale panels of its own? Then its Tile is one, and its charts and people take that hue | `tile`, `chart-neutral`, `avatar-*` |
 | Does anything glow, or cast a shade? | `glow`, `shade` |
 | In a red, amber or green brand, can "wrong" still be told from the brand? | `critical`, `warning`, `positive`, `info` |
+
+A name of form takes one of these words: `tag` is `quiet` (a dot and a word), `marked` (a tag only where something needs a
+look), `filled` or `outlined`; `shade` is `none`, `soft` or `lifted`; `glow` is `lit` or `flat`; `rules` is `lines` or
+`room`; `density` is `compact`, `comfortable` or `roomy`.
+
+A picture gives colours and their shares, never what each is for: its JSON in `evidence/` lists every one, so match a part
+you see to the nearest value there and never guess a hex by eye. Give a list and a record of the product as pictures too,
+since a table's head and a state are seen nowhere else.
+
+An icon (`--icon`) brings its own ground, drawn to the edge. A mark on nothing loses its dark parts on a dark page.
 
 A theme the brand does not have is made for it and marked `derived`: a dashboard needs both. Look at it as closely.
 
@@ -83,8 +96,10 @@ away, correct it in step 3, and look again.
 
 Then have it judged by somebody who has not seen your reasoning. When you can start another agent, give it only the
 pictures, the brand's real pages and Meridian's worn ones, and ask: "Would you accept this as this company's own product?
-Score it from 1 to 10 and say what cost each point." Below 8, correct what a value can correct and ask a fresh one. Layout
-is not a value: record that remark and leave it. With no other agent, answer the question yourself from the pictures
+Score it from 1 to 10 and say what cost each point." Ask for what is the arrangement of the page apart from the rest: it is
+Meridian's and no value changes it. Below 8, correct what a value can correct and ask a fresh one, three rounds at most.
+When what is left is nothing a value can draw (a button with a raised edge, a paid typeface nobody gave), stop there: keep
+the brand, and put the score and each of those remarks in `BRAND.md` and in the hand-over. With no other agent, answer the question yourself from the pictures
 alone, last thing, and say in the hand-over that nobody else has judged it.
 
 ## 6. Keep it

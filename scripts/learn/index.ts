@@ -181,7 +181,9 @@ export async function main(args: string[]): Promise<number> {
 
   // Everything that was given is checked before anything is read, and everything is read before anything is written.
   const before = readBefore(folder), byRef = new Map([...before].map(([stem, k]) => [k.evidence.source.ref, stem]));
-  const taken = new Set(before.keys()), jobs = [...(o.product ?? []).map((p) => jobOf(p, 'product', taken)), ...positionals.map((p) => jobOf(p, null, taken))];
+  // What is named as the product is read once, as that, wherever else it is named.
+  const bare = (p: string) => p.replace(/\/$/, ''), products = new Set((o.product ?? []).map(bare));
+  const taken = new Set(before.keys()), jobs = [...(o.product ?? []).map((p) => jobOf(p, 'product', taken)), ...positionals.filter((p) => !products.has(bare(p))).map((p) => jobOf(p, null, taken))];
   // The same source read again takes the place of its earlier reading.
   for (const j of jobs) { const u = j.what === 'site' ? new URL(j.ref) : null, stem = byRef.get(u ? u.origin + u.pathname : path.basename(j.ref)); if (stem) j.stem = stem; }
   if (!jobs.length && !before.size) throw new Stop(`name an address or a file to read: ${said} <address or file>... --out <folder>`);

@@ -66,7 +66,9 @@ export function readView(view: View): ReadView {
     const h = c.r[3], w = c.r[2];
     if (c.tag === 'input' && !/^(submit|button|reset)$/.test(c.type)) { kind.set(ctl, 'plain'); continue; }
     if (h < 22 || h > 84 || w < 24 || w > Math.max(520, W * 0.36)) { if (h <= 84) kind.set(ctl, 'plain'); continue; }
-    const body = group.find((b) => ((b.fill && (painted.get(b.i)?.value ?? null)) || b.stops.length) && covers(b, c)) ?? group.find((b) => b.line && b.line.sides >= 3 && covers(b, c));
+    // A raised button is two boxes, one over the other: its colour is the one that is seen, and the lower one is its edge.
+    const filled = group.filter((b) => ((b.fill && (painted.get(b.i)?.value ?? null)) || b.stops.length) && covers(b, c)), under = filled[0];
+    const body = (under && !under.stops.length ? filled.slice(1).findLast((b) => !b.stops.length && (painted.get(b.i)?.area ?? 0) > (painted.get(under.i)?.area ?? 0)) : undefined) ?? under ?? group.find((b) => b.line && b.line.sides >= 3 && covers(b, c));
     const n = letters.get(ctl) ?? 0;
     const square = !n || w < h * 1.25;
     if (!body || n > 48) { kind.set(ctl, 'plain'); continue; }

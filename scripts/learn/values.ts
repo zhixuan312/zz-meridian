@@ -7,7 +7,7 @@
  * things, or says a colour and not its part, is set to null and listed with what was seen, for somebody to choose.
  */
 import type { Density, Colour, Evidence, Role, Theme } from './evidence.ts';
-import { cleanName } from './evidence.ts';
+import { cleanName, today } from './evidence.ts';
 import { STAND_INS, chooseFace, drawnAs, drawnUnder, type Chosen } from './faces.ts';
 import type { OpenFace } from './open-face.ts';
 import { fill, isGrey, isRed } from './rules.ts';
@@ -35,6 +35,8 @@ export type Open = { theme: Theme | 'both'; name: string; unset: boolean; why: s
 const RANK: Record<Kind, number> = { guide: 3, product: 2, marketing: 1 };
 /** An address that holds one of these shows the product at work, not a campaign. */
 const PRODUCT = /dashboard|console|storybook|admin|template|\/\/(?:app|my|portal)\.|\/(?:app|portal)(?:\/|$)/i;
+/** A page to sign in on is one box on a wide ground: its corner, its shade and its labels are that box's, and no card's. */
+const SIGN_IN = /\/(?:log-?in|sign-?in|sign-?up|register|auth|sso)(?:[/?#.]|$)/i;
 const kindOf = (e: Evidence): Kind => (e.source.kind !== 'site' ? 'guide' : PRODUCT.test(e.source.ref) ? 'product' : 'marketing');
 /** What was read off a part belongs to its fill: where that is said to be another colour, these go with it. */
 const BESIDE: Record<string, string[]> = {
@@ -85,7 +87,7 @@ export function valuesFrom(given: (Evidence | Weighed)[], said: Said = {}, list:
   const seen = themes.filter((t) => sources.some(({ e }) => e.themes[t])), pictured = themes.filter((t) => sources.some(({ e }) => e.colours[0]?.seen.theme === t)), shown = seen.length ? seen : pictured.length ? pictured : themes.filter((t) => said[t]?.ground);
   const system: BrandSystem = {
     version: 1, names: list.version, brand: plain(said.brand ?? '', 80),
-    source: [...(Object.keys(said).some((k) => !['brand', 'default', 'kept', 'found'].includes(k)) ? [{ kind: 'words' as const, ref: 'what the person said', read: sources[0]?.e.source.read ?? new Date().toISOString().slice(0, 10) }] : []), ...given.map((g) => ('evidence' in g ? g.evidence : g).source).map((s) => ({ kind: s.kind, ref: plain(s.ref, 200), read: s.read }))],
+    source: [...(Object.keys(said).some((k) => !['brand', 'default', 'kept', 'found'].includes(k)) ? [{ kind: 'words' as const, ref: 'what the person said', read: sources[0]?.e.source.read ?? today() }] : []), ...given.map((g) => ('evidence' in g ? g.evidence : g).source).map((s) => ({ kind: s.kind, ref: plain(s.ref, 200), read: s.read }))],
     themes: { default: said.default ?? (shown.length === 1 ? shown[0]! : 'light'), shown: shown.length ? [...shown] : ['light'] },
     light: {}, dark: {}, both: {}, face: { name: 'Inter', from: 'derived', why: 'no typeface was seen: Inter is the plainest sans we hold', standIn: 'Inter' }, assets: said.assets ?? {},
   };
@@ -306,8 +308,9 @@ function chartFrom(sources: Source[], of: Of, out: Record<string, Value>): void 
 /** Round, for a control of any height the engine draws. */
 export const ROUND = 999;
 function formsFrom(sources: Source[], system: BrandSystem, open: Open[], found: OpenFace | null, own?: BrandSystem['face']['files']): void {
-  const out = system.both;
-  const first = <T>(ask: (s: Source) => T | null | undefined): T | null => { for (const s of sources) { const a = ask(s); if (a) return a; } return null; };
+  const out = system.both, door = (s: Source) => SIGN_IN.test(s.e.source.ref);
+  const first = <T>(ask: (s: Source) => T | null | undefined, of = sources): T | null => { for (const s of of) { const a = ask(s); if (a) return a; } return null; };
+  const cards = [...sources.filter((s) => !door(s)), ...sources.filter(door)];
   type Found = { value: string | number; seen: Colour['seen']; why: string };
   const put = (name: string, found: Found | null) => { if (!found) return; const seen = seenOf(found); out[name] = { value: found.value, from: seen ? 'measured' : 'read', why: plain(found.why), ...(seen ? { seen } : {}) }; };
   const corner = (role: Role, most: number) => first((s): Found | null => {
@@ -316,7 +319,7 @@ function formsFrom(sources: Source[], system: BrandSystem, open: Open[], found: 
     const total = all.reduce((n, c) => n + c.count, 0), cut = all.filter((c) => c.px > 0), some = cut.reduce((n, c) => n + c.count, 0) >= total * 0.4 ? cut : all;
     const best = [...some].sort((a, b) => b.count - a.count || a.px - b.px)[0];
     return best ? { value: best.round && role !== 'card' ? ROUND : Math.min(most, Math.round(best.px)), seen: best.seen, why: `${best.count} of ${total} ${role === 'main-button' ? 'main buttons' : `${role}s`} have it${best.round ? ', fully round' : ''}` } : null;
-  });
+  }, role === 'card' || role === 'tag' ? cards : sources);
   put('radius-control', corner('main-button', 40) ?? corner('input', 40)); put('radius-field', corner('input', 40)); put('radius-card', corner('card', 20)); put('radius-tag', corner('tag', 40));
 
   const face = leading(sources, found);
@@ -350,13 +353,13 @@ function formsFrom(sources: Source[], system: BrandSystem, open: Open[], found: 
     const cards = s.e.corners.filter((c) => c.role === 'card').reduce((n, c) => n + c.count, 0), cast = s.e.shadows.filter((x) => x.role === 'card' && !/inset/.test(x.value) && !/ 0px 0px 0px [\d.]+px$/.test(x.value)), n = cast.reduce((a, x) => a + x.count, 0);
     if (!cards) return null;
     return n >= cards * 0.3 ? { value: 'lifted', seen: cast[0]!.seen, why: `${n} of ${cards} cards cast a shade` } : { value: 'none', seen: s.e.corners.find((c) => c.role === 'card')!.seen, why: `${n} of ${cards} cards cast a shade: a line parts them from the ground` };
-  }));
-  const tags = first((s) => { const mine = s.e.colours.filter((c) => c.role === 'tag' && !c.state); return mine.length ? { s, fills: mine.filter((c) => c.paint === 'fill'), lines: mine.filter((c) => c.paint === 'line') } : null; });
+  }, cards));
+  const tags = first((s) => { const mine = s.e.colours.filter((c) => c.role === 'tag' && !c.state); return mine.length ? { s, fills: mine.filter((c) => c.paint === 'fill'), lines: mine.filter((c) => c.paint === 'line') } : null; }, cards);
   if (tags) {
     const n = (l: Colour[]) => l.reduce((a, c) => a + c.count, 0), pale = tags.fills.filter((c) => lch(c.value).C > 0.008 && !(system[c.seen.theme].pigment?.value && apart(c.value, String(system[c.seen.theme].pigment!.value)) < 4));
     const some = tags.lines[0] ?? pale[0], hues = new Set(tags.s.e.colours.filter((c) => c.role === 'tag' && c.paint === 'words' && lch(c.value).C > 0.09).map((c) => Math.round(lch(c.value).h / 45)));
     // On a campaign's page one coloured label is a label; tags of two hues are states.
-    if (some && (tags.s.as !== 'marketing' || hues.size > 1)) put('tag', n(tags.lines) >= n(tags.fills) * 0.6 && tags.lines.length ? { value: 'outlined', seen: tags.lines[0]!.seen, why: `${n(tags.lines)} tags have an edge and ${n(tags.fills)} a fill` } : { value: 'filled', seen: some.seen, why: `${n(tags.fills)} tags have a fill and ${n(tags.lines)} an edge` });
+    if (some && ((tags.s.as !== 'marketing' && !door(tags.s)) || hues.size > 1)) put('tag', n(tags.lines) >= n(tags.fills) * 0.6 && tags.lines.length ? { value: 'outlined', seen: tags.lines[0]!.seen, why: `${n(tags.lines)} tags have an edge and ${n(tags.fills)} a fill` } : { value: 'filled', seen: some.seen, why: `${n(tags.fills)} tags have a fill and ${n(tags.lines)} an edge` });
     else if (some) open.push({ theme: 'both', name: 'tag', unset: false, why: "The page shows a label or two and no states: look at the brand's product for how a state is drawn.", candidates: [['filled', 'a word on a pale fill'], ['outlined', 'a word with an edge in its own hue'], ['quiet', 'a dot and a word, and a tag only where one is needed']].map(([value, note]) => ({ value: value!, note: note!, ...(seenOf(some) ? { seen: { file: some.seen.file! } } : {}) })) });
   }
   // How large things are: by the height of its controls, which every page shows, and of its rows, where a table is seen.

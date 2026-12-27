@@ -107,8 +107,10 @@ const bundled = (name: string) => /^__|_[0-9a-f]{6}$|Fallback/i.test(name);
 const squash = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
 export function faceOf(use: FaceUse, m: Measured | null): Face {
-  const first = use.raw.stack.find((n) => !GENERIC.test(n)) ?? use.raw.stack[0] ?? '';
   const drawn = m?.drawn ?? null;
+  // A list may begin with a face that holds a few signs (flags, emoji): the page's own face that drew the words is the brand's.
+  const drew = drawn && !m!.system ? use.raw.stack.find((n) => !GENERIC.test(n) && squash(n) && squash(drawn).startsWith(squash(n))) : undefined;
+  const first = drew ?? use.raw.stack.find((n) => !GENERIC.test(n)) ?? use.raw.stack[0] ?? '';
   // A face installed here under the name asked for is as good as the page's own; anything else stood in for it.
   const loaded = Boolean(m) && (!m!.system || drawn === null || (drawn !== null && squash(drawn).startsWith(squash(first).slice(0, 5)) && squash(first).length > 0) || GENERIC.test(first));
   const name = bundled(first) && drawn && !m!.system ? drawn : cleanName(first);

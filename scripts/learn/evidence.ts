@@ -93,9 +93,13 @@ export type ReadOptions = { out: string; name?: string; binary?: string; limit?:
 /** The reader will not go on: a refused address, a browser with no sandbox. Everything less is a note. */
 export class ReadStop extends Error {}
 
+/** The day it is where the brand is learned, as a dated record is written. */
+export function today(now = new Date()): string {
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+}
 export function emptyEvidence(kind: Evidence['source']['kind'], ref: string): Evidence {
   return {
-    source: { kind, ref, read: new Date().toISOString().slice(0, 10) },
+    source: { kind, ref, read: today() },
     pictures: [], themes: {}, colours: [], faces: [], corners: [], lines: [], shadows: [], density: [], declared: [], logos: [], notes: [],
   };
 }

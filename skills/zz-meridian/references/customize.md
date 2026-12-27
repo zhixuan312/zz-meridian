@@ -146,7 +146,9 @@ to all of this.
   `all` holding that one navigation, the address as `path` and the person as `user`. Copy the shape of `WorkspaceBar`
   in `optional:src/views/workspace-chrome.tsx` before you delete it: what reads the address waits in a `Suspense` of its own.
 - Delete `optional:src/views/workspace-chrome.tsx`, `optional:src/views/workspaces.ts` and `optional:journeys/workspaces.ts`
-  (its entry in `browserChecks` in `scripts/verify.config.ts` goes with it).
+  (its entry in `browserChecks` in `scripts/verify.config.ts` goes with it). The four `optional:journeys/offline-*.ts` walk
+  the sample's Home, Members and Settings: point them at pages of yours, or delete those whose pages you do not have, each
+  with its entry.
 - In `optional:src/views/no-access.tsx` the refusal page's way out reads `navOf` and `workspaces.main`: make it the first
   destination of `nav` the person may open, or `/`.
 - In `optional:app/(dashboard)/error.tsx` the second way out is a nav item of the sample's (`/services`): point it at one

@@ -298,8 +298,11 @@
     border: var(--tag-line) solid color-mix(in srgb, currentColor 32%, transparent); border-radius: calc(var(--radius-tag) * (1 - var(--tag-quiet)));
     background: color-mix(in srgb, transparent calc(100% * var(--tag-quiet)), var(--fill-track));
   }
+  /* On a line of small text, as in a phone's bar, it is as high as the line. */
+  .tag-word[data-line] { min-height: 0; line-height: 14px; }
   .tag-word[data-tone='well'] { color: color-mix(in srgb, currentColor calc(100% * var(--tag-quiet)), var(--positive-ink)); }
   .tag-word:is([data-tone='well'], [data-tone='positive']) { background: color-mix(in srgb, transparent calc(100% * var(--tag-quiet)), var(--positive-tint)); }
+  .tag-word[data-tone='accent'] { color: color-mix(in srgb, currentColor calc(100% * var(--tag-quiet)), var(--info-ink)); background: color-mix(in srgb, transparent calc(100% * var(--tag-quiet)), var(--info-tint)); }
   .tag-word[data-tone='warning'] { background: color-mix(in srgb, transparent calc(100% * var(--tag-quiet)), var(--warning-tint)); }
   .tag-word[data-tone='critical'] { background: color-mix(in srgb, transparent calc(100% * var(--tag-quiet)), var(--critical-tint)); }
 

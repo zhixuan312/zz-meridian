@@ -66,6 +66,7 @@ export const PAIRS: Pair[] = [
   ['warning', 'surface', UI, 'a warning status dot'],
   ['critical', 'surface', UI, 'a critical status dot'],
   ['chart-neutral-strong', 'surface', UI, 'a neutral comparison line'],
+  ['chart-neutral', ['surface', 'fill-track'], 1.15, 'a quiet bar on its track, told by where it ends'],
   ['series-1', 'surface', UI, 'chart slot 1'],
   ['series-2', 'surface', UI, 'chart slot 2'],
   ['series-3', 'surface', UI, 'chart slot 3'],

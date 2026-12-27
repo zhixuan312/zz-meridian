@@ -85,7 +85,7 @@ export function detailHead(p: DetailHeadProps) {
     status: p.status ? (
       <span className="flex min-w-0 items-center gap-1.5">
         <span aria-hidden className={cn('tag-dot size-2 shrink-0 rounded-full', TONE_FILL[p.status.tone])} />
-        <span data-tone={p.status.tone} className="tag-word min-w-0"><span title={p.status.label} className="truncate">{p.status.label}</span></span>
+        <span data-tone={p.status.tone} data-line className="tag-word min-w-0"><span title={p.status.label} className="truncate">{p.status.label}</span></span>
       </span>
     ) : undefined,
     kicker: (

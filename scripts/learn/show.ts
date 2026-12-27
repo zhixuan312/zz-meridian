@@ -113,8 +113,8 @@ function signed(html: string, name: string, art: { logo: Buffer | null; logoDark
 // ---- pictures of the brand's own pages -----------------------------------------------------------------------------
 
 type Found = { file: string; from: string; what: 'site' | 'picture' | 'pdf'; product: boolean; first: boolean; theme: Theme };
-/** The pictures of the evidence, the product's first; a folder with none of our readings gives its pictures by name. */
-function pictures(folder: string): Found[] {
+/** The pictures of the evidence, the product's first, and first those in the theme the page opens in; a folder with none of our readings gives its pictures by name. */
+function pictures(folder: string, theme: Theme): Found[] {
   const at = path.join(folder, 'evidence'), out: Found[] = [];
   if (!fs.existsSync(at)) return out;
   const names = fs.readdirSync(at).sort(), real = (f: string) => /^[a-z0-9][a-z0-9-]*\.(?:png|jpg|webp)$/.test(f) && fs.lstatSync(path.join(at, f), { throwIfNoEntry: false })?.isFile();
@@ -124,10 +124,10 @@ function pictures(folder: string): Found[] {
     const e = k.evidence;
     if (!Array.isArray(e?.pictures) || typeof e.source?.ref !== 'string') continue;
     const what = e.source.kind === 'site' ? 'site' : e.source.kind === 'pdf' ? 'pdf' : 'picture';
-    for (const [i, p] of e.pictures.filter((x) => typeof x === 'string' && real(x)).entries()) out.push({ file: p, from: plain(e.source.ref, 90).replace(/^https?:\/\/(?:www\.)?/, '').replace(/\/$/, ''), what, product: k.as === 'product', first: i === 0, theme: e.themes?.dark?.picture === p ? 'dark' : 'light' });
+    for (const [i, p] of e.pictures.filter((x) => typeof x === 'string' && real(x)).entries()) out.push({ file: p, from: plain(e.source.ref, 90).replace(/^https?:\/\/(?:www\.)?/, '').replace(/\/$/, ''), what, product: k.as === 'product', first: i === 0, theme: (e.source.kind === 'picture' ? e.colours?.[0]?.seen?.theme === 'dark' : e.themes?.dark?.picture === p) ? 'dark' : 'light' });
   }
   if (!out.length) for (const f of names.filter(real)) out.push({ file: f, from: f.replace(/(?:-\d+)*(?:-(?:light|dark))?\.\w+$/, '').replaceAll('-', ' '), what: 'picture', product: false, first: !out.length, theme: /-dark\./.test(f) ? 'dark' : 'light' });
-  return out.sort((a, b) => Number(b.product) - Number(a.product) || Number(b.first) - Number(a.first));
+  return out.sort((a, b) => Number(b.product) - Number(a.product) || Number(b.theme === theme) - Number(a.theme === theme) || Number(b.first) - Number(a.first));
 }
 
 /** Cuts a picture to a frame's shape from `from` down, at its own size, in Chrome: a picture from outside is never decoded by our code. */
@@ -193,7 +193,7 @@ export async function drawPage(folder: string, { specimen, out }: { specimen?: s
   let face: Face, faceLent = false;
   try { face = faceOf(folder, raw); } catch { face = faceOf(folder, { ...system, face: { name: 'Inter', from: 'ours', standIn: 'Inter' } }); faceLent = true; }
   const art = { logo: svgAt(folder, raw.assets.logo), logoDark: svgAt(folder, raw.assets.logoDark), icon: svgAt(folder, raw.assets.icon) };
-  const { pages, phone } = await cut(folder, pictures(folder));
+  const { pages, phone } = await cut(folder, pictures(folder, system.themes.default));
 
   const worn = `${fontCss(face)}\n${wornCss(system, face, art.logo)}`;
   const brand = plain(String(system.brand ?? ''), 80) || 'This brand', name = brand.length <= 18 || art.logo ? brand : 'Case Desk';
