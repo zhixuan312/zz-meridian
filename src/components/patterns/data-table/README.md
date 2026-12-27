@@ -86,7 +86,7 @@ Rows arrive whole for client-side sorting and paging (a few hundred at most), or
 
 ## Do and do not
 
-- Do give the record's name `grow`: it sets the floor and the phone card's title. A column may be cut (`truncate`) if its values are long, since it shows them whole while the table has room and shrinks only when it has not.
+- Do give the record's name `grow`, which sets its floor, and `mobile: 'title'`, which makes it the phone card's title (the first column is when none says so). A column may be cut (`truncate`) if its values are long, since it shows them whole while the table has room and shrinks only when it has not.
 - Do drop columns with `hideBelow` rather than letting the table scroll sideways.
 - Do declare every measure a reader needs together as `fact`; all of them reach the phone card. Do use `hidden` for a column the card should not carry.
 - Do not put more than one action per row; a row with several actions opens a record that has them.

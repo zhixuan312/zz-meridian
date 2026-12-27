@@ -35,7 +35,7 @@ The name is `text-page` (28px under a pointer, clamp 36 to 56px elsewhere); outs
 
 ## Behaviour
 
-- The kicker and the back link return to the list, with the list's address (filters, page) intact when the browser keeps it.
+- The kicker and the back link open the list at `parent.href`, as the page wrote it; only the browser's own Back returns to the list's last address (filters, page).
 - Menu items run on select; a destructive one asks for confirmation on its own page or in a Dialog, never from the menu alone.
 
 ## Surfaces

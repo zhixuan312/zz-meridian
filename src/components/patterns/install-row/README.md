@@ -8,7 +8,7 @@ Status: beta
 
 1. **Row**: a 44px pressable row with the download icon and "Install <App name>".
 2. **Sheet** (iPhone and Mac Safari): a small dialog titled "Install <App name>" with two numbered steps and a primary "Done" button. Chrome, Edge and Android get the browser's own install prompt instead.
-3. **Prompt**: the browser's `beforeinstallprompt`, captured when the row mounts and never shown on its own.
+3. **Prompt**: the browser's `beforeinstallprompt`, captured when the row's module loads, before any menu mounts the row, and never shown on its own.
 
 ## Composition
 
@@ -45,7 +45,7 @@ The row is 44px high with a 16px icon and 12px gaps. In the rail's menu it takes
 
 ## Behaviour
 
-- Pressing the row opens the browser's install prompt on Chrome, Edge and Android; accepting hides the row, dismissing leaves it for later.
+- Pressing the row opens the browser's install prompt on Chrome, Edge and Android; accepting or dismissing hides the row, since a prompt is used once. After a dismissal it comes back when the browser offers another.
 - Pressing it on iPhone or Mac Safari opens the two-step sheet; Done closes it. The app never opens a prompt by itself and never installs in the background.
 - Once the app runs installed, the row does not render. A change of display mode or an `appinstalled` event hides it in place.
 

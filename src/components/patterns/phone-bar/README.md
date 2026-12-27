@@ -56,7 +56,7 @@ A place's label stands whole up to the place's own width less its 1px side paddi
 - A page reached by a link from a card or search switches both the rail and the bar to its workspace; Back switches both back, because both follow the address.
 - The capsule can be dragged: the lens follows the finger, scales while held, and releasing over a place navigates there; releasing over More opens the sheet. A release that navigates goes through the shell's leave guard, so a form with unsaved changes asks first and staying leaves the lens where it was.
 - While the page changes the bar stays over it, drawn as it is; the page area fades under it (the Shell's Behaviour).
-- More lists one workspace at a time. With more than one workspace the names row sits at the top; the sheet keeps its height when the workspace changes.
+- More lists one workspace at a time. With more than one workspace the names row sits at the top, and the sheet's height follows the pages of the workspace it lists; when the workspaces hold more than 16 pages between them, the pages' area is never under 360px.
 - More closes on choosing a page, on Escape, on pressing outside, on choosing the current page, and on any change of address while it is open (Back, or Leave in the unsaved-changes question), even when the change did not come from a link in the sheet. It closes too when the window reaches 744px, where the bar is not drawn.
 
 ## Surfaces

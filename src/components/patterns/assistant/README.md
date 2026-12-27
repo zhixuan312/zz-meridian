@@ -14,7 +14,7 @@ Status: beta
 
 ## Composition
 
-Agent mark, Icon button, Textarea, Button, Banner, Proposal, Prose. The conversation and the open state live in the shell, so the thread survives navigation.
+Agent mark, Textarea, Button, Spinner, Banner, Proposal, Prose. The conversation and the open state live in the shell, so the thread survives navigation.
 
 ## Variants
 
@@ -40,7 +40,7 @@ Head 56px, composer padding 12px, thread padding 16px, message gap 16px. Launche
 | Change applied, failed, dismissed or expired | The Proposal shows its state with no buttons; expired shows its reason |
 | Send disabled | 45% opacity, while the text is empty |
 
-From 1024px the column travels with the page's edge as the page narrows or widens, over `dur-enter` (Motion, and the Shell's Behaviour). The sheet appears at once and its scrim fades. The launcher's states ease `color`, `background-color` and `border-color` with `--dur-hover`, and a press takes it down 1px.
+From 1024px the column travels with the page's edge as the page narrows or widens, over `dur-enter` (Motion, and the Shell's Behaviour). The sheet appears at once and its scrim fades. Under a pointer the launcher's states ease `color`, `background-color` and `border-color` with `--dur-hover`; under a finger they change at once. A press takes either form down 1px.
 
 ## Behaviour
 
@@ -54,7 +54,7 @@ From 1024px the column travels with the page's edge as the page narrows or widen
 - Each question is sent with the page it was asked on, and keeps that label when asked on another page later.
 - Retry asks for the answer again.
 - Enter sends; Shift+Enter adds a line.
-- On send the browser reads the page: `path`, the page's title (the route's declared `document.title`, or the `h1` in the scroll region for a route that declares none) and the text of the scroll region, and sends them with the messages to `/api/assistant`. A node marked `data-assistant="omit"` is left out of that text (`pageText` in `page-text.ts`): it is taken out of the layout for the one read and put back as it was. A value shown once, such as a newly issued key's secret or a one-time link, is drawn so marked, or outside the scroll region (a `Dialog` portals to the document's body), so a question asked while it is on screen never sends it.
+- On send the browser reads the page: `path`, the page's title (the route's declared `document.title`, or the `h1` in the scroll region for a route that declares none), the shared context its view published (`context`, from `useShareView`) and the text of the scroll region, and sends them with the messages to `/api/assistant`. A node marked `data-assistant="omit"` is left out of that text (`pageText` in `page-text.ts`): it is taken out of the layout for the one read and put back as it was. A value shown once, such as a newly issued key's secret or a one-time link, is drawn so marked, or outside the scroll region (a `Dialog` portals to the document's body), so a question asked while it is on screen never sends it.
 - When the assistant is off for the request, the shell renders no launcher and no panel, not even hidden markup: under a pointer nothing stands in the launcher's place, in the top bar its place from 1024px is an empty, inert `data-assistant-slot`, and the panel's place is empty, because the column mounts only for an assistant that is on and has been opened.
 
 ## Surfaces
@@ -95,7 +95,7 @@ This is the agent's seat in the product. It reads the page the person is on and 
 <AppShell rail={<Rail />} assistant={connection().then(() => assistantConfig(process.env) !== null)}>…</AppShell>
 ```
 
-The layout does not await it: `connection()` makes the choice per request, and the shell resolves the promise with `use()` inside two small `<Suspense>` boundaries, one for the launcher's place and one for the column, so the request never blocks the frame and the page around them prerenders. Only the boolean reaches the browser.
+The layout does not await it: `connection()` makes the choice per request, and the shell resolves the promise with `use()` inside three small `<Suspense>` boundaries, one for the launcher's place in the top bar, one for Ask at the page's top right and one for the column, so the request never blocks the frame and the page around them prerenders. Only the boolean reaches the browser.
 
 **The launcher is its own module** (`launcher.tsx`), and the shell imports it and the panel as two dynamic chunks. That
 is not tidiness: this file pulls in `useChat`, the AI SDK's client and zod schemas, `react-markdown`, `remark-gfm` and

@@ -28,7 +28,7 @@ export default function ActivityFeedPreview() {
           ]}
         />
       </Specimen>
-      <Specimen label="Empty and loading" note="The feed draws only events: with none, its card says so in its own words in place of the list; while the page reads, the page's loading draws the card as lines.">
+      <Specimen label="Empty and loading" note="The feed draws only events: with none, its card says so in its own words in place of the list; a card that waits for its events on its own draws lines in their place, and a page that waits whole draws a still card.">
         <State label="Empty" className="w-full max-w-md">
           <Card className="w-full">
             <CardHeader title="Activity" description="Changes to this workspace, newest first" divided />

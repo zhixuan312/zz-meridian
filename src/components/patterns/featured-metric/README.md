@@ -41,7 +41,7 @@ Never two featured cards side by side, and never more than two figures in one: a
 | Hero figure | `text-hero` (52 to 80px, 46 under a pointer). In a half, `text-page` (36 to 56px, 28 under a pointer) while the card is 42rem to under 64rem wide (588 to 895px), and `text-hero` from 64rem, so nine characters of number fit half a card as they fit a whole one |
 | Change | `text-sm` 13px in `ink-2`, on a line at least 28px tall |
 | Point pill | At least 28px tall, fully rounded, `text-xs` 12px, 12px of padding at each end. It grows a line rather than cutting its words |
-| Caption | `text-base` 14px medium in `ink`, 12px under the change |
+| Caption | `text-base` 14px medium in `ink`. Under a pointer 16px below the change; elsewhere 22px, or 12px in two halves side by side; under 640px it follows the chart |
 | Finding | Under a caption `text-sm` 13px in `ink-2`, 4px under it; alone, as a caption |
 | Chart | 12px under what is above it, on the card's padding, under a pointer; elsewhere 16px (8px on a phone) and 8px into the padding at each side; never under 220px tall |
 | Foot | A 1px `line` hairline above; `card-pad` at the sides and 14px above and below each cell. A label is `text-sm` 13px, 500, in `ink-2`; its figure is `t-figure` (20px under a pointer) in `ink`, 6px under it; its line `text-xs` 12px in `ink-3`. Under a finger the cells are rows, one under another |

@@ -52,7 +52,7 @@ Every control is `control-sm` (32px; 28px under a pointer and compact), 8px apar
 
 ## Agents
 
-Filter names match tool arguments (`status`, `method`, `region`, `q`), so an agent that calls `meridian_requests { status: "5xx" }` opens the same view a person would build. The view adds `by=Claude` to the address, which shows the provenance line; the person's first change clears it.
+Filter names match tool arguments (`status`, `method`, `region`, `q`), so an agent that calls `meridian_requests { status: "5xx" }` opens the same view a person would build. The fullscreen embed takes its filters as set by Claude and shows the provenance line until the person first changes a filter or the search, which writes `by=you` to the address; on the console the line shows when the address carries `by`, and that change removes it.
 
 ## Accessibility
 

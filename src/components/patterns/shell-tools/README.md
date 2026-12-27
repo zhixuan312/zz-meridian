@@ -61,7 +61,7 @@ Not applicable.
 
 ## Accessibility
 
-- Search is named "Search" in every form, also where only its icon is drawn; the alerts button is named with its count ("Alerts, 1 new").
+- Search's name begins with "Search" in every form: the word alone where only its icon is drawn, the word and its key where the key is drawn ("Search ⌘K"); the alerts button is named with its count ("Alerts, 1 new").
 - The disc is never the only signal: the name carries the count.
 
 ## Content

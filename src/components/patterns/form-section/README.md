@@ -55,7 +55,7 @@ Status: beta
 
 ## Composition
 
-A form element holding a fieldset, or — with `as="div"` — a plain element holding a div; Field, Input, Select, Switch and Segmented from Layer 2; Table when the section holds one; Banner for errors; Button for the save bar; Toast for confirmation; whatever `actions` holds. Settings stacks its sections one `stack-gap` apart on a form page (`form-width`), which fills the canvas until it is wider than a form needs and keeps the page's left edge past that.
+A form element or, with `as="div"`, a plain one, holding a fieldset either way; Field, Input, Select, Switch and Segmented from Layer 2; Table when the section holds one; Banner for errors; Button for the save bar; Toast for confirmation; whatever `actions` holds. Settings stacks its sections one `stack-gap` apart on a form page (`form-width`), which fills the canvas until it is wider than a form needs and keeps the page's left edge past that.
 
 `SettingRow` is a section's own child and needs nothing from `FormSection`: with `as="div"` and no `onSave`, a switch that applies the moment it is flipped sits in the same layout, saving itself.
 
@@ -104,4 +104,4 @@ import { CardLink } from '@/components/ui/card';
 </FormSection>
 ```
 
-Props: `title`, `description`, `actions`, `dirty`, `saving`, `error`, `readOnly`, `onSave`, `onDiscard`, `saveLabel`, `tone` (`default` | `critical`), `as` (`form` | `div`), `flush`, `footnote`, `className`. `SettingRow`: `label`, `description`, `children` (the control), `className`.
+Props: `title`, `description`, `actions`, `children` (a `ReactNode`: what the card holds, its fields or its table), `dirty`, `saving`, `error`, `readOnly`, `onSave`, `onDiscard`, `saveLabel`, `tone` (`default` | `critical`), `as` (`form` | `div`), `flush`, `footnote`, `className`. `SettingRow`: `label`, `description`, `children` (the control), `className`.

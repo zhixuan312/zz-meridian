@@ -10,7 +10,7 @@ Status: beta
 2. **Search**, under a pointer: a row as high as a place, with its key at the end, under the sign. It opens the Command palette. Under a finger Search is in the top bar (Shell tools).
 3. **Groups**: an optional eyebrow (`t-eyebrow`, `ink-3`) over a list of items; groups sit `space-6` 24px apart.
 4. **Item**: a 16px icon at a 1.75 stroke, the label, and an optional count badge.
-5. **Branch**: an item that other items name with `under` is a parent. Its row holds two controls: the item's link, to the parent's own page, and a button at the row's right end named `<label> pages`, whose one `ChevronRight` turns a quarter to point down while the branch is open. Its sub pages are a nested list under the row, on a 1px `line` guide line hung under the parent's icon; a sub page has no icon and its label lines up with the parent's label. A navigation has three levels at most: group, item, sub page.
+5. **Branch**: an item that other items name with `under` is a parent. Its row holds two controls: the item's link, to the parent's own page, and a button at the row's right end named `<label> pages`, whose one `ChevronDown` points down while the branch is open and is turned a quarter to point right while it is closed. Its sub pages are a nested list under the row, on a 1px `line` guide line hung under the parent's icon; a sub page has no icon and its label lines up with the parent's label. A navigation has three levels at most: group, item, sub page.
 6. **Marker**: one pill behind the current item. Under a pointer it is the card's paper, `surface` with an inset `line` ring. Under a finger it is `accent-tint` with an inset `accent-line` ring and a 2px `accent` edge on the left that carries a soft glow.
 7. **Account**: the person's avatar, name and role, in a hairline card at the foot, and under a pointer the alerts beside them (Shell tools). How the console looks is set in Settings, so the foot holds no control for it.
 
@@ -129,7 +129,7 @@ import { Rail } from '@/components/patterns/rail';
 // The console mounts `ConsoleRail` (src/views/console-chrome.tsx), which filters `nav` by the signed-in person's access.
 ```
 
-Edit `nav` in `src/app.config.ts` to change the destinations: `{ label?, items: [{ href, label, icon, needs, badge?, workspace?, feature?, prefetch?, under? }] }`; set `prefetch: true` on an item whose page is its URL data (a document under a dynamic segment), for one or two items at most.
+Edit `nav` in `src/app.config.ts` to change the destinations: `{ label?, items: [{ href, label, icon, needs, badge?, workspace?, feature?, prefetch?, under?, bar? }] }`; set `prefetch: true` on an item whose page is its URL data (a document under a dynamic segment), for one or two items at most, and `bar: true` on a page that should be among the phone bar's starting places (Phone bar).
 
 `under` makes an item a sub page: it is the `href` of an item of the same group, and the rail draws the item in that item's branch.
 

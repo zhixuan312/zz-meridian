@@ -61,10 +61,10 @@ It has no figure at the figure size, no hint, no icon and no finding, whatever i
 
 | Part | Compact | Default |
 |---|---|---|
-| Padding | `space-4` 16px at the sides, `space-3` 12px above | `card-pad` (20 to 28px, 20 under a pointer) at the sides and below, 2px less above; 14px above and below in a band under a pointer; a Sparkline runs to the bottom edge |
+| Padding | `space-4` 16px at the sides, `space-3` 12px above | `card-pad` (20 to 28px, 20 under a pointer) at the sides and below, 2px less above; under 640px, on a card of its own, 16px at the sides and 12px above and below; 14px above and below in a band under a pointer; a Sparkline runs to the bottom edge |
 | Radius, border | The Card's: `radius-lg`, `line` | The same; in a band the band's |
-| Rows | 2px apart; 8px above the Sparkline | 12px and 8px apart; 12px above the Sparkline |
-| Height with a Sparkline | About 92px with the change beside the name, 114px in three rows | About 175px at 1440px |
+| Rows | 2px apart; 8px above the Sparkline | On a card of its own, 12px and 8px apart (under 640px a number is 8px under its label), 8px above the Sparkline; in a band under a pointer, 6px and 2px |
+| Height with a Sparkline | About 92px with the change beside the name, 114px in three rows | Under a pointer 156px, 178px with a finding of one line |
 
 The tile reads its own width, border to border, not the screen's:
 
@@ -86,7 +86,7 @@ The step is the tile's, not its content's. A container query measures a content 
 | Meridian reading, no number | `—` and "No reading for this day" under the day it names, where a pointed point is `null` |
 | Points that are not the page's | The figure and the change stay as at rest, and the Sparkline draws no cursor |
 | No earlier period | "No earlier period to compare" in place of the change |
-| Loading | The tile has none of its own: the page's loading state draws its shape with Page loading's `TilesSkeleton` (figure bar, two lines) |
+| Loading | The tile has none of its own: the page's loading state draws one still card at the height of the tiles' row (`NotYet`, as in the Customer page's `loading.tsx`) |
 | Compact, Meridian pointing | The line keeps the period's figure. The Sparkline follows its own rule and marks the day only when its points are the page's |
 | Compact, no earlier period | A dash in place of the Delta; a screen reader hears "No earlier period to compare" after it |
 | Compact, no `delta` | No change is drawn |
@@ -115,7 +115,7 @@ A view's shared context carries each tile's value, its change with what it is me
 ## Accessibility
 
 - The label is the tile's heading (`h2`, one level under the page title). The figure is text; the sparkline is decorative, so the table behind the page's chart carries the series.
-- A finding's dot is decorative and never the only sign: the words say what was found, and the dot's colour only sorts a fact from something to look at.
+- A finding's dot is never the only sign: the words say what was found, and the dot sorts a fact from something to look at, by its colour and, to a screen reader, by its tone's word (`TONE_WORD`).
 - A compact tile is heard in the order it is drawn: the name, the change, then the line. After the change a screen reader also hears what it is against (`compare`), in text that is visually hidden, because it may meet the tile without the card's head. Nothing in the tile is a Tab stop.
 - Contrast (dark): label `ink-2` 7.9:1; figure `ink` 17:1; the line's words `ink-3` 6.3:1. Compact: name `ink` 17:1; the line's figure `ink-2` 7.9:1; its note `ink-3` 6.3:1. Dots against `surface`: neutral 6.3:1, warning 9.0:1.
 

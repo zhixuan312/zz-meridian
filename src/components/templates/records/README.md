@@ -9,7 +9,7 @@ Status: beta
 1. **Root**: one `Stack`, marked `data-template="records"`.
 2. **Summary row** (optional, `summary`): a `Row split="tiles"` whose direct children are the items of `summary` (an array, one node, or the children of a fragment); two to four tiles, columns chosen by their count. With `empty` (there are no records at all, not none that match a filter) it is not drawn: the table's empty state says so once, and a row of zeros above it would draw figures as if there were records.
 3. **Records** (`children`): a Data table with its Filter bar as `toolbar`.
-4. **Skeleton** (`RecordsSkeleton({ tiles?, rows?, h?, hp? })`): the arrangement while its data is on its way, a still card for the row of `tiles` summary tiles (none when not given) over one for the table, `h` high from 1024px and `hp` below it, the heights the table has with its first page of rows (Page loading says how a height is found). Without them it is as high as a head and `rows` rows. It adds no element of its own: it returns a fragment, so it sits inside a page's loading frame where `Records` will sit.
+4. **Skeleton** (`RecordsSkeleton({ tiles?, rows?, h?, hp? })`): the arrangement while its data is on its way, a still card for the row of `tiles` summary tiles (none when not given) over one for the table, `h` high from 1024px and `hp` below it, the heights the table has with its first page of rows (Page loading says how a height is found). Without `h` it is as high as a head and `rows` rows, and without `hp` it is 640px, whatever `rows` says. It adds no element of its own: it returns a fragment, so it sits inside a page's loading frame where `Records` will sit.
 
 ## Composition
 

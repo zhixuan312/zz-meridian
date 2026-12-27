@@ -13,7 +13,7 @@ Status: beta
 
 ## Composition
 
-Avatar, Agent mark, and the date formatters, inside a Card with a divided header.
+Avatar, Agent mark, and the date formatters, inside a Card with a header.
 
 ## Data
 
@@ -25,12 +25,12 @@ Avatar, Agent mark, and the date formatters, inside a Card with a divided header
 |---|---|
 | Events | One line each, 16px apart |
 | Empty | The feed draws only events: with none, its card says so in its own words in place of the list ("No activity yet. Changes to keys, limits and deployments appear here.") |
-| Loading | The page's loading draws the card as lines (`LinesSkeleton` from Page loading); the events arrive with the page, so the feed has no loading state of its own |
+| Loading | The events arrive with the page, so the feed has no loading state of its own; Now's `loading.tsx` draws still cards for its first screen, which the feed stands below |
 
 ## Surfaces
 
 - **Console** and **Mobile**: the same; on phones the sentence wraps and the time stays top right. A word wider than the line, such as an actor named by an email address, breaks inside itself rather than spilling.
-- **Embed**: the five newest, with Expand for the rest.
+- **Embed**: the fullscreen Now view draws it as the console does; the inline one does not.
 
 ## Agents
 
