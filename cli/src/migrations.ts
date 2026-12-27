@@ -543,6 +543,37 @@ const tagsGiven = (root: string, module: string, name: string, test: (attrs: Map
   });
 
 /**
+ * A read of the two colours the destructive button was drawn in, which left the look with it: as a custom property, or in
+ * the name of a colour utility. The utilities are listed so that a name of the team's own that only ends alike
+ * (`notify-on-critical`) is not one, and a custom property that is only set here is not read here.
+ */
+const READS_DANGER_COLOUR = /(?<![\w-])(?:--(?:color-)?|(?:bg|text|border(?:-(?:[trblxyse]|bs|be))?|divide|outline|ring(?:-offset)?|inset-ring|(?:inset-|drop-|text-)?shadow|fill|stroke|decoration|accent|caret|placeholder|from|via|to)-)(?:critical-fill|on-critical)(?![\w-])(?!\s*:)/;
+
+/** The team's files that draw a `danger` button, or read either of its two colours in a script or a stylesheet of their own. */
+function dangerButtonOrColour(root: string): string[] | null {
+  const hits = new Set([
+    ...tagsGiven(root, 'src/components/ui/button', 'Button', (attrs) => /(['"`])danger\1/.test(attrs.get('variant') ?? '')) ?? [],
+    ...matching(root, (_, src) => READS_DANGER_COLOUR.test(uncommented(src))) ?? [],
+  ]);
+  const sheets: string[] = [];
+  const owned = ownedIn(root);
+  for (const dir of ['app', 'src']) walk(root, dir, sheets, /\.(?:css|scss|sass)$/, owned);
+  for (const rel of sheets) if (READS_DANGER_COLOUR.test((text(root, rel) ?? '').replace(/\/\*[\s\S]*?\*\//g, ' '))) hits.add(rel);
+  return hits.size > 0 ? [...hits].sort() : null;
+}
+
+/** The team's files that import the room of the line under a page's title, or keep it in a loading state with `lead`. */
+const pageLeadKept = (root: string): string[] | null =>
+  matching(root, (rel, src) => {
+    const live = uncommented(src);
+    const from = 'src/components/patterns/page-loading';
+    // The name is asked for first: `export * from` the module hands the room on, but breaks nothing where nobody names it.
+    if (/\bLeadRoom\b/.test(live) && readsRemovedExport(rel, live, from, ['LeadRoom'])) return true;
+    const loading = localName(rel, live, from, 'LoadingPage');
+    return loading !== null && jsxTagAttrs(live, loading).some((attrs) => attrs.has('lead'));
+  });
+
+/**
  * Whether a layout still says what 1.0.0 replaced: a face file the update removes, a face from Google Fonts in one of the
  * tokens' two variables (the face's own `variable`, not a mention elsewhere), or one of the old grounds by hand.
  */
@@ -1071,9 +1102,9 @@ export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
   {
     id: 'button-danger-removed',
     since: '1.0.0',
-    applies: (root) => tagsGiven(root, 'src/components/ui/button', 'Button', (attrs) => /(['"`])danger\1/.test(attrs.get('variant') ?? '')),
-    summary: "`Button` has no `danger` variant any more: the button that confirms an act that cannot be undone is `primary`, drawn in the pigment.",
-    instructions: 'Since 1.0.0 `src/components/ui/button/index.tsx` has no `danger` variant, so a `<Button variant="danger">` of your own fails the type check. In each file listed, write `variant="primary"`. An act that cannot be undone is asked in a dialog, and the dialog\'s button that does it is the primary one, drawn in the pigment: where the old button acted on its first press, put that question in front of it. It is done when `test:t1` passes its type check and no `Button` of yours names `danger`.',
+    applies: dangerButtonOrColour,
+    summary: "`Button` has no `danger` variant any more: the button that confirms an act that cannot be undone is `primary`, drawn in the pigment. The variant's two colours, `critical-fill` and `on-critical`, left the look's list with it.",
+    instructions: 'Since 1.0.0 `src/components/ui/button/index.tsx` has no `danger` variant, so a `<Button variant="danger">` of your own fails the type check. In each file listed, write `variant="primary"`. An act that cannot be undone is asked in a dialog, and the dialog\'s button that does it is the primary one, drawn in the pigment: where the old button acted on its first press, put that question in front of it. The variant\'s fill and label, `critical-fill` and `on-critical`, left the look\'s list, the token files and the stylesheets with it: a script or a stylesheet of yours that still reads either, as a custom property (`var(--critical-fill)`) or in a utility (`bg-critical-fill`, `text-on-critical`), stops painting that colour, and no type check or build says so. In each file listed that does, read `pigment` in place of `critical-fill` and `on-pigment` in place of `on-critical`, in the same form (`var(--pigment)`, `bg-pigment`, `text-on-pigment`). The status colours `critical`, `critical-ink` and `critical-tint` stay: leave them where they are. It is done when `test:t1` passes its type check, no `Button` of yours names `danger`, and no file of yours reads `critical-fill` or `on-critical`.',
     checks: ['test:t1'],
   },
   {
@@ -1106,6 +1137,14 @@ export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
     applies: shellWithoutAlerts,
     summary: "Under a mouse or trackpad the alerts bell now stands at the foot of the side bar, and your `AppShell` is not handed `alerts`, so no bell is drawn there.",
     instructions: "Since 1.0.0 the shell hides the top bar's tools under a pointer and draws the alerts bell at the foot of the side bar, and only when `AppShell` is handed `alerts`. Your layout hands it `tools` only, so on a desktop the bell is drawn nowhere. In each file listed, pass `alerts={<ShellAlerts alerts={alerts} rail />}` beside `tools`. `src/views/shell-alerts.tsx` is yours too: give `ShellAlerts` a `rail?: boolean` prop and hand it down to `ShellTools`, through the fallback and the component that reads the alerts, as the release's copy of that file does. No type check, test or build says this is missing: it is done when you have looked at a console page on a desktop with a mouse and the bell is at the foot of the side bar.",
+    checks: ['test:t1'],
+  },
+  {
+    id: 'page-lead-removed',
+    since: '1.0.0',
+    applies: pageLeadKept,
+    summary: "A page headed by a sentence draws no line under its title any more, and the room kept for that line is gone: `LeadRoom` is removed and `LoadingPage` no longer takes `lead`.",
+    instructions: 'Since 1.0.0 `PageFrame` draws `description` only on a page headed by its name. A page headed by a sentence passes `name` beside it, and a `description` passed there is never drawn, so `src/components/patterns/page-loading/index.tsx` no longer exports `LeadRoom` and its `LoadingPage` has no `lead` prop: a file of yours that still uses either fails the type check. In each page listed, delete the `description` passed beside `name`, the function that computed it and the import of `LeadRoom`, with any other import only that function read. In each loading state listed, delete `lead` from `LoadingPage`. A page headed by its name keeps its `description`. A workspace\'s `audience`, which only that line read, is no longer in the type either: it breaks nothing where your `src/app.config.ts` keeps it, and may be deleted with every read of it. It is done when `test:t1` passes its type check.',
     checks: ['test:t1'],
   },
 ];

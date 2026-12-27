@@ -215,7 +215,16 @@ const said = (r: Ran) => [r.out, r.err, r.log].join('\n');
  * The migrations `cli/src/migrations.ts` declares since 0.5.0: changes in the team's own files, resolved by editing them.
  * A release that adds a migration adds it here and to `bringReleaseOver`, or the origins before it fail at finalize.
  */
-const RELEASE_IDS = ['verify-modes', 'shell-assistant-promise', 'assistant-available-promise', 'clock-now-required', 'cache-components-config', 'connection-boundaries', 'authorized-read', 'scoped-invalidation', 'live-provider', 'authorized-endpoints', 'share-view-context', 'agent-reads-section', 'assistant-view-tools', 'nav-needs', 'agent-reads-own-group', 'refusal-declared', 'managed-exports-removed', 'view-tool-page-explore', 'agent-does-here-section', 'sample-pages-renamed', 'marker-measured-on-observe', 'view-page-matched-as-next', 'journey-moved', 'today-in-timezone', 'no-data-mark', 'table-grid', 'four-layers', 'direct-query-escape', 'app-description', 'live-stream-shutdown', 'missing-routes', 'use-size-callback-ref', 'self-hosted-fonts', 'nav-item-fields', 'workspace-homes-moved', 'env-reset-before-each', 'computed-series-slot', 'proposal-approve-required', 'open-command-moved', 'kept-file-lacks-export', 'explore-filter-type', 'reported-not-blocking', 'test-t2-gate', 'stage-perf-removed', 'offline-install', 'launch-picture', 'tab-icon-logo', 'button-danger-removed', 'records-skeleton-filters-removed', 'key-value-columns-two-removed', 'layout-face-and-ground', 'shell-alerts-in-rail'];
+const RELEASE_IDS = ['verify-modes', 'shell-assistant-promise', 'assistant-available-promise', 'clock-now-required', 'cache-components-config', 'connection-boundaries', 'authorized-read', 'scoped-invalidation', 'live-provider', 'authorized-endpoints', 'share-view-context', 'agent-reads-section', 'assistant-view-tools', 'nav-needs', 'agent-reads-own-group', 'refusal-declared', 'managed-exports-removed', 'view-tool-page-explore', 'agent-does-here-section', 'sample-pages-renamed', 'marker-measured-on-observe', 'view-page-matched-as-next', 'journey-moved', 'today-in-timezone', 'no-data-mark', 'table-grid', 'four-layers', 'direct-query-escape', 'app-description', 'live-stream-shutdown', 'missing-routes', 'use-size-callback-ref', 'self-hosted-fonts', 'nav-item-fields', 'workspace-homes-moved', 'env-reset-before-each', 'computed-series-slot', 'proposal-approve-required', 'open-command-moved', 'kept-file-lacks-export', 'explore-filter-type', 'reported-not-blocking', 'test-t2-gate', 'stage-perf-removed', 'offline-install', 'launch-picture', 'tab-icon-logo', 'button-danger-removed', 'records-skeleton-filters-removed', 'key-value-columns-two-removed', 'layout-face-and-ground', 'shell-alerts-in-rail', 'page-lead-removed'];
+
+/**
+ * The migrations a team settles by deciding, with what this smoke decides: it makes no edit for them, so its resolution
+ * says so. `reported-not-blocking` leaves it to the team whether lint and types stop its workflow.
+ */
+const DECIDED: Record<string, string> = { 'reported-not-blocking': 'Changed nothing: lint and types stay reported in this workflow, and stop no job.' };
+
+/** The files of 0.44.1 and before that keep the line under a title: four pages and the loading state beside each. */
+const LEAD_FILES = ['(home)', 'business', 'engineering', 'usage'].flatMap((p) => [`app/(dashboard)/${p}/page.tsx`, `app/(dashboard)/${p}/loading.tsx`]);
 
 const filesUnder = (dir: string, rel = ''): string[] => {
   if (!fs.existsSync(path.join(dir, rel))) return [];
@@ -365,8 +374,9 @@ function bringReleaseOver(proj: string, route: string, reported: string[] = [], 
     return;
   }
   // Each file as a project created with this release holds it: the template after `create`'s product pass, which has no
-  // Atlas, no page specifications and no Atlas entries in its nav or its verify config. This is also the edit of the five
-  // 1.0.0 migrations, whose files are under `app/` and `src/views/`; an adopted fixture holds none of them.
+  // Atlas, no page specifications and no Atlas entries in its nav or its verify config. This is also the edit of the six
+  // 1.0.0 migrations, whose files are under `app/` and `src/views/` (`page-lead-removed`'s are the four pages and their
+  // loading states, `LEAD_FILES`); an adopted fixture holds none of them.
   const created = createdRelease();
   // The template's console, its data seam, the logic its views read (since 0.28.0 a view imports `@/logic/…`, so a view
   // that came over without the logic beside it named an export its project's logic did not have yet) and the assistant's
@@ -449,11 +459,13 @@ function resolveAll(proj: string, version: string, reason: string, keepConfig = 
   const resolutions = stubs.flatMap((s) => {
     const merged = s.id.startsWith('file:') ? combine(proj, `.meridian/update/${version}`, s.id.slice('file:'.length)) : 'other';
     if (merged === 'refused') return [];
+    const migration = s.id.startsWith('migration:') ? s.id.slice('migration:'.length) : null;
     return [{
       id: s.id,
-      status: s.id.startsWith('migration:') && !reported.includes(s.id.slice('migration:'.length)) ? 'not-applicable' : 'resolved',
+      status: migration !== null && !reported.includes(migration) ? 'not-applicable' : 'resolved',
       reason: merged === 'combined' ? 'Combined the two versions: the release\'s, with our change applied again.'
-        : reported.includes(s.id.slice('migration:'.length)) ? 'Made the change this release describes, in the project.' : reason,
+        : migration !== null && migration in DECIDED ? DECIDED[migration]!
+        : migration !== null && reported.includes(migration) ? 'Made the change this release describes, in the project.' : reason,
       // Hashed after the combined file is written.
       files: Object.fromEntries(Object.keys(s.files).map((f) => [f, sha(path.join(proj, f))])),
     }];
@@ -686,10 +698,10 @@ function projectState(proj: string) {
 }
 
 /**
- * The migrations of 1.0.0 that hold for an untouched project created on 0.44.1. The fifth, `layout-face-and-ground`,
+ * The migrations of 1.0.0 that hold for an untouched project created on 0.44.1. One of the six, `layout-face-and-ground`,
  * does not: the update replaces that project's untouched layout, so it is asserted where the team changed the layout.
  */
-const CREATED_HITS = ['button-danger-removed', 'records-skeleton-filters-removed', 'key-value-columns-two-removed', 'shell-alerts-in-rail'];
+const CREATED_HITS = ['button-danger-removed', 'records-skeleton-filters-removed', 'key-value-columns-two-removed', 'shell-alerts-in-rail', 'page-lead-removed'];
 
 /** One migration's item in `MERGE.md`, from its heading to the next, or '' when the update did not report it. */
 const migrationSection = (merge: string, id: string) => merge.match(new RegExp(`^### migration:${id}\\n([\\s\\S]*?)(?=\\n### |\\n## |(?![\\s\\S]))`, 'm'))?.[0] ?? '';
@@ -753,6 +765,14 @@ function originUpgrade(version: string, route: 'adopt' | 'create', newest: boole
     const missing = CREATED_HITS.filter((id) => !migrationSection(merge, id) || !new RegExp(`^migration\\s+${id}\\b`, 'm').test(up.out));
     check(missing.length === 0, `${label}: the update reports ${CREATED_HITS.join(', ')}`, `${up.out}\nnot reported: ${missing.join(', ')}`);
   }
+  // The line under a title stood on the same four pages in every release before 1.0.0 the window can hold, so each created
+  // origin's item names all eight files, not only the newest's.
+  const keptLead = route === 'create' && semverLess(version, '1.0.0');
+  if (keptLead) {
+    const paths = /^Paths: .*$/m.exec(migrationSection(merge, 'page-lead-removed'))?.[0] ?? '';
+    const unnamed = LEAD_FILES.filter((f) => !paths.includes(`\`${f}\``));
+    check(unnamed.length === 0 && new RegExp('^migration\\s+page-lead-removed\\b', 'm').test(up.out), `${label}: the update reports page-lead-removed and names the four pages and their loading states`, `${up.out}\nnot named: ${unnamed.join(', ')}`);
+  }
   // Taken where the updater has applied and nothing of the fixture has touched tests/: only `classify`'s deletions can have removed these.
   if (route === 'create' && (up.status === 0 || up.status === 2)) {
     const left = new Set(filesUnder(proj, 'tests'));
@@ -762,6 +782,10 @@ function originUpgrade(version: string, route: 'adopt' | 'create', newest: boole
   if (up.status === 2) {
     check(/^outcome: migration-required/m.test(up.out) && /^Next: .*update --finalize/m.test(up.out), `${label}: the update applies and stops on what it lists, with the pinned next command`, up.out + up.err);
     resolveAll(proj, VERSION, 'Kept ours; the project works as it is.', true);
+    if (keptLead) {
+      const left = LEAD_FILES.filter((f) => !fs.existsSync(path.join(proj, f)) || /\bLeadRoom\b|<LoadingPage\b[^]*?\slead\s/.test(read(proj, f)));
+      check(left.length === 0, `${label}: page-lead-removed's edit is made on the four pages and their loading states`, left.join('\n'));
+    }
     const fin = zz(tarball, proj, ['update', '--finalize'], `${label} finalize`);
     check(fin.status === 0 && /^outcome: complete/m.test(fin.out), `${label}: finalize passes the Tier 1 checks and the build, and completes in ${secs(fin.wall)}s`, said(fin));
     checkFinalizeTime(label, fin.wall, route === 'create' ? FINALIZE_CREATED_LIMIT_MS : FINALIZE_LIMIT_MS, said(fin));

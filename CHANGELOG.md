@@ -6,7 +6,7 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 ### Added
 
-- A look is a list of names. `tokens/look.schema.json` lists the 100 custom properties a look may set: paper, ink, lines, the pigment, status and chart colours, shade, glass, the face and the tempo. `tests/look-contract.test.ts` holds the token files to that list, and `docs/look.md` says what is the engine's, what is a look's and what is a product's own content.
+- A look is a list of names. `tokens/look.schema.json` lists the 98 custom properties a look may set: paper, ink, lines, the pigment, status and chart colours, shade, glass, the face and the tempo. `tests/look-contract.test.ts` holds the token files to that list, and `docs/look.md` says what is the engine's, what is a look's and what is a product's own content.
 - `tokens/look.tokens.json` holds the face, the tempo and the curve, the same in every theme and accent.
 - `pigment` and `on-pigment`: the colour the main button, the Tile and a still card's mark are filled with, and the colour of the words on it. `scripts/brand.ts` writes both for a brand given as an exact colour.
 - Six parts, each with its README and preview: `Tile` (what an overview opens on), `FigureRows`, `SentenceRows`, `HeadStatus`, `Lockup` and `Wordmark`.
@@ -34,6 +34,7 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 - In `MERGE.md`, the line for a managed file you edited and the release changed says what keeping yours whole leaves out.
 - In the sample, every still card stands where its part will, at 1440 and at 390, on the fifteen console pages: nothing under a card moves when its data arrives. A record's page first shows its own still state: the lists of customers and requests moved into a route group, `app/(dashboard)/customers/(list)/` and `app/(dashboard)/requests/(list)/`, so a list's `loading.tsx` no longer wraps the record under it. Your pages are yours and an update moves none of them; a list of yours with a record under it shows the list's still state on the record first until you make the same move, and no address changes when you do. `src/components/patterns/page-loading/README.md` says how a still card's height is found.
 - The demo image no longer renames the product: the template itself is named Meridian.
+- In the sample, a page's shared context states what the page draws and nothing else: the facts of parts the pages no longer draw are gone from the contexts of Home, Now, Revenue, Usage, Services and a customer, with the reads and grants that served only them (Home no longer needs `usage:read`, `models:read` or `tickets:read`; Revenue `regions:read`; Services `days:read`). A question about a figure a page does not draw is asked of the page's prepared query.
 - First-load JavaScript, measured against a build of 0.44.1 on one machine: no route grew more than 5 percent, and the largest growth is 2.9 percent, on `/requests`. What grew is the name drawn in strokes, the compact rail and its tooltips, a title that holds its description, and the transitions. Eleven console routes are over the 830 KiB reference; nine were at 0.44.1, and `/members` and `/customers/[id]` now are. Of the four embed routes, `/embed/now` and `/embed/requests` load less than at 0.44.1, `/embed/proposal` 0.2 percent more, and `/embed/home` 2.6 percent more, for the explanations behind its tiles' titles.
 - HTML, gzipped, grew more than 5 percent on fifteen pages: `/sign-in` 34.7, `/keys` 17.9, `/settings` 17.3, `/system/states/error` 15.3, `/offline` 14.4, `/tests` 13.2, `/releases` 13.1, `/requests` 12.7, `/operations-tickets` 12.7, `/services` 12.4, `/members` 12.3, `/embed/proposal` 12.3, `/embed/requests` 8.7, `/system/states/loading` 7.4 and `/embed/now` 6.9. There are two causes. The product's name is drawn as SVG strokes, 600 to 3,000 bytes a page, and every page's payload carries the not-found screen, which draws it. On a console page React streams a longer inline script for the transition boundary, about 1,200 bytes.
 
@@ -44,16 +45,24 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 - A press on the sign-in list, the assistant's launcher and the rail's Search row moves over its duration and no longer jumps.
 - An open incident on Services says how long it has been open.
 - On a phone, a row of a list whose facts wrap no longer changes height at every frame: a fact that wrapped keeps the room of its dot.
+- `FeaturedMetric` draws its caption with a finding too, the caption first and the finding close under it; it hid the caption whenever a finding was passed.
+- `Wordmark` given a name it cannot draw (a character it has no glyph for, or no name) draws the name as plain text and no longer throws.
+- `HeadStatus` names a warning dot "Needs attention", the word every status dot uses.
+- After Clear in the assistant, focus is on the composer; it was lost with the button.
+- A place's label in the phone's bar is no longer clipped under its baseline.
+- In the dark theme the phone's bar is measured against the dark ground of this release (`glass-under`).
+- A product says where its period control is, or that it has none, with `motionPeriodRoute` in `scripts/verify.config.ts` (a route, or `null`; left out, it is `/usage`), so `scripts/motion.ts` reads `n/a` and not `not run` for a product with no period control.
 
 ### Breaking
 
 - A project that updates takes the new look. To keep the look of 0.44, stay on 0.44.1.
 - An update reports each migration below in `MERGE.md`, for the files of yours it holds for.
-- `button-danger-removed`: `Button` has no `danger` variant. Write `variant="primary"`; an act that cannot be undone is asked in a dialog, and its button is drawn in the pigment.
+- `button-danger-removed`: `Button` has no `danger` variant. Write `variant="primary"`; an act that cannot be undone is asked in a dialog, and its button is drawn in the pigment. The variant's fill and label, `critical-fill` and `on-critical`, left the look's list with it: a script or a stylesheet of yours that reads either, as `var(--critical-fill)` or in a utility such as `bg-critical-fill`, is named too, and reads `pigment` and `on-pigment` instead.
 - `records-skeleton-filters-removed`: `RecordsSkeleton` no longer takes `filters`. Remove the attribute. `TableSkeleton` still takes it.
 - `key-value-columns-two-removed`: `KeyValue` draws one column or three. Write `columns={3}`, or leave `columns` out for one.
 - `layout-face-and-ground`: an update removes `Geist-Variable.woff2` and `GeistMono-Variable.woff2`, so a layout of yours that still loads them fails the build. Load `../src/styles/fonts/Sora-Variable.woff2` with `weight: '100 800'` as `--font-face-sans`, remove the second face and its class from the root element, and take `themeColor` from `groundOf('light')` and `groundOf('dark')` in place of `#EDF0F8` and `#090A0F`. A layout you never edited is replaced by the update and needs nothing.
 - `shell-alerts-in-rail`: under a pointer the alerts bell is drawn at the foot of the side bar, and only when `AppShell` is handed `alerts`. Pass `alerts={<ShellAlerts alerts={alerts} rail />}` beside `tools` in your `app/(dashboard)/layout.tsx`, and give `ShellAlerts` in your `src/views/shell-alerts.tsx` the `rail` prop the release's file hands down to `ShellTools`. No type check, test or build shows a bell that is not drawn: look at a page on a desktop.
+- `page-lead-removed`: a page headed by a sentence draws no line under it, and the room kept for that line is gone: `LeadRoom` is removed from `src/components/patterns/page-loading`, and `LoadingPage` no longer takes `lead`. In each page named, delete the `description` passed beside `name`, the function that computed it and the import of `LeadRoom`; in each loading state named, delete `lead`. A workspace's `audience`, which only that line read, is no longer in the type: it breaks nothing where your `src/app.config.ts` keeps it, and may be deleted with every read of it.
 - `AboutPage`, `AboutNote` and `InfoMark` are deleted, with the classes `btn-danger` and `shimmer`. No file of the 0.44.1 sample uses them.
 
 ## [0.44.1] · 2026-12-22

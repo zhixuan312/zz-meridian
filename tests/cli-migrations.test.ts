@@ -1103,4 +1103,32 @@ describe('the 1.0.0 migrations', () => {
     expect(byId('button-danger-removed').applies(root, '0.44.1')).toEqual(['src/views/a.tsx']);
     expect(byId('shell-alerts-in-rail').applies(root, '0.44.1')).toEqual(['app/layout.tsx']);
   });
+
+  // The names are put together from their halves: this file is one of the release's own tree, which reads neither.
+  const FILL = ['critical', 'fill'].join('-');
+  const LABEL = ['on', 'critical'].join('-');
+
+  it("names a stylesheet of the team's own that reads the destructive button's fill or label, and never a managed one", () => {
+    const manifest = JSON.stringify({ version: '0.44.1', route: 'create', brand: {}, files: { 'src/styles/base.css': 'sha256-x' } });
+    const root = project({
+      '.meridian/manifest.json': manifest,
+      'src/styles/base.css': `.btn { @apply bg-${FILL} text-${LABEL}; }\n`,
+      'src/styles/team.css': `.stop { background: var(--${FILL}); }\n`,
+      'app/orders/orders.module.css': `.stop { @apply hover:text-${LABEL}; }\n`,
+      'app/status.css': '.late { color: var(--critical); background: var(--critical-tint); }\n.late b { @apply text-critical-ink; }\n',
+      'app/own.css': `/* var(--${FILL}) went with the button */\n:root { --${FILL}: red; }\n.${LABEL}-call { color: var(--${LABEL}-call); }\n`,
+    });
+    expect(byId('button-danger-removed').applies(root, '0.44.1')).toEqual(['app/orders/orders.module.css', 'src/styles/team.css']);
+    // With no manifest the folder rule holds: everything under `src/styles/` is Meridian's.
+    fs.rmSync(path.join(root, '.meridian/manifest.json'));
+    expect(byId('button-danger-removed').applies(root, '0.44.1')).toEqual(['app/orders/orders.module.css']);
+  });
+
+  it("reads the fill's name in a script as a colour, not as the end of a name of the team's own or in a comment", () => {
+    const root = project({
+      'src/views/edge.tsx': `export const edge = 'hover:border-t-${FILL}/50';\n`,
+      'src/views/rules.ts': `// bg-${FILL} is gone\nexport const rule = 'notify-${LABEL}';\nexport const kind = '${LABEL}';\n`,
+    });
+    expect(byId('button-danger-removed').applies(root, '0.44.1')).toEqual(['src/views/edge.tsx']);
+  });
 });

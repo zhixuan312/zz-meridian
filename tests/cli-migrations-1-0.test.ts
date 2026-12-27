@@ -6,7 +6,16 @@ import { RELEASE_MIGRATIONS, releaseMigrations } from '../cli/src/migrations.ts'
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const FIXTURE = path.join(ROOT, 'cli/test/fixture-0.44.1');
-const IDS = ['button-danger-removed', 'records-skeleton-filters-removed', 'key-value-columns-two-removed', 'layout-face-and-ground', 'shell-alerts-in-rail'];
+const IDS = ['button-danger-removed', 'records-skeleton-filters-removed', 'key-value-columns-two-removed', 'layout-face-and-ground', 'shell-alerts-in-rail', 'page-lead-removed'];
+const LEAD = 'page-lead-removed';
+const HOME_LOADING = 'app/(dashboard)/(home)/loading.tsx';
+const USAGE_PAGE = 'app/(dashboard)/usage/page.tsx';
+const REQUEST = 'src/views/request.tsx';
+// The destructive fill's two names, put together here so that this file, which the release's own tree holds, does not read them.
+const FILL = ['critical', 'fill'].join('-');
+const LABEL = ['on', 'critical'].join('-');
+/** The files of 0.44.1 that kept the line under a title: four pages, which import its room, and their loading states, which pass it. */
+const LEAD_FILES = ['(home)', 'business', 'engineering', 'usage'].flatMap((p) => [`app/(dashboard)/${p}/loading.tsx`, `app/(dashboard)/${p}/page.tsx`]).sort();
 const LAYOUT = 'app/layout.tsx';
 const DASHBOARD = 'app/(dashboard)/layout.tsx';
 const tmp: string[] = [];
@@ -31,16 +40,23 @@ function project(change: Change = (_, text) => text): string {
   return root;
 }
 
-/** The five migrations a project gets, each with the paths it names, sorted. */
+/** The six migrations a project gets, each with the paths it names, sorted. */
 const reported = (root: string, source = '0.44.1', target = '1.0.0') =>
   Object.fromEntries(releaseMigrations(root, source, target).filter((m) => IDS.includes(m.id)).map((m) => [m.id, [...m.paths].sort()]));
 
-/** The edits the five migrations ask for, made on the files of 0.44.1. */
+/** The edits the six migrations ask for, made on the files of 0.44.1. */
 const edited: Change = (rel, text) => {
   let out = text
     .replace(/variant="danger"/g, 'variant="primary"')
     .replace(/(<RecordsSkeleton\b[^>]*?) filters=\{false\}/g, '$1')
-    .replace(/^\s*columns=\{2\}\n/gm, '');
+    .replace(/^\s*columns=\{2\}\n/gm, '')
+    // The line under a title: the page's `description` and the function that computed it, and the room in the loading
+    // state. The workspace's `audience` stays where it is: nothing breaks on it.
+    .replace(/\n\s*description=\{\n\s*<Suspense fallback=\{<LeadRoom \/>\}>\n[^\n]*\n\s*<\/Suspense>\n\s*\}/, '')
+    .replace(/\nasync function Lead\([\s\S]*?\n\}\n/, '\n')
+    .replace('import { Busy, LeadRoom } from', 'import { Busy } from')
+    .replace(/^\s*lead\n/m, '')
+    .replace(' lead meta=', ' meta=');
   if (rel === LAYOUT) {
     out = out
       .replace(/^const sans = .*$/m, "const sans = localFont({ src: '../src/styles/fonts/Sora-Variable.woff2', weight: '100 800', variable: '--font-face-sans', display: 'swap' });")
@@ -55,7 +71,7 @@ const edited: Change = (rel, text) => {
 };
 
 describe('the migrations of 1.0.0', () => {
-  it('are the five the release names, each since 1.0.0 and reported once', () => {
+  it('are the six the release names, each since 1.0.0 and reported once', () => {
     for (const id of IDS) {
       const m = RELEASE_MIGRATIONS.find((x) => x.id === id);
       expect(m, id).toBeDefined();
@@ -74,6 +90,7 @@ describe('the migrations of 1.0.0', () => {
       'key-value-columns-two-removed': ['src/views/customer.tsx', 'src/views/request.tsx'],
       'layout-face-and-ground': [LAYOUT],
       'shell-alerts-in-rail': [DASHBOARD],
+      [LEAD]: LEAD_FILES,
     });
   });
 
@@ -103,6 +120,36 @@ describe('the migrations of 1.0.0', () => {
     expect(reported(project(spread))).toEqual({});
     const bare: Change = (rel, text) => (rel === DASHBOARD ? text.replace(' tools={<ShellAlerts alerts={alerts} />}', '') : edited(rel, text));
     expect(reported(project(bare))).toEqual({});
+  });
+
+  it('the line under a title is named for each of its causes alone, and for nothing else called the same', () => {
+    const only = (kept: string): Change => (rel, text) => (rel === kept ? text : edited(rel, text));
+    // A loading state that still keeps the room, and a page that still imports it.
+    expect(reported(project(only(HOME_LOADING)))).toEqual({ [LEAD]: [HOME_LOADING] });
+    expect(reported(project(only(USAGE_PAGE)))).toEqual({ [LEAD]: [USAGE_PAGE] });
+    // A page's own line under its title, with no room of the release's: the page's to keep.
+    const ownLine: Change = (rel, text) => (rel === USAGE_PAGE ? edited(rel, text).replace('name="Usage"', 'name="Usage" description="Requests, errors and latency."') : edited(rel, text));
+    expect(reported(project(ownLine))).toEqual({});
+    // A workspace's audience still read, `lead` on another part, a variable of that name, and the room's name in a
+    // comment: none is the room, and none breaks.
+    const namesakes: Change = (rel, text) => (rel === USAGE_PAGE
+      ? `${edited(rel, text)}\n// LeadRoom is gone.\nexport const who = workspaces.business.audience;\nconst lead = who.length;\nexport function Other() { return <Standalone lead={lead} />; }\n`
+      : edited(rel, text));
+    expect(reported(project(namesakes))).toEqual({});
+  });
+
+  it('the destructive button\'s fill, read by a style of the team\'s own, is named with the button', () => {
+    const fill: Change = (rel, text) => (rel === REQUEST ? `${edited(rel, text)}\nexport const destroy = 'bg-(--${FILL}) text-(--${LABEL})';\n` : edited(rel, text));
+    expect(reported(project(fill))).toEqual({ 'button-danger-removed': [REQUEST] });
+    const label: Change = (rel, text) => (rel === REQUEST ? `${edited(rel, text)}\nexport const mark = { color: 'var(--${LABEL})' };\n` : edited(rel, text));
+    expect(reported(project(label))).toEqual({ 'button-danger-removed': [REQUEST] });
+    // The status colours that stay are not the fill.
+    const stays: Change = (rel, text) => (rel === REQUEST ? `${edited(rel, text)}\nexport const mark = 'text-critical bg-critical-tint text-critical-ink';\n` : edited(rel, text));
+    expect(reported(project(stays))).toEqual({});
+    const m = RELEASE_MIGRATIONS.find((x) => x.id === 'button-danger-removed')!;
+    expect(`${m.summary} ${m.instructions}`).toContain(FILL);
+    expect(`${m.summary} ${m.instructions}`).toContain(LABEL);
+    expect(`${m.summary} ${m.instructions}`).toContain('on-pigment');
   });
 
   it('none holds for the release\'s own tree, nor for a project already on 1.0.0', () => {
