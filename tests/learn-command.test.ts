@@ -124,10 +124,11 @@ describe('a picture alone', () => {
     expect(one.out).toMatch(/To choose: the check refuses the brand until each is set in brand\.json\n {2}Page, light theme: the paper under everything {3}\["light"\."ground"\]/);
     expect(one.out).toMatch(/more values wait for these/);
     const lines = [...one.out.matchAll(/write: "([\w-]+)": (\{.*\})/g)].map((m) => [m[1]!, JSON.parse(m[2]!) as Value] as const);
-    expect(lines.map(([n]) => n)).toEqual(['ground', 'pigment']);
+    // Where the navigation stands is worth a look and holds nothing up: the two colours are what the check waits for.
+    expect(lines.map(([n]) => n)).toEqual(['ground', 'pigment', 'shell']);
     expect(faultLines(checkSystem(at).faults).join('\n')).toMatch(/light ground: is unset/);
     // The line it prints is a value the folder takes as it is.
-    const system = json(at); for (const [n, v] of lines) system.light[n] = v;
+    const system = json(at); for (const [n, v] of lines) (n === 'shell' ? system.both : system.light)[n] = v;
     writeSystem(at, system); fs.writeFileSync(path.join(at, 'BRAND.md'), '# Screen\n');
     const two = await learn('--out', at);
     expect(two.out).not.toContain('To choose');
