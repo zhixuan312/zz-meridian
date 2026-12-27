@@ -261,8 +261,8 @@
   @supports (color: rgb(from red r g b)) { .btn-primary:hover { background: var(--pigment-hover); } }
   .btn-secondary { @apply bg-surface text-on-button border border-button-line shadow-control hover:bg-surface-sunk hover:border-line-control/40; }
   .btn-ghost { @apply text-ink-2 hover:bg-fill-hover hover:text-ink; }
-  .btn-sm { @apply h-(--control-sm) gap-1.5 rounded-md px-2.5 text-sm [&_svg]:size-3.5; }
-  .btn-md { @apply h-(--control-md) gap-2 rounded-md px-3.5 text-sm [&_svg]:size-4; }
+  .btn-sm { @apply h-(--control-sm) gap-1.5 rounded-md px-[calc(var(--spacing)*2.5+6px*var(--room))] text-sm [&_svg]:size-3.5; }
+  .btn-md { @apply h-(--control-md) gap-2 rounded-md px-[calc(var(--spacing)*3.5+6px*var(--room))] text-sm [&_svg]:size-4; }
   .btn-lg { @apply h-(--control-lg) gap-2 rounded-lg px-5 text-base [&_svg]:size-[18px]; }
 
   /* A state's tag. The look's word `tag` says how a state is drawn (scripts/tokens.ts turns it into the values read here):
@@ -318,8 +318,8 @@
   .row-link:hover { color: var(--link-hover); }
   /* A row that is a whole sentence is read, not scanned: it stays ink, and its place in the list says it opens something. */
   [data-sentence-rows] .row-link:not(:hover) { color: inherit; }
-  /* Its two lines hold the same words in a roomy look, so its words keep their size there. */
-  [data-sentence-rows] > li { --text-sm: 13px; }
+  /* In a roomy look a sentence takes half that look's step, so its two lines hold nearly the same words. */
+  [data-sentence-rows] > li { --text-sm: calc(13px + 1px * var(--room)); }
 
   /* A scrolling strip fades out at an edge with more behind it, so a cut-off item reads as "more this way", never as
      broken. The fade follows the strip's own scroll: none at rest when everything fits, none at the end it has reached.
@@ -551,6 +551,8 @@ code, kbd, pre, samp { font-size: 1em; }
 /* Where the look gives off no light (its word `glow`), now is a dot. */
 .light-lit { opacity: var(--glow); }
 .light-dot { fill: var(--spark); opacity: calc(1 - var(--glow)); }
+/* A stroke is a pen's: round where a bar's end is, and no rounder than its own width asks where that is a small corner. */
+[data-tile] [data-stroke] { border-radius: calc(var(--radius-mark) / 2); }
 [data-tile] [data-stroke='now'] { background: color-mix(in srgb, var(--tile-mark) calc(100% * var(--glow)), var(--spark)); }
 
 /* A wrapped line ends on more than one word. */

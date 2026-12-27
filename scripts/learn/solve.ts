@@ -8,7 +8,7 @@
 import { AVATARS, MIXES, PAIRS, SPARK, TEXT } from '../../src/lib/contrast-pairs.ts';
 import { deltaE, hex, oklchOf, oklchToRgb, over, parse, ratio, rgbToOklab, simulate } from '../../src/lib/color.ts';
 import { load, resolver, tokensOf } from '../tokens.ts';
-import { compute } from './compute.ts';
+import { compute, inkOn } from './compute.ts';
 import type { Theme } from './evidence.ts';
 import type { BrandSystem, Value } from './system.ts';
 
@@ -72,7 +72,7 @@ function strengthOf(theme: Theme): Record<string, number> {
  */
 function computed(theme: Theme, name: string, c: Colours): Paint | null {
   const of = (n: string) => (c[n] ? paint(c[n]) : null);
-  if (name.startsWith('fill-')) { const line = of('line'), stroke = line && line[3] > 0 && line[3] < 1 ? line : of('ink'); return stroke && [stroke[0], stroke[1], stroke[2], strengthOf(theme)[name]!]; }
+  if (name.startsWith('fill-')) { const line = of('line'), stroke = line && line[3] > 0 && line[3] < 1 ? line : c.ink && c.ground ? paint(inkOn(c.ink, c.ground)) : null; return stroke && [stroke[0], stroke[1], stroke[2], strengthOf(theme)[name]!]; }
   if (name === 'link-inline') return of('accent-ink');
   if (name === 'link-inline-hover') return of('ink');
   if (!name.startsWith('glass-') || Object.values(c).some((v) => !v)) return null;

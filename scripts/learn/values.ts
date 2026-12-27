@@ -11,7 +11,7 @@ import { cleanName } from './evidence.ts';
 import { STAND_INS, chooseFace, drawnAs, drawnUnder, type Chosen } from './faces.ts';
 import type { OpenFace } from './open-face.ts';
 import { fill, isGrey, isRed } from './rules.ts';
-import { apart, contrast, lch, solve, turn, type Solved } from './solve.ts';
+import { apart, contrast, lch, shift, solve, turn, type Solved } from './solve.ts';
 import { plain, readList, setNames, type BrandSystem, type NameList, type Seen, type Value } from './system.ts';
 
 export type Kind = 'guide' | 'product' | 'marketing';
@@ -204,6 +204,10 @@ function coloursFrom(sources: Source[], theme: Theme, out: Record<string, Value>
     const big = first((s) => (s.as === 'marketing' ? null : groups(of(s, ['card', 'section'], ['fill']).filter((c) => turn(lch(c.value).h, lch(main).h) < 20 && lch(c.value).C > 0.028), area)[0]));
     if (big && big.weight > 0.01) set('tile', big.best, 'the brand paints a large part of its page in it');
   }
+  // People wear the hues of the brand's own pale panels, where it paints some that are told apart; a red one is left out, as an alarm.
+  const panels = groups(sources.flatMap((s) => of(s, ['card', 'section'], ['fill'])).filter((c) => { const { L, C, h } = lch(c.value); return L > 0.88 && C > 0.012 && C < 0.1 && !isRed(h); }), area).filter((g) => g.weight > 0.02).map((g) => g.best);
+  const told = panels.filter((c, i) => panels.slice(0, i).every((p) => turn(lch(p.value).h, lch(c.value).h) > 30)).slice(0, 6);
+  if (told.length > 1) for (let i = 0; i < 6; i++) { const p = told[i % told.length]!; out[`avatar-${i + 1}`] = { value: shift('#808080', { L: dark ? 0.72 : 0.7, C: 0.1, h: lch(p.value).h }), from: 'derived', why: `the hue of the pale panel ${p.value} the brand paints` }; }
   statesFrom(sources, of, out, dark);
   chartFrom(sources, of, out);
 }

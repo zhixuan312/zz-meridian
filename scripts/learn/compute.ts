@@ -44,6 +44,12 @@ const LIGHT = { light: { glow: 0.12, feature: 0.045, halo: 0.12, full: 0.085 }, 
 const ACCENT = 'var(--accent-l) var(--accent-c) var(--accent-h)', EDGE = 'var(--accent-l-ink) var(--accent-c)';
 const tint = (times: number) => `calc(var(--accent-a-tint) * ${times})`;
 
+/** The ink as a line or a wash of it is drawn: in the hue of the paper where that has one, or a grey wash on a warm paper reads as dirt. */
+export function inkOn(ink: string, ground: string): string {
+  const paper = lch(ground), own = lch(ink);
+  return paper.C >= 0.004 && own.C < 0.02 ? shift(ink, { C: 0.03, h: paper.h }) : ink;
+}
+
 /** How far apart two colours stand before the eye tells them from each other. */
 const TOLD = 3;
 /** Whether the brand's links have a colour of their own. Where they are ink, a link in a sentence takes the accent's words. */
@@ -56,7 +62,7 @@ export function compute(theme: Theme, c: Set, links: boolean): Record<string, Ma
   const number = (name: string, value: number) => { out[name] = { value: round(value, 3) }; };
   const [ink, line, accent] = [paint(c.ink!), paint(c.line!), lch(c.accent!)];
   // A line that is a thinned colour says what this look's strokes are made of; one that is a plain colour does not, and the ink does.
-  const stroke = at(line[3] > 0 && line[3] < 1 ? line : ink, 1), cast = dark ? BLACK : stroke;
+  const stroke = at(line[3] > 0 && line[3] < 1 ? line : paint(inkOn(c.ink!, c.ground!)), 1), cast = dark ? BLACK : stroke;
 
   for (const [name, share] of Object.entries(s.wash)) put(name, at(stroke, share));
   const ground = lch(c.ground!);

@@ -151,9 +151,6 @@ export function Rail({
         data-holds={state.holds ? '' : undefined}
         // The link says its label and its count itself, in the badge's own words: the compact rail draws neither.
         aria-label={nameOf(it)}
-        // The current sub page lights its stretch of the guide line, a pseudo-element of the link so no positioned
-        // element sits between the link and the nav.
-        className={sub && on && !compact ? 'before:absolute before:inset-y-0 before:-left-2 before:w-px before:bg-accent compact:before:hidden' : undefined}
       >
         {/* A sub page has an icon in the compact rail alone; until the form is known the markup holds it and the variant shows it. */}
         {sub && drawn === 'wide' ? null : <LinkIcon icon={<Icon strokeWidth={1.75} className={sub && !drawn ? 'hidden compact:block' : undefined} />} label={it.label} />}
