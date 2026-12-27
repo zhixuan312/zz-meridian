@@ -52,7 +52,7 @@ export function CardHeader({
     // take the next one. Without the floor the box collapsed to nothing in a narrow column: at 1024px the second column
     // of `<Row split="2/3">` is 229px, a head with a Select and two labels takes 138px of it, and the first word drew
     // 32px past its own box, over the controls.
-    <div data-card-head className={cn('flex flex-wrap items-start gap-x-4 gap-y-2 px-(--card-pad) pt-[calc(var(--card-pad)-4px)]', divided ? 'border-b border-line pb-3.75' : 'pb-1', className)}>
+    <div data-card-head data-lined={divided ? '' : undefined} className={cn('flex flex-wrap items-start gap-x-4 gap-y-2 px-(--card-pad) pt-[calc(var(--card-pad)-4px)]', divided ? 'border-b border-line pb-3.75' : 'pb-1', className)}>
       <div className="min-w-32 flex-1">
         {/* The card's face holds its title and its content: what explains the card waits behind the title. */}
         <div className="flex min-w-0 items-baseline gap-2">

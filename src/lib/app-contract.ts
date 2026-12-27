@@ -7,7 +7,7 @@ import type { Need } from './collection.ts';
  * and a field the managed code reads that the configuration lacks fails the project's type check.
  */
 
-/** The product's identity: the fields of `app`. `theme`, `logo`, `icon`, `iconGround` and `offlineDays` are optional; the template sets Meridian's own logo and icon, and leaves `theme` unset. */
+/** The product's identity: the fields of `app`. `theme`, `logo`, `logoDark`, `icon`, `iconGround` and `offlineDays` are optional; the template sets Meridian's own logo and icon, and leaves `theme` unset. */
 export type AppIdentity = {
   name: string;
   description: string;
@@ -18,6 +18,8 @@ export type AppIdentity = {
   user: { name: string; role: string };
   theme?: string;
   logo?: string;
+  /** The logo as it is drawn on a dark ground, a root-relative local SVG under public/; unset draws `logo` on both. */
+  logoDark?: string;
   /**
    * A finished square app icon, as a root-relative local SVG under public/ with its ground drawn to the edge and no
    * rounded corners; unset draws the icon from `logo` or the neutral mark.

@@ -7,7 +7,7 @@ import { usePreferences } from '@/components/base/providers';
 import { Menu, MenuContent, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu';
 
 
-/** The person's appearance: theme, accent and density, applied at once and kept on this device. */
+/** The person's appearance: theme, accent (in a product that wears no brand) and density, applied at once and kept on this device. */
 export function AppearanceMenu({ className }: { className?: string }) {
   const { prefs, set } = usePreferences();
   return (
@@ -23,16 +23,20 @@ export function AppearanceMenu({ className }: { className?: string }) {
           <MenuRadioItem value="dark"><Moon />Dark</MenuRadioItem>
         </MenuRadioGroup>
         <MenuSeparator />
-        <MenuLabel>Accent</MenuLabel>
-        <MenuRadioGroup value={prefs.accent} onValueChange={(accent) => set({ accent })}>
-          {ACCENTS.map((accent) => (
-            <MenuRadioItem key={accent} value={accent} aria-label={accentName(accent)}>
-              <span data-accent={accent} data-swatch className="size-4 rounded-full bg-accent" />
-              {accentName(accent)}
-            </MenuRadioItem>
-          ))}
-        </MenuRadioGroup>
-        <MenuSeparator />
+        {ACCENTS.length > 1 ? (
+          <>
+            <MenuLabel>Accent</MenuLabel>
+            <MenuRadioGroup value={prefs.accent} onValueChange={(accent) => set({ accent })}>
+              {ACCENTS.map((accent) => (
+                <MenuRadioItem key={accent} value={accent} aria-label={accentName(accent)}>
+                  <span data-accent={accent} data-swatch className="size-4 rounded-full bg-accent" />
+                  {accentName(accent)}
+                </MenuRadioItem>
+              ))}
+            </MenuRadioGroup>
+            <MenuSeparator />
+          </>
+        ) : null}
         <MenuLabel>Density</MenuLabel>
         <MenuRadioGroup value={prefs.density} onValueChange={(v) => set({ density: v as typeof prefs.density })}>
           <MenuRadioItem value="comfortable">Comfortable</MenuRadioItem>

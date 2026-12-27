@@ -158,7 +158,7 @@ function Workspace({ may, record, save }: { may: SettingsMay; record: WorkspaceV
 
 function Appearance() {
   const { prefs, set } = usePreferences();
-  useReport('Appearance', `on this device: theme ${prefs.theme}, accent ${prefs.accent}, density ${prefs.density}`);
+  useReport('Appearance', `on this device: theme ${prefs.theme}, ${ACCENTS.length > 1 ? `accent ${prefs.accent}, ` : ''}density ${prefs.density}`);
   return (
     <FormSection title="Appearance">
       <SettingRow label="Theme" description="System follows your device. How it looks is kept on this device only.">
@@ -173,9 +173,11 @@ function Appearance() {
           ]}
         />
       </SettingRow>
-      <SettingRow label="Accent" description="The colour that marks the main action, the figure the page is about, and the finding.">
-        <AccentSwatches value={prefs.accent} onChange={(accent) => set({ accent: accent as typeof prefs.accent })} accents={ACCENTS} />
-      </SettingRow>
+      {ACCENTS.length > 1 ? (
+        <SettingRow label="Accent" description="The colour that marks the main action, the figure the page is about, and the finding.">
+          <AccentSwatches value={prefs.accent} onChange={(accent) => set({ accent: accent as typeof prefs.accent })} accents={ACCENTS} />
+        </SettingRow>
+      ) : null}
       <SettingRow label="Density" description="Compact fits more rows on a screen.">
         <Segmented label="Density" value={prefs.density} onChange={(density) => set({ density })} options={[{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }]} />
       </SettingRow>

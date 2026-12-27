@@ -278,9 +278,13 @@
   }
   .tag[data-tone='accent'] { --tag-ground: var(--info-tint); --tag-ink: var(--info-ink); }
   .tag[data-tone='positive'] { --tag-ground: var(--positive-tint); --tag-ink: var(--positive-ink); }
+  .tag[data-tone='well'] {
+    --tag-ground: color-mix(in srgb, var(--fill-track) calc(100% * var(--tag-quiet)), var(--positive-tint));
+    --tag-ink: color-mix(in srgb, var(--ink-2) calc(100% * var(--tag-quiet)), var(--positive-ink));
+  }
   .tag[data-tone='warning'] { --tag-ground: var(--warning-tint); --tag-ink: var(--warning-ink); }
   .tag[data-tone='critical'] { --tag-ground: var(--critical-tint); --tag-ink: var(--critical-ink); }
-  @media (pointer: fine) and (min-width: 1024px) { .tag:is([data-tone='neutral'], [data-tone='positive']) { --calm: var(--tag-quiet); } }
+  @media (pointer: fine) and (min-width: 1024px) { .tag:is([data-tone='neutral'], [data-tone='well'], [data-tone='positive']) { --calm: var(--tag-quiet); } }
   /* A state told by its word in a list of states: the word alone in the quiet form, in its own ink in any window, and a
      tag like the others in the other two. */
   .tag-word {
@@ -289,13 +293,14 @@
     border: var(--tag-line) solid color-mix(in srgb, currentColor 32%, transparent); border-radius: calc(var(--radius-tag) * (1 - var(--tag-quiet)));
     background: color-mix(in srgb, transparent calc(100% * var(--tag-quiet)), var(--fill-track));
   }
-  .tag-word[data-tone='positive'] { background: color-mix(in srgb, transparent calc(100% * var(--tag-quiet)), var(--positive-tint)); }
+  .tag-word[data-tone='well'] { color: color-mix(in srgb, currentColor calc(100% * var(--tag-quiet)), var(--positive-ink)); }
+  .tag-word:is([data-tone='well'], [data-tone='positive']) { background: color-mix(in srgb, transparent calc(100% * var(--tag-quiet)), var(--positive-tint)); }
   .tag-word[data-tone='warning'] { background: color-mix(in srgb, transparent calc(100% * var(--tag-quiet)), var(--warning-tint)); }
   .tag-word[data-tone='critical'] { background: color-mix(in srgb, transparent calc(100% * var(--tag-quiet)), var(--critical-tint)); }
 
   /* A code in a chip (a request's method): a fill, or in the outlined form an edge around none. */
   .tag-code {
-    border: var(--tag-line) solid var(--line-strong); border-radius: min(var(--radius-xs), var(--radius-tag));
+    border: var(--tag-line) solid var(--line); border-radius: min(var(--radius-xs), var(--radius-tag));
     background: color-mix(in srgb, transparent calc(100% * var(--tag-edge)), var(--fill-track));
   }
 
@@ -327,6 +332,16 @@
 
 /* A dot beside the word of the same state is drawn where the look's word `tag` keeps one, whatever display it states. */
 .tag-dot { display: var(--tag-dot); }
+
+/* A card's head and the table under it are parted by one line. The head draws it, so the table's own top line, which
+   closes a table that stands alone, gives its place to the column heads' paper: two lines that touch read as one of 2px
+   where a look's line is opaque. The height stays. `md` is a head that has its line from 768 on. */
+[data-lined=''] + div > table > thead > tr { border-top-color: transparent; }
+@media (min-width: 768px) { [data-lined='md'] + div > table > thead > tr { border-top-color: transparent; } }
+
+/* A logo with a drawing for each ground shows the one made for the theme it stands in (scripts/tokens.ts sets both). */
+.on-light { display: var(--on-light); }
+.on-dark { display: var(--on-dark); }
 
 /* A list's link that states ink as its own colour, as a product's pages write it, is still that list's link. */
 .row-link.text-ink { color: var(--link); }

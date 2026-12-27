@@ -31,7 +31,7 @@ import { roleLabel, type AddOn, type MainRole } from '@/data/roles';
 import { TEAMS, type Member } from '@/data/sample';
 import type { ActionResult } from '@/lib/collection';
 /** Colour only where a row needs a look: an open invitation and a suspension. Active is the normal case, so it stays quiet. */
-const STATUS_TONE = { Active: 'neutral', Invited: 'accent', Suspended: 'warning' } as const;
+const STATUS_TONE = { Active: 'well', Invited: 'accent', Suspended: 'warning' } as const;
 const options = (xs: readonly string[]) => xs.map((x) => ({ value: x, label: x }));
 /** The page's server actions, passed in so the view stays free of server imports. */
 export type MemberActions = {

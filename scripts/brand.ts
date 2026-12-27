@@ -6,7 +6,13 @@
  *                         [--logo logo.svg] [--icon app-icon.svg --icon-ground '#10131c']
  *                         [--currency EUR] [--user "Ada Park" --role Admin]
  *                         [--hex '#E4572E' | --hue 25 --chroma 0.16] [--accent-name brand] [--no-atlas | --product | --existing]
+ *                         [--look <folder>|ours]
  *
+ * --look wears a brand's design system: a folder with brand.json and BRAND.md (scripts/learn/system.ts holds the format).
+ * It writes the two theme files, the look, the typeface (src/styles/face.ts and the file it loads), one accent in place of
+ * the presets, the drawings, and the default theme (scripts/learn/wear.ts). A folder with a fault is refused by name before
+ * anything is written; a name an older folder does not hold is filled by its rule, and said. It never moves a colour. Any
+ * other flag beside it wins for what it names. `ours` is Meridian's own look, which the files hold until a brand is worn.
  * --theme records the default theme in the app config; a person can still choose another in Settings.
  * --logo copies an SVG to public/logo.svg and sets `logo: '/logo.svg'`; --icon copies a square SVG to public/app-icon.svg
  * and sets `icon: '/app-icon.svg'`. --icon-ground is the CSS colour the icon is drawn on and is refused without an icon
@@ -35,7 +41,7 @@ import { holdArgs } from './lib/args.ts';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const argv = process.argv.slice(2);
 // A mistyped flag (--hu for --hue) stops the run before anything is written, rather than branding the rest without it.
-holdArgs('brand', argv, ['--name', '--workspace', '--timezone', '--package', '--accent', '--theme', '--currency', '--user', '--role', '--hex', '--hue', '--chroma', '--logo', '--icon', '--icon-ground', '--accent-name', '--package-manager', '--no-atlas', '--product', '--existing', '--drop-default-icon']);
+holdArgs('brand', argv, ['--name', '--workspace', '--timezone', '--package', '--accent', '--theme', '--currency', '--user', '--role', '--hex', '--hue', '--chroma', '--logo', '--icon', '--icon-ground', '--accent-name', '--package-manager', '--look', '--no-atlas', '--product', '--existing', '--drop-default-icon']);
 const opt = (k: string) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
 const has = (k: string) => argv.includes(k);
 const file = (p: string) => path.join(ROOT, p);
@@ -48,13 +54,13 @@ for (const [i, a] of argv.entries()) {
   const value = argv[i + 1];
   if (value === undefined || value.startsWith('--')) throw new Error(`${a} needs a value`);
   if (/[\r\n\u2028\u2029]/.test(value)) throw new Error(`${a} may not contain a line break`);
-  if (a !== '--logo' && a !== '--icon' && value.includes('\\')) throw new Error(`${a} may not contain a backslash`);
+  if (a !== '--logo' && a !== '--icon' && a !== '--look' && value.includes('\\')) throw new Error(`${a} may not contain a backslash`);
 }
 // The accent id becomes a filename, resolver key and TypeScript literal. Validate it before any configuration write.
 const accentName = opt('--accent-name') ?? 'brand';
 if (!/^[A-Za-z0-9_-]+$/.test(accentName)) throw new Error('--accent-name uses only letters, numbers, hyphens and underscores');
 // Loaded here, not imported at the top: the checks above answer before the token reader is needed.
-const { cssValue, load, resolver, tokensOf } = await import('./tokens.ts');
+const { cssValue, load, resolver, tokensOf, worn } = await import('./tokens.ts');
 const done: string[] = [];
 const existing = has('--existing');
 if (existing && (has('--no-atlas') || has('--product'))) {
@@ -123,6 +129,11 @@ function loadAsset(flag: '--logo' | '--icon', value: string): { path: string; by
   return { path: abs, bytes };
 }
 
+const lookSrc = opt('--look');
+if (lookSrc === 'ours' && worn().name) throw new Error(`this project wears ${worn().name}, and Meridian's own values are no longer in its files: take tokens/ and src/styles/ from the release again`);
+// Read and checked whole here, before the first write. Loaded only for a look: no other run needs the brand's readers.
+const wear = lookSrc !== undefined && lookSrc !== 'ours' ? await import('./learn/wear.ts') : null;
+const look = wear ? wear.readLook(path.resolve(process.cwd(), lookSrc!)) : null;
 const logoSrc = opt('--logo');
 const iconSrc = opt('--icon');
 const iconGround = opt('--icon-ground');
@@ -130,7 +141,7 @@ if (iconGround !== undefined && !iconGround.trim()) throw new Error('--icon-grou
 const logo = logoSrc !== undefined ? loadAsset('--logo', logoSrc) : null;
 const icon = iconSrc !== undefined ? loadAsset('--icon', iconSrc) : null;
 const configHasIconGround = (s: string) => /^[ \t]*iconGround\s*:/m.test(s);
-if (icon && !iconGround && !configHasIconGround(read('src/app.config.ts'))) {
+if (icon && !iconGround && !look?.art.iconGround && !configHasIconGround(read('src/app.config.ts'))) {
   throw new Error('--icon needs --icon-ground, the CSS colour the icon is drawn on');
 }
 
@@ -142,8 +153,8 @@ function setConfig(key: string, value: string) {
   done.push(`${key} = ${value}`);
 }
 
-const OPTIONAL_CONFIG = ['theme', 'logo', 'icon', 'iconGround'] as const;
-/** Sets or inserts one optional app config key, keeping accent, theme, logo, icon, iconGround in that order. */
+const OPTIONAL_CONFIG = ['theme', 'logo', 'logoDark', 'icon', 'iconGround'] as const;
+/** Sets or inserts one optional app config key, keeping accent, theme, logo, logoDark, icon, iconGround in that order. */
 function setOptionalConfig(key: (typeof OPTIONAL_CONFIG)[number], value: string) {
   const s = read('src/app.config.ts');
   const existingLine = new RegExp(`(\\n {2}${key}: )'(?:\\\\.|[^'\\\\])*'`);
@@ -239,6 +250,28 @@ function defaultAccent(id: string) {
 // choice had been applied, so the pair is refused before anything is written.
 if (opt('--accent') && (opt('--hex') !== undefined || opt('--hue') !== undefined)) {
   throw new Error('--accent names a preset; --hex and --hue name a colour. Pass one or the other, not both');
+}
+
+if (look && wear) {
+  // A flag that names a colour wins: the brand's accent gives its place to it, and what repeated the accent follows it.
+  const preset = opt('--accent'), coloured = opt('--hex') !== undefined || opt('--hue') !== undefined;
+  if (preset && !Object.hasOwn(json('tokens/zz-meridian.resolver.json').modifiers.accent.contexts, preset)) throw new Error(`no accent "${preset}" in this project to wear beside the look`);
+  wear.wearTokens(ROOT, look, { accent: accentName, replaced: preset ? { preset } : coloured ? { preset: null } : undefined, logo: logo ? null : look.art.logo });
+  if (!preset && !coloured) defaultAccent(accentName);
+  done.push(`look = ${look.system.brand}, set in ${look.face.name}`);
+  if (look.filled.length) done.push(`filled by rule, since this brand system was made for an older list: ${look.filled.join(', ')}`);
+  // The drawings of the look before this one are not this brand's. What a flag gives is written with the others, below.
+  const drawn = [['logo', 'logo.svg', look.art.logo], ['logoDark', 'logo-dark.svg', logo ? null : look.art.logoDark], ['icon', 'app-icon.svg', look.art.icon]] as const;
+  for (const [key, name, bytes] of drawn) {
+    if (!bytes) { removeOptionalConfig(key); fs.rmSync(file(`public/${name}`), { force: true }); continue; }
+    fs.mkdirSync(file('public'), { recursive: true });
+    fs.writeFileSync(file(`public/${name}`), bytes);
+    setOptionalConfig(key, `/${name}`);
+    done.push(`${key} = /${name}`);
+  }
+  if (look.art.iconGround) setOptionalConfig('iconGround', look.art.iconGround);
+  else removeOptionalConfig('iconGround');
+  if (!theme) { setOptionalConfig('theme', look.system.themes.default); done.push(`theme = ${look.system.themes.default}`); }
 }
 
 type Theme = 'light' | 'dark';
@@ -619,6 +652,13 @@ The dashboard carries an assistant panel. It is off until \`ASSISTANT_PROVIDER\`
 }
 
 execFileSync('node', ['scripts/tokens.ts'], { cwd: ROOT, stdio: 'ignore' });
+// A look is measured as a whole. A folder that passed its own check reads; a colour a flag gave beside it may not.
+if (look) {
+  let out = '';
+  try { out = execFileSync('node', ['scripts/contrast.ts'], { cwd: ROOT, encoding: 'utf8' }); }
+  catch (e) { throw new Error(`the look is written and does not read:\n${String((e as { stdout?: unknown }).stdout ?? '').trim() || String((e as { stderr?: unknown }).stderr ?? '').trim()}`); }
+  done.push(out.trim().split('\n').at(-1)!);
+}
 // The card registry exists only where the Atlas's previews do: never after --product, never in an existing project.
 if (fs.existsSync(file('src/system/registry.ts'))) execFileSync('node', ['scripts/registry.ts'], { cwd: ROOT, stdio: 'ignore' });
 console.log(done.length ? 'brand:\n  ' + done.join('\n  ') : 'brand: nothing to change (see the usage at the top of scripts/brand.ts)');

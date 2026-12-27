@@ -1,6 +1,6 @@
 # Lockup
 
-The lockup is the product's sign where it has room for its name: the mark, then the name drawn in the default brand's alphabet. It is the first thing in the side bar. A project that brings its own brand sets `app.logo` and `app.name`. The lockup draws that logo; it still draws a one-word name of at most ten letters in the default brand's alphabet, which is not yet what a brand of its own should get (the name in that brand's face).
+The lockup is the product's sign where it has room for its name: the mark, then the name drawn in the default brand's alphabet. It is the first thing in the side bar. In a project that wears a brand's look (`scripts/brand.ts --look`) the name is set in the brand's face, never in that alphabet, and a product that is the brand itself shows the brand's own wordmark in place of the mark and the name.
 
 Status: beta
 
@@ -14,7 +14,8 @@ Status: beta
 
 - **Alone, the name is centred on the mark.**
 - **With a line, both stand inside the mark's height**: the top of the letters is on the mark's top edge and the line's baseline is on its bottom edge. Nothing of the sign is taller than its mark.
-- **A name the alphabet cannot draw** (two words, a digit, more than ten letters) is set in the brand's face, semibold, in the same place.
+- **A name the alphabet cannot draw** (two words, a digit, more than ten letters), and every name in a brand's look, is set in the brand's face at `weight-title`, in the same place, with its descenders whole.
+- **The brand's wordmark** (`app.logo` where it is at least one and a half times as wide as high) stands alone, in the version made for its ground (`app.logoDark` on a dark one), and only where the product's name is the brand's. Any other product shows `app.icon` beside its own name.
 - **A long line is cut** with an ellipsis, and its `title` holds the whole of it.
 - The lockup draws no box and no ground; it stands on whatever holds it.
 
@@ -25,7 +26,7 @@ The mark is the file `app.logo` names (`public/logo.svg` in a new project); the 
 ## Surfaces
 
 - **Console**: the first row of the side bar, with the workspace as its line. The row opens the workspace menu.
-  In the compact rail, 76px wide, it draws its mark alone.
+  In the compact rail, 76px wide, it draws its mark alone; for a brand with a wordmark that is `app.icon`.
 - **Mobile**, **Embed**: not used.
 
 ## Agents
@@ -41,7 +42,7 @@ Not applicable.
 ## Do and do not
 
 - Do pass the workspace, or whatever one line names what is in view, as `line`.
-- Do not set the name in a face beside the mark when the alphabet can draw it, and do not light a letter.
+- Do not set the name in a face beside the mark when the alphabet can draw it (in Meridian's own look), and do not light a letter.
 - Do not put a second line, a badge or a count inside the lockup.
 
 ## Implementation

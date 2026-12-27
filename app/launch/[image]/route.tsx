@@ -3,7 +3,7 @@ import { app } from '@/app.config';
 import { iconElement, installIcon, themeGround } from '@/lib/app-icon';
 import { LAUNCH_IMAGES, launchImage } from '@/lib/launch';
 
-const cfg = app as typeof app & { theme?: 'dark' | 'light' };
+const cfg: { name: string; theme?: string } = app;
 
 /** One PNG per iPhone screen and theme, built statically at build time. */
 export function generateStaticParams() {

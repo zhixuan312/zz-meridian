@@ -3,18 +3,18 @@ import { app } from '@/app.config';
 import { COOKIE, MAX_AGE, VIEW_AS_COOKIE, expiresOf, gated, openPath, token } from '@/lib/demo-gate';
 import { KEPT_COOKIE, KEPT_MAX_AGE, KEPT_SIGNED_OUT } from '@/lib/kept-cookie';
 
-const cfg: { name: string; logo?: string } = app;
+const cfg: { name: string; logo?: string; logoDark?: string; icon?: string } = app;
 
 /**
  * The demo's password gate (`src/lib/demo-gate.ts`), open unless `DEMO_PASSWORD` is set. Every route needs a live
  * session except the sign-in page, `/health`, the icon files a browser fetches for the tab, and the product's own
- * mark (`app.logo`) when it is a local path; an API answers 401 instead of redirecting.
+ * drawings (`app.logo`, `app.logoDark`, `app.icon`) where each is a local path; an API answers 401 instead of redirecting.
  * Opening the sign-in page signs the demo out, which is what the rail's Sign out does. A visit past half the session's
  * life renews it, and the persona it is signed in as with it.
  */
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  if (pathname === '/health' || openPath(pathname, cfg.logo)) return NextResponse.next();
+  if (pathname === '/health' || openPath(pathname, cfg.logo, cfg.logoDark, cfg.icon)) return NextResponse.next();
   const value = req.cookies.get(COOKIE)?.value;
   const kept = { httpOnly: false, path: '/', sameSite: 'lax' as const, maxAge: KEPT_MAX_AGE, secure: req.headers.get('x-forwarded-proto') === 'https' };
   const clearKept = (res: NextResponse) => {

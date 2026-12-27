@@ -38,6 +38,9 @@ export function resolver() {
   return { sets, mods };
 }
 
+/** The brand this project wears (`scripts/brand.ts --look` writes it); an empty name is Meridian's own look. */
+export const worn = (): { name: string; wordmark: number } => load('look.tokens.json').$extensions?.[NS]?.brand ?? { name: '', wordmark: 0 };
+
 /** Tokens of a file, in file order, one level of groups deep (group -> token). */
 export function tokensOf(file: Json): Token[] {
   const out: Token[] = [];
@@ -108,7 +111,8 @@ const decls = (ts: Token[], indent: string) => {
   }
   return out;
 };
-const block = (sel: string, body: string[], scheme?: string) => [`${sel}{`, ...(scheme ? [`  color-scheme:${scheme};`] : []), ...body, '}'];
+/** Beside a theme's scheme, which of a logo's two drawings its ground shows (`.on-light` and `.on-dark` in base.css). */
+const block = (sel: string, body: string[], scheme?: string) => [`${sel}{`, ...(scheme ? [`  color-scheme:${scheme};`, `  --on-light:${scheme === 'light' ? 'block' : 'none'};--on-dark:${scheme === 'light' ? 'none' : 'block'};`] : []), ...body, '}'];
 /**
  * What each word of the look's `form` group stands for: the values the parts read. A word is a choice between ways of
  * drawing the engine already has, so a look picks one and adds none.
@@ -408,6 +412,10 @@ export function buildLook(): string {
     `export const RADIUS_MARK = ${num(of('radius-mark').value)};`,
     '/** The density a person who has not chosen one starts from. */',
     `export const START_DENSITY: 'comfortable' | 'compact' = '${wordOf(core, 'density', FORMS.density!) === 'compact' ? 'compact' : 'comfortable'}';`,
+    "/** The brand whose look this is, as it writes itself; empty in Meridian's own. */",
+    `export const BRAND: string = ${JSON.stringify(worn().name)};`,
+    "/** How many times as wide as high the brand's logo is, where it is a wordmark; 0 where it is a square mark or there is none. */",
+    `export const WORDMARK: number = ${num(worn().wordmark)};`,
     '',
   ].join('\n');
 }

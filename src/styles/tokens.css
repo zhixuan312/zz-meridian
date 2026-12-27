@@ -19,6 +19,7 @@
 
 :root{
   color-scheme:dark;
+  --on-light:none;--on-dark:block;
   /* type */
   --text-2xs:12px;
   --text-xs:12px;
@@ -271,6 +272,7 @@
 @media (prefers-color-scheme:light){
   :root:not([data-theme="dark"]){
     color-scheme:light;
+    --on-light:block;--on-dark:none;
       /* surface */
       --ground:#F1F2F4;
       --frame:rgba(255,255,255,0);
@@ -407,6 +409,7 @@
 /* A theme chosen explicitly, on the root or on any subtree. */
 [data-theme="light"]{
   color-scheme:light;
+  --on-light:block;--on-dark:none;
   /* surface */
   --ground:#F1F2F4;
   --frame:rgba(255,255,255,0);
@@ -541,6 +544,7 @@
 }
 [data-theme="dark"]{
   color-scheme:dark;
+  --on-light:none;--on-dark:block;
   /* surface */
   --ground:#0B0C10;
   --frame:rgba(0,0,0,0);

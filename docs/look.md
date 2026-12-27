@@ -117,7 +117,7 @@ node scripts/brand.ts --hex '#E4572E' --logo logo.svg --icon app-icon.svg --icon
 
 `--accent` picks a preset. `--hex`, or `--hue` with `--chroma`, makes a new accent from your own colour and adjusts it until it reads. `--theme` records the default theme. The header of `scripts/brand.ts` lists every flag. A project that has made no hand edit to what the brand generated can use `npx zz-meridian@<installed version> brand` instead (`docs/distribution.md`).
 
-**Change the face.** Put the font file in `src/styles/fonts/` and load it in `app/layout.tsx` as `--font-face-sans`. The `font-sans` value in `tokens/look.tokens.json` reads that property and names the fallbacks.
+**Change the face.** `node scripts/brand.ts --look <folder>` does it with the rest of a brand. By hand, put the font file in `src/styles/fonts/` and name it in `src/styles/face.ts`, which hands it to the tokens as `--font-face-sans` and which `app/layout.tsx` imports. The `font-sans` value in `tokens/look.tokens.json` reads that property and names the fallbacks.
 
 ## Learning a look
 

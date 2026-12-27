@@ -8,7 +8,7 @@ Status: beta
 
 The names follow the HTML elements: `TableHead` is the `thead`, `TableHeader` is a `th`. Kits such as shadcn use the reverse (`TableHeader` for the `thead`, `TableHead` for a cell), so check them when porting a table.
 
-1. **Head band**: `head`, a `line` rule above and below, 36px tall; head text `text-xs` in `on-head` at `weight-head` 500, sentence case. In this look `head` is the recessed paper, `surface-sunk`, and `on-head` is `ink-3`.
+1. **Head band**: `head`, a `line` rule above and below, 36px tall; head text `text-xs` in `on-head` at `weight-head` 500, sentence case. Under a card's head with a line of its own the rule above is not drawn, so the two are parted by one line and not by two that touch. In this look `head` is the recessed paper, `surface-sunk`, and `on-head` is `ink-3`.
 2. **Sort control** (optional, per column): the head text as a button with a 12px arrow; the arrow shows on hover, and stays in `accent-ink` on the sorted column.
 3. **Row**: height `row-height` (52px, 44 under a pointer, 38 compact); a `line` rule under each but the last.
 4. **Cell**: `text-sm`; 16px horizontal padding, the card padding on the first and last column, so text aligns with the card's head.

@@ -51,13 +51,12 @@ const INSTALL_PATHS = new Set([
 /**
  * Whether the gate leaves `pathname` open beside the sign-in page and `/health`: the icon files Next serves from
  * `app/` and the browser's `/favicon.ico`, the manifest, install icons, the iPhone launch pictures, service worker and
- * offline page, and the product's mark (`app.logo`) when it is a local SVG path. Exact paths only: a prefix would also
- * leave open `/icons`, `/launch` or `/logo.svg.map`, which are not these files.
+ * offline page, and the product's drawings (`app.logo`, `app.logoDark`, `app.icon`) where each is a local SVG path. Exact
+ * paths only: a prefix would also leave open `/icons`, `/launch` or `/logo.svg.map`, which are not these files.
  */
-export function openPath(pathname: string, logo: unknown): boolean {
+export function openPath(pathname: string, ...drawings: unknown[]): boolean {
   if (ICON_PATHS.has(pathname) || INSTALL_PATHS.has(pathname) || LAUNCH_PATHS.has(pathname)) return true;
-  const mark = logoSource(logo);
-  return mark !== null && pathname === mark;
+  return drawings.some((drawing) => logoSource(drawing) === pathname);
 }
 
 /** Compares with the configured password in constant time, whatever the lengths. */

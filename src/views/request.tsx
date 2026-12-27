@@ -132,7 +132,7 @@ export function RequestView({ request: r, trace, payloads, routeP95, now, replay
         parent: { label: 'Requests', href: '/requests' },
         name: r.id,
         mono: true,
-        status: { tone: statusTone(r.status), label: `${r.status} ${STATUS_TEXT[r.status] ?? ''}` },
+        status: { tone: r.status < 400 ? 'well' : statusTone(r.status), label: `${r.status} ${STATUS_TEXT[r.status] ?? ''}` },
         facts: [
           <span key="r" className="font-mono text-sm text-ink">{r.method} {r.route}</span>,
           formatDuration(r.latency),

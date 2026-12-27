@@ -8,7 +8,7 @@
  * Text needs 4.5:1; focus rings, control outlines and chart marks need 3:1 (WCAG 1.4.11). Translucent colours
  * are composited over the background they sit on, which is itself composited over the ground.
  */
-import { load, resolver, tokensOf, cssValue, NS } from './tokens.ts';
+import { load, resolver, tokensOf, cssValue, worn, NS } from './tokens.ts';
 import { parse, over, ratio, simulate, deltaE, oklchOf, hex, rgbToOklab, oklchToRgb } from '../src/lib/color.ts';
 import { AVATARS, PAIRS, MIXES, SPARK, TEXT } from '../src/lib/contrast-pairs.ts';
 
@@ -23,7 +23,7 @@ const parsed = (f: string) => {
 };
 
 /** Every custom property of one context, as raw CSS strings. `pointer` is 1 under a mouse or trackpad and 0 under a finger. */
-function context(theme: string, accent: string, pointer = 0): Record<string, string> {
+export function context(theme: string, accent: string, pointer = 0): Record<string, string> {
   const { sets, mods } = resolver();
   const env: Record<string, string> = {};
   for (const f of sets) if (!f.startsWith('palette')) for (const t of tokensOf(parsed(f))) env[t.name] = cssValue(t);
@@ -116,7 +116,7 @@ function colour(css: string): Colour {
   const channel = (i: 0 | 1 | 2) => (alpha ? (a[i] * a[3] * p + b[i] * b[3] * (1 - p)) / alpha : 0);
   return [channel(0), channel(1), channel(2), alpha];
 }
-const colorOf = (env: Record<string, string>, name: string) => colour(resolve(env, name));
+export const colorOf = (env: Record<string, string>, name: string) => colour(resolve(env, name));
 
 /** Split a CSS value at top-level separators, leaving commas inside functions alone. */
 function splitTop(s: string, sep: string): string[] {
@@ -202,7 +202,8 @@ function palette(theme: string) {
   slots.forEach((c, i) => {
     const { L, C } = oklchOf(c);
     if (L < band[0] - 0.005 || L > band[1] + 0.005) fails.push(`series-${i + 1} ${hex(c)} lightness ${L.toFixed(3)} outside ${band.join('-')}`);
-    if (C < 0.1) fails.push(`series-${i + 1} ${hex(c)} chroma ${C.toFixed(3)} under 0.10`);
+    // The first is the brand's own colour, and a grey brand is grey; the other five tell series apart.
+    if (C < 0.1 && !(i === 0 && worn().name)) fails.push(`series-${i + 1} ${hex(c)} chroma ${C.toFixed(3)} under 0.10`);
   });
   let worstCvd = Infinity, worstNormal = Infinity;
   for (let i = 0; i < slots.length - 1; i++) {

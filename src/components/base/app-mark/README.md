@@ -6,7 +6,7 @@ Status: beta
 
 ## Anatomy
 
-With `app.logo` set, the mark is that drawing, drawn at the requested size. With `app.logo` unset, it is the neutral
+With `app.logo` set, the mark is that drawing, drawn at the requested size; `app.logoDark` is drawn in its place on a dark ground. Where a brand's logo is its wordmark, which a square cannot hold, the mark is `app.icon` with its corners cut. In a brand's look with no logo it is the first letter of the product's name, in the brand's face, on `pigment`: the neutral mark is a drawing of Meridian's. With `app.logo` unset, it is the neutral
 mark:
 
 1. **Tile**: a 24-unit square with a 6.5-unit radius, filled with `accent` and a soft sheen from the top.

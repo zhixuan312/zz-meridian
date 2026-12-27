@@ -18,8 +18,9 @@ import { customerAddress } from '@/logic/customer-context';
 
 
 export function StatusBadge({ status }: { status: number }) {
+  const tone = statusTone(status);
   return (
-    <Badge tone={statusTone(status)} dot className="t-num">
+    <Badge tone={tone === 'neutral' ? 'well' : tone} dot className="t-num">
       {status} <span className="max-xl:hidden">{STATUS_TEXT[status]}</span>
     </Badge>
   );

@@ -61,11 +61,11 @@ export const RolesMatrix = memo(function RolesMatrix() {
           <caption className="sr-only">Roles and what each may reach or do</caption>
           <thead>
             <tr>
-              <th scope="col" className="h-9 border-b border-line bg-surface-sunk px-(--card-pad) text-left text-xs font-medium text-ink-3">
+              <th scope="col" className="h-9 border-b border-line bg-head px-(--card-pad) text-left text-xs font-head text-on-head">
                 Page or action
               </th>
               {COLUMNS.map((role) => (
-                <th key={role} scope="col" className="h-9 border-b border-line bg-surface-sunk px-4 text-center text-xs font-medium whitespace-nowrap text-ink-3">
+                <th key={role} scope="col" className="h-9 border-b border-line bg-head px-4 text-center text-xs font-head whitespace-nowrap text-on-head">
                   {role}
                 </th>
               ))}

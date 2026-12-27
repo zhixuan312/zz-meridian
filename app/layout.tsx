@@ -1,19 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import { Suspense } from 'react';
-import localFont from 'next/font/local';
 import { app } from '@/app.config';
 import { groundOf } from '@/lib/ground';
 import { PREPAINT } from '@/lib/preferences';
 import { KeptRuntime } from '@/lib/kept';
 import { startupImages } from '@/lib/launch';
 import { Providers } from '@/components/base/providers';
+import { face } from '@/styles/face';
 import './globals.css';
-
-/* One face ships with the template: Sora, the variable face in its Latin cut, in src/styles/fonts under the SIL Open
-   Font License 1.1 (the text is beside it). A build fetches nothing; next/font hands the face to the tokens as
-   --font-face-sans. There is no monospace face: an ID, a key and a line of code are the sans with tabular figures
-   (src/styles/base.css), so no second file is preloaded on any page. Another script falls back to the system face. */
-const sans = localFont({ src: '../src/styles/fonts/Sora-Variable.woff2', weight: '100 800', variable: '--font-face-sans', display: 'swap' });
 
 export const metadata: Metadata = {
   title: { default: app.name, template: `%s · ${app.name}` },
@@ -38,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       data-accent={app.accent}
-      className={sans.variable}
+      className={face.variable}
       suppressHydrationWarning
       style={
         {

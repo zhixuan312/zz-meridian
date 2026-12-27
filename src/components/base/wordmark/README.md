@@ -34,7 +34,8 @@ It has no hover, pressed, focus, selected, disabled, loading or error state, and
 
 ## Behaviour
 
-- `drawable(name)` is true for one word of at most ten letters, each of which the alphabet has. A space, a digit, a mark of punctuation, an eleventh letter or an empty name makes it false.
+- `drawable(name)` is true, in Meridian's own look, for one word of at most ten letters, each of which the alphabet has. A space, a digit, a mark of punctuation, an eleventh letter or an empty name makes it false, and so does wearing a brand's look: the strokes are Meridian's.
+- `branded(name)` is true where the product's name is the brand it wears and that brand has a wordmark. `BrandWordmark` then draws `app.logo`, or `app.logoDark` on a dark ground, at the height asked and never wider than 168px. Both sides are stated, so nothing moves when it arrives.
 - Capitals and small letters draw the same: the name is set in capitals.
 - Given a name with a character the alphabet lacks, or an empty one, the component draws the name's plain text. It does not count letters: a name of eleven letters or more that the alphabet has is still drawn, so a caller that keeps the limit of ten asks `drawable` first.
 
@@ -74,4 +75,4 @@ import { Wordmark, drawable } from '@/components/base/wordmark';
 {drawable(app.name) ? <><Wordmark name={app.name} size={17} /><span className="sr-only">{app.name}</span></> : app.name}
 ```
 
-Props: `name`, `size`, `label`, `tight`, `className`.
+Props: `name`, `size`, `label`, `tight`, `className`; `BrandWordmark` takes `height`, `label` and `className`.

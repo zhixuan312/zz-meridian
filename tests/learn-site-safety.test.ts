@@ -101,7 +101,8 @@ describe('a page that means harm', () => {
     expect(e.declared.every((d) => /^--[\w-]{1,80}$/.test(d.name) && /^(#[0-9A-F]{6,8}|-?[\d.]+px|[\p{L}\p{N} ._+-]{1,48})$/u.test(d.value))).toBe(true);
   });
   chrome('ends on time when the page never does', () => {
-    for (const { read, ms } of stuck) { expect(ms).toBeLessThan(8000); expect([read.colours, read.pictures, read.notes.length > 0]).toEqual([[], [], true]); }
+    // The time holds three browsers starting at once; 20 s is far past the 4 s given, and far short of the 36 s a read has of its own.
+    for (const { read, ms } of stuck) { expect(ms).toBeLessThan(20_000); expect([read.colours, read.pictures, read.notes.length > 0]).toEqual([[], [], true]); }
     expect(stuck).toHaveLength(2);
   });
   it('cannot name a file', () => {

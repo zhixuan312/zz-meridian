@@ -30,7 +30,7 @@ const columns: Column<CustomerRow>[] = [
     ),
   },
   { key: 'plan', header: 'Plan', mobile: 'fact', sortValue: (c) => c.plan, cell: (c) => <Badge tone={PLAN_TONE[c.plan]}>{c.plan}</Badge> },
-  { key: 'status', header: 'Status', mobile: 'status', sortValue: (c) => c.status, cell: (c) => <Badge tone={STATUS_TONE[c.status]} dot>{STATUS_LABEL[c.status]}</Badge> },
+  { key: 'status', header: 'Status', mobile: 'status', sortValue: (c) => c.status, cell: (c) => <Badge tone={c.status === 'active' ? 'well' : STATUS_TONE[c.status]} dot>{STATUS_LABEL[c.status]}</Badge> },
   { key: 'requests', header: 'Requests', numeric: true, mobile: 'fact', sortValue: (c) => c.requests, cell: (c) => formatCompact(c.requests), mobileCell: (c) => `${formatCompact(c.requests)} requests` },
   {
     key: 'trend', header: 'Last 14 days', hideBelow: 'lg',

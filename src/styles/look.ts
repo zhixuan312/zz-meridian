@@ -6,3 +6,7 @@ export const FACE_WIDTH = 1;
 export const RADIUS_MARK = 9999;
 /** The density a person who has not chosen one starts from. */
 export const START_DENSITY: 'comfortable' | 'compact' = 'comfortable';
+/** The brand whose look this is, as it writes itself; empty in Meridian's own. */
+export const BRAND: string = "";
+/** How many times as wide as high the brand's logo is, where it is a wordmark; 0 where it is a square mark or there is none. */
+export const WORDMARK: number = 0;

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ArrowLeft, MoreHorizontal } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { Badge, TONE_FILL, type Tone } from '@/components/ui/badge';
+import { Badge, TONE_FILL, type BadgeTone } from '@/components/ui/badge';
 import { IconButton } from '@/components/ui/icon-button';
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu';
 
@@ -17,7 +17,7 @@ export type DetailHeadProps = {
   name: string;
   /** Set the name in mono: an ID, a hash, a key. */
   mono?: boolean;
-  status?: { tone: Tone; label: string };
+  status?: { tone: BadgeTone; label: string };
   /** Three to five facts that identify the record at a glance, in reading order. */
   facts?: ReactNode[];
   /** Secondary actions shown in the masthead beside the menu, such as "Copy as cURL". */

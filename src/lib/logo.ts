@@ -11,3 +11,6 @@ export function logoSource(value: unknown): string | null {
   if (typeof value !== 'string' || !LOGO.test(value)) return null;
   return value.split('/').includes('..') ? null : value;
 }
+
+/** The first letter of a product's name, as a capital: its sign in a brand's look that has no logo. */
+export const initialOf = (name: string): string => [...name.trim()][0]?.toUpperCase() ?? '';

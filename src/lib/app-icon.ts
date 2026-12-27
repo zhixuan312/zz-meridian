@@ -10,32 +10,16 @@ import path from 'node:path';
 import { createElement, type CSSProperties, type ReactElement } from 'react';
 import { app } from '@/app.config';
 import { hex, oklchToRgb, parse } from '@/lib/color';
-import { logoSource } from '@/lib/logo';
+import { tokenHex } from '@/lib/ground';
+import { initialOf, logoSource } from '@/lib/logo';
+import { BRAND, WORDMARK } from '@/styles/look';
 
-const cfg: { name?: string; accent?: string; logo?: string; icon?: string; iconGround?: string } = app;
+const cfg: { name?: string; accent?: string; theme?: string; logo?: string; icon?: string; iconGround?: string } = app;
 
 /** The install icons: 32 and 180 for the browser and iPhone, 192 and 512 for the manifest, 192 and 512 maskable. */
 export const ICONS = ['any-32', 'any-180', 'any-192', 'any-512', 'maskable-192', 'maskable-512'] as const;
 
-type Palette = Record<string, Record<string, { $value?: { hex?: string } } | undefined>>;
-
 const readToken = (file: string) => JSON.parse(fs.readFileSync(path.join(process.cwd(), 'tokens', file), 'utf8'));
-let paletteCache: Palette | null = null;
-const palette = (): Palette => (paletteCache ??= readToken('palette.tokens.json').palette as Palette);
-
-function paletteHex(ref: string): string | null {
-  const m = ref.match(/^\{palette\.([^.]+)\.([^.]+)\}$/);
-  if (!m) return null;
-  return palette()[m[1]!]?.[m[2]!]?.$value?.hex ?? null;
-}
-
-/** A token's colour value: a palette reference, or a literal colour a brand wrote (hex, oklch, rgb). */
-function colour(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  const mapped = paletteHex(value);
-  if (mapped) return mapped;
-  return value.startsWith('{') ? null : value;
-}
 
 /** The accent the project names, or the resolver's default when a caller gives none. No preset is named here. */
 function accentName(): string {
@@ -46,28 +30,37 @@ function accentName(): string {
 }
 
 /**
- * The accent's installed fill and ink: the dark theme's values with the preset's own overrides (lightness, chroma,
- * ink and the rest) applied, so a preset that fixes any of them draws them here too.
+ * The installed fill and ink: the main button's colour and its words, as a brand's look or a project's own colour states
+ * them, else worked out from the accent's numbers. Meridian's own look and a project's own colour are drawn from the dark
+ * theme; a brand from the theme it starts in, which is the one it shows.
  */
 export function accentColours() {
+  const theme = BRAND && cfg.theme === 'light' ? 'light' : 'dark';
   const preset = readToken(`accent.${accentName()}.tokens.json`);
-  const dark = readToken('theme.dark.tokens.json');
-  const override = preset.$extensions?.['dev.zz.meridian']?.overrides?.dark ?? {};
-  const l = override['accent-l'] ?? dark.accent['accent-l'].$value;
+  const { accent } = readToken(`theme.${theme}.tokens.json`);
+  const override = preset.$extensions?.['dev.zz.meridian']?.overrides?.[theme] ?? {};
+  // A formula in the file is no colour here: what it is worked out from is.
+  const stated = (name: string) => tokenHex(override[name] ?? (accent[name].$extensions ? null : accent[name].$value));
+  const l = override['accent-l'] ?? accent['accent-l'].$value;
   const c = override['accent-c'] ?? preset.accent['accent-c'].$value;
-  const h = preset.accent['accent-h'].$value;
-  const fill = hex(oklchToRgb(l, c, h));
-  const ink = colour(override['on-accent'] ?? dark.accent['on-accent'].$value) ?? '#FFFFFF'; // allow-literal-colour: only if the on-accent token stops resolving
+  const h = override['accent-h'] ?? preset.accent['accent-h'].$value;
+  const fill = stated('pigment') ?? hex(oklchToRgb(l, c, h));
+  const ink = stated('on-pigment') ?? tokenHex(override['on-accent'] ?? accent['on-accent'].$value) ?? '#FFFFFF'; // allow-literal-colour: only if the on-accent token stops resolving
   return { fill, ink };
 }
 
-/** A theme's ground token, resolved through the palette: the page behind the launch picture's icon. */
+/** A theme's ground as its token file holds it now: the page behind the launch picture's icon. */
 export function themeGround(theme: 'dark' | 'light'): string {
-  const token = readToken(`theme.${theme}.tokens.json`).surface?.ground?.$value;
-  const value = colour(token);
-  if (!value) throw new Error(`tokens/theme.${theme}.tokens.json: surface.ground does not resolve to a colour`);
-  return value;
+  const ground = tokenHex(readToken(`theme.${theme}.tokens.json`).surface?.ground?.$value);
+  if (!ground) throw new Error(`tokens/theme.${theme}.tokens.json: surface.ground is not a colour`);
+  return ground;
 }
+
+/**
+ * The letter a brand's product stands on until it has a logo: the first of its name. The neutral mark is a drawing of
+ * Meridian's, so it is Meridian's own look alone that falls back to it.
+ */
+export const markLetter = (): string | null => (BRAND ? initialOf(cfg.name ?? '') : null);
 
 /** The neutral mark, drawn when `logo` is unset: the trend crossed by the line that reads it, in the ink colour. */
 function neutralMark(ink: string) {
@@ -89,9 +82,12 @@ function svgAt(value: string | undefined): string | null {
   }
 }
 
-/** The project's `app.logo` drawing when it is set and readable from `public/`, otherwise null. */
+/**
+ * The project's mark, where it is set and readable from `public/`: `app.logo`, or `app.icon` where the logo is a brand's
+ * wordmark, which would be a line of dust in a square. Null draws the letter or the neutral mark.
+ */
 export function projectLogo(): string | null {
-  return svgAt(cfg.logo);
+  return svgAt(WORDMARK ? cfg.icon : cfg.logo);
 }
 
 function background(): string {
@@ -120,9 +116,10 @@ export function installIcon(name: string, sizeOverride?: number) {
   if (!(ICONS as readonly string[]).includes(name)) return null;
   const [purpose, sizeText] = name.split('-');
   const size = sizeOverride ?? Number(sizeText);
-  const logo = svgAt(cfg.logo);
+  const logo = projectLogo();
   const appIcon = svgAt(cfg.icon);
   let svg: string;
+  let letter: { text: string; ink: string } | null = null;
   let inner: number;
   let ground: string;
   if (appIcon) {
@@ -144,21 +141,25 @@ export function installIcon(name: string, sizeOverride?: number) {
     }
   } else {
     const accent = accentColours();
-    svg = logo ?? neutralMark(accent.ink);
+    const text = logo ? null : markLetter();
+    svg = logo ?? (text ? '' : neutralMark(accent.ink));
+    if (text) letter = { text, ink: accent.ink };
     // 180 fills the whole square so iOS can cut its own corners; 192/512 keep the mark inside the central 80% so
     // every maskable crop keeps it; the maskable pair sits inside the 80% circle, where a 56% square's corners fall.
     inner = purpose === 'maskable' ? Math.round(size * 0.56) : purpose === 'any' && size === 180 ? Math.round(size * 0.68) : Math.round(size * 0.72);
     ground = background();
   }
-  return { purpose, size, inner, ground, svg, version: versionOf(svg, ground, inner) };
+  return { purpose, size, inner, ground, svg, letter, version: versionOf(letter ? JSON.stringify(letter) : svg, ground, inner) };
 }
 
 /** The same image element the install icon route renders, with optional style for the launch picture's rounded tile. */
-export function iconElement(art: { inner: number; ground: string; svg: string }, style: CSSProperties = {}): ReactElement {
+export function iconElement(art: { inner: number; ground: string; svg: string; letter: { text: string; ink: string } | null }, style: CSSProperties = {}): ReactElement {
   const src = `data:image/svg+xml;base64,${Buffer.from(art.svg).toString('base64')}`;
+  const box = { width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: art.ground, ...style };
+  if (art.letter) return createElement('div', { style: { ...box, color: art.letter.ink, fontSize: art.inner * 0.78, lineHeight: 1 } }, art.letter.text);
   return createElement(
     'div',
-    { style: { width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: art.ground, ...style } },
+    { style: box },
     // satori's own image element, not a browser page
     createElement('img', { width: art.inner, height: art.inner, src, alt: '' }),
   );

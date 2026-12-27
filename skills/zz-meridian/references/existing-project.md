@@ -73,7 +73,7 @@ Meridian's.
 in `optional:app/(dashboard)/`. Without network access to GitHub, `npx zz-meridian@<version> create /tmp/meridian-ref
 --no-install` writes the same files to a scratch folder.
 
-**Wrap the layout in the shell.** Wrap their root layout like the template's `app/layout.tsx` (the one face as `--font-face-sans`, the pre-paint script, `Providers`, and `themeColor` from `groundOf('light')` and `groundOf('dark')` in `src/lib/ground.ts`, never two hex values) and their
+**Wrap the layout in the shell.** Wrap their root layout like the template's `app/layout.tsx` (the one face from `src/styles/face.ts` as `--font-face-sans`, the pre-paint script, `Providers`, and `themeColor` from `groundOf('light')` and `groundOf('dark')` in `src/lib/ground.ts`, never two hex values) and their
 console routes in `AppShell` with the rail, the bell and the command palette (see `optional:app/(dashboard)/layout.tsx`).
 The template's layout hands `AppShell` its tools as `<ShellAlerts alerts={…} />` (`optional:src/views/shell-alerts.tsx`),
 given the promise of `readAlerts()` from `optional:src/logic/alerts.ts`, unawaited and settled on `null` when the read

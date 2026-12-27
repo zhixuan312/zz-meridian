@@ -1,0 +1,169 @@
+/**
+ * Puts a brand's design system on a project: the two theme files, the look, the one accent, the typeface and the drawings.
+ * `scripts/brand.ts --look <folder>` is its command. It writes values as they are given and computes the rest
+ * (`compute.ts`); a name an older brand system does not hold takes its rule's value and is named. It never solves.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fontWidth } from '../lib/font-width.ts';
+import { NS } from '../tokens.ts';
+import type { Theme } from './evidence.ts';
+import { DRAWN, STAND_INS } from './faces.ts';
+import { colouredLinks, compute, computeOnce, token, type Made, type Set } from './compute.ts';
+import { fill } from './rules.ts';
+import { paint } from './solve.ts';
+import { checkSystem, faultLines, plain, type BrandSystem } from './system.ts';
+
+type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- token files have no types
+const THEMES: Theme[] = ['light', 'dark'];
+
+/** The width of a word in Sora, which `face-width` counts from: `fontWidth` of the file, and the table's at 400. */
+const SORA = 0.5175;
+export type Face = { name: string; kind: 'sans' | 'serif'; width: number; weights: [number, number]; file: { name: string; bytes: Buffer }; licence: { name: string; bytes: Buffer } | { words: string } | null };
+export type Look = { system: BrandSystem; filled: string[]; face: Face; art: { logo: Buffer | null; logoDark: Buffer | null; icon: Buffer | null; iconGround: string | null } };
+
+function faceOf(folder: string, { face }: BrandSystem): Face {
+  const weights = face.weights;
+  if (face.standIn) {
+    const s = STAND_INS[face.standIn], four = (400 - s.weights[0]) / 100;
+    const read = (file: string) => ({ name: path.basename(file), bytes: fs.readFileSync(file) });
+    return { name: face.standIn, kind: s.kind, width: DRAWN[face.standIn].wide[four]! / DRAWN.Sora.wide[3]!, weights: s.weights, file: read(s.file), licence: read(s.licence) };
+  }
+  const file = path.join(folder, face.file!), said = face.licence, beside = said && /^fonts\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(said) ? path.join(folder, said) : null;
+  let width: number;
+  try { width = fontWidth(fs.readFileSync(file)) / SORA; } catch (e) { throw new Error(`${face.file} cannot be read as a font: ${(e as Error).message}`); }
+  // A licence is a file of the folder, copied beside the face, or words, written into the module that loads it.
+  const licence = beside && fs.lstatSync(beside, { throwIfNoEntry: false })?.isFile() ? { name: path.basename(beside), bytes: fs.readFileSync(beside) } : said ? { words: plain(said, 160) } : null;
+  // The family's name goes into a stylesheet between quotes: what a name does not hold stays out.
+  return { name: plain(face.name, 60).replace(/["';,*/]/g, '').trim() || 'Brand', kind: 'sans', width, weights, file: { name: path.basename(file), bytes: fs.readFileSync(file) }, licence };
+}
+
+/** Reads and checks a folder, and changes nothing: a fault stops the run by name before a file is written. */
+export function readLook(folder: string): Look {
+  const { faults, filled, system } = checkSystem(folder);
+  if (!system || faults.length) throw new Error(`${folder} is not a finished brand system, and nothing was written:\n  ${faultLines(faults).join('\n  ')}`);
+  const art = (name?: string) => (name ? fs.readFileSync(path.join(folder, name)) : null), { assets } = system;
+  return { system: fill(system), filled, face: faceOf(folder, system), art: { logo: art(assets.logo), logoDark: art(assets.logoDark), icon: art(assets.icon), iconGround: assets.iconGround ?? null } };
+}
+
+/** How many times as wide as high a drawing is, from its own box; null where it does not say. */
+export function shapeOf(svg: string): number | null {
+  const root = /<svg(?=[\s/>])[^>]*>/i.exec(svg.replace(/<!--[\s\S]*?-->/g, ''))?.[0] ?? '';
+  const of = (name: string) => new RegExp(`\\s${name}\\s*=\\s*["']([^"']+)["']`, 'i').exec(root)?.[1];
+  const box = of('viewBox')?.trim().split(/[\s,]+/).map(Number), [w, h] = box?.length === 4 ? [box[2]!, box[3]!] : [parseFloat(of('width') ?? ''), parseFloat(of('height') ?? '')];
+  return w > 0 && h > 0 ? w / h : null;
+}
+/** A drawing this much wider than high holds the brand's name; a squarer one is a mark, and stands beside a name. */
+const WORDMARK = 1.5;
+
+/** The names of the accent, as Meridian's files write them: each reads the accent file's numbers. */
+const BY_ACCENT: Record<string, string> = {
+  accent: 'oklch(var(--accent-l) var(--accent-c) var(--accent-h))',
+  'accent-hover': 'oklch(var(--accent-l-hover) var(--accent-c) var(--accent-h))',
+  'accent-ink': 'oklch(var(--accent-l-ink) calc(var(--accent-c) * var(--accent-k-ink)) var(--accent-h))',
+  'accent-tint': 'oklch(var(--accent-l) var(--accent-c) var(--accent-h) / var(--accent-a-tint))',
+  'accent-line': 'oklch(var(--accent-l-ink) var(--accent-c) var(--accent-h) / var(--accent-a-line))',
+  'on-fill': 'var(--on-accent)', pigment: 'var(--accent)', 'on-pigment': 'var(--on-fill)',
+  'pigment-hover': 'color-mix(in srgb, var(--pigment) 94%, rgb(from var(--on-pigment) calc(255 - r) calc(255 - g) calc(255 - b)))',
+};
+/** The brand's accents that another name may simply repeat, the first that matches winning. */
+const REPEATED = ['pigment', 'accent', 'accent-ink', 'accent-hover', 'pigment-hover', 'accent-tint', 'on-pigment'];
+
+export type WearOptions = {
+  /** The one accent's id: a file name and `app.accent`. */
+  accent: string;
+  /** A flag names the accent instead of the brand: `id` of a shipped preset, or null for a colour the caller writes next. */
+  replaced?: { preset: string | null };
+  /** The drawing `app.logo` will name, where it is the brand's own and not one a flag gave. */
+  logo: Buffer | null;
+};
+
+/** Writes the token files, the face and the resolver of a look. The drawings and the app config are the caller's. */
+export function wearTokens(root: string, look: Look, options: WearOptions): void {
+  const at = (p: string) => path.join(root, p), read = (p: string): Json => JSON.parse(fs.readFileSync(at(p), 'utf8')), write = (p: string, v: Json) => fs.writeFileSync(at(p), `${JSON.stringify(v, null, 2)}\n`);
+  const { system, face } = look, brand = plain(system.brand, 80);
+  const colours = (theme: Theme): Set => Object.fromEntries(Object.entries(system[theme]).map(([k, v]) => [k, String(v.value)]));
+  const c: Record<Theme, Set> = { light: colours('light'), dark: colours('dark') }, links = colouredLinks(c.light, c.dark);
+
+  // Where a flag names the accent, a name the brand gave its accent's own colour follows the flag's.
+  const follows = new Map<string, string>();
+  if (options.replaced) for (const name of Object.keys(c.light)) {
+    if (name in BY_ACCENT || name === 'on-accent') continue;
+    const same = REPEATED.find((r) => THEMES.every((t) => c[t][name]!.toLowerCase() === c[t][r]!.toLowerCase()) && (name !== 'on-tile' || r === 'on-pigment') && (r !== 'on-pigment' || name === 'on-tile'));
+    if (same) follows.set(name, `var(--${same})`);
+  }
+  /** One token of a file with its value changed: its type and what it is for stay. */
+  const put = (file: Json, name: string, made: Made) => {
+    const group = Object.values(file).find((g) => typeof g === 'object' && g !== null && Object.hasOwn(g, name) && typeof g[name] === 'object') as Json | undefined;
+    if (!group) throw new Error(`the token files hold no "${name}"`);
+    const { $type, $description } = group[name];
+    group[name] = { $type, $value: made.value, ...($description ? { $description } : {}), ...(made.css === undefined ? {} : { $extensions: { [NS]: { css: made.css } } }) };
+  };
+
+  const numbers: Partial<Record<Theme, Record<string, number>>> = {};
+  for (const theme of THEMES) {
+    const file = read(`tokens/theme.${theme}.tokens.json`), { 'accent-h': h, 'accent-c': chroma, ...made } = compute(theme, c[theme], links);
+    numbers[theme] = { 'accent-h': h!.value as number, 'accent-c': chroma!.value as number };
+    file.$description = `${brand}, the ${theme} theme${system.themes.shown.includes(theme) ? '' : ': made from the other, since the brand shows none'}.`;
+    for (const [name, value] of Object.entries(c[theme])) put(file, name, { value: token(paint(value)), css: options.replaced ? BY_ACCENT[name] ?? follows.get(name) : undefined });
+    for (const [name, value] of Object.entries(made)) put(file, name, options.replaced && name in BY_ACCENT ? { ...value, css: BY_ACCENT[name] } : value);
+    write(`tokens/theme.${theme}.tokens.json`, file);
+  }
+
+  const lookFile = read('tokens/look.tokens.json'), once = Object.fromEntries(Object.entries(system.both).map(([k, v]) => [k, v.value]));
+  for (const [name, value] of Object.entries(once)) {
+    if (name.startsWith('radius-')) put(lookFile, name, { value: { value, unit: 'px' } });
+    else if (name.startsWith('track-')) put(lookFile, name, { value: { value, unit: 'em' }, css: `${value}em` });
+    else put(lookFile, name, { value });
+  }
+  for (const [name, made] of Object.entries(computeOnce(once as { 'radius-control': number; 'radius-card': number }, face))) put(lookFile, name, made);
+  const wide = options.logo ? shapeOf(options.logo.toString('utf8')) : null;
+  lookFile.$description = `${brand}: the typeface, its weights, the corners and the forms.`;
+  lookFile.$extensions = { [NS]: { brand: { name: brand, wordmark: wide !== null && wide >= WORDMARK ? Math.round(wide * 1000) / 1000 : 0 } } };
+  write('tokens/look.tokens.json', lookFile);
+
+  // One accent, the brand's: a preset is a colour of Meridian's, and none is offered beside it.
+  const resolver = read('tokens/zz-meridian.resolver.json'), id = options.replaced?.preset ?? options.accent;
+  if (!options.replaced) write(`tokens/accent.${id}.tokens.json`, {
+    $schema: 'https://www.designtokens.org/schemas/2025.10/format.json',
+    $description: `The accent of ${brand}. Its colours are in the theme files; these are its hue and chroma, for the light and the glass.`,
+    accent: {
+      $description: 'The two numbers an accent owns.',
+      'accent-h': { $type: 'number', $value: numbers.light!['accent-h'], $description: 'Hue, in OKLCH degrees.' },
+      'accent-c': { $type: 'number', $value: numbers.light!['accent-c'], $description: 'Chroma, in OKLCH.' },
+    },
+    $extensions: { [NS]: { overrides: { light: numbers.light, dark: numbers.dark } } },
+  });
+  const file = `accent.${id}.tokens.json`;
+  for (const f of fs.readdirSync(at('tokens'))) if (/^accent\..+\.tokens\.json$/.test(f) && f !== file) fs.rmSync(at(`tokens/${f}`));
+  resolver.name = brand;
+  resolver.description = 'Palette, core and look always apply; three modifiers pick a theme, an accent and a density. The accent is one, the brand\'s own.';
+  resolver.modifiers.accent = { description: "The brand's accent, the only one: data-accent on the root.", default: id, contexts: { [id]: [{ $ref: file }] } };
+  write('tokens/zz-meridian.resolver.json', resolver);
+  wearFace(root, face);
+}
+
+/** `src/styles/face.ts` for a face. Its call is all literals, since Next reads it without running it. */
+export function faceModule(face: { name: string; file: string; weights: [number, number]; licence: string | null }): string {
+  const [low, high] = face.weights;
+  return `/**
+ * GENERATED by scripts/brand.ts. The one typeface, ${face.name}${face.licence ? ` (licence: ${face.licence.replace(/\*\//g, '')})` : ''}, handed to the tokens as
+ * --font-face-sans. A build fetches nothing. There is no monospace face: an ID, a key and a line of code are this one with
+ * tabular figures (src/styles/base.css), so no second file is loaded. Another script falls back to the system's face.
+ */
+import localFont from 'next/font/local';
+
+export const face = localFont({ src: './fonts/${face.file}', weight: '${low === high ? low : `${low} ${high}`}', variable: '--font-face-sans', display: 'swap' });
+`;
+}
+function wearFace(root: string, face: Face): void {
+  const loader = path.join(root, 'src/styles/face.ts'), folder = path.join(root, 'src/styles/fonts');
+  const licence = face.licence && 'bytes' in face.licence ? face.licence : null;
+  // The face before this one, and the licence beside it: what the module named goes with it.
+  const before = fs.existsSync(loader) ? [...fs.readFileSync(loader, 'utf8').matchAll(/(?:\.\/|licence: )fonts\/([A-Za-z0-9._-]+)/g)].map((m) => m[1]!) : [];
+  fs.mkdirSync(folder, { recursive: true });
+  for (const f of before) fs.rmSync(path.join(folder, f), { force: true });
+  fs.writeFileSync(path.join(folder, face.file.name), face.file.bytes);
+  if (licence) fs.writeFileSync(path.join(folder, licence.name), licence.bytes);
+  fs.writeFileSync(loader, faceModule({ name: face.name, file: face.file.name, weights: face.weights, licence: licence ? `fonts/${licence.name}` : face.licence && 'words' in face.licence ? face.licence.words : null }));
+}

@@ -26,6 +26,7 @@ export const app = {
   iconGround: '#666197',
   // Optional keys, left unset so the template follows the system theme:
   //   theme: 'dark' | 'light'  the theme a person gets until they choose one (`node scripts/brand.ts --theme dark|light`)
+  //   logoDark: '/logo-dark.svg'  the logo on a dark ground; `logo` stands on both without it
   //   offlineDays: 7           days a page a person read stays on this device for offline reading; 0 keeps nothing
   // Unset `logo` draws the neutral mark; unset `icon` draws the install icons from the logo or the neutral mark, and unset `iconGround` uses the accent.
   /** Every date is shown in this zone, and every daily bucket is cut on its midnight. */

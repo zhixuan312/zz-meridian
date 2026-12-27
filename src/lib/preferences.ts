@@ -1,5 +1,6 @@
 /** Appearance preferences: theme, accent and density, stored on the device and applied as attributes on <html>. */
 import { app, slug } from '@/app.config';
+import { BRAND } from '@/styles/look';
 
 const PRESET_ACCENTS: readonly { id: string; name: string }[] = [
   { id: 'meridian', name: 'Indigo' },
@@ -12,8 +13,11 @@ const PRESET_IDS = PRESET_ACCENTS.map((a) => a.id);
 const PRESET_NAMES = new Map(PRESET_ACCENTS.map((a) => [a.id, a.name]));
 // The optional keys are read through a widened type, so an app configuration without them still type checks.
 const cfg: { accent: string; theme?: 'dark' | 'light' } = app;
-/** The presets in order, plus the product's own accent when `app.accent` is not one of them. */
-export const ACCENTS: readonly string[] = PRESET_IDS.includes(cfg.accent) ? PRESET_IDS : [...PRESET_IDS, cfg.accent];
+/**
+ * The presets in order, plus the product's own accent when `app.accent` is not one of them. A product that wears a brand
+ * has the brand's accent and no other: a preset is a colour of Meridian's.
+ */
+export const ACCENTS: readonly string[] = BRAND ? [cfg.accent] : PRESET_IDS.includes(cfg.accent) ? PRESET_IDS : [...PRESET_IDS, cfg.accent];
 /**
  * The name people see for an accent: a preset's own name, or the product's id with a capital. When such a name would
  * equal a preset's name, the product's name goes in front and the colour is lower case (`<app.name> indigo`).
@@ -38,4 +42,4 @@ export const STORAGE_KEY = `${slug}.preferences`;
  */
 export const PREPAINT = `(function(){try{var p=JSON.parse(localStorage.getItem('${STORAGE_KEY}')||'{}'),d=document.documentElement,t=p.theme||${JSON.stringify(cfg.theme ?? 'system')};
 if(t==='light'||t==='dark')d.setAttribute('data-theme',t);
-if(p.accent)d.setAttribute('data-accent',p.accent);if(p.density)d.setAttribute('data-density',p.density);}catch(e){}})();`;
+${BRAND ? '' : "if(p.accent)d.setAttribute('data-accent',p.accent);"}if(p.density)d.setAttribute('data-density',p.density);}catch(e){}})();`;

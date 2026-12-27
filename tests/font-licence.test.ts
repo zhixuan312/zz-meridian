@@ -18,8 +18,9 @@ describe('the font folder holds the shipped face and its licence', () => {
     expect(licence).not.toMatch(/Geist/i);
   });
 
-  it('the layout loads the face the folder holds', () => {
-    const fonts = [...read('app/layout.tsx').matchAll(/src\/styles\/fonts\/([\w.-]+\.woff2)/g)].map((m) => m[1]);
+  it('the face module loads the face the folder holds, and the layout loads the module', () => {
+    expect(read('app/layout.tsx')).toMatch(/import \{ face \} from '@\/styles\/face'/);
+    const fonts = [...read('src/styles/face.ts').matchAll(/src: '\.\/fonts\/([\w.-]+\.woff2)'/g)].map((m) => m[1]);
     expect(fonts).toEqual(['Sora-Variable.woff2']);
   });
 
