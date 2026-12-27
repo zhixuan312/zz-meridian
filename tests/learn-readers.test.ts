@@ -37,12 +37,13 @@ describe('a website, a picture and a PDF, read in Chrome', () => {
     asked = served.asked;
     try {
       [site, [paged, scan, shown], exported] = await Promise.all([
-        readSite(served.url, { out, local: true }),
+        // What is read is asked here and not how fast: the reading's own 36 s would cut it short on a busy machine.
+        readSite(served.url, { out, local: true, limit: 100_000 }),
         (async () => [await readPdf(write('guide.pdf', pdf()), { out, name: 'guide' }), await readPdf(write('scan.pdf', pdf({ scan: true })), { out, name: 'scan' }), await readPicture(write('shot.png', picture()), { out, name: 'shot' })] as const)(),
         (async () => readPdf(write('export.pdf', await printed()), { out, name: 'export' }))(),
       ]);
     } catch (e) { if (!noSandbox(e)) throw e; refused = `not run: ${(e as Error).message}`; } finally { served.close(); }
-  }, 45_000);
+  }, 120_000);
   const chrome = (name: string, run: () => void) => it(name, (context) => { if (refused) context.skip(refused); run(); });
 
   chrome('says which theme answered, and what each lies on', () => {

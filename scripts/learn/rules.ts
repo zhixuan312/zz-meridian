@@ -148,7 +148,7 @@ const COLOURS: Rule[] = [
   { name: 'tile', rule: "The card's paper: a brand's colour is spent on the strokes of its scale, and the figure stays ink. The brand's colour or its pale paper only where its own product paints large things in one. A dark theme made for a pale coloured Tile gets a deep one of the same hue", make: (x) => {
     if (!known(x, 'pigment', 'surface')) return null;
     const other = x.other.tile, own = !x.shown && other && x.other.surface && apart(other, x.other.surface) > 3;
-    if (own) return x.dark && lch(other).L > 0.8 ? [mix(x.c.pigment!, x.c.surface!, 0.24), "a deep paper of the hue the brand's pale one has"] : [x.c.pigment!, `the main button's colour, as in the ${from(x)} theme`];
+    if (own) return x.dark && lch(other).L > 0.8 ? [mix(shift(other, { L: 0.6, C: 0.13 }), x.c.surface!, 0.24), "a deep paper of the hue the brand's pale one has"] : [x.c.pigment!, `the main button's colour, as in the ${from(x)} theme`];
     return [x.c.surface!, "the card's paper: no product page of the brand's paints a large block of its colour"];
   } },
   { name: 'on-tile', rule: 'The ink on paper, else the words of the main button', make: (x) => known(x, 'tile', 'ink') && [apart(x.c.tile!, x.c.surface!) < 3 ? x.c.ink! : x.c.tile === x.c.pigment && x.c['on-pigment'] ? x.c['on-pigment'] : wordsOn(x.c.tile!, x.dark ? undefined : x.c.ink!), 'the words that read on the Tile'] },
@@ -183,6 +183,7 @@ const COLOURS: Rule[] = [
 
 const BOTH: Record<string, { rule: string; make: (form: (name: string) => string | number | null, facts: Facts) => [string | number, string] }> = {
   'radius-control': { rule: '8: neither square nor soft', make: () => [8, 'no control was seen: 8 is neither square nor soft'] },
+  'radius-field': { rule: "The control's; 10 beside a round one that was seen without a field", make: (f) => [Number(f('radius-control')) > 40 ? 10 : Number(f('radius-control')), "from the control's corner: a round button does not make a round field"] },
   'radius-card': { rule: 'One and a half times the control, 16 beside a round one', make: (f) => [Number(f('radius-control')) > 40 ? 16 : Math.round(Number(f('radius-control')) * 1.5), "from the control's corner"] },
   'radius-tag': { rule: "Round where the control is round, else the control's, at most 4", make: (f) => [Number(f('radius-control')) > 40 ? 999 : Math.min(4, Number(f('radius-control'))), "from the control's corner: a small thing has a small one"] },
   'radius-mark': { rule: "The ends of bars: round where the control is round, else half the control's, at most 3", make: (f) => [Number(f('radius-control')) > 40 ? 999 : Math.min(3, Math.round(Number(f('radius-control')) / 2)), "from the control's corner"] },

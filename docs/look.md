@@ -49,7 +49,7 @@ and once, for both themes:
 
 | | Names |
 |---|---|
-| Corners | `radius-control`, `radius-card`, `radius-tag`, `radius-mark` (the end of a bar). The steps between, `radius-xs` to `radius-xl`, `radius-place` and `radius-pill`, are computed from the first two, so a nested corner always fits its parent and a checkbox never becomes a circle |
+| Corners | `radius-control` (a button), `radius-field`, `radius-card`, `radius-tag`, `radius-mark` (the end of a bar). The steps between, `radius-xs` to `radius-xl`, `radius-place` and `radius-pill`, are computed from the control's and the card's, so a nested corner always fits its parent and a checkbox never becomes a circle |
 | Weights | `weight-title`, `weight-card`, `weight-figure`, `weight-label`, `weight-action`, `weight-head` |
 | Letter spacing | `track-title`, `track-figure`, `track-text`, each added to the engine's own |
 | Forms | Words from a short list, each drawn by the engine: `shade` (none, soft, lifted), `glow` (flat, lit), `tag` (quiet, marked, outlined, filled), `rules` (lines, room), `density` (compact, comfortable, roomy) |

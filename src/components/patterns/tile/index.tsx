@@ -27,7 +27,6 @@ function Light({ className }: { className?: string }) {
         {light.layers.map((l) => <circle key={l.name} r={l.r} fill={`url(#${id}-${l.name})`} />)}
         <circle r={3} fill="none" className="light-heart" />
       </g>
-      <circle r={4.5} className="light-dot" />
     </svg>
   );
 }

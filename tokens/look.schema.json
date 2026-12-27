@@ -135,6 +135,7 @@
     { "name": "track-figure", "group": "look", "type": "dimension", "by": "set" },
     { "name": "track-text", "group": "look", "type": "dimension", "by": "set" },
     { "name": "radius-control", "group": "look", "type": "dimension", "by": "set" },
+    { "name": "radius-field", "group": "look", "type": "dimension", "by": "set" },
     { "name": "radius-card", "group": "look", "type": "dimension", "by": "set" },
     { "name": "radius-tag", "group": "look", "type": "dimension", "by": "set" },
     { "name": "radius-mark", "group": "look", "type": "dimension", "by": "set" },

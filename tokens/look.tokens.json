@@ -122,6 +122,19 @@
       },
       "$description": "Buttons, inputs, selects, a place in the navigation."
     },
+    "radius-field": {
+      "$type": "dimension",
+      "$value": {
+        "value": 10,
+        "unit": "px"
+      },
+      "$description": "A field, a select and a search box. A brand with round buttons often has square fields.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--radius-control)"
+        }
+      }
+    },
     "radius-card": {
       "$type": "dimension",
       "$value": {
@@ -248,7 +261,7 @@
     "glow": {
       "$type": "string",
       "$value": "lit",
-      "$description": "Whether anything gives off light: lit (now has a light on the Tile, a chart's line a soft glow, and the phone's bar is glass) or flat (now is a dot, a line is a line, and the bar is paper with an edge)."
+      "$description": "Whether anything gives off light: lit (now has a light on the Tile, a chart's line a soft glow, and the phone's bar is glass) or flat (now is a stroke in the brand's colour, a line is a line, and the bar is paper with an edge)."
     },
     "tag": {
       "$type": "string",

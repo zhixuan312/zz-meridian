@@ -108,6 +108,7 @@
   --track-text:0em;
   /* radius */
   --radius-control:10px;
+  --radius-field:var(--radius-control);
   --radius-card:16px;
   --radius-tag:9999px;
   --radius-mark:9999px;

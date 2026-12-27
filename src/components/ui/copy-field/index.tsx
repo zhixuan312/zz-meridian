@@ -57,7 +57,7 @@ function CopyFieldValue({ value, label, secret, className, 'data-preview-state':
   return (
     // The name is the group's, not the value's: `<code>` does not take an accessible name, so the label on it was read
     // by nothing. The group is what a screen reader announces on the way in, and the value is read as its content.
-    <div role="group" aria-label={label} className={cn('flex h-(--control-md) min-w-0 items-center rounded-md border border-line-strong bg-surface-sunk pl-3 shadow-control', className)}>
+    <div role="group" aria-label={label} className={cn('flex h-(--control-md) min-w-0 items-center rounded-field border border-line-strong bg-surface-sunk pl-3 shadow-control', className)}>
       {/* The title is what is shown, whole: for a masked secret that is the mask, never the secret. */}
       <code ref={code} title={display} className="min-w-0 flex-1 truncate font-mono text-xs text-ink">{display}</code>
       {secret && !embed ? (

@@ -466,6 +466,9 @@
     grid-template-columns: calc((100% + 2px - 2 * var(--stack-gap)) / 3 + var(--stack-gap) / 2 - 1px) calc((100% + 2px - 2 * var(--stack-gap)) / 3 + var(--stack-gap)) minmax(0, 1fr);
   }
   [data-split='tiles']:has(> :nth-child(3):last-child) > .card:not(:first-child) { padding-left: calc(var(--card-pad) + var(--stack-gap) / 2 + 1px); }
+  /* A page with no part on those columns (a list under its band) has no lines to meet: three equal cells, each on one inset. */
+  [data-page-width]:not(:has(:is([data-split='thirds'], [data-split='2/3'], [data-split='1/3'], [data-cols='3']))) [data-split='tiles']:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  [data-page-width]:not(:has(:is([data-split='thirds'], [data-split='2/3'], [data-split='1/3'], [data-cols='3']))) [data-split='tiles']:has(> :nth-child(3):last-child) > .card:not(:first-child) { padding-left: calc(var(--card-pad) + 1px); }
   /* Cells of one thing inside a card (a leading card's supporting figures, a wall): three to a row on the page's
      columns, a hairline between cells and between rows. */
   [data-cols='3'] { display: grid; gap: 0; grid-template-columns: calc((100% + 2 * var(--card-pad) + 2px - 2 * var(--stack-gap)) / 3 + var(--stack-gap) / 2 - var(--card-pad) - 1px) calc((100% + 2 * var(--card-pad) + 2px - 2 * var(--stack-gap)) / 3 + var(--stack-gap)) minmax(0, 1fr); }
@@ -548,9 +551,8 @@ code, kbd, pre, samp { font-size: 1em; }
   .light-heart { fill: oklch(from var(--tile) 0.3 c h / clamp(0, (l - 0.64) * 1000, 1)); }
 }
 
-/* Where the look gives off no light (its word `glow`), now is a dot. */
+/* Where the look gives off no light (its word `glow`), now is its own stroke in the brand's colour. */
 .light-lit { opacity: var(--glow); }
-.light-dot { fill: var(--spark); opacity: calc(1 - var(--glow)); }
 /* A stroke is a pen's: round where a bar's end is, and no rounder than its own width asks where that is a small corner. */
 [data-tile] [data-stroke] { border-radius: calc(var(--radius-mark) / 2); }
 [data-tile] [data-stroke='now'] { background: color-mix(in srgb, var(--tile-mark) calc(100% * var(--glow)), var(--spark)); }

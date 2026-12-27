@@ -130,7 +130,9 @@ describe('four real brands', () => {
 
   it('Singpass: a red brand whose states, links and people raise no alarm', () => {
     const { system: s, open } = made.singpass, hue = (name: string) => lch(String(s.light[name]!.value)).h;
-    expect(v(s, 'light', 'ground', 'surface', 'frame', 'pigment', 'on-pigment', 'pigment-hover', 'tile', 'ink')).toEqual(['#FFFBF8', '#FFFFFF', '#FFFFFF', '#D93841', '#FFFFFF', '#B0262D', '#FFFFFF', '#141414']);
+    expect(v(s, 'light', 'ground', 'surface', 'frame', 'pigment', 'on-pigment', 'pigment-hover', 'tile', 'ink')).toEqual(['#FFFBF8', '#FFFFFF', '#FFFFFF', '#D93841', '#FFFFFF', '#B0262D', '#F2F4FE', '#141414']);
+    // It lies on pale panels, so the Tile is the largest of them that is no red, and people and charts have its hue.
+    expect(turn(hue('avatar-1'), lch('#F2F4FE').h)).toBeLessThan(4); expect(turn(hue('chart-neutral'), lch('#F2F4FE').h)).toBeLessThan(6);
     expect(hue('info')).toBeGreaterThan(220); expect(hue('info')).toBeLessThan(275);
     // Wrong is the brand's own red: its links, its data and its people carry none, so on a figure it says one thing.
     expect(turn(hue('critical'), lch('#D93841').h)).toBeLessThan(3);
@@ -138,7 +140,7 @@ describe('four real brands', () => {
     expect(v(s, 'light', 'link')).toEqual(['#141414']);
     expect(open.find((o) => o.name === 'link')).toMatchObject({ unset: false, candidates: [{ value: '#D93841' }] });
     for (const theme of ['light', 'dark'] as const) for (let i = 1; i <= 6; i++) { const a = lch(String(s[theme][`avatar-${i}`]!.value)); expect(isRed(a.h) && a.C > 0.035, `avatar-${i}`).toBe(false); }
-    expect(v(s, 'both', 'radius-control', 'radius-card', 'radius-tag', 'radius-mark')).toEqual([ROUND, 16, ROUND, ROUND]);
+    expect(v(s, 'both', 'radius-control', 'radius-card', 'radius-tag', 'radius-mark')).toEqual([ROUND, 20, ROUND, ROUND]);
     expect(s.face).toMatchObject({ name: 'Poppins', standIn: 'Sora' });
   });
 

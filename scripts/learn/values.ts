@@ -11,7 +11,7 @@ import { cleanName } from './evidence.ts';
 import { STAND_INS, chooseFace, drawnAs, drawnUnder, type Chosen } from './faces.ts';
 import type { OpenFace } from './open-face.ts';
 import { fill, isGrey, isRed } from './rules.ts';
-import { apart, contrast, lch, shift, solve, turn, type Solved } from './solve.ts';
+import { apart, contrast, lch, mix, reading, shift, solve, turn, type Solved } from './solve.ts';
 import { plain, readList, setNames, type BrandSystem, type NameList, type Seen, type Value } from './system.ts';
 
 export type Kind = 'guide' | 'product' | 'marketing';
@@ -204,10 +204,16 @@ function coloursFrom(sources: Source[], theme: Theme, out: Record<string, Value>
     const big = first((s) => (s.as === 'marketing' ? null : groups(of(s, ['card', 'section'], ['fill']).filter((c) => turn(lch(c.value).h, lch(main).h) < 20 && lch(c.value).C > 0.028), area)[0]));
     if (big && big.weight > 0.01) set('tile', big.best, 'the brand paints a large part of its page in it');
   }
-  // People wear the hues of the brand's own pale panels, where it paints some that are told apart; a red one is left out, as an alarm.
+  // A brand that lies on several pale panels is known by them. A red one is left out, as an alarm.
   const panels = groups(sources.flatMap((s) => of(s, ['card', 'section'], ['fill'])).filter((c) => { const { L, C, h } = lch(c.value); return L > 0.88 && C > 0.012 && C < 0.1 && !isRed(h); }), area).filter((g) => g.weight > 0.02).map((g) => g.best);
   const told = panels.filter((c, i) => panels.slice(0, i).every((p) => turn(lch(p.value).h, lch(c.value).h) > 30)).slice(0, 6);
-  if (told.length > 1) for (let i = 0; i < 6; i++) { const p = told[i % told.length]!; out[`avatar-${i + 1}`] = { value: shift('#808080', { L: dark ? 0.72 : 0.7, C: 0.1, h: lch(p.value).h }), from: 'derived', why: `the hue of the pale panel ${p.value} the brand paints` }; }
+  if (told.length > 1) {
+    const p = told[0]!, h = lch(p.value).h, by = `the hue of the largest pale panel the brand paints, ${p.value}`;
+    for (let i = 1; i <= 6; i++) out[`avatar-${i}`] = { value: shift('#808080', { L: dark ? 0.72 : 0.7, C: 0.1, h }), from: 'derived', why: by };
+    // Such a brand is its panels: the Tile is one of them, and what a chart compares with has their hue beside its own colour.
+    if (!out.tile) set('tile', p, 'the largest of the pale panels the brand paints');
+    if (surface) { out['chart-neutral'] = { value: mix(shift('#808080', { L: 0.7, C: 0.1, h }), surface, dark ? 0.32 : 0.36), from: 'derived', why: by }; out['chart-neutral-strong'] = { value: reading(3.4, surface, { h, C: 0.09 }), from: 'derived', why: by }; out['tile-mark'] = { value: reading(3.4, out.tile ? String(out.tile.value) : surface, { h, C: 0.09 }), from: 'derived', why: by }; }
+  }
   statesFrom(sources, of, out, dark);
   chartFrom(sources, of, out);
 }
@@ -310,7 +316,7 @@ function formsFrom(sources: Source[], system: BrandSystem, open: Open[], found: 
     const best = [...some].sort((a, b) => b.count - a.count || a.px - b.px)[0];
     return best ? { value: best.round && role !== 'card' ? ROUND : Math.min(most, Math.round(best.px)), seen: best.seen, why: `${best.count} of ${total} ${role === 'main-button' ? 'main buttons' : `${role}s`} have it${best.round ? ', fully round' : ''}` } : null;
   });
-  put('radius-control', corner('main-button', 40) ?? corner('input', 40)); put('radius-card', corner('card', 16)); put('radius-tag', corner('tag', 40));
+  put('radius-control', corner('main-button', 40) ?? corner('input', 40)); put('radius-field', corner('input', 40)); put('radius-card', corner('card', 20)); put('radius-tag', corner('tag', 40));
 
   const face = leading(sources, found);
   if (face) {
@@ -333,7 +339,7 @@ function formsFrom(sources: Source[], system: BrandSystem, open: Open[], found: 
       // Meridian's own title is set at -0.02 em; what is added is the difference.
       const add = Math.min(0.03, Math.max(-0.03, Math.round((title.setting.track + 0.02) * 1000) / 1000)), seen = seenOf(title.setting);
       // A stand-in that runs wider than the brand's own is set a little tighter, by less than half the difference: closer, words would touch.
-      if (face.wider) out['track-text'] = { value: Math.max(-0.014, Math.min(0.008, Math.round(face.wider * -400) / 1000)), from: 'derived', why: `${face.standIn} runs ${Math.abs(face.wider).toFixed(3)} em a letter ${face.wider > 0 ? 'wider' : 'narrower'} than ${cleanName(face.name)}` };
+      if (face.wider) out['track-text'] = { value: Math.max(-0.02, Math.min(0.008, Math.round(face.wider * -500) / 1000)), from: 'derived', why: `${face.standIn} runs ${Math.abs(face.wider).toFixed(3)} em a letter ${face.wider > 0 ? 'wider' : 'narrower'} than ${cleanName(face.name)}` };
       out['track-title'] = { value: add, from: seen ? 'measured' : 'read', why: `the brand sets its titles at ${title.setting.track} em, and Meridian's stand at -0.02`, ...(seen ? { seen } : {}) };
     }
   }

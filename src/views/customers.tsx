@@ -16,7 +16,6 @@ import { useShareView } from '@/components/base/use-share-view';
 import { CUSTOMER_METRICS, STATUS_TONE, customerFigures, customersContext, pastDueNote, under, type CustomerRow } from '@/logic/customers-context';
 import { customerAddress } from '@/logic/customer-context';
 
-const PLAN_TONE = { Enterprise: 'neutral', Scale: 'neutral', Starter: 'neutral' } as const;
 const STATUS_LABEL = { active: 'Active', trial: 'Trial', 'past due': 'Past due', left: 'Left' } as const;
 
 const columns: Column<CustomerRow>[] = [
@@ -29,7 +28,7 @@ const columns: Column<CustomerRow>[] = [
       </span>
     ),
   },
-  { key: 'plan', header: 'Plan', mobile: 'fact', sortValue: (c) => c.plan, cell: (c) => <Badge tone={PLAN_TONE[c.plan]}>{c.plan}</Badge> },
+  { key: 'plan', header: 'Plan', mobile: 'fact', sortValue: (c) => c.plan, muted: true, cell: (c) => c.plan },
   { key: 'status', header: 'Status', mobile: 'status', sortValue: (c) => c.status, cell: (c) => <Badge tone={c.status === 'active' ? 'well' : STATUS_TONE[c.status]} dot>{STATUS_LABEL[c.status]}</Badge> },
   { key: 'requests', header: 'Requests', numeric: true, mobile: 'fact', sortValue: (c) => c.requests, cell: (c) => formatCompact(c.requests), mobileCell: (c) => `${formatCompact(c.requests)} requests` },
   {
