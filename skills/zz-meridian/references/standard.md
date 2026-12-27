@@ -15,8 +15,10 @@ in on every visit, a hero banner above the data, a transition someone waits thro
 When a request asks for a marketing or launch page beside the console, that page answers to Awwwards, FWA and CSSDA
 instead (design, usability, creativity, content), built from the same tokens.
 
-The register is the look a product answers to. It is `optional:docs/register.md` when present, otherwise `register.md`
-(Meridian's own). It sets theme default, signature elements, anti-defaults, brand taste and look-dependent values in
+The register is the look a product answers to. It is `optional:docs/register.md` when present; else, in a project that wears
+a learned brand, that brand's `BRAND.md` in the folder `look` names in `optional:.meridian/manifest.json`; else `register.md`
+(Meridian's own). A brand's register is held to the brand: put the brand's own page beside yours when you score Colour and
+Typography, and where the two differ in a value, the value is wrong, not the brand. It sets theme default, signature elements, anti-defaults, brand taste and look-dependent values in
 Colour, Typography, Hierarchy and Originality. It never changes a floor, required states, Copy, Responsive or Navigation
 quality, accessibility, the loop or the existing budget-governance policy. Read the register in force before you build,
 and name it on the scoreboard's "Register:" line.
@@ -53,7 +55,7 @@ the standard as a whole, and a defect you meet on another page is fixed too.
 ```md
 # Scoreboard · <Product> · round <n>
 Request: <what the person asked for, verbatim>
-Route: <adopt | create | update | brand> · Register: product UI, <Meridian's own | docs/register.md> · Defaults noticed: <none, or each one and what replaced it>
+Route: <adopt | create | update | brand> · Register: product UI, <Meridian's own | the brand worn | docs/register.md> · Defaults noticed: <none, or each one and what replaced it>
 
 ## Floors
 | Floor | Result | Evidence |

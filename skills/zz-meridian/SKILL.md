@@ -1,7 +1,9 @@
 ---
 name: zz-meridian
 description: >
-  Build a production-quality dashboard frontend on Meridian, a dashboard design system and Next.js template (dark-first,
+  Two functions. LEARN a brand: turn a company's website, screenshots, PowerPoint, Word, PDF or brand guide into its own
+  dashboard design system, once, for every dashboard after ("learn our brand", "here is our site, make it look like us",
+  "add our design system"). MAKE a dashboard: build a production-quality dashboard frontend on Meridian, a dashboard design system and Next.js template (dark-first,
   DTCG tokens, React components, charts, tables, MCP App views for AI hosts), then validate it against Meridian's
   standard. Use this whenever someone wants to build, scaffold, start, redesign or restyle a dashboard, admin console,
   analytics page, internal tool, ops or monitoring UI, back office, or an MCP App view, whether they give a one-line
@@ -10,7 +12,20 @@ description: >
   "turn this CSV into a dashboard", "add a console to this repo".
 ---
 
-# Build a dashboard on ZZ Meridian
+# ZZ Meridian: learn a brand, make a dashboard
+
+This skill has two functions. Do the one that was asked for; do both, in this order, when both were.
+
+| They ask for | The function | Follow |
+|---|---|---|
+| Their brand to be learned, or dashboards to look like them from now on: "learn our brand", "this is our website", "use our template" | **Learn** | `references/learn.md`, and nothing below it |
+| A dashboard, a page of one, a change to one, an update or a judgement of one | **Make** | everything below |
+| A dashboard in a brand that is not kept yet: "a console for our orders, in our style, here is our site" | **Learn**, then **Make** | `references/learn.md` whole, then everything below |
+
+Make never asks which brand to use. `create` wears the one kept on this computer and says which; with none kept it is
+Meridian's own look. `npx zz-meridian@latest learn list` shows what is kept.
+
+# Make a dashboard
 
 Meridian turns a description of a product into a running, branded dashboard that meets Meridian's standard. The person
 you are helping should not need to learn Meridian, or say how good it has to be: they give you one sentence, and you do
@@ -18,8 +33,9 @@ the homework, build it, judge it from every side and keep improving it until it 
 finished product and a short, honest account of it.
 
 You work unattended from the sentence to the hand-over. `references/standard.md` is the bar and the way to reach it: the
-register (the look it answers to: `optional:docs/register.md` when present, otherwise `references/register.md`, Meridian's
-own; it never changes a floor, a required state, accessibility or the loop), the scoreboard of floors and craft you keep for every view, the loop you run until it holds, and which
+register (the look it answers to: `optional:docs/register.md` when present, else the `BRAND.md` of the brand the project
+wears, in `optional:.meridian/brand/`, else `references/register.md`, Meridian's own; it never changes a floor, a required
+state, accessibility or the loop), the scoreboard of floors and craft you keep for every view, the loop you run until it holds, and which
 decisions are yours and which wait for the person. Read it before you build, whatever the request: a new dashboard, a
 redesign, one new page or a restyle all end at the same standard.
 
@@ -116,6 +132,10 @@ follow steps 1 to 8: the project is already built.
   When the project is already on the running version, `update` prints `already at <version>; nothing to update`:
   say so in a one-line hand-over and stop. After an update that changed files, it is finished when the project meets
   the standard again (`references/standard.md`): run the loop on what it changed.
+- **Wear a brand.** `npx zz-meridian@<the manifest's version> brand --look <a kept name or a folder>` dresses the project in
+  a learned brand and keeps a copy in it; `--look ours` returns it to Meridian's own look. A brand that is not learned yet
+  is learned first (`references/learn.md`). It is finished when the project meets the standard again, scored above all on
+  Colour, Typography and the comparison with the brand's own page.
 - **Rebrand.** `npx zz-meridian@<the manifest's version> brand [brand flags]`, from a clean git tree; with no flag it
   changes nothing and prints the brand as it is now and the flag that changes each part (that needs no clean tree). It
   prints `Meridian's own (the default)` for a logo or icon nobody has changed, with the flag that changes it. Use
@@ -148,7 +168,10 @@ The sentence is the whole brief you will get, so turn the homework into decision
    it does), who uses it, and the one question the home page must answer.
 2. **Pages.** Your drafted list, each mapped to the closest Meridian preset (Home, list, detail, usage, services,
    settings, sign-in), each with the question it answers.
-3. **Brand and surfaces.** Brand is one list: name, colour, logo, installed icon and default theme. Take what the
+3. **Brand and surfaces.** The look is settled first: a brand they named or showed that is not kept is learned
+   (`references/learn.md`); otherwise `create` wears the one kept on this computer, else Meridian's own. `--look ours`
+   only when they ask for Meridian's. What follows is for a project that wears no learned brand, or for a flag that is to
+   win over it. Brand is one list: name, colour, logo, installed icon and default theme. Take what the
    person gave: their colour, their logo SVG, a square icon SVG with the CSS colour it is drawn on, and their theme.
    A new project starts with Meridian's own logo and icon. When the person gave no logo, keep Meridian's own logo and
    icon and say so in the hand-over, with the command to change them. With a logo and no colour, take the colour from
@@ -181,13 +204,14 @@ with the step-2 decisions as flags:
 
 ```sh
 npx zz-meridian@latest create <target> --name "<Product>" --workspace "<Workspace>" --timezone "<IANA zone>" \
-  [--currency <ISO 4217>] [--user "<Name>" --role "<Role>"] \
+  [--currency <ISO 4217>] [--user "<Name>" --role "<Role>"] [--look <kept name | folder | ours>] \
   [--accent meridian|azurite|verdigris|cobalt-violet|ink | --hex '#RRGGBB' | --hue <0-360> --chroma <0-0.24, typically 0.12-0.18>] \
   [--logo <path to an SVG>] [--icon <path to a square SVG> --icon-ground "<CSS colour>"] [--theme dark|light]
 cd <target>
 ```
 
-The whole brand goes in this one command: `--logo` copies the SVG to `public/logo.svg`, `--icon` copies a square SVG
+The whole brand goes in this one command. Left out, `--look` is the brand kept on this computer, and the command says which
+it wore; a flag beside it wins for what it names, and a learned brand usually needs none. `--logo` copies the SVG to `public/logo.svg`, `--icon` copies a square SVG
 to `public/app-icon.svg`, `--icon-ground` is the CSS colour the icon is drawn on (required with `--icon` unless the
 project already has an `iconGround`), and `--theme` is the default theme. A logo or icon path is read from the folder the
 command runs in; a missing file, a file that is not an SVG or an icon that is not square is refused in one sentence
@@ -257,7 +281,9 @@ answer a question about this product.
 
 ## 4. Check the brand colour
 
-This step applies under Meridian's register; a project register that names its own brand route is followed instead (`references/standard.md`, "The register").
+This step is for a colour given as a flag. A learned brand has its states kept clear of its own hue already, so with one
+worn go on to step 5; a project register that names its own brand route is followed instead (`references/standard.md`,
+"The register").
 
 Status colours own three hues: critical near 22°, warning near 68°, positive near 158°. A brand hue within 20° of one
 (a red, amber or green brand) makes every button and selection read as an alert or as "healthy", and the script prints
@@ -315,7 +341,7 @@ verbs on buttons, units and periods on every number.
 
 ## 6. Score it, and improve it until it meets the standard
 
-Run the loop in `references/standard.md`, scoring looks against the register in force (`optional:docs/register.md` when present, otherwise `references/register.md`), until its stop condition holds: list every view into the scoreboard, measure
+Run the loop in `references/standard.md`, scoring looks against the register in force (`references/standard.md`, "The register"), until its stop condition holds: list every view into the scoreboard, measure
 the floors, render and score the craft, fix every Weak and every failure, commit, and go round again. The commands:
 
 ```sh
@@ -353,6 +379,7 @@ Built <Product> on Meridian at <path>. <One sentence on what it lets them do.>
 Open it: <the commands, the fake API's included when there is one, and the address>.
 Standard: <"met", or "not yet proven: needs <what only the person can provide>">. test:release: <its last line, verbatim>.
 Diagnostics: <each one's last line, verbatim>. Scoreboard: <n> views, <s> Strong, <g> Good, 0 Weak, after <r> rounds (out/standard/scoreboard.md).
+Look: <the brand it wears and which of its values were worked out, or Meridian's own, with the command that changes it>.
 Pages: <one line each: the page and the question it answers>.
 Decided for you: <each decision from the brief's Decisions, one line each, with how to change it>.
 Not run: <each floor that could not run here, why, and what would run it; or "nothing">.
