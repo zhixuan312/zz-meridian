@@ -42,7 +42,7 @@ export const usageExplore: PreparedQuery = {
         requests: { label: 'Requests', unit: 'requests', definition: 'Requests answered over the complete days.', agg: 'sum', field: 'requests' },
         errors: { label: 'Errors', unit: 'errors', definition: 'Requests answered with a 5xx or a 429.', agg: 'sum', field: 'errors' },
         errorRate: { label: 'Error rate', unit: '%', definition: 'Errors as a share of requests.', derive: 'ratio', of: ['errors', 'requests'], scale: 0.01 },
-        p95: { label: 'Highest p95', unit: 'ms', definition: "The highest of the days' p95 latency, not the median day's the page states.", agg: 'max', field: 'p95' },
+        p95: { label: 'Highest p95', unit: 'ms', definition: "The highest of the days' p95 latency, not the median day's.", agg: 'max', field: 'p95' },
       },
       drill: { columns: ['date', 'requests', 'errors', 'p95'], address: onDay },
       cannot: 'The day in progress is counted in no total, and a day does not say who sent its requests. Only a window\'s first and last week or month can be cut short: such a one holds fewer days than its kind, so its total is no movement; every other is whole.',

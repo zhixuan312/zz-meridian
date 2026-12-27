@@ -110,7 +110,7 @@ function partFacts(data: UsageData): Fact[] {
 
 /**
  * Usage' context, with the person pointing at day `index` of the Meridian's days (the period's, then the day in
- * progress), or at nothing. It leads with the title and the first, then the period's figures with their change and
+ * progress), or at nothing. It leads with the title and the first, then the period's requests with their change and
  * the parts' figures with their windows, then the other facts of the period.
  */
 export function usageContext(data: UsageData, index: number | null = null): SharedContext {
@@ -122,13 +122,8 @@ export function usageContext(data: UsageData, index: number | null = null): Shar
   const facts: Fact[] = [];
   if (days && series.length) {
     const { current: c, previous: p } = days.totals;
-    const M = HOME_METRICS;
-    const pct = (n: number) => formatPercent(n, 2);
-    facts.push(
-      { label: M.requests.label, value: count(c.requests), change: change(c.requests, p?.requests, data.period, count), definition: M.requests.hint },
-      { label: M.errorRate.label, value: pct(c.errorRate), change: change(c.errorRate, p?.errorRate, data.period, pct), definition: M.errorRate.hint },
-      { label: M.p95.label, value: `${formatDuration(c.p95)} on the median day`, change: change(c.p95, p?.p95, data.period, formatDuration), definition: M.p95.hint },
-    );
+    const { label, hint } = HOME_METRICS.requests;
+    facts.push({ label, value: count(c.requests), change: change(c.requests, p?.requests, data.period, count), definition: hint });
   }
   facts.push(...partFacts(data));
 

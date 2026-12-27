@@ -8,7 +8,6 @@ vi.mock('next/headers', () => ({
   headers: async () => new Headers(),
 }));
 
-import { formatPercent } from '@/lib/format';
 import { contextText } from '@/lib/shared-context';
 // The scope names the project's own timezone, so a project branded to another one still states the same contract.
 import { app } from '@/app.config';
@@ -19,8 +18,8 @@ import type { UsageData } from '@/logic/usage-context';
 
 type Totals = { requests: number; errorRate: number; p95: number; revenue: number };
 const home = viewTools.find((t) => t.name === 'home')!;
-/** The figures the context states of the period, under the Home's own labels. */
-const LABELS = [HOME_METRICS.requests.label, HOME_METRICS.errorRate.label, HOME_METRICS.p95.label];
+/** The figure the context states of the period, under the Home's own label. */
+const REQUESTS = HOME_METRICS.requests.label;
 const days = (data: UsageData) => data.days!;
 
 beforeEach(() => { jar.value = 'members_12'; });
@@ -55,7 +54,7 @@ describe('all time on Usage, which has no period before it', () => {
 
   it('tells the assistant no previous period is kept, and gives no figure a change', async () => {
     const { context } = await usageTool.read({ period: 'all' });
-    for (const label of LABELS) expect(context.facts.find((f) => f.label === label)!.change, label).toBeUndefined();
+    expect(context.facts.find((f) => f.label === REQUESTS)!.change).toBeUndefined();
     expect(context.unknowns).toContain('No previous period is kept, so no figure has a change.');
     expect(context.scope).toBe(`all time, 08 Oct 2025 to 02 Oct 2026 (${app.timezone})`);
     expect(contextText(context)).not.toMatch(/NaN|Infinity|vs the previous/);
@@ -71,12 +70,12 @@ describe('all time on Usage, which has no period before it', () => {
 });
 
 describe('what the assistant is told of Usage', () => {
-  it('is the period\'s figures, with the change and the figure it is measured against', async () => {
+  it('is the period\'s requests, with the change and the figure it is measured against, and no figure the page does not draw', async () => {
     const { context, data } = await usageTool.read({ period: '30d' });
     const fact = (label: string) => context.facts.find((f) => f.label === label);
-    for (const label of LABELS) expect(fact(label)?.change, label).toMatch(/vs the previous 30 days/);
-    expect(fact('Requests')!.value).toBe(days(data).totals.current.requests.toLocaleString('en-US'));
-    expect(fact('Error rate')!.value).toBe(formatPercent(days(data).totals.current.errorRate, 2));
+    expect(fact(REQUESTS)?.change).toMatch(/vs the previous 30 days/);
+    expect(fact(REQUESTS)!.value).toBe(days(data).totals.current.requests.toLocaleString('en-US'));
+    expect(contextText(context)).not.toMatch(/Error rate|Latency p95/);
   });
 
   it('says that when they come, where from, what is asked for and how it was answered do not follow the period, and never that they are summed over it', async () => {

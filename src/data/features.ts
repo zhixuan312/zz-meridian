@@ -31,7 +31,7 @@ export const FEATURES: Record<FeatureId, { title: string; needs: Need }> = {
   requests: { title: 'Requests', needs: 'requests:read' },
   request: { title: 'Request', needs: { allOf: ['requests:read', 'endpoints:read'] } },
   usage: { title: 'Usage', needs: { allOf: ['days:read', 'hours:read', 'regions:read', 'endpoints:read', 'responses:read'] } },
-  services: { title: 'Services', needs: { allOf: ['services:read', 'incidents:read', 'days:read'] } },
+  services: { title: 'Services', needs: { allOf: ['services:read', 'incidents:read'] } },
   customers: { title: 'Customers', needs: CUSTOMERS_NEED },
   customer: { title: 'Customer', needs: CUSTOMERS_NEED },
   revenue: { title: 'Revenue', needs: { allOf: ['customers:read', 'days:read', 'usage:read', 'models:read'] } },

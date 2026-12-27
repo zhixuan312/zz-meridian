@@ -44,7 +44,8 @@ describe("Revenue's context", () => {
   it('leads with the title its page is headed by, then the record and the lines worth a look', () => {
     const c = context('30d');
     expect(c.insights[0]).toEqual({ text: 'All 24 Enterprise customers sent more this week than last, in the highest 30 days yet' });
-    expect(c.insights[1].text).toMatch(/^Record: The highest 30 days of revenue yet, the \d+(st|nd|rd|th) record in a row\.$/);
+    // The record in the title's own words, and no count of records in a row, which this page does not draw.
+    expect(c.insights[1].text).toBe('Record: The highest 30 days yet.');
     // The figure the record is about is not repeated in the insight: the card's own figure and caption state it, and the
     // context states it as a fact ("Revenue: $3,300,438.74") a reader or an agent reads either way.
     expect(c.facts.map((f) => f.value).join(' ')).toContain(formatCost(demoTotals('30d').current.revenue));
@@ -53,7 +54,10 @@ describe("Revenue's context", () => {
     const flat = CUSTOMERS.map((customer) => ({ ...customer, trend: customer.trend.map(() => 1) }));
     const { current, previous } = demoTotals('30d');
     const grew = formatPercent(current.revenue / previous!.revenue - 1, 1);
-    expect(context('30d', { customers: flat }).insights[0].text).toBe(`${customerFigures(CUSTOMERS).customers} customers paid ${formatCost(current.revenue)} in 30 days, ${grew} ${current.revenue >= previous!.revenue ? 'more' : 'less'} than the 30 days before`);
+    const plain = context('30d', { customers: flat });
+    // That title states no record, so the context states none either.
+    expect(plain.insights.map((i) => i.text).join('\n')).not.toMatch(/^Record:/m);
+    expect(plain.insights[0].text).toBe(`${customerFigures(CUSTOMERS).customers} customers paid ${formatCost(current.revenue)} in 30 days, ${grew} ${current.revenue >= previous!.revenue ? 'more' : 'less'} than the 30 days before`);
   });
 
   it('carries the wall in the order chosen, and none of the others', () => {

@@ -35,7 +35,7 @@ describe('the feature table', () => {
       requests: 'requests:read',
       request: { allOf: ['requests:read', 'endpoints:read'] },
       usage: { allOf: ['days:read', 'hours:read', 'regions:read', 'endpoints:read', 'responses:read'] },
-      services: { allOf: ['services:read', 'incidents:read', 'days:read'] },
+      services: { allOf: ['services:read', 'incidents:read'] },
       customers: 'customers:read',
       customer: 'customers:read',
       revenue: { allOf: ['customers:read', 'days:read', 'usage:read', 'models:read'] },

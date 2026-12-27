@@ -1,26 +1,24 @@
 /**
  * Services' shared context (decision 0011): the console page, the MCP view and the console's assistant read the same
  * account of every service, its last 90 days and how long it has run, and of every incident, open and resolved, led by
- * the title the page is headed by and the days inside the band.
+ * the title the page is headed by.
  */
-import { app, facts as rules } from '@/app.config';
+import { app } from '@/app.config';
 import type { Incident } from '@/components/patterns/incident-card';
 import { afterStart } from '@/logic/after-start';
 import type { Service } from '@/components/patterns/status-list';
 import { summarise } from '@/logic/summarise';
-import type { DailyPoint } from '@/data/sample';
 import { run, runOf } from '@/lib/facts';
-import { SERVICE_NOUN, steady } from '@/logic/service-facts';
+import { SERVICE_NOUN } from '@/logic/service-facts';
 import { formatDuration, formatPercent, plural } from '@/lib/format';
 import { dayOf, formatDate, formatDateTime, shiftDay } from '@/lib/format-date';
 import { freshnessOf, type Fact, type Insight, type SharedContext } from '@/lib/shared-context';
-import { handed, headInsights, inDays, type PageHead } from './fact-insight';
+import { headInsights, inDays, type PageHead } from './fact-insight';
 
 /**
  * What the page draws. `incidents` is every incident as the read hands it, newest first: those nobody has resolved,
  * then those resolved; null when the incidents could not be read, and the page and the context then say so while
- * every service stands. `head` is the page's title and the days inside the band, worked out on the server
- * (`servicesHead`).
+ * every service stands. `head` is the page's title, worked out on the server (`servicesHead`).
  */
 export type ServicesData = { services: Service[]; incidents: { open: Incident[]; resolved: Incident[] } | null; head: PageHead; updatedAt: string; now: string };
 
@@ -117,17 +115,12 @@ export function longestRun(services: readonly Pick<Service, 'name' | 'days'>[]):
 
 /**
  * What Services states at its head, worked out on the server. The title's uptime is the one the page states for the
- * services' days, and its run is the longest run (`longestRun`). After it, the days inside the band over every
- * complete day kept, with `facts.band`. `history` is those days, or null when they could not be read: the page is then
- * headed by the uptime alone and the context says so. A product with no service yet is headed by the page's name.
+ * services' days, and its run is the longest run (`longestRun`). A product with no service yet is headed by the page's
+ * name.
  */
-export function servicesHead({ services, history }: { services: readonly Pick<Service, 'name' | 'uptime' | 'days'>[]; history: readonly DailyPoint[] | null }): PageHead {
-  const held = history && steady(history, rules.band);
-  const facts = held ? [handed(held, '/services')] : [];
-  const unknown = history ? {} : { unknown: 'The days could not be read, so the title states the uptime alone and no day is counted inside the band.' };
-  if (!services.length) return { title: null, facts, ...unknown };
-  const named = history && longestRun(services);
-  return { title: servicesTitle({ uptime: meanUptime(services), days: stripDays(services), run: named || null }), facts, ...unknown };
+export function servicesHead(services: readonly Pick<Service, 'name' | 'uptime' | 'days'>[]): PageHead {
+  if (!services.length) return { title: null, facts: [] };
+  return { title: servicesTitle({ uptime: meanUptime(services), days: stripDays(services), run: longestRun(services) }), facts: [] };
 }
 
 /** How long a service has run, in the Status list's words: the operational days that end today, from the days its strip draws. */
@@ -153,9 +146,9 @@ export function servicesContext(data: ServicesData): SharedContext {
     ...(unlisted > 0 ? [{ label: `${unlisted} more ${plural(unlisted, 'service')}`, value: `${services.length} in all` }] : []),
   ] : [];
 
-  // The title first, as the page is headed, then the days inside the band: what the page states before what explains it.
+  // The title first, as the page is headed: what the page states before what explains it.
   const insights: Insight[] = headInsights(head);
-  const unknowns: string[] = head.unknown ? [head.unknown] : [];
+  const unknowns: string[] = [];
   // Which service carries the history, beyond what the state now shows.
   const below = services.map((s) => ({ s, n: s.days.filter((d) => d !== 'operational').length })).sort((a, b) => b.n - a.n);
   const worstDays = byDay(services).filter((day) => day.some((d) => d !== 'operational')).length;

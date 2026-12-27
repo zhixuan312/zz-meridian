@@ -6,19 +6,17 @@
  */
 import type { DailyPoint } from '@/data/sample';
 import { app } from '@/app.config';
-import { formatCompact, formatCost, formatDuration, formatPercent, inWords, ordinal } from '@/lib/format';
+import { formatCompact, formatCost, formatPercent, inWords, ordinal } from '@/lib/format';
 import { formatDate, formatDay } from '@/lib/format-date';
-import { sameWeekdayBaseline, weekday, median, WEEKDAY_NAMES } from '@/lib/insight';
+import { sameWeekdayBaseline, weekday, WEEKDAY_NAMES } from '@/lib/insight';
 import { PERIOD_DAYS, PERIOD_LABEL, type Period } from '@/lib/period';
 import { freshnessOf, type Fact, type Insight, type SharedContext } from '@/lib/shared-context';
 import type { Totals } from '@/lib/totals';
 import { STATE, against, factInsight, inDays, unreadNote, worst, type PageHead, type ServiceNow } from './fact-insight';
 
-/** The traffic's four figures, each label and what it counts: Home draws the requests and the revenue, and Usage's context states the first three. A press on a figure's label shows `hint`; the agents read it too. */
+/** The traffic's two figures, each label and what it counts: Home draws both, and Usage's context states the requests. A press on a figure's label shows `hint`; the agents read it too. */
 export const HOME_METRICS = {
   requests: { label: 'Requests', hint: 'Every call answered, at any status.' },
-  errorRate: { label: 'Error rate', hint: 'Share of requests answered with a 5xx or a 429.' },
-  p95: { label: 'Latency p95', hint: '95 of every 100 requests finished faster.' },
   revenue: { label: 'Revenue', hint: 'Billed for metered usage, before credits.' },
 } as const;
 
@@ -67,7 +65,7 @@ export type HomeData = {
   tokens: { value: number; requests: number } | null;
   requests: (HomeFigure & { points: number[] }) | null;
   /** The period's complete days inside the band (`steady` with `facts.band`). */
-  band: { inside: number; of: number; text: string } | null;
+  band: { inside: number; of: number } | null;
   /** GPU-hours used over provisioned, as a share, and the fullest region. */
   compute: (HomeFigure & { fullest: { region: string; value: number } | null }) | null;
   computeCost?: HomeFigure | null;
@@ -171,7 +169,7 @@ export function homeContext(data: HomeData, index: number | null = null): Shared
     if (r.best) facts.push({ label: 'A day', value: `${formatCost(r.average)} of revenue; the best ${formatCost(r.best.value)} on ${formatDate(r.best.date)}` });
   }
   if (data.tokens) facts.push({ label: M.tokens.label, value: formatCompact(data.tokens.value), definition: M.tokens.hint });
-  if (data.band) facts.push({ label: M.band.label, value: data.band.text, definition: M.band.hint });
+  if (data.band) facts.push({ label: M.band.label, value: `${data.band.inside} of ${data.band.of} complete days`, definition: M.band.hint });
   if (data.compute) {
     const k = data.compute;
     facts.push({ label: M.compute.label, value: `${pct(k.value)}${k.fullest ? `; the fullest ${k.fullest.region}, ${pct(k.fullest.value)}` : ''}`, definition: M.compute.hint });
@@ -197,15 +195,10 @@ export function homeContext(data: HomeData, index: number | null = null): Shared
   if (pointed && index !== null) {
     const d = pointed;
     const requests = series.map((x) => x.requests);
-    const errorRate = series.map((x) => (x.requests ? x.errors / x.requests : 0));
     const usual = sameWeekdayBaseline(requests, series.map((x) => x.date), index);
     const wd = WEEKDAY_NAMES[weekday(d.date)];
-    const medianError = median(errorRate);
-    const medianP95 = median(series.map((x) => x.p95));
-    // A ratio against a median of zero has no meaning — a healthy period's error rate and latency both are — and the
-    // line is read by a person and by the agent, so the clause is left out rather than written as `NaN×`.
-    const ratioAgainst = (value: number, base: number, what: string) => (base ? ` (${times(value / base)} ${what})` : '');
-    focus = `${formatDate(d.date)}, a ${wd}: ${count(d.requests)} requests${usual ? ` (${times(d.requests / usual)} the median ${wd})` : ''}; error rate ${formatPercent(errorRate[index], 2)}${ratioAgainst(errorRate[index], medianError, "the period's median")}; latency p95 ${formatDuration(d.p95)}${ratioAgainst(d.p95, medianP95, 'the median')}; revenue ${formatCost(d.revenue)}.`;
+    // A ratio against a median of zero has no meaning, so the clause is left out rather than written as `NaN×`.
+    focus = `${formatDate(d.date)}, a ${wd}: ${count(d.requests)} requests${usual ? ` (${times(d.requests / usual)} the median ${wd})` : ''}; revenue ${formatCost(d.revenue)}.`;
   }
 
   // What a person asks first on Home, only about the figures they may read.

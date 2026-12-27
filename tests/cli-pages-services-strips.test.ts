@@ -29,7 +29,7 @@ describe('services that keep strips of different lengths', () => {
 
   it('state the longest strip as the days the title and the context count', () => {
     const services = [service('Billing', 30, { 1: 'degraded' }), service('Inference API', 90)];
-    const head = servicesHead({ services, history: null });
+    const head = servicesHead(services);
     expect(head.title).toMatch(/ in 90 days/);
     const context = servicesContext({ services, incidents: { open: [], resolved: [] }, head, updatedAt: NOW, now: NOW });
     expect(context.facts.find((f) => f.label.startsWith('Uptime, all services'))?.label).toBe('Uptime, all services, 90 days');

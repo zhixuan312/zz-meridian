@@ -44,7 +44,7 @@ import { Meridian } from '@/components/charts/meridian';
 import type { Incident } from '@/components/patterns/incident-card';
 import { MetricTile } from '@/components/patterns/metric-tile';
 import { median, WEEKDAY_NAMES, weekday } from '@/lib/insight';
-import { formatCompact, formatCost, formatDuration, formatPercent } from '@/lib/format';
+import { formatCompact, formatCost, formatPercent } from '@/lib/format';
 import { formatDate, formatDay } from '@/lib/format-date';
 import { contextText, freshnessOf, type SharedContext } from '@/lib/shared-context';
 import { systemPrompt } from '@/lib/assistant/prompt';
@@ -120,6 +120,8 @@ describeSample("the Home's shared context", () => {
     expect(fact('Requests').value).toBe(data.requests!.value.toLocaleString('en-US'));
     expect(fact('Gross margin').value).toBe(formatPercent(data.grossMargin!.value, 1));
     expect(fact('Compute cost').value).toBe(formatCost(data.computeCost!.value));
+    // The band as its tile draws it: the count, and no day named.
+    expect(fact('Days inside the band').value).toBe(`${data.band!.inside} of ${data.band!.of} complete days`);
     for (const label of ['Requests', 'Gross margin', 'Compute cost']) {
       expect(fact(label).change, label).toMatch(/^(?:up|down|unchanged)\b.*vs the previous 30 days$/);
       expect(fact(label).definition, label).toBeTruthy();
@@ -167,23 +169,22 @@ describeSample("the Home's shared context", () => {
     const day = data.series[index]!;
     const focus = homeContext(data, index).focus!;
     // The day, its own figures through the formatters the page writes them with, and the ratio against that weekday.
-    for (const said of [formatDate(day.date), day.requests.toLocaleString('en-US'), formatPercent(day.errors / day.requests, 2), formatDuration(day.p95), formatCost(day.revenue)]) {
+    for (const said of [formatDate(day.date), day.requests.toLocaleString('en-US'), formatCost(day.revenue)]) {
       expect(focus, said).toContain(said);
     }
     expect(focus).toContain(`a ${WEEKDAY_NAMES[weekday(day.date)]}`);
     expect(focus).toContain(`the median ${WEEKDAY_NAMES[weekday(day.date)]}`);
-    expect(focus).toContain("the period's median");
+    // No part of the page draws a day's error rate or latency.
+    expect(focus).not.toMatch(/error rate|p95/);
   });
   it('states no ratio against a median that is zero, rather than NaN× or Infinity×', () => {
     const data = home('30d');
     const index = data.series.findIndex((d) => d.date === '2026-09-22');
-    // A healthy period: no errors and no latency on any of its days. The ratios against those medians have no meaning,
-    // and the line a person and the agent both read must not print one.
-    const quiet = { ...data, series: data.series.map((d) => ({ ...d, errors: 0, p95: 0 })) };
+    // No request on any of its days: the ratio against that median has no meaning, and the line must not print one.
+    const quiet = { ...data, series: data.series.map((d) => ({ ...d, requests: 0 })) };
     const focus = homeContext(quiet, index).focus!;
     expect(focus).not.toMatch(/NaN|Infinity|undefined/);
-    expect(focus).toContain('error rate 0.00%');
-    expect(focus).toContain('latency p95 0ms');
+    expect(focus).toContain(': 0 requests; ');
     expect(focus).toContain('revenue');
   });
   it('fits its budget for every period, and so does Services', () => {
@@ -193,7 +194,7 @@ describeSample("the Home's shared context", () => {
         expect(contextText(homeContext(data, 0)).length, p).toBeLessThanOrEqual(BUDGET);
       }
     }
-    const services = servicesContext({ services: SERVICES, incidents: { open: derivedRecords().INCIDENTS.filter((i) => i.state !== 'resolved'), resolved: derivedRecords().PAST_INCIDENTS }, head: servicesHead({ services: SERVICES, history: history() }), updatedAt: DEMO_UPDATED_AT.toISOString(), now: DEMO_NOW.toISOString() });
+    const services = servicesContext({ services: SERVICES, incidents: { open: derivedRecords().INCIDENTS.filter((i) => i.state !== 'resolved'), resolved: derivedRecords().PAST_INCIDENTS }, head: servicesHead(SERVICES), updatedAt: DEMO_UPDATED_AT.toISOString(), now: DEMO_NOW.toISOString() });
     expect(contextText(services).length).toBeLessThanOrEqual(BUDGET);
   });
   it('counts the day in progress in nothing, and says so from the day handed over on its own', () => {
@@ -489,24 +490,20 @@ describeSample('what a context states beside its title', () => {
     expect(requests).toBe(demoTotals('all').current.requests);
   });
 
-  it('Now and Services state the days inside the band over every complete day kept, each with its own address', async () => {
+  it('Now states the days inside the band over every complete day kept, with its address, and Services, which draws no band, does not', async () => {
     const line = `Steady: ${steady(history(), config.band)!.text}.`;
     expect((await nowTool.read({})).context.insights[1]).toEqual({ text: line, evidence: '/engineering' });
-    expect((await servicesTool.read({})).context.insights[1]).toEqual({ text: line, evidence: '/services' });
+    expect(contextText((await servicesTool.read({})).context)).not.toMatch(/inside the band/);
   });
 
-  it('Now and Services say what could not be read, and are headed by what they can state without it', () => {
+  it('Now says what could not be read, and is headed by what it can state without it; with no service neither it nor Services has a title', () => {
     const operational = SERVICES.map((s) => ({ ...s, status: 'operational' as const }));
     expect(nowHead({ services: SERVICES, testing: null, history: history() })).toMatchObject({ title: nowTitle({ services: SERVICES, testing: null }), unknown: expect.stringMatching(/^The releases could not be read/) });
     const unread = nowHead({ services: operational, testing: 1, history: null });
     expect(unread).toEqual({ title: 'All 6 services are operational, and 1 release is in testing', facts: [], unknown: expect.stringMatching(/^The days could not be read/) });
-    const services = servicesHead({ services: SERVICES, history: null });
-    expect(services.title).toMatch(/^[\d.]+% uptime in 90 days$/);
-    expect(services).toMatchObject({ facts: [], unknown: expect.stringMatching(/^The days could not be read/) });
-    expect(servicesContext({ services: SERVICES, incidents: null, head: services, updatedAt: DEMO_UPDATED_AT.toISOString(), now: DEMO_NOW.toISOString() }).unknowns).toContain(services.unknown);
     // A product with no service yet is headed by the page's name.
     expect(nowHead({ services: [], testing: 0, history: history() }).title).toBeNull();
-    expect(servicesHead({ services: [], history: history() }).title).toBeNull();
+    expect(servicesHead([]).title).toBeNull();
   });
 
   it('Services writes an uptime under one never as a whole one, and a whole one as 100%, and says when the incidents could not be read', () => {
@@ -514,7 +511,7 @@ describeSample('what a context states beside its title', () => {
     expect(servicesTitle({ uptime: 0.99995, days: 90, run: null })).toBe('99.99% uptime in 90 days');
     expect(servicesTitle({ uptime: 0.99994, days: 90, run: null })).toBe('99.99% uptime in 90 days');
     expect(servicesTitle({ uptime: 1, days: 90, run: null })).toBe('100% uptime in 90 days');
-    const context = servicesContext({ services: SERVICES, incidents: null, head: servicesHead({ services: SERVICES, history: history() }), updatedAt: DEMO_UPDATED_AT.toISOString(), now: DEMO_NOW.toISOString() });
+    const context = servicesContext({ services: SERVICES, incidents: null, head: servicesHead(SERVICES), updatedAt: DEMO_UPDATED_AT.toISOString(), now: DEMO_NOW.toISOString() });
     expect(context.unknowns).toContain('The incidents could not be read, so no incident is stated, open or resolved.');
     expect(context.insights.some((i) => /incident/i.test(i.text))).toBe(false);
   });
@@ -611,19 +608,19 @@ describeSample('the days inside the band follow the product\'s configuration', (
     vi.doUnmock('@/app.config');
     vi.resetModules();
   });
-  it('Now and Services count them against `facts.band`, and name the days it leaves out', async () => {
+  it('Now counts them against `facts.band`, and names the days it leaves out', async () => {
     const stated = async () => {
       const tools = await import('@/logic/tools');
-      return [(await tools.nowTool.read({})).context, (await tools.servicesTool.read({})).context].map((c) => c.insights.find((i) => i.text.startsWith('Steady: '))!.text);
+      return (await tools.nowTool.read({})).context.insights.find((i) => i.text.startsWith('Steady: '))!.text;
     };
-    for (const line of await stated()) expect(line).toBe(`Steady: ${steady(history(), config.band)!.text}.`);
+    expect(await stated()).toBe(`Steady: ${steady(history(), config.band)!.text}.`);
     // A wider band: every day's error rate is under 2%, and only the day whose p95 is at or over 480 ms is outside it.
     vi.resetModules();
     vi.doMock('@/app.config', async (load) => {
       const real = await load<typeof import('@/app.config')>();
       return { ...real, facts: { ...real.facts, band: { p95Under: 480, errorRateUnder: 0.02 } } };
     });
-    for (const line of await stated()) expect(line).toBe(`Steady: ${steady(history(), { p95Under: 480, errorRateUnder: 0.02 })!.text}.`);
+    expect(await stated()).toBe(`Steady: ${steady(history(), { p95Under: 480, errorRateUnder: 0.02 })!.text}.`);
   });
 });
 
@@ -636,7 +633,7 @@ describeSample("a list a context states names its first, in the page's order, an
     const services = times(SERVICES, 4, (s, i) => ({ name: `${s.name} ${i + 1}` }));
     const open = times(derivedRecords().INCIDENTS, 6, (x, i) => ({ id: `${x.id}_${i}`, title: `${x.title} ${i + 1}` }));
     const resolved = times(derivedRecords().PAST_INCIDENTS, 6, (x, i) => ({ id: `${x.id}_${i}`, title: `${x.title} ${i + 1}` }));
-    const c = servicesContext({ services, incidents: { open, resolved }, head: servicesHead({ services, history: history() }), updatedAt: DEMO_UPDATED_AT.toISOString(), now: DEMO_NOW.toISOString() });
+    const c = servicesContext({ services, incidents: { open, resolved }, head: servicesHead(services), updatedAt: DEMO_UPDATED_AT.toISOString(), now: DEMO_NOW.toISOString() });
     const text = contextText(c);
     expect(c.facts[0]).toEqual({ label: 'Services now', value: servicesNow(services) });
     expect(c.facts.slice(2, 8).map((f) => f.label)).toEqual(services.slice(0, 6).map((s) => s.name));

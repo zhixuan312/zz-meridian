@@ -270,7 +270,7 @@ export function homeData(r: HomeReads): HomeData {
     customers,
     tokens: c ? { value: sum(series.map((d) => d.tokens)), requests: c.requests } : null,
     requests: c ? { value: c.requests, previous: p?.requests ?? null, points: series.map((d) => d.requests) } : null,
-    band: band && { inside: band.inside, of: band.of, text: band.text },
+    band: band && { inside: band.inside, of: band.of },
     compute,
     ...money,
     year: r.history ? yearOf(r.history, r.period) : null,

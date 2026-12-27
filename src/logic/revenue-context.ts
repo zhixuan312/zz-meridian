@@ -55,7 +55,7 @@ export type RevenueData = {
     /** The period's complete days, oldest first and ending yesterday, and the day in progress, counted in none of them. */
     series: DailyPoint[];
     running: DailyPoint | null;
-    /** The period's revenue, the same number of days before it (null when none is kept), and its record, which the context states. */
+    /** The period's revenue, the same number of days before it (null when none is kept), and its record in the title's words, null when the title states none. */
     revenue: { value: number; previous: number | null; finding: string | null };
     /** The period against an earlier whole window; null when history was unread or no such window is kept. */
     yearAgo: { change: number; from: string; to: string; first: boolean } | null;
@@ -103,7 +103,8 @@ export function revenueTitle({ days, customers, revenue, previous, all: every, r
 }
 
 /**
- * What Revenue states at its head, worked out on the server, and the period's record, which the context states.
+ * What Revenue states at its head, worked out on the server, and the period's record in the title's words: null when
+ * the title does not say it, so the context states no record the page does not.
  * `history` is every complete day kept, oldest first and ending yesterday, or null when it could not be read: the
  * revenue is of the period's days, against as many before. A record compares the period with each earlier whole window
  * of its length. The "all" is tried on every customer that has not left, then on each plan, the plan that brings the
@@ -116,13 +117,13 @@ export function revenueHead({ period, rows, history }: { period: Period; rows: r
   const days = Math.min(PERIOD_DAYS[period] ?? history.length, history.length);
   // Each whole window of revenue, to the cent, oldest first: the latest is the title's figure and the one before it what it is against.
   const windows = periods(history.map((d) => d.revenue), days).map((sum) => Math.round(sum * 100) / 100);
-  // `beside`: the card and the context both state this period's revenue as a figure, so the record line says the record.
-  const latest = windows.length ? record(windows, { needs: rules.recordNeedsPeriods, what: `${inDays(days)} of revenue`, format: formatCost, beside: true }) : null;
-  if (!windows.length || !counted.length) return { title: null, facts: [], record: latest?.text ?? null };
+  const latest = windows.length ? record(windows, { needs: rules.recordNeedsPeriods, what: `${inDays(days)} of revenue`, format: formatCost }) : null;
+  if (!windows.length || !counted.length) return { title: null, facts: [], record: null };
+  const every = allSentMore(counted);
   return {
-    title: revenueTitle({ days, customers: counted.length, revenue: windows.at(-1)!, previous: windows.at(-2) ?? null, all: allSentMore(counted), record: latest }),
+    title: revenueTitle({ days, customers: counted.length, revenue: windows.at(-1)!, previous: windows.at(-2) ?? null, all: every, record: latest }),
     facts: [],
-    record: latest?.text ?? null,
+    record: every && latest ? `The highest ${inDays(days)} yet` : null,
   };
 }
 
