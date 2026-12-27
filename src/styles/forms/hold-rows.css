@@ -5,7 +5,9 @@
   & > main { --ground: var(--surface); background: var(--surface); }
   [data-page-width] { --stack-gap: 0px; --card-pad: 20px; max-width: none; padding-inline: 0; }
   header#content { --gutter: 20px; }
-  [data-page-width] :is(.card, [data-lead]) { border: 0; border-radius: 0; background: none; box-shadow: none; }
+  [data-page-width] :is(.card, [data-lead], [data-section], [data-proposal]) { border: 0; border-radius: 0; background: none; box-shadow: none; }
+  /* A table runs to the page's edges, past the width its columns were told apart at: they stand a little closer. */
+  [data-page-width] table :is(th, td):not(:first-child):not(:last-child) { padding-inline: 12px; }
   [data-split] { overflow: clip; border-inline: 0; border-bottom: 0; border-radius: 0; background: none; box-shadow: none; }
   [data-split] > *, [data-split] > .card { box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line); }
   [data-page-width] [data-stack] > * + * { border-top: 1px solid var(--line); }

@@ -38,26 +38,26 @@ function Light({ className }: { className?: string }) {
  */
 function TrendLine({ values, top, running }: { values: (number | null)[]; top: number; /** The last value is still being counted: the line to it is dashed, as the Trend chart draws a day in progress. */ running: boolean }) {
   const id = useId().replace(/[^A-Za-z0-9_-]/g, '');
-  const at = (v: number) => 98 - (top > 0 ? (v / top) * 94 : 0);
-  const step = values.length > 1 ? 100 / (values.length - 1) : 100;
-  const runs: [number, number][][] = [];
-  (running ? values.slice(0, -1) : values).forEach((v, i) => { if (v === null) return; if (i === 0 || values[i - 1] === null) runs.push([]); runs.at(-1)!.push([i * step, at(v)]); });
-  const n = (x: number) => Number(x.toFixed(2));
-  const paths = runs.map((run) => ({ run, d: run.map(([x, y], i) => { if (!i) return `M${n(x)} ${n(y)}`; const [px, py] = run[i - 1]!; const m = n((px + x) / 2); return `C${m} ${n(py)} ${m} ${n(y)} ${n(x)} ${n(y)}`; }).join('') }));
+  const at = (v: number) => 98 - (top > 0 ? (Math.max(0, v) / top) * 94 : 0), n = (x: number) => Number(x.toFixed(2));
+  const step = values.length > 1 ? 100 / (values.length - 1) : 100, curve = ([px, py]: number[], [x, y]: number[]) => { const m = n((px! + x!) / 2); return `C${m} ${n(py!)} ${m} ${n(y!)} ${n(x!)} ${n(y!)}`; };
+  const points = values.map((v, i) => (v === null ? null : [values.length > 1 ? i * step : 100, at(v)])), today = running ? points.at(-1) : null, before = running ? points.at(-2) : null;
+  const runs: number[][][] = [];
+  (running ? points.slice(0, -1) : points).forEach((p, i) => { if (!p) return; if (!i || !points[i - 1]) runs.push([]); runs.at(-1)!.push(p); });
+  const ends = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', vectorEffect: 'non-scaling-stroke' } as const;
+  // A day with none beside it is a point: a line of no length draws nothing.
+  const point = ([x, y]: number[]) => <path d={`M${n(x!)} ${n(y!)}h.01`} {...ends} strokeWidth={6} />;
   return (
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden data-trend-line className="h-full w-full overflow-visible">
       <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".18" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
-      {paths.map(({ run, d }, i) => (
-        <g key={i}>
-          <path d={`${d}L${n(run.at(-1)![0])} 100L${n(run[0]![0])} 100Z`} fill={`url(#${id})`} />
-          <path d={d} fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-        </g>
-      ))}
-      {running && values.length > 1 && values.at(-2) != null ? (() => {
-        const x = 100 - step, y = at(values.at(-2)!), end = at(values.at(-1) ?? 0), m = n(100 - step / 2);
-        const d = `M${n(x)} ${n(y)}C${m} ${n(y)} ${m} ${n(end)} 100 ${n(end)}`;
-        return <><path d={`${d}V100H${n(x)}Z`} fill={`url(#${id})`} /><path d={d} fill="none" stroke="currentColor" strokeWidth={2} strokeDasharray="3 4" vectorEffect="non-scaling-stroke" /></>;
-      })() : null}
+      {runs.map((run, i) => {
+        if (run.length === 1) return before && today && run[0] === before ? null : <g key={i}>{point(run[0]!)}</g>;
+        const d = `M${n(run[0]![0]!)} ${n(run[0]![1]!)}${run.slice(1).map((p, k) => curve(run[k]!, p)).join('')}`;
+        return <g key={i}><path d={`${d}V100H${n(run[0]![0]!)}Z`} fill={`url(#${id})`} /><path d={d} {...ends} strokeWidth={2} strokeLinejoin="round" /></g>;
+      })}
+      {today && before ? (() => {
+        const d = `M${n(before[0]!)} ${n(before[1]!)}${curve(before, today)}`;
+        return <><path d={`${d}V100H${n(before[0]!)}Z`} fill={`url(#${id})`} /><path d={d} {...ends} strokeWidth={2} strokeDasharray="3 4" /></>;
+      })() : today ? point(today) : null}
     </svg>
   );
 }

@@ -102,7 +102,7 @@ In an MCP App view (a view inside an AI chat client), the host's own style varia
 - a theme file, an accent file or `tokens/look.tokens.json` defines a name that is not listed under its group, or the list holds a name that its files do not define;
 - a name's type differs between the list and any file that defines it;
 - an accent file overrides a name that is not listed;
-- a hand-written stylesheet, meaning any file in `src/styles/` other than `tokens.css` and `theme.css`, or `app/globals.css`, defines a listed name;
+- a hand-written stylesheet, meaning any file in `src/styles/` other than the generated `tokens.css`, `theme.css` and `forms.css`, or `app/globals.css`, defines a listed name;
 - a listed name is missing from `src/styles/tokens.css`.
 
 To add a name, change the token files and the list together, give it a rule in `scripts/learn/rules.ts` for a brand that does not show it, raise the list's version and write it on the name as `since`, so a brand learned before it reads as older and not as unfinished. Then update this page.
@@ -116,7 +116,7 @@ pnpm tokens
 node scripts/contrast.ts
 ```
 
-The first command writes the two stylesheets. The second checks that text and marks still read. A `theme` value has two homes, so change both theme files when the colour should differ in each. An accent file's override wins over the theme file, so if a change has no effect, look for the name there.
+The first command writes the three generated stylesheets and `src/styles/look.ts`. The second checks that text and marks still read. A `theme` value has two homes, so change both theme files when the colour should differ in each. An accent file's override wins over the theme file, so if a change has no effect, look for the name there.
 
 In a project made from Meridian, `tokens/` and `src/styles/` are Meridian's managed files. A hand edit there is your change to a managed file, and you have to deal with it at the next update. See `skills/zz-meridian/references/ownership.md`.
 

@@ -32,7 +32,7 @@ describe('the words that arrange a page', () => {
   it('bring in the chosen sheets alone, and say each word to the parts whose elements differ', () => {
     const { forms, look } = generated({ shell: 'top', hold: 'bands', scale: 'loud', trend: 'bars' });
     expect([...forms.matchAll(/@import "([^"]+)"/g)].map((m) => m[1])).toEqual(['./forms/shell-top.css', './forms/hold-bands.css', './forms/scale-loud.css', './forms/trend-bars.css']);
-    for (const [name, word] of [['SHELL', 'top'], ['HOLD', 'bands'], ['SCALE', 'loud'], ['TREND', 'bars']]) expect(look).toMatch(new RegExp(`export const ${name}: [^=]+ = '${word}';`));
+    for (const [name, word] of [['SHELL', 'top'], ['TREND', 'bars']]) expect(look).toMatch(new RegExp(`export const ${name}: [^=]+ = '${word}';`));
   });
   it('have a sheet for every word but the first, and no sheet that no word asks for', () => {
     const wanted = ARRANGE.flatMap((n) => n.words.slice(1).map((w) => `${n.name}-${w}.css`)), there = fs.readdirSync(SHEETS);

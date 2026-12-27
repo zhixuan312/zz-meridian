@@ -6,7 +6,9 @@
   /* With no box around them the words lie on the page, so the page is the paper they are measured on. */
   & > main { --ground: var(--surface); background: var(--surface); }
   [data-page-width] { --stack-gap: 0px; --card-pad: var(--gutter); max-width: none; padding-inline: 0; }
-  [data-page-width] :is(.card, [data-lead]) { border: 0; border-radius: 0; background: none; box-shadow: none; }
+  [data-page-width] :is(.card, [data-lead], [data-section], [data-proposal]) { border: 0; border-radius: 0; background: none; box-shadow: none; }
+  /* A table runs to the page's edges, past the width its columns were told apart at: they stand a little closer. */
+  [data-page-width] table :is(th, td):not(:first-child):not(:last-child) { padding-inline: 12px; }
   [data-page-width] [data-stack] > * + * { border-top: 1px solid var(--line); }
   /* Columns are parted by the line at their left and top; the row clips the outermost ones. */
   [data-split] { overflow: clip; border-inline: 0; border-bottom: 0; border-radius: 0; background: none; box-shadow: none; }

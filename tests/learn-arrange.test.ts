@@ -88,6 +88,21 @@ describe('the words that arrange a page', () => {
   });
 });
 
+describe('a site that was read before its arrangement was', () => {
+  const old = (arranged?: unknown) => ({ ...site('light'), arranged }) as Evidence;
+  it('moves nothing, says to read it again, and names the navigation as worth a look', () => {
+    for (const kept of [undefined, [], [null], [{ title: 'large' }]]) {
+      const { words, open, system } = wordsOf(old(kept));
+      expect([words, open]).toEqual(['side cards even pen', ['shell']]);
+      expect(system.both.shell!.why).toMatch(/give its address again/);
+    }
+  });
+  it('is not slides: those have no page, so the navigation is worked out and named too', () => {
+    const { words, open } = wordsOf(emptyEvidence('pptx', 'deck.pptx'));
+    expect([words, open]).toEqual(['top cards even bars', ['shell']]);
+  });
+});
+
 describe('a brand that was learned before a page was read this way', () => {
   it('keeps the arrangement it has, and says that learning it again gives its own', () => {
     const { system } = designSystem([site('light', { title: 104, weight: 800, fields: 3 })]);

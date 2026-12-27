@@ -382,7 +382,7 @@ export function PageTitle({ name, title, speaksName, sentenceRoom, ref }: { name
       <span aria-hidden={repeats || undefined} className="sr-only">: </span>
       {title === undefined ? <SentencePending room={sentenceRoom} /> : (
         <Suspense fallback={<SentencePending room={sentenceRoom} />}>
-          <span data-title className={cn(SENTENCE, 'empty:hidden')}>{title}</span>
+          <span data-title title={typeof title === 'string' ? title : undefined} className={cn(SENTENCE, 'empty:hidden')}>{title}</span>
         </Suspense>
       )}
     </h1>
@@ -567,7 +567,7 @@ export function PageFrame({
             </div>
             {/* The description grows, so the meta and the actions end the row on its last line; with no description
                 nothing is left to grow in its place, and they stand at the row's start. */}
-            <div className="mt-3 flex flex-wrap items-end gap-x-8 gap-y-3 desk:col-start-2 desk:row-start-1 desk:mt-0 desk:justify-self-end">{beside}</div>
+            <div data-frame-beside className="mt-3 flex flex-wrap items-end gap-x-8 gap-y-3 desk:col-start-2 desk:row-start-1 desk:mt-0 desk:justify-self-end">{beside}</div>
           </div>
         )}
         {toolbar ? <div className="mt-8 desk:mt-4">{toolbar}</div> : null}

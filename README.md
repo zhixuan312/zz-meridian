@@ -73,7 +73,7 @@ A look is values under a closed list of names (`tokens/look.schema.json`): paper
 |---|---|
 | `README.md` | This page |
 | `tokens/` | Layer 0: palette, core, the two themes, the accents, the face and the tempo (`look.tokens.json`), the compact density, the list of a look's names, and the resolver |
-| `src/styles/` | `tokens.css` and `theme.css` (generated), `base.css`, `motion.css` |
+| `src/styles/` | `tokens.css`, `theme.css`, `forms.css` and `look.ts` (generated), `forms/` (one sheet for each word that arranges a page), `base.css`, `motion.css` |
 | `src/components/{base,ui,patterns,charts}/` | Layers 1 to 3: one folder per card, holding the component, its `README.md` specification and its `preview.tsx` |
 | `src/components/templates/` | Layer 4: the arrangements pages share (the Records template), one folder per template with its `README.md` and `preview.tsx` |
 | `app/(dashboard)/`, `app/embed/`, `app/sign-in/` | Layer 4: the template's routes, each with its page specification |

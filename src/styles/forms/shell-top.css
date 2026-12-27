@@ -11,7 +11,7 @@
     font-size: var(--text-sm); font-weight: var(--weight-label); color: var(--ink-2); transition: color var(--dur-hover) var(--ease-out);
   }
   [data-top-place]:hover { color: var(--ink); }
-  [data-top-place]:is([aria-current='page'], [data-holds]) { color: var(--ink); }
-  [data-top-place]:is([aria-current='page'], [data-holds])::after { content: ""; position: absolute; inset: auto 12px 0; height: 2px; background: var(--accent); }
+  [data-top-place][aria-current] { color: var(--ink); }
+  [data-top-place][aria-current]::after { content: ""; position: absolute; inset: auto 12px 0; height: 2px; background: var(--accent); }
   [data-top-place]:focus-visible { outline-offset: -3px; }
 }

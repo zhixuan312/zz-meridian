@@ -60,8 +60,8 @@ These hold in every project, however it started, and nothing below overrides the
 - **Never a literal colour, and never a Tailwind utility outside Meridian's scales.** `node scripts/check.ts` reports
   a literal colour without failing and fails on a Tailwind utility outside Meridian's scales or a palette class; the
   utilities render nothing (see "Things that render nothing" in `references/customize.md`).
-- **Tokens are generated.** After a change in `tokens/`, run `pnpm tokens`. Never edit `src/styles/tokens.css` or
-  `src/styles/theme.css`.
+- **Tokens are generated.** After a change in `tokens/`, run `pnpm tokens`. Never edit `src/styles/tokens.css`,
+  `theme.css`, `forms.css` or `look.ts`.
 - **Agents read freely and write only through a Proposal.** Mark agent work with the Agent mark and "via"
   (`references/agents.md`).
 - **Data has four layers, and one place a backend is touched.** The database, `optional:src/data/` (the seam: the only place your

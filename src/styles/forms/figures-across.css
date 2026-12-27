@@ -10,7 +10,8 @@
   [data-page-width] [data-figure-rows] > .card > :first-child { min-height: 20px; align-self: auto; }
   [data-figure-rows] > .card > :first-child h2 { font-size: var(--text-sm); color: var(--ink-2); }
   [data-figure-rows] > .card > :first-child :is(h2, h2 *) { white-space: normal; overflow: visible; text-wrap: balance; }
-  [data-figure-rows] [data-figure-box] { justify-self: start; }
+  /* The box is as wide as its cell, so a long figure is fitted to it. */
+  [data-page-width] [data-figure-rows] [data-figure-box] { justify-self: stretch; container-type: inline-size; }
   [data-figure-rows] [data-value] { text-align: left; }
   [data-page-width] [data-figure-rows] [data-tile-line] { margin-top: 0; align-self: auto; }
 }

@@ -19,7 +19,10 @@
     [data-figure-rows] > .card [data-tile-body] > :first-child { grid-column: 2; grid-row: 1 / span 2; }
     [data-figure-rows] > .card > :first-child { align-self: end; }
     [data-figure-rows] [data-tile-line] { grid-column: 1; align-self: start; }
-    [data-page-width] [data-figure-rows] [data-value] { font-size: var(--loud-figure, 36px); line-height: var(--loud-figure, 40px); letter-spacing: calc(-0.04em + var(--track-figure)); }
-    .t-figure[data-fit], .t-figure, [data-page-width] [data-split='tiles'] > .card .t-figure[data-fit] { font-size: 48px; line-height: 48px; letter-spacing: calc(-0.045em + var(--track-figure)); }
+    [data-page-width] [data-figure-rows] [data-value] { font-size: min(var(--loud-figure, 36px), calc(100cqi * 1.5 / (var(--figure-chars, 6) * var(--face-width)))); line-height: var(--loud-figure, 40px); letter-spacing: calc(-0.04em + var(--track-figure)); }
+    /* No figure is larger than its cell holds: one with a count of its characters is fitted by it, and a card's own foot by the card. */
+    [data-page-width] [data-split='tiles'] > .card [data-figure-box] { container-type: inline-size; }
+    .t-figure[data-fit], [data-page-width] [data-split='tiles'] > .card .t-figure[data-fit] { font-size: min(48px, calc(100cqi * 1.5 / (var(--figure-chars, 6) * var(--face-width)))); line-height: 48px; letter-spacing: calc(-0.045em + var(--track-figure)); }
+    .t-figure:not([data-fit]) { font-size: min(48px, 4.4cqi); line-height: 48px; letter-spacing: calc(-0.045em + var(--track-figure)); }
   }
 }

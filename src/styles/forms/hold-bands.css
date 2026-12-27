@@ -9,7 +9,7 @@
   [data-page-width] { --stack-gap: 12px; --paper: var(--surface); }
   /* One left edge: the sign, the page's name, the leading figure and the name of every part start on the same line. */
   @media (min-width: 744px) { [data-page-width] { --gutter: 16px; --card-pad: 28px; } [data-page-width='data'] { max-width: none; } header#content, [data-scroll-region] > .sticky, [data-top-bar] { --gutter: 44px; } }
-  [data-page-width] :is(:is([data-stack], [data-split]) > .card, [data-lead]) { --surface: var(--surface-sunk); border: 0; border-radius: var(--band-radius); background: var(--surface); box-shadow: none; }
+  [data-page-width] :is(:is([data-stack], [data-split]) > .card, [data-lead], [data-section], [data-proposal]) { --surface: var(--surface-sunk); border: 0; border-radius: var(--band-radius); background: var(--surface); box-shadow: none; }
   [data-page-width] .btn-secondary { background: var(--paper); }
   [data-page-width] [data-split='tiles'] { border: 0; border-radius: var(--band-radius); background: var(--surface-sunk); box-shadow: none; }
   [data-page-width] [data-split='tiles'] > .card { border-radius: 0; background: none; box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line); }
@@ -41,6 +41,6 @@
   [data-tile] [data-tile-drawing] { flex: 1; min-height: 160px; height: auto; }
   [data-tile] [data-tile-scale] { justify-content: stretch; }
   /* On the bar, the place in view is a pill of the pair. */
-  [data-top-place]:is([aria-current='page'], [data-holds]) { height: 40px; padding-inline: 16px; border-radius: var(--radius-md); background: var(--on-tile); color: var(--tile); }
-  [data-top-place]:is([aria-current='page'], [data-holds])::after { display: none; }
+  [data-top-place][aria-current] { height: 40px; padding-inline: 16px; border-radius: var(--radius-md); background: var(--on-tile); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tile) 45%, transparent); color: var(--tile); }
+  [data-top-place][aria-current]::after { display: none; }
 }

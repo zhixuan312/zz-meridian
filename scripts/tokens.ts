@@ -2,13 +2,14 @@
 /**
  * Generate the CSS of Layer 0 from the DTCG 2025.10 token files in tokens/.
  *
- *   node scripts/tokens.ts           write src/styles/tokens.css, src/styles/theme.css and src/styles/look.ts
+ *   node scripts/tokens.ts           write src/styles/tokens.css, theme.css, forms.css and look.ts
  *   node scripts/tokens.ts --check   exit 1 if any of them is out of date
  *
  * tokens.css holds the custom properties: core and the default theme (dark) on :root, the other theme under its
  * prefers-color-scheme query and under its [data-theme], each accent preset under [data-accent], and the
  * compact density under [data-density="compact"]. theme.css maps them into Tailwind v4 (`@theme inline`), after
- * resetting Tailwind's own scales, so a utility can only ever name a Meridian value. look.ts holds the few values of the
+ * resetting Tailwind's own scales, so a utility can only ever name a Meridian value. forms.css brings in the sheets of the look's
+ * arrangement (src/styles/forms), and look.ts holds the few values of the
  * look that code reads.
  * Values DTCG cannot type (clamp(), oklch() built from variables, em tracking) keep their nearest typed value in
  * $value and the exact CSS in $extensions["dev.zz.meridian"].css.
@@ -437,7 +438,7 @@ export function buildLook(): string {
     "/** How many times as wide as high the brand's logo is, where it is a wordmark; 0 where it is a square mark or there is none. */",
     `export const WORDMARK: number = ${num(worn().wordmark)};`,
     '/** How the look arranges a page, for the parts whose elements differ; everything else is a sheet in src/styles/forms. */',
-    ...chosen(core).map(([form, word]) => `export const ${form.toUpperCase()}: ${ARRANGE[form]!.map((w) => `'${w}'`).join(' | ')} = '${word}';`),
+    ...chosen(core).filter(([form]) => form === 'shell' || form === 'trend').map(([form, word]) => `export const ${form.toUpperCase()}: ${ARRANGE[form]!.map((w) => `'${w}'`).join(' | ')} = '${word}';`),
     '',
   ].join('\n');
 }

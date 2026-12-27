@@ -3,7 +3,9 @@
   @media (pointer: fine) and (min-width: 1024px) {
     .t-hero { font-size: 76px; line-height: 80px; letter-spacing: calc(-0.035em + var(--track-figure)); }
     & { --text-md: 18px; }
-    .t-figure[data-fit], .t-figure, [data-page-width] [data-figure-rows] [data-value], [data-page-width] [data-split='tiles'] > .card .t-figure[data-fit] { font-size: 28px; line-height: 34px; }
+    [data-page-width] [data-split='tiles'] > .card [data-figure-box] { container-type: inline-size; }
+    .t-figure[data-fit], [data-page-width] [data-figure-rows] [data-value], [data-page-width] [data-split='tiles'] > .card .t-figure[data-fit] { font-size: min(28px, calc(100cqi * 1.5 / (var(--figure-chars, 6) * var(--face-width)))); line-height: 34px; }
+    .t-figure:not([data-fit]) { font-size: min(28px, 4.4cqi); line-height: 34px; }
     .t-card { font-size: 20px; line-height: 26px; }
   }
 }

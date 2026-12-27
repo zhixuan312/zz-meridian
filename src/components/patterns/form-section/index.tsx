@@ -109,7 +109,7 @@ export function FormSection({
   const cols = (
     <>
     <div className="min-w-0">
-      <div data-box className={cn('relative rounded-lg border bg-surface shadow-card', tone === 'critical' ? 'border-critical/30' : 'border-line', flush && 'has-[>[data-flush]:first-child]:overflow-hidden')}>
+      <div data-box data-section className={cn('relative rounded-lg border bg-surface shadow-card', tone === 'critical' ? 'border-critical/30' : 'border-line', flush && 'has-[>[data-flush]:first-child]:overflow-hidden')}>
         {/* The section's title is its card's own, as every card's is; its description is an instruction, so it is drawn
             under the title's row, in every tone. */}
         <header data-card-head className="px-(--card-pad) pt-[calc(var(--card-pad)-4px)]">

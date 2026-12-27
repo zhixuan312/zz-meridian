@@ -60,6 +60,7 @@ export function Proposal({
   const buttons = controlled ? state === 'pending' || (state === 'failed' && !!onApprove) : !settled;
   return (
     <article
+      data-proposal
       aria-label={`Proposal from ${agent}: ${title}`}
       className={cn(
         '@container relative rounded-lg border bg-surface shadow-card transition-[border-color,box-shadow] duration-(--dur-enter)',

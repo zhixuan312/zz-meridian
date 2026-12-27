@@ -495,6 +495,13 @@
    open: the page's name with its controls, level with the sign in the side bar, and one line. No row stands above the name. */
 @media (pointer: fine) and (min-width: 1024px) {
   header#content { min-height: 96px; }
+  /* The head knows its own width: the assistant's column narrows a page as much as a smaller window does. Where the name
+     and the controls have no room beside each other, the controls take the row under the head's one line. */
+  [data-scroll-region] { container: head / inline-size; }
+  @container head (max-width: 659.98px) {
+    header#content > div:has(> :is([data-frame-heading], [data-head-name])) { grid-template-columns: minmax(0, 1fr); }
+    header#content > div > :is([data-frame-beside], [data-head-beside]) { grid-column: 1; grid-row: 3; justify-self: start; margin-top: 8px; }
+  }
   /* Ask is pinned at the end of the head's row. The head's own controls end 12 before it, so nothing stands under it. */
   [data-scroll-region]:has([data-frame-ask] button) [data-head-tools] { padding-right: 88px; }
   /* The head's one line is one line: it has the head's whole width, and past that it is cut with its whole text kept. */

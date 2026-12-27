@@ -396,8 +396,13 @@ const many = (n: number, what: string, more = 's') => `${n} ${what}${n === 1 ? '
  * word follows from the rest (`rules.ts`), and is named as worth a look.
  */
 function arrangeFrom(sources: Source[], system: BrandSystem, open: Open[], put: (name: string, found: { value: string; seen: Colour['seen']; why: string } | null) => void): void {
-  const pages = sources.flatMap((s) => s.e.arranged ?? []), lead = leadOf(pages);
+  const whole = (p: Arrangement | null) => Boolean(p) && [p!.title, p!.weight, p!.body, p!.fields, p!.boxed, p!.lines, p!.rows].every(Number.isFinite) && Boolean(p!.seen);
+  const pages = sources.flatMap((s) => (Array.isArray(s.e.arranged) ? s.e.arranged.filter(whole) : [])), lead = leadOf(pages);
+  const look = () => open.push({ theme: 'both', name: 'shell', unset: false, why: "No page showed the brand's product at work: look at one for where its navigation stands.", candidates: [['top', 'a bar across the window'], ['side', 'a column at the left, edge to edge'], ['inset', 'a column on the ground, and the page a sheet beside it']].map(([value, note]) => ({ value: value!, note: note! })) });
   if (!lead) {
+    look();
+    // A site that was read before this was: what it is like is not known, so nothing is moved until it is read again.
+    if (sources.some((s) => s.e.source.kind === 'site')) { for (const n of readList().names) if (n.words && n.since === 3) system.both[n.name] ??= { value: n.words[0]!, from: 'ours', why: "this site was read before a page's arrangement was: give its address again to have its own" }; return; }
     // Slides and documents show no page of a site: the weight of their titles still says how the brand speaks.
     const said = sources.flatMap((s) => s.e.faces).find((f) => f.role === 'title' && f.declared !== null);
     if (said && (said.declared! >= 750 || said.declared! <= 350)) put('scale', { value: said.declared! >= 750 ? 'loud' : 'fine', seen: said.seen, why: `its titles are set at ${said.declared}` });
@@ -431,7 +436,7 @@ function arrangeFrom(sources: Source[], system: BrandSystem, open: Open[], put: 
   if (side) put('shell', { value: side.side === 'inset' ? 'inset' : 'side', seen: side.seen, why: 'a column of places stands at the left of its product' });
   const file = (p: Arrangement) => (p.seen.file ? { seen: { file: p.seen.file } } : {});
   if (won!.n - next!.n < 0.6) open.push({ theme: 'both', name: 'hold', unset: false, why: 'What holds the parts of a page is close: look at the pictures, and at the product if it can be seen.', candidates: votes.slice(0, 2).map((v) => ({ value: v.value, note: plain(v.why), ...file(v.at) })) });
-  if (!side) open.push({ theme: 'both', name: 'shell', unset: false, why: "No page showed the brand's product at work: look at one for where its navigation stands.", candidates: [['top', 'a bar across the window'], ['side', 'a column at the left, edge to edge'], ['inset', 'a column on the ground, and the page a sheet beside it']].map(([value, note]) => ({ value: value!, note: note! })) });
+  if (!side) look();
 }
 
 /** The whole way from evidence to a brand's values: read, filled by the rules, and moved until it reads. */

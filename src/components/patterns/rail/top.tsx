@@ -35,18 +35,23 @@ export function TopBar({ nav, here, nameOf, workspace, switcher, menu, onMenu, u
 }) {
   const places = nav.flatMap((g, gi) => g.items.map((it, i) => ({ it, opens: gi > 0 && i === 0 })));
   const line = useRef<HTMLUListElement>(null);
+  const more = useRef<HTMLButtonElement>(null), left = useRef(false);
   const [fits, setFits] = useState<number | null>(null);
   useEffect(() => {
     const ul = line.current;
     if (!ul) return;
     const measure = () => {
       const items = [...ul.children] as HTMLElement[];
-      setFits(items.filter((li) => li.offsetTop === items[0]!.offsetTop).length);
+      const shown = items.filter((li) => li.offsetTop === items[0]!.offsetTop).length;
+      // A place that leaves the line takes the keyboard's place with it: the focus goes on to More, which holds it now.
+      left.current = items.slice(shown).some((li) => li.contains(document.activeElement));
+      setFits(shown);
     };
     const ro = new ResizeObserver(measure);
     ro.observe(ul);
     return () => ro.disconnect();
   }, [nav]);
+  useEffect(() => { if (left.current) { left.current = false; more.current?.focus(); } }, [fits]);
   const rest = fits === null ? [] : places.slice(fits);
   return (
     <div data-rail-form="wide" data-top-bar className="flex h-16 w-full items-center gap-2 px-(--gutter)">
@@ -74,7 +79,7 @@ export function TopBar({ nav, here, nameOf, workspace, switcher, menu, onMenu, u
       {rest.length ? (
         <Menu>
           <MenuTrigger asChild>
-            <button type="button" data-top-place data-holds={rest.some(({ it }) => it.href === here) || undefined}>More <ChevronDown aria-hidden className="ml-1 size-3.5" /></button>
+            <button ref={more} type="button" data-top-place aria-current={rest.some(({ it }) => it.href === here) ? 'true' : undefined}>More <ChevronDown aria-hidden className="ml-1 size-3.5" /></button>
           </MenuTrigger>
           <MenuContent align="start" className="w-56">
             {rest.map(({ it }) => {
