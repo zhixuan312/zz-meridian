@@ -118,6 +118,7 @@
   --radius-pill:calc(var(--radius-control) * 4);
   /* form */
   --shade:soft;
+  --glow:lit;
   --tag:quiet;
   --rules:lines;
   --density:comfortable;
@@ -133,6 +134,7 @@
   --tag-edge:0;
   --tag-line:0px;
   --tag-dot:inline-block;
+  --glow:1;
   --row-line:1px;
   --row-room:0px;
   /* surface */
@@ -148,6 +150,8 @@
   --line:rgba(255,255,255,0.075);
   --line-strong:rgba(255,255,255,0.13);
   --line-control:rgba(255,255,255,0.42);
+  --on-button:var(--ink);
+  --button-line:var(--line-strong);
   --chart-grid:rgba(255,255,255,0.06);
   --chart-axis:rgba(255,255,255,0.16);
   /* fill */
@@ -286,6 +290,8 @@
       --line:rgba(16,18,28,0.08);
       --line-strong:rgba(16,18,28,0.14);
       --line-control:rgba(16,18,28,0.46);
+      --on-button:var(--ink);
+      --button-line:var(--line-strong);
       --chart-grid:rgba(16,18,28,0.07);
       --chart-axis:rgba(16,18,28,0.2);
       /* fill */
@@ -423,6 +429,8 @@
   --line:rgba(16,18,28,0.08);
   --line-strong:rgba(16,18,28,0.14);
   --line-control:rgba(16,18,28,0.46);
+  --on-button:var(--ink);
+  --button-line:var(--line-strong);
   --chart-grid:rgba(16,18,28,0.07);
   --chart-axis:rgba(16,18,28,0.2);
   /* fill */
@@ -558,6 +566,8 @@
   --line:rgba(255,255,255,0.075);
   --line-strong:rgba(255,255,255,0.13);
   --line-control:rgba(255,255,255,0.42);
+  --on-button:var(--ink);
+  --button-line:var(--line-strong);
   --chart-grid:rgba(255,255,255,0.06);
   --chart-axis:rgba(255,255,255,0.16);
   /* fill */

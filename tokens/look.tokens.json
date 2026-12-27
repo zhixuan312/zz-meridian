@@ -219,6 +219,11 @@
       "$value": "soft",
       "$description": "How things are lifted: none (flat, a menu keeps a hairline), soft (menus, dialogs and the Tile cast a shade, a card none) or lifted (cards and controls cast one too)."
     },
+    "glow": {
+      "$type": "string",
+      "$value": "lit",
+      "$description": "Whether anything gives off light: lit (now has a light on the Tile, a chart's line a soft glow, and the phone's bar is glass) or flat (now is a dot, a line is a line, and the bar is paper with an edge)."
+    },
     "tag": {
       "$type": "string",
       "$value": "quiet",

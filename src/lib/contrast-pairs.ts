@@ -23,6 +23,8 @@ export const PAIRS: Pair[] = [
   ['on-head', 'head', TEXT, 'a table head'],
   ['ink-3', 'surface-raised', TEXT, 'a shortcut hint in a menu'],
   ['ink', ['surface', 'fill-hover'], TEXT, 'a row under the pointer'],
+  ['on-button', 'surface', TEXT, 'a button that is not the main one'],
+  ['on-button', 'surface-sunk', TEXT, 'a button that is not the main one, under the pointer'],
   ['ink-inverse', 'surface-inverse', TEXT, 'tooltip text'],
   ['on-accent', 'accent', TEXT, 'primary button label'],
   ['on-pigment', 'pigment', TEXT, 'words on the main button'],
@@ -87,6 +89,6 @@ export const AVATARS = { tints: ['avatar-1', 'avatar-2', 'avatar-3', 'avatar-4',
 /**
  * The heart of the light on the Tile's scale as the part draws it: `spark` with each channel lit by this many of 255. On a
  * Tile paler than `pale` (its OKLCH lightness) a lit heart would not be seen, and it is the Tile's own hue at `dark`
- * (`.light-heart` in src/styles/base.css).
+ * (`.light-heart` in src/styles/base.css). A look that gives off no light draws `spark` itself, a dot (`.light-dot`).
  */
 export const SPARK = { lift: [28, 66, 121], ground: 'tile', pale: 0.64, dark: 0.3, min: UI } as const;

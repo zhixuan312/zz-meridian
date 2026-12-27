@@ -108,6 +108,9 @@ const COLOURS: Rule[] = [
   { name: 'line-strong', rule: 'The line with a tenth more of the ink', make: (x) => known(x, 'line', 'ink') && [mix(x.c.ink!, x.c.line!, 0.1), 'the line, one step stronger'] },
   { name: 'line-control', rule: "A field's edge at 3.4 to 1 on the card, in the ink's hue", make: (x) => known(x, 'surface', 'ink') && [reading(3.4, x.c.surface!, { h: lch(x.c.ink!).h, C: Math.min(0.035, lch(x.c.ink!).C) }), "the ink's hue at 3.4 to 1 on the card"] },
 
+  { name: 'button-line', rule: "The edge of a field, one step quieter: the line with a tenth more of the ink. In a theme the brand does not show, an edge with a hue keeps it", make: (x) => known(x, 'line-strong', 'surface') && (!x.shown && x.other['button-line'] && !isGrey(x.other['button-line']) ? [mix(x.other['button-line'], x.c.surface!, 0.6), `the brand's edge, from the ${from(x)} theme`] : [x.c['line-strong']!, 'no second button was seen: the edge of a control']) },
+  { name: 'on-button', rule: 'The ink. In a theme the brand does not show, words with a hue keep it', make: (x) => known(x, 'ink') && (!x.shown && x.other['on-button'] && !isGrey(x.other['on-button']) ? [x.dark ? shift(x.other['on-button'], { L: 0.8, C: Math.min(0.12, lch(x.other['on-button']).C * 0.7) }) : shift(x.other['on-button'], { L: 0.5 }), `the brand's words, from the ${from(x)} theme`] : [x.c.ink!, 'no second button was seen: the ink']) },
+
   { name: 'pigment', rule: "The main button, shown, is what the material shows. In a theme it does not show it keeps the brand's colour; a white, black or grey one becomes that theme's ink", make: (x) => {
     if (x.shown || !x.other.pigment || !known(x, 'ink')) return null;
     return isGrey(x.other.pigment) ? [mix(x.c.ink!, x.c.ground!, x.dark ? 0.9 : 0.96), `the brand's button has no hue, so here it is the ${from(x)} theme's turned over`] : [x.other.pigment, `the brand's own, from the ${from(x)} theme`];
@@ -183,6 +186,7 @@ const BOTH: Record<string, { rule: string; make: (form: (name: string) => string
   'track-title': { rule: 'None added', make: () => [0, "Meridian's own spacing"] },
   'track-figure': { rule: "Half the title's: digits close up sooner than letters", make: (f) => [Math.round(Number(f('track-title')) * 500) / 1000, "half the title's"] },
   shade: { rule: 'None: a line parts a card from the ground', make: () => ['none', 'no card was seen to cast a shade'] },
+  glow: { rule: 'Flat: a light on now and a bar of glass are Meridian\'s own, and a brand has them only where it shows them', make: () => ['flat', 'no light and no glass were seen'] },
   tag: { rule: 'Quiet where the main button has no hue, since such a brand marks little; else filled, the commonest form', make: (_, facts) => (facts.restrained ? ['quiet', 'no tag was seen, and the brand marks little'] : ['filled', 'no tag was seen: a pale fill is the commonest form']) },
   rules: { rule: 'Lines', make: () => ['lines', 'no table was seen: a line is the safer way to hold a row'] },
   density: { rule: 'Comfortable', make: () => ['comfortable', 'no table was seen'] },

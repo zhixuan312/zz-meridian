@@ -106,7 +106,8 @@ describe('what the solver does with one value', () => {
 
 describe('what is measured', () => {
   it('is every pair of the engine\'s own list', () => {
-    for (const theme of THEMES) expect(needs(theme)).toHaveLength(PAIRS.length + MIXES.length + AVATARS.tints.length + 1);
+    // The light on the Tile is asked twice: lit, and as the dot of a look that gives off none.
+    for (const theme of THEMES) expect(needs(theme)).toHaveLength(PAIRS.length + MIXES.length + AVATARS.tints.length + 2);
   });
   it('works out a computed colour as the engine does', () => {
     for (const { r } of made) for (const theme of THEMES) {

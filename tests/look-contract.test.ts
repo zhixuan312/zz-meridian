@@ -37,14 +37,14 @@ describe('the names a look may set are one frozen list', () => {
     const set = schema.names.filter((n) => n.by === 'set');
     // Colours are given for each theme and everything else once.
     for (const n of set) expect(n.group, n.name).toBe(n.type === 'color' ? 'theme' : 'look');
-    expect(set.length).toBe(74);
+    expect(set.length).toBe(77);
   });
 
   it('holds each form to its words', () => {
     const look = tokens('look.tokens.json');
     const forms = schema.names.filter((n) => n.words);
-    expect(forms.map((n) => n.name)).toEqual(['shade', 'tag', 'rules', 'density']);
-    expect(forms.map((n) => look.get(n.name)!.$value)).toEqual(['soft', 'quiet', 'lines', 'comfortable']);
+    expect(forms.map((n) => n.name)).toEqual(['shade', 'glow', 'tag', 'rules', 'density']);
+    expect(forms.map((n) => look.get(n.name)!.$value)).toEqual(['soft', 'lit', 'quiet', 'lines', 'comfortable']);
     for (const n of forms) expect(n.words, n.name).toContain(look.get(n.name)!.$value);
   });
 

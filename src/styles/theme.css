@@ -38,6 +38,8 @@
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-line-control: var(--line-control);
+  --color-on-button: var(--on-button);
+  --color-button-line: var(--button-line);
   --color-chart-grid: var(--chart-grid);
   --color-chart-axis: var(--chart-axis);
   --color-fill-hover: var(--fill-hover);

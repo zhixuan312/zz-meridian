@@ -154,6 +154,10 @@ function coloursFrom(sources: Source[], theme: Theme, out: Record<string, Value>
   if (surface && !dark) set('surface-sunk', first((s) => groups(of(s, ['section', 'card', 'table-head'], ['fill']).filter((c) => quiet(c) && apart(c.value, surface) > 0.8 && apart(c.value, surface) < 6 && apart(c.value, paper ?? surface) > 0.8), area, 0.8)[0])?.best);
   set('line', surface && first((s) => groups(of(s, ['line', 'card', 'table-head'], ['line', 'fill']).filter((c) => lch(c.value).C < 0.03 && contrast(c.value, surface) > 1.04 && contrast(c.value, surface) < 2 && (c.paint === 'line' || c.role === 'line')), count, 1.5)[0])?.best);
   set('line-control', surface && first((s) => groups(of(s, ['input'], ['line']).filter((c) => lch(c.value).C < 0.05), count)[0])?.best);
+  // The second button, where it is an outline or a quiet fill of the paper: its words and its edge are often the brand's own colour.
+  const plainOn = (c: Colour) => surface !== null && c.on !== null && apart(c.on, surface) < (dark ? 12 : 4);
+  set('on-button', surface && first((s) => groups(of(s, ['second-button'], ['words']).filter((c) => plainOn(c) && contrast(c.value, surface) >= 4), count)[0])?.best);
+  set('button-line', surface && first((s) => groups(of(s, ['second-button'], ['line']).filter((c) => (plainOn(c) || (c.on !== null && apart(c.on, paper ?? surface) < 4)) && contrast(c.value, surface) > 1.1), count)[0])?.best);
   set('head', first((s) => groups(of(s, ['table-head'], ['fill']).filter(quiet), area)[0])?.best);
   set('on-head', first((s) => groups(of(s, ['table-head'], ['words']), count)[0])?.best);
 

@@ -66,6 +66,8 @@ const BY_ACCENT: Record<string, string> = {
   'on-fill': 'var(--on-accent)', pigment: 'var(--accent)', 'on-pigment': 'var(--on-fill)',
   'pigment-hover': 'color-mix(in srgb, var(--pigment) 94%, rgb(from var(--on-pigment) calc(255 - r) calc(255 - g) calc(255 - b)))',
 };
+/** A button that is not the main one repeats the ink and a control's edge where the brand gives it nothing else, so a host's own ink reaches it. */
+const BUTTON: Record<string, string> = { 'on-button': 'ink', 'button-line': 'line-strong' };
 /** The brand's accents that another name may simply repeat, the first that matches winning. */
 const REPEATED = ['pigment', 'accent', 'accent-ink', 'accent-hover', 'pigment-hover', 'accent-tint', 'on-pigment'];
 
@@ -105,7 +107,7 @@ export function wearTokens(root: string, look: Look, options: WearOptions): void
     const file = read(`tokens/theme.${theme}.tokens.json`), { 'accent-h': h, 'accent-c': chroma, ...made } = compute(theme, c[theme], links);
     numbers[theme] = { 'accent-h': h!.value as number, 'accent-c': chroma!.value as number };
     file.$description = `${brand}, the ${theme} theme${system.themes.shown.includes(theme) ? '' : ': made from the other, since the brand shows none'}.`;
-    for (const [name, value] of Object.entries(c[theme])) put(file, name, { value: token(paint(value)), css: options.replaced ? BY_ACCENT[name] ?? follows.get(name) : undefined });
+    for (const [name, value] of Object.entries(c[theme])) put(file, name, { value: token(paint(value)), css: BUTTON[name] && value === c[theme][BUTTON[name]!] ? `var(--${BUTTON[name]})` : options.replaced ? BY_ACCENT[name] ?? follows.get(name) : undefined });
     for (const [name, value] of Object.entries(made)) put(file, name, options.replaced && name in BY_ACCENT ? { ...value, css: BY_ACCENT[name] } : value);
     write(`tokens/theme.${theme}.tokens.json`, file);
   }

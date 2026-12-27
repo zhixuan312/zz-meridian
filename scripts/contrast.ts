@@ -179,9 +179,10 @@ function measureMix(env: Record<string, string>, fg: string, share: string, bg: 
   return ratio(inOklab(over(colorOf(env, fg), back) as Colour, back as Colour, p), back);
 }
 
-/** The light's heart on the Tile. */
+/** The light's heart on the Tile; the plain dot in a look that gives off no light. */
 function measureSpark(env: Record<string, string>) {
   const spark = colorOf(env, 'spark'), back = over(colorOf(env, SPARK.ground), colorOf(env, 'ground')) as Colour, { L, C } = oklchOf(back);
+  if (/flat/.test(env.glow ?? '')) return ratio(over(spark, back) as Colour, back);
   const [, x, y] = rgbToOklab(back);
   const heart = L > SPARK.pale ? oklchToRgb(SPARK.dark, C, (Math.atan2(y, x) * 180) / Math.PI) : SPARK.lift.map((n, i) => Math.min(1, spark[i]! + n / 255));
   return ratio([...heart, 1] as Colour, back);

@@ -258,7 +258,7 @@
   .btn-primary { @apply bg-pigment bg-(image:--accent-fill) text-on-fill shadow-accent; }
   /* `pigment-hover` counts from the words' own colour; a browser that cannot keeps the button as it is at rest. */
   @supports (color: rgb(from red r g b)) { .btn-primary:hover { background: var(--pigment-hover); } }
-  .btn-secondary { @apply bg-surface text-ink border border-line-strong shadow-control hover:bg-surface-sunk hover:border-line-control/40; }
+  .btn-secondary { @apply bg-surface text-on-button border border-button-line shadow-control hover:bg-surface-sunk hover:border-line-control/40; }
   .btn-ghost { @apply text-ink-2 hover:bg-fill-hover hover:text-ink; }
   .btn-sm { @apply h-(--control-sm) gap-1.5 rounded-md px-2.5 text-sm [&_svg]:size-3.5; }
   .btn-md { @apply h-(--control-md) gap-2 rounded-md px-3.5 text-sm [&_svg]:size-4; }
@@ -537,6 +537,10 @@ code, kbd, pre, samp { font-size: 1em; }
 @supports (color: oklch(from red l c h)) {
   .light-heart { fill: oklch(from var(--tile) 0.3 c h / clamp(0, (l - 0.64) * 1000, 1)); }
 }
+
+/* Where the look gives off no light (its word `glow`), now is a dot. */
+.light-lit { opacity: var(--glow); }
+.light-dot { fill: var(--spark); opacity: calc(1 - var(--glow)); }
 
 /* A wrapped line ends on more than one word. */
 [data-split='tiles'] > .card [data-tile-line] > :last-child { text-wrap: balance; }

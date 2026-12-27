@@ -126,6 +126,7 @@ const FORMS: Record<string, Record<string, Record<string, string>>> = {
     outlined: { 'tag-quiet': '0', 'tag-edge': '1', 'tag-line': '1px', 'tag-dot': 'none' },
     filled: { 'tag-quiet': '0', 'tag-edge': '0', 'tag-line': '0px', 'tag-dot': 'none' },
   },
+  glow: { lit: { glow: '1' }, flat: { glow: '0' } },
   rules: { lines: { 'row-line': '1px' }, room: { 'row-line': '0px' } },
   density: { compact: { 'row-room': '0px' }, comfortable: { 'row-room': '0px' }, roomy: { 'row-room': '12px' } },
 };
@@ -144,6 +145,14 @@ const SHADES: Record<string, Record<string, string>> = {
     'shadow-card': `0 1px 2px ${scrim(12)}, 0 10px 24px -14px ${scrim(36)}`,
     'shadow-control': `0 1px 2px ${scrim(14)}`,
     'shadow-accent': `0 1px 2px ${scrim(24)}`,
+  },
+};
+/** What `glow` puts in place of the light and the glass: nothing shines, and the phone's bar is the paper of a menu with the rail's place on it. */
+const GLOWS: Record<string, Record<string, string>> = {
+  lit: {},
+  flat: {
+    'chart-glow-a': '0', 'glass-in': 'var(--on-place)', 'glass-in2': 'var(--ink-2)', 'glass-ac': 'var(--on-place)', 'glass-face': 'var(--surface-raised)', 'glass-face-bottom': 'var(--surface-raised)',
+    'glass-blur': 'none', 'glass-edge': 'none', 'glass-shade': 'inset 0 0 0 1px var(--line)', 'glass-cast': 'var(--shadow-overlay)', 'glass-lens': 'var(--place)', 'glass-lens-shade': 'none', 'glass-held': 'var(--place)',
   },
 };
 /** The word a form is set to; a word the list does not hold stops the run, by name. */
@@ -228,7 +237,7 @@ function header(mods: ReturnType<typeof resolver>['mods']): string {
 export function buildCss(): string {
   const { mods } = resolver();
   const core = always();
-  const shades = SHADES[wordOf(core, 'shade', SHADES)]!;
+  const shades = { ...SHADES[wordOf(core, 'shade', SHADES)]!, ...GLOWS[wordOf(core, 'glow', GLOWS)]! };
   const theme = (n: string) => tokensOf(load(mods.theme.contexts[n]!)).map((t) => (t.name in shades ? { ...t, css: shades[t.name] } : t));
   const first = mods.theme.default;
   const second = Object.keys(mods.theme.contexts).find((n) => n !== first)!;

@@ -113,6 +113,7 @@ export function needs(theme: Theme): Need[] {
     const at = lch(hex(back));
     return ratio(at.L > SPARK.pale ? [...oklchToRgb(SPARK.dark, at.C, at.h), 1] : [...SPARK.lift.map((n, i) => Math.min(1, spark[i]! + n / 255)), 1] as Paint, back);
   } });
+  out.push({ move: 'spark', on: [SPARK.ground], min: SPARK.min, what: 'now on the Tile, a dot', measure: (c) => { const back = flat(c, [SPARK.ground]), spark = colourOf(theme, 'spark', c); return back && spark && ratio(over(spark, back), back); } });
   needsOf.set(theme, out);
   return out;
 }
