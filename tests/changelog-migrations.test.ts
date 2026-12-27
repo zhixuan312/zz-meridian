@@ -22,16 +22,18 @@ function part(text: string, heading: string): string {
   return text.slice(start, next < 0 ? undefined : next);
 }
 
-describe("the changelog's 1.0.0 section", () => {
-  it('exists, and is the newest release', () => {
+/** Every version from 1.0.0 that brought a migration. */
+const versions = [...new Set(RELEASE_MIGRATIONS.map((m) => m.since))].filter((v) => Number(v.split('.')[0]) >= 1);
+
+describe('the changelog', () => {
+  it('has a section for 1.0.0', () => {
     expect(section('1.0.0')).not.toBe('');
-    expect(/^## \[(\d+\.\d+\.\d+)\]/m.exec(changelog)?.[1]).toBe('1.0.0');
+    expect(versions).toContain('1.0.0');
   });
 
-  it('names every migration of the release under Breaking', () => {
-    const ids = RELEASE_MIGRATIONS.filter((m) => m.since === '1.0.0').map((m) => m.id);
-    expect(ids.length).toBeGreaterThan(0);
-    const breaking = part(section('1.0.0'), 'Breaking');
+  it.each(versions)('names every migration of %s under Breaking', (version) => {
+    const ids = RELEASE_MIGRATIONS.filter((m) => m.since === version).map((m) => m.id);
+    const breaking = part(section(version), 'Breaking');
     expect(ids.filter((id) => !breaking.includes(`\`${id}\``))).toEqual([]);
   });
 });
