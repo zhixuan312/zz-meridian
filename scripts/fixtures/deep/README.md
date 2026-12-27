@@ -93,6 +93,7 @@ Every page has an `h1`, `lang="en"`, a `main`, an opaque ground and controls of 
 | `/sideways-table` | A 600px table in a 240px frame that clips rather than scrolls, so no scrollbar offers the rest. `-fixed` fits |
 | `/strip` | A chip strip with `overflow-x: auto`, wider than 390px: its last items are off the edge with no fade saying so. `-fixed` wraps |
 | `/spill` | A 20-digit figure in one of four `1fr` grid tracks 120px wide, drawn past the track and its container, in a box that does not clip. `-fixed` breaks the figure anywhere |
+| `/clipped-heading` | A name in a box a pixel wide that does not clip, drawn past it. `-fixed` is the heading kept for a screen reader: the same name in a box clipped to nothing, which draws nothing |
 | `/disclosure` | A control inside a closed `<details>`: both the keyboard walk and the presses walk open it first, then reach it (passes) |
 | `/double-scroller` | Two 200px scrollers over 400px of content: a page may have one, and the content region is it. `-fixed` has one |
 | `/heading-skip` | An `h2` then an `h4`: the outline a screen reader reads has a hole in it. `-fixed` descends one at a time |

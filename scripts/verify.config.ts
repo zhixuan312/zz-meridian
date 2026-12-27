@@ -172,6 +172,12 @@ const EVERY_ROUTE = ['/', '/members', '/settings', '/system', '/system/start/sta
 /** The sample's routes whose controls change with the person: a key, a ticket, a member and the workspace are each written by some roles only. */
 const ROLE_ROUTES = ['/keys', '/operations-tickets', '/members', '/settings'];
 
+/**
+ * A page's main action that opens a dialog, where it is drawn: in the page's head, or on a phone at the end of its list's
+ * head. Named by its place, because the alerts' bell in a phone's top bar opens a dialog too and stands before it.
+ */
+const PAGE_ACTION = ':is([data-primary-float], [data-primary-slot]) button[aria-haspopup="dialog"]';
+
 const config: VerifyConfig = {
   // Ids from the sample (the requests of src/system/fixtures/sample.ts, the customers of company.ts); tests/cli-sample.test.ts fails if one stops being what it says.
   detailRoutes: [
@@ -214,8 +220,8 @@ const config: VerifyConfig = {
     // the body draws (the heading's sentence also says "uptime"); its control is a service's strip of days in that part,
     // which reads a day when it is pointed at.
     { path: '/services', title: 'Services', readySelector: 'main', readyText: 'Each service, 90 days', probe: 'toggle', controlSelector: 'main figure [role="group"]', resultSelector: 'main figure [aria-live="polite"]' },
-    { path: '/keys', title: 'API keys', readySelector: 'main table tbody tr', probe: 'dialog', controlSelector: 'main button[aria-haspopup="dialog"]', resultSelector: '[role="dialog"]' },
-    { path: '/operations-tickets', title: 'Tickets', readySelector: 'main table tbody tr', probe: 'dialog', controlSelector: 'main button[aria-haspopup="dialog"]', resultSelector: '[role="dialog"]' },
+    { path: '/keys', title: 'API keys', readySelector: 'main table tbody tr', probe: 'dialog', controlSelector: PAGE_ACTION, resultSelector: '[role="dialog"]' },
+    { path: '/operations-tickets', title: 'Tickets', readySelector: 'main table tbody tr', probe: 'dialog', controlSelector: PAGE_ACTION, resultSelector: '[role="dialog"]' },
     { path: '/tests', title: 'Tests', readySelector: 'main table tbody tr', probe: 'filter', controlSelector: 'main input[type="search"]', resultSelector: 'main table tbody tr' },
     { path: '/releases', title: 'Releases', readySelector: 'main table tbody tr', probe: 'filter', controlSelector: 'main input[type="search"]', resultSelector: 'main table tbody tr' },
   ],

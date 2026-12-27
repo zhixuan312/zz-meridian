@@ -269,6 +269,44 @@ describe('More closes and unsaved changes are held', () => {
   });
 });
 
+describe('More when the window reaches the rail', () => {
+  const real = globalThis.matchMedia;
+  const window744 = { matches: false, listeners: new Set<() => void>() };
+  beforeEach(() => {
+    window744.matches = false;
+    window744.listeners.clear();
+    globalThis.matchMedia = ((media: string) => ({
+      get matches() { return media === '(min-width: 744px)' && window744.matches; },
+      media,
+      addEventListener: (_: string, fn: () => void) => { if (media === '(min-width: 744px)') window744.listeners.add(fn); },
+      removeEventListener: (_: string, fn: () => void) => window744.listeners.delete(fn),
+    })) as unknown as typeof globalThis.matchMedia;
+  });
+  afterEach(() => { globalThis.matchMedia = real; });
+  const reach = (matches: boolean) => act(async () => { window744.matches = matches; for (const fn of [...window744.listeners]) fn(); });
+
+  it('closes at 744, where the bar is not drawn, and stays closed when the window narrows again', async () => {
+    renderBar();
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    await reach(false);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await reach(true);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await reach(false);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('is left to a bar drawn for a preview, which the window does not hide', async () => {
+    const { container } = renderBar({ form: 'phone' });
+    expect(container.querySelector('[data-phone-bar]')).toHaveAttribute('data-bar-form', 'phone');
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    await screen.findByRole('dialog');
+    await reach(true);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
 describe('a phone bar on a form with unsaved changes', () => {
   const BarForm = ({ path }: { path: string }) => (
     <Providers>

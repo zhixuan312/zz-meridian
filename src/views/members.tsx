@@ -289,7 +289,7 @@ export function MembersView({ rows, now, revisions, actions, access, roles, work
     <PageFrame
       title="Members"
       description="Who is in the workspace, what they can do, and when they last used it."
-      primary={mayInvite ? <Button variant="primary" icon={<UserPlus />} onClick={() => { setInviteError(null); setInviting(true); }}>Invite member</Button> : undefined}
+      primary={mayInvite ? <Button variant="primary" icon={<UserPlus />} aria-haspopup="dialog" onClick={() => { setInviteError(null); setInviting(true); }}>Invite member</Button> : undefined}
     >
       <Records>
         {/* The page's protagonist, the list, marked on a wrapper whose display is `contents`. Its header counts the
@@ -308,7 +308,7 @@ export function MembersView({ rows, now, revisions, actions, access, roles, work
             // so the table states that order rather than arriving in it: the head of the column it is in carries the
             // caret, as every other list that has an order of its own does.
             defaultState={{ sort: 'joined', dir: 'desc' }}
-            empty={{ title: 'No members yet', body: `Invite the people who work in ${app.name}.`, action: mayInvite ? <Button variant="primary" size="sm" icon={<UserPlus />} onClick={() => { setInviteError(null); setInviting(true); }}>Invite member</Button> : undefined }}
+            empty={{ title: 'No members yet', body: `Invite the people who work in ${app.name}.`, action: mayInvite ? <Button variant="primary" size="sm" icon={<UserPlus />} aria-haspopup="dialog" onClick={() => { setInviteError(null); setInviting(true); }}>Invite member</Button> : undefined }}
           />
         </div>
         {/* What the table's roles and the page's own actions mean, generated from the same tables: the page's gate is

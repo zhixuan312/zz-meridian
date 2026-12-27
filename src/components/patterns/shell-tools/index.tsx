@@ -49,12 +49,13 @@ function subscribeCompact(onChange: () => void) {
 }
 
 /**
- * Whether the window draws the rail in its compact form. What the form looks like is the `compact` variant's; this is
- * for what CSS cannot decide: a tooltip that must not open in the side bar, a branch drawn whatever the person set it
- * to. The server and the first client render both answer false, the side bar, and the answer follows hydration.
+ * The form the window draws the rail in, or null while it is not known: on the server and in the first client render.
+ * What a form looks like is the `compact` variant's; this is for what CSS cannot decide: a tooltip that must not open in
+ * the side bar, a closed branch whose links the side bar does not hold. While the answer is null the markup holds what
+ * either form draws, and the variant alone decides what is seen.
  */
-export function useCompactRail(): boolean {
-  return useSyncExternalStore(subscribeCompact, () => matchMedia(COMPACT).matches, () => false);
+export function useRailForm(): 'compact' | 'wide' | null {
+  return useSyncExternalStore(subscribeCompact, () => (matchMedia(COMPACT).matches ? 'compact' : 'wide'), () => null);
 }
 
 /** From a mark's target to a menu or a panel beside the compact rail: the 12 of the rail past the target, and 6 clear of it. */
@@ -108,7 +109,7 @@ export function ShellTools({ alerts = [], now, rail }: { alerts?: Alert[]; /** T
   const markAll = () => keep(new Set([...read, ...alerts.map((a) => a.id)]));
   const paletteKey = usePaletteKey();
   const phone = useSyncExternalStore(subscribePhone, () => matchMedia(PHONE).matches, () => false);
-  const compact = useCompactRail() && Boolean(rail);
+  const compact = useRailForm() === 'compact' && Boolean(rail);
   const bell = (
     <button
       type="button"

@@ -334,14 +334,15 @@ const WORKSPACE_ITEM = '[role="menuitemradio"]';
  * can only start from one; a route with a frame of its own, the Atlas, is a destination, never a start), and `drawn`, the
  * addresses the rail on each route links to. The rail arrives after the page's frame, so it is read once it has drawn a
  * link, with the patience the visit has; every link in it is read whether or not it is displayed, since at a phone's width
- * the rail is in the page and hidden behind the bar.
+ * the rail is in the page and hidden behind the bar. The one exception is a closed branch in a rail that has not hydrated
+ * (`data-unplaced`): the side bar a journey presses does not hold it.
  */
 export async function phoneBarRoutes(page: Page, origin: string, routes: string[]): Promise<{ starts: string[]; drawn: Record<string, string[]>; redirected?: string }> {
   const starts: string[] = [];
   const drawn: Record<string, string[]> = {};
   const landed: Record<string, string> = {};
   const read = `(() => {
-    const links = typeof deepQueryAll === 'function' ? deepQueryAll('nav a[href]:not([data-workspace])') : [...document.querySelectorAll('nav a[href]:not([data-workspace])')];
+    const links = (typeof deepQueryAll === 'function' ? deepQueryAll('nav a[href]:not([data-workspace])') : [...document.querySelectorAll('nav a[href]:not([data-workspace])')]).filter((a) => !a.closest('[data-unplaced]'));
     return [...new Set(links.map((a) => a.getAttribute('href')))];
   })()`;
   for (const route of routes) {

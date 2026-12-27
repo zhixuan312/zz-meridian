@@ -57,20 +57,22 @@ export function Tile({ kicker, conclusion, sentence, facts = [], scale, classNam
   scale?: TileScale;
   className?: string;
 }) {
+  const kickerId = useId();
   const top = scale ? Math.max(...scale.values.map((v) => v ?? 0), 0) : 0;
   return (
-    <section data-tile className={cn('@container min-w-0 rounded-xl bg-(--pigment) px-[calc(var(--card-pad)+1px)] py-5 text-(--on-pigment) desk:py-6', className)}>
+    <section data-tile aria-labelledby={kickerId} className={cn('@container min-w-0 rounded-xl bg-(--pigment) px-[calc(var(--card-pad)+1px)] py-5 text-(--on-pigment) desk:py-6', className)}>
       <div className="grid min-w-0 gap-6 @3xl:min-h-43 @3xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] @3xl:gap-12">
         <div className="flex min-w-0 flex-col">
-          <p className="text-xs leading-4 font-medium">{kicker}</p>
+          <p id={kickerId} className="text-xs leading-4 font-medium">{kicker}</p>
           <p data-conclusion className="t-hero t-num mt-2 text-(--on-pigment) desk:mt-1.5">{conclusion}</p>
           {sentence ? <p className="mt-2 text-base leading-6 font-medium text-pretty desk:mt-1.5">{sentence}</p> : null}
           {facts.length ? (
             <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm leading-5 @3xl:mt-auto @3xl:pt-4">
               {facts.slice(0, 2).map((f, i) => (
                 <div key={i} className="flex min-w-0 items-baseline gap-1.5">
+                  {/* The term first in the markup, as a list of terms is read; the figure first where it is drawn. */}
+                  <dt className="order-last min-w-0">{f.label}</dt>
                   <dd className="t-num font-semibold whitespace-nowrap">{f.value}</dd>
-                  <dt className="min-w-0 opacity-90">{f.label}</dt>
                 </div>
               ))}
             </dl>

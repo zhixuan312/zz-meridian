@@ -14,6 +14,12 @@ const sample = hasSample()
   : null;
 
 describe.skipIf(!sample)('the Create key sheet', () => {
+  it('is said by every button that opens it, and the revoke question by each key\'s', () => {
+    render(<KeysView rows={sample!.API_KEYS} now="2026-10-05T09:00:00.000Z" createKey={async () => ({ ok: true, key: { ...sample!.API_KEYS[0], secret: 'zzm_live_' + '0'.repeat(32) } })} revokeKey={async () => ({ ok: true })} />);
+    const openers = [...screen.getAllByRole('button', { name: 'Create key' }), ...screen.getAllByRole('button', { name: /^Revoke / })];
+    for (const button of openers) expect(button, button.getAttribute('aria-label') ?? button.textContent ?? '').toHaveAttribute('aria-haspopup', 'dialog');
+  });
+
   it('will not create a key with no scope ticked', async () => {
     render(<KeysView rows={sample!.API_KEYS} now="2026-10-05T09:00:00.000Z" createKey={async () => ({ ok: true, key: { ...sample!.API_KEYS[0], secret: 'zzm_live_' + '0'.repeat(32) } })} revokeKey={async () => ({ ok: true })} />);
     fireEvent.click(screen.getAllByRole('button', { name: 'Create key' })[0]);

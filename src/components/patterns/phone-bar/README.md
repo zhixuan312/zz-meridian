@@ -63,6 +63,7 @@ A place's label stands whole up to the place's own width less its 1px side paddi
 - **Console (744px and wider)**: hidden; the rail takes its place, compact to 1123px and the side bar from 1124px.
 - **Mobile (below 744px)**: as specified.
 - **Embed**: not shown.
+- **Preview**: `form="phone"` draws the bar whatever the window's width is, as the rail's `form` does; a product leaves it unset.
 
 ## Agents
 

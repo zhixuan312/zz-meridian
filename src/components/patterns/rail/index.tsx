@@ -15,7 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu';
 import { toast } from '@/components/ui/toast';
-import { RAIL_GAP, RailTip, SearchRow, useCompactRail } from '@/components/patterns/shell-tools';
+import { RAIL_GAP, RailTip, SearchRow, useRailForm } from '@/components/patterns/shell-tools';
 import { InstallRow } from '@/components/patterns/install-row';
 import { clearThread } from '@/components/patterns/assistant/thread';
 import { entryFor, parentOf } from './trail';
@@ -92,8 +92,9 @@ export function Rail({
   /** The form to draw whatever the window's width is, for a preview; a product leaves it to the window. */
   form?: 'compact' | 'wide';
 }) {
-  const narrow = useCompactRail();
-  const compact = form ? form === 'compact' : narrow;
+  const inWindow = useRailForm();
+  const drawn = form ?? inWindow;
+  const compact = drawn === 'compact';
   // Nothing to switch between is not a switcher: with one workspace or none, the row opens the account menu and the menu
   // carries no `Show` group and no checked row of its own (issue #20).
   const switcher = scopes.length > 1;
@@ -149,9 +150,10 @@ export function Rail({
         aria-label={nameOf(it)}
         // The current sub page lights its stretch of the guide line, a pseudo-element of the link so no positioned
         // element sits between the link and the nav.
-        className={sub && on && !compact ? 'before:absolute before:inset-y-0 before:-left-2 before:w-px before:bg-accent' : undefined}
+        className={sub && on && !compact ? 'before:absolute before:inset-y-0 before:-left-2 before:w-px before:bg-accent compact:before:hidden' : undefined}
       >
-        {sub && !compact ? null : <LinkIcon icon={<Icon strokeWidth={1.75} />} label={it.label} />}
+        {/* A sub page has an icon in the compact rail alone; until the form is known the markup holds it and the variant shows it. */}
+        {sub && drawn === 'wide' ? null : <LinkIcon icon={<Icon strokeWidth={1.75} className={sub && !drawn ? 'hidden compact:block' : undefined} />} label={it.label} />}
         <span title={it.label} className="flex-1 truncate compact:hidden">{it.label}</span>
         {/* A count alone says nothing about what it counts: the badge names its destination, so a "3" read on its own
             still says "API keys: 3 new", and so does its pointer's title. */}
@@ -292,6 +294,10 @@ export function Rail({
                   if (subs.length === 0) return <li key={it.href}>{row(it, false)}</li>;
                   // The compact rail draws every place, whatever the person set the branch to: `open` keeps that for the side bar.
                   const isOpen = compact || open.has(it.href);
+                  // Until the form is known, a closed branch is in the markup and drawn by the compact rail alone: its marks
+                  // stand in their places from the first paint. In the side bar it is not displayed, so nothing in it is
+                  // focused or prefetched, and it leaves the page as soon as the form is known.
+                  const unplaced = !isOpen && !drawn;
                   const holds = subs.some((s) => s.href === here);
                   const branch = `${id}-${gi}-${i}`;
                   return (
@@ -313,12 +319,12 @@ export function Rail({
                           <ChevronDown className={cn('size-4 transition-transform duration-(--dur-hover)', !isOpen && '-rotate-90')} strokeWidth={1.75} />
                         </button>
                       </div>
-                      {isOpen ? (
+                      {isOpen || unplaced ? (
                         // The sub pages hang on a guide line under the parent's icon (12px padding + half the 16px icon); the
                         // padding after it puts their labels where the parent's label starts, 40px from the row's edge. Their
                         // rows are 32px on a fine pointer, 44px on a coarse one. In the compact rail they are places like any
                         // other, on the column's line and as high.
-                        <ul id={branch} className="ml-5 flex flex-col gap-0.5 border-l border-line pl-1.75 [&_li>a]:h-8 pointer-coarse:[&_li>a]:h-11 compact:mt-0.5 compact:ml-0 compact:border-0 compact:pl-0 compact:[&_li>a]:h-9 compact:desk:[&_li>a]:h-8 compact:pointer-coarse:[&_li>a]:h-11">
+                        <ul id={branch} data-unplaced={unplaced ? '' : undefined} className={cn(unplaced ? 'hidden compact:flex' : 'flex', 'ml-5 flex-col gap-0.5 border-l border-line pl-1.75 [&_li>a]:h-8 pointer-coarse:[&_li>a]:h-11 compact:mt-0.5 compact:ml-0 compact:border-0 compact:pl-0 compact:[&_li>a]:h-9 compact:desk:[&_li>a]:h-8 compact:pointer-coarse:[&_li>a]:h-11')}>
                           {subs.map((sub) => <li key={sub.href}>{row(sub, true)}</li>)}
                         </ul>
                       ) : null}

@@ -339,6 +339,18 @@ ${chart(`${RULE(50)}${CAPTION}`)}
     body: '<div class="grid"><p class="figure">12345678901234567890</p><div></div><div></div><div></div></div>',
   }),
 
+  // A heading that is drawn for a screen reader alone: its words are full size inside a box clipped to nothing, a class
+  // of its own as a responsive variant writes it (`max-lg:sr-only`). It is not drawn, so it spills nothing. The planted
+  // twin is the same box without the clip: its words are drawn past it, over whatever stands beside.
+  '/clipped-heading': deep('A heading in a box a pixel wide', {
+    css: '.only-name { position: relative; width: 1px; height: 40px; white-space: nowrap; } .only-name p { margin: 0; }',
+    body: '<div class="only-name"><p class="name">Customers</p></div><p>The list of customers.</p>',
+  }),
+  '/clipped-heading-fixed': deep('A heading clipped to nothing', {
+    css: '.only-name { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border-width: 0; } .only-name p { margin: 0; }',
+    body: '<div class="only-name"><p class="name">Customers</p></div><p>The list of customers.</p>',
+  }),
+
   // A control inside a closed disclosure has a box and is not drawn: the keyboard suite tagged it and Tab never reached
   // it, and the presses suite found nothing at its centre. Both open the disclosure first, as a reader does. The
   // control answers, so a suite that reaches it passes (#82).

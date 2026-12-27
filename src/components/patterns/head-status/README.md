@@ -43,7 +43,7 @@ It has no pressed, selected, disabled, loading, empty or error state: a page wit
 
 ## Behaviour
 
-A press or Enter follows `href`.
+A press or Enter follows `href`. The page it leads to is not prefetched: a phone at rest fetches no route before a press.
 
 ## Surfaces
 

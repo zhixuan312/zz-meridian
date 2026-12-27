@@ -111,12 +111,15 @@ const until = async <T>(what: string, probe: () => Promise<T | null | undefined 
   }
 };
 
-/** The centre of the first matching control that nothing covers, scrolled into view; null while there is none. */
+/**
+ * The centre of the first matching control that nothing covers, scrolled into view; null while there is none. A link in a
+ * sentence that wraps is a box a line: its first line is pressed, since the middle of both can fall between them.
+ */
 const centre = (page: Page, spec: Spec) =>
   ask<{ x: number; y: number } | null>(page, `
     const el = find(${JSON.stringify(spec)})[0]; if (!el) return null;
     el.scrollIntoView({ block: 'center', inline: 'center' });
-    const r = el.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const r = [...el.getClientRects()].find((b) => b.width > 0) || el.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
     const top = document.elementFromPoint(x, y);
     return top && (el === top || el.contains(top)) ? { x, y } : null;`);
 
@@ -398,9 +401,13 @@ if (import.meta.main) {
     await step("Main to a request's own page, with the rail on Business", missing(REQUESTS, W.business.homeHref), async () => {
       await go(a, 'member', HOME);
       await settle(a, 'member', HOME, 'main');
-      // Home's Business card opens the Business home; the rail then names Business and offers Requests.
-      await press(a, { role: 'link', hrefRe: `^${W.business.homeHref}$`, within: `[role="region"][aria-label="${W.business.label}"]` });
-      await settle(a, 'member', W.business.homeHref, 'business');
+      // What Home finds worth knowing links into the workspaces it is about. Its first link to one of Business's pages
+      // opens that page; the rail then names Business and offers Requests.
+      const into = nav.flatMap((g) => g.items).filter((i) => i.workspace === 'business').map((i) => i.href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      const found: Spec = { role: 'link', re: '.', hrefRe: `^(${into.join('|')})([/?#]|$)`, within: 'main [data-scroll-region]' };
+      const href = await until("a link on Home to one of Business's pages", () => ask<string | null>(a, `const el = find(${JSON.stringify(found)})[0]; return el ? el.getAttribute('href') : null;`));
+      await press(a, found);
+      await settle(a, 'member', new URL(href, base).pathname, 'business');
       await pressRail(a, 'member', REQUESTS);
       await settle(a, 'member', REQUESTS, 'business');
       // The masthead's trail names the parent as a link, then the page as the current one; the palette hints the parent.
@@ -441,18 +448,17 @@ if (import.meta.main) {
       await settle(a, 'member', W.engineering.homeHref, 'engineering');
     }, () => [a]);
 
-    await step("a ticket created in Engineering raises Main's open count", missing(TICKETS, '/'), async () => {
+    await step("a ticket created on its page raises the count of work on Engineering's home", missing(TICKETS, W.engineering.homeHref), async () => {
       const title = `Journey ticket ${Date.now().toString(36)}`;
-      const openCount = (page: Page) => ask<number | null>(page, `
-        const reg = document.querySelector(${JSON.stringify(`[role="region"][aria-label="${W.engineering.label}"]`)}); if (!reg) return null;
-        const row = [...reg.querySelectorAll('dl > div')].find((r) => text(r.querySelector('dt')) === 'Tickets open');
-        const n = row ? Number(text(row.querySelector('dd'))) : NaN;
+      // Engineering's home counts the tickets in play, open and waiting, at the head of its card "Work".
+      const inPlay = (page: Page) => ask<number | null>(page, `
+        const head = [...document.querySelectorAll('main [data-card-head]')].find((h) => shown(h) && text(h.querySelector('h2')) === 'Work');
+        const count = head ? head.querySelector('[data-count]') : null;
+        const n = count ? Number(text(count)) : NaN;
         return Number.isFinite(n) ? n : null;`);
-      await go(a, 'member', HOME);
-      await settle(a, 'member', HOME, 'main');
-      const before = await until("Main's open ticket count", async () => (await openCount(a)) ?? undefined);
-      await choose(a, 'engineering');
+      await go(a, 'member', W.engineering.homeHref);
       await settle(a, 'member', W.engineering.homeHref, 'engineering');
+      const before = await until("the count of work on Engineering's home", async () => (await inPlay(a)) ?? undefined);
       await press(a, { role: 'link', name: labelOf(TICKETS), within: 'nav[aria-label="Main"]' });
       await settle(a, 'member', TICKETS, 'engineering');
       await press(a, { role: 'button', name: 'New ticket' });
@@ -470,38 +476,45 @@ if (import.meta.main) {
         return state === 'closed';
       }).catch((e) => { throw new Error(`expected the member's ticket to be created; ${(e as Error).message}`); });
       await until('the new ticket in the table', () => ask<boolean>(a, `return text(document.querySelector('main')).includes(${JSON.stringify(title)});`));
+      // Through another workspace and back, by the menu: the page read before the write is opened again in the same tab,
+      // with no reload, and must count the ticket.
       await choose(a, 'main');
       await settle(a, 'member', HOME, 'main');
+      await choose(a, 'engineering');
+      await settle(a, 'member', W.engineering.homeHref, 'engineering');
       let after: number | null = null;
       const end = Date.now() + 15000;
       while (Date.now() < end) {
-        after = await openCount(a);
+        after = await inPlay(a);
         if (after !== null && after >= before + 1) break;
         await sleep(250);
       }
-      if (after === null || after < 1) throw new Error(`expected Main to count the new ticket among its open tickets; found ${after} (read ${before} just before it was created)`);
+      if (after === null || after < 1) throw new Error(`expected Engineering's home to count the new ticket among the work in play; found ${after} (read ${before} just before it was created)`);
       if (after >= before + 1) return `(${before} -> ${after})`;
       // The presses share this server and move tickets along while this runs, so a count that did not grow by one may be
-      // another writer's. Then Main must count what the Tickets page counts, where the new ticket is one of the open rows:
-      // a Main that never counted it reads one fewer. Read in turn until the two agree, as a writer may move one between.
-      const ticketsOpen = (page: Page) => ask<number | null>(page, `
-        const h = [...document.querySelectorAll('main h2')].find((e) => text(e) === 'Open tickets'); if (!h) return null;
-        let el = h; while (el && !el.querySelector('[data-value]')) el = el.parentElement;
-        const n = el ? Number(text(el.querySelector('[data-value]'))) : NaN;
+      // another writer's. Then the home must count what the Tickets page counts open and waiting, where the new ticket is
+      // one: a home that never counted it reads one fewer. Read in turn until the two agree, as a writer may move one between.
+      const listedInPlay = (page: Page) => ask<number | null>(page, `
+        const of = (title) => {
+          const h = [...document.querySelectorAll('main h2')].find((e) => text(e) === title); if (!h) return NaN;
+          let el = h; while (el && !el.querySelector('[data-value]')) el = el.parentElement;
+          return el ? Number(text(el.querySelector('[data-value]'))) : NaN;
+        };
+        const n = of('Open tickets') + of('Waiting tickets');
         return Number.isFinite(n) ? n : null;`);
       let seen = '';
       const until2 = Date.now() + 15000;
       while (Date.now() < until2) {
         await go(a, 'member', TICKETS);
         await settle(a, 'member', TICKETS, 'engineering');
-        const listed = await ticketsOpen(a);
-        await go(a, 'member', HOME);
-        await settle(a, 'member', HOME, 'main');
-        const main = await openCount(a);
-        if (listed !== null && main === listed) return `(${before} -> ${after}, beside another writer; Main and Tickets both count ${main})`;
-        seen = `Main ${main}, Tickets ${listed}`;
+        const listed = await listedInPlay(a);
+        await go(a, 'member', W.engineering.homeHref);
+        await settle(a, 'member', W.engineering.homeHref, 'engineering');
+        const home = await inPlay(a);
+        if (listed !== null && home === listed) return `(${before} -> ${after}, beside another writer; Engineering's home and Tickets both count ${home})`;
+        seen = `Engineering's home ${home}, Tickets ${listed}`;
       }
-      throw new Error(`expected Main to count the new ticket: its open count did not grow (${before} -> ${after}) and it disagrees with the Tickets page (${seen})`);
+      throw new Error(`expected Engineering's home to count the new ticket: its count did not grow (${before} -> ${after}) and it disagrees with the Tickets page (${seen})`);
     }, () => [a]);
 
     await step('a refresh, then Back and Forward, each leave the rail on the address\'s workspace', missing(...trail), async () => {

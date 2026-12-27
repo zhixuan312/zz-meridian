@@ -462,6 +462,8 @@
   { "page": "/strip-fixed", "suite": "audit", "outcome": "pass" },
   { "page": "/spill", "suite": "audit", "outcome": "reported", "line": "spills: p.figure" },
   { "page": "/spill-fixed", "suite": "audit", "outcome": "pass" },
+  { "page": "/clipped-heading", "suite": "audit", "outcome": "reported", "line": "spills: p.name" },
+  { "page": "/clipped-heading-fixed", "suite": "audit", "outcome": "pass" },
   { "page": "/disclosure", "suite": "keyboard", "outcome": "pass" },
   { "page": "/disclosure", "suite": "presses", "outcome": "pass", "line": "interactions: 2 controls pressed" },
   { "page": "/deep-hangs", "suite": "audit", "outcome": "fail", "line": "could not be measured:" },

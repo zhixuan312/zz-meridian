@@ -12,12 +12,15 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 - Six parts, each with its README and preview: `Tile` (what an overview opens on), `FigureRows`, `SentenceRows`, `HeadStatus`, `Lockup` and `Wordmark`.
 - `groundOf(theme)` in `src/lib/ground.ts`: a theme's ground as a hex, for the browser's colour and the installed app's.
 - `tests/card-files.test.ts` fails when a folder under `src/components/` holds an `index.tsx` without a `README.md` and a `preview.tsx`.
+- `scripts/frame.ts` measures the frame around a page at its boundaries: the phone's bar under 744, the compact rail from 744, the side bar from 1124, each place's tooltip, and a page's main action. `scripts/browser.ts --depth fn` runs it from every workspace's home, with the keyboard path at 768.
 
 ### Changed
 
 - The default look is new. One face, Sora, draws every word, number and identifier; there is no monospace face. The grounds are `#0B0C10` in dark and `#F1F2F4` in light. One pigment fills the main button, the Tile and a still card's mark. A control has no shadow.
 - Under a pointer a page's head is two rows: its name with its controls, then one line. The line under a sentence-headed page's sentence is no longer drawn at any width, and a page headed by its name draws no line under a finger.
 - Under a pointer the top bar holds no tools. Search stands in the side bar, the alerts bell at its foot beside the person, and Ask at the top right of the page.
+- A window from 744 to 1123 wide is framed by a rail 76 wide (`--rail-compact`). Each place is its mark alone, and a tooltip says its name on hover and on focus; a place under another is always drawn, and a count is a dot at its mark's corner. From 1124 the side bar is drawn as before. The phone's bar, the room a page keeps for it, a page's floating main action and its twin in a list's head are drawn only under 744: from 744 the main action stands in the page's head, and under a finger the top bar draws Search beside Ask and the alerts. Sizes, type and hover do not move: they keep following the pointer (`desk` and `touch`, from 1024).
+- `src/styles/base.css` defines four variants from the two boundaries: `framed` (from 744), `wide` (from 1124), `phone` (under 744) and `compact` (between the two).
 - What a part says about itself waits behind its title. `CardHeader`'s `description`, `MetricTile`'s `hint` and a featured figure's `hint` draw nothing at rest; a press on the title shows them, and a second press, Escape or leaving the title hides them. A `FormSection`'s description is drawn under its title. The "How it counts" entry is gone from every page.
 - The smallest text size, `text-2xs`, is 12px.
 - A page's shared context may hold 2,800 characters (was 2,600).

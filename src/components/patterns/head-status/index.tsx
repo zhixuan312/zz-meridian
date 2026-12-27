@@ -11,7 +11,9 @@ import { StatusDot } from '@/components/ui/status-dot';
  */
 export function HeadStatus({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="row-link inline-flex max-w-full min-w-0 items-start gap-2 hover:text-ink desk:flex desk:w-fit">
+    // Not prefetched: the line stands in the first view of the page the product opens on, and a phone at rest fetches no
+    // route before a press, as its bar's places do not.
+    <Link href={href} prefetch={false} className="row-link inline-flex max-w-full min-w-0 items-start gap-2 hover:text-ink desk:flex desk:w-fit">
       <StatusDot tone="warning" label="Needs a look" className="mt-[0.55em]" />
       <span className="min-w-0 text-pretty desk:truncate">{children}</span>
       <ArrowRight aria-hidden className="mt-[0.4em] size-3.5 shrink-0" />

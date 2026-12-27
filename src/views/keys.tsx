@@ -95,7 +95,7 @@ export function KeysView({ rows, now, revisions, createKey, revokeKey, may = { c
   /** The revoke control is drawn only for a person who may use it: hidden, never a button that only fails on submit. */
   const revokeColumn: Column<PublicKey> = {
     key: 'revoke', header: <span className="sr-only">Actions</span>, align: 'right', mobile: 'status',
-    cell: (k) => <IconButton size="sm" variant="ghost" label={`Revoke ${k.name}`} tooltip icon={<Trash2 />} onClick={() => setRevoking(k)} className="hover:text-critical-ink" />,
+    cell: (k) => <IconButton size="sm" variant="ghost" label={`Revoke ${k.name}`} tooltip icon={<Trash2 />} aria-haspopup="dialog" onClick={() => setRevoking(k)} className="hover:text-critical-ink" />,
   };
   const columns: Column<PublicKey>[] = [
     {
@@ -137,7 +137,7 @@ export function KeysView({ rows, now, revisions, createKey, revokeKey, may = { c
     <PageFrame
       title="API keys"
       description={`Keys let your services call ${app.name}. Each one carries only the scopes it needs.`}
-      primary={may.create ? <Button variant="primary" icon={<Plus />} onClick={() => { setCreateError(null); setCreating(true); }}>Create key</Button> : undefined}
+      primary={may.create ? <Button variant="primary" icon={<Plus />} aria-haspopup="dialog" onClick={() => { setCreateError(null); setCreating(true); }}>Create key</Button> : undefined}
     >
       <Records>
         {/* The secret is shown once, in the scroll region the assistant reads: marked omit, so a question asked while the
@@ -162,7 +162,7 @@ export function KeysView({ rows, now, revisions, createKey, revokeKey, may = { c
               rows={shown}
               columns={columns}
               rowKey={(k) => k.id}
-              empty={{ title: 'No keys yet', body: `Create a key for each service that calls ${app.name}.`, action: may.create ? <Button variant="primary" size="sm" icon={<Plus />} onClick={() => { setCreateError(null); setCreating(true); }}>Create key</Button> : undefined }}
+              empty={{ title: 'No keys yet', body: `Create a key for each service that calls ${app.name}.`, action: may.create ? <Button variant="primary" size="sm" icon={<Plus />} aria-haspopup="dialog" onClick={() => { setCreateError(null); setCreating(true); }}>Create key</Button> : undefined }}
             />
           </Tooltip.Provider>
         </div>

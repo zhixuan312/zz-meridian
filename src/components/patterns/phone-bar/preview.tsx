@@ -78,12 +78,12 @@ function Frame({ label, children }: { label: string; children: React.ReactNode }
 
 const Dot = ({ label, nav, path }: { label: string; nav: NavGroup[]; path: string }) => (
   <Frame label={label}>
-    <PhoneBar nav={nav} all={one(nav, 'main', 'Main', '/')} path={path} user={USER} />
+    <PhoneBar form="phone" nav={nav} all={one(nav, 'main', 'Main', '/')} path={path} user={USER} />
   </Frame>
 );
 
 export default function PhoneBarPreview() {
-  const counted: NavGroup[] = BUSINESS.map((g) => ({ ...g, items: g.items.map((i) => (i.href === '/requests' ? { ...i, badge: '3' } : i)) }));
+  const counted: NavGroup[] = ENGINEERING.map((g) => ({ ...g, items: g.items.map((i) => (i.href === '/releases' ? { ...i, badge: '3' } : i)) }));
   const chosen: NavGroup[] = [{
     items: [
       { href: '/', label: 'Home', icon: LayoutGrid, needs: 'public' },
@@ -106,7 +106,7 @@ export default function PhoneBarPreview() {
         <div className="flex flex-wrap gap-6">
           <Dot label="Home is current: the first place holds the lens" nav={MAIN} path="/" />
           <Dot label="Requests is a sub page of Usage: the parent's place lights" nav={BUSINESS} path="/requests" />
-          <Dot label="A page the bar does not hold lights More; a counted page hidden in More puts a dot on it" nav={counted} path="/customers" />
+          <Dot label="A page the bar does not hold lights More; a counted page hidden in More puts a dot on it" nav={counted} path="/keys" />
           <Dot label="Long names are cut with an ellipsis; the whole names are in More" nav={long} path="/" />
           <Dot label="An adopter marks bar: true on Releases and Tickets: they take the first two places, the unmarked Home and API keys fill the rest in navigation order, and More is last" nav={chosen} path="/releases" />
           <Dot label="Twenty-three pages in one workspace: still at most five places, the fourth holding the page last opened from More" nav={MANY} path="/page-7" />
@@ -115,10 +115,10 @@ export default function PhoneBarPreview() {
       <Specimen label="The bar in view 3 of the workspaces bar" note="One workspace at a time; a workspace with no page this person may open is left out." stack>
         <div className="flex flex-wrap gap-6">
           <Frame label="Business: Revenue, Customers, Usage in the three fixed places, the fourth place until a page is opened from More, and More">
-            <PhoneBar nav={BUSINESS} all={ALL} path="/business" user={USER} />
+            <PhoneBar form="phone" nav={BUSINESS} all={ALL} path="/business" user={USER} />
           </Frame>
           <Frame label="Engineering: a workspace with more than four pages; the fourth is the default fourth until More is used">
-            <PhoneBar nav={ENGINEERING} all={ALL} path="/engineering" user={USER} />
+            <PhoneBar form="phone" nav={ENGINEERING} all={ALL} path="/engineering" user={USER} />
           </Frame>
         </div>
       </Specimen>

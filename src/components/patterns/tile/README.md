@@ -73,9 +73,11 @@ An agent reads the figures from the view's shared context and the scale from its
 
 ## Accessibility
 
+- The Tile is a region named by its kicker ("Revenue · last 30 days").
+- The facts are a list of terms: each label is the term and comes before its figure in the markup, though the figure is drawn first.
 - The strokes are one image named by `scale.description`; the light and the legend's stroke are decorative.
 - The kicker, conclusion, sentence, facts, labels and legend are text. The Tile holds no heading.
-- Contrast: `on-pigment` on `pigment` 4.72:1 (dark, meridian) and 5.70:1 (light, meridian). Fact labels are drawn at 90% opacity, which brings theirs to 4.17:1 in dark, under the 4.5:1 text needs, and 4.98:1 in light.
+- Contrast: `on-pigment` on `pigment` 4.72:1 (dark, meridian) and 5.70:1 (light, meridian). Every word on the Tile is drawn at full strength.
 
 ## Content
 

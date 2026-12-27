@@ -164,7 +164,8 @@ export function SettingRow({ label, description, children, className }: { label:
         <p className="text-sm font-medium">{label}</p>
         {description ? <p className="t-caption mt-1 text-pretty">{description}</p> : null}
       </div>
-      <div className="shrink-0">{children}</div>
+      {/* A control keeps its own width beside the label, and on a line of its own is never wider than the row. */}
+      <div className="max-w-full shrink-0">{children}</div>
     </div>
   );
 }

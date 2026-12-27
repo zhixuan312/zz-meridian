@@ -43,6 +43,7 @@ export function PhoneBar({
   user,
   signOut = '/sign-in',
   viewAs,
+  form,
 }: {
   /** The current workspace's pages, as the person may see them. */
   nav: NavGroup[];
@@ -55,6 +56,8 @@ export function PhoneBar({
   signOut?: string | (() => unknown) | null;
   /** Who the console may be read as; shown beside the account in More. */
   viewAs?: ViewAs;
+  /** Draws the bar whatever the window's width is, for a preview; a product leaves it to the window. */
+  form?: 'phone';
 }) {
   // The sheet is open at the address it was opened on, so any change of address closes it, not only its own links, and
   // it forgets that address at once so coming back to it later opens nothing without a press.
@@ -65,12 +68,12 @@ export function PhoneBar({
   // From 744 the rail is the frame and the bar is not drawn, but an open sheet is a portal outside the bar: it stayed
   // over the page, with the page behind it hidden from assistive technology. It closes as the window reaches the rail.
   useEffect(() => {
-    if (openAt === null) return;
+    if (openAt === null || form) return;
     const framed = matchMedia('(min-width: 744px)');
     const close = () => { if (framed.matches) setOpenAt(null); };
     framed.addEventListener('change', close);
     return () => framed.removeEventListener('change', close);
-  }, [openAt]);
+  }, [openAt, form]);
   const router = useRouter();
   const leave = useLeave();
   const view = all.find((w) => w.active) ?? all[0];
@@ -126,7 +129,7 @@ export function PhoneBar({
     ...tabs.map((t, i) => {
       const Icon = t.icon;
       const on = t.href === litHref;
-      const body = <><Icon strokeWidth={1.75} /><span className="max-w-full truncate px-px leading-none">{t.label}</span></>;
+      const body = <><Icon strokeWidth={1.75} /><span title={t.label} className="max-w-full truncate px-px leading-none">{t.label}</span></>;
       return inLens ? (
         <span key={t.href} className={cn(PLACE)}>{body}</span>
       ) : (
@@ -159,7 +162,7 @@ export function PhoneBar({
     ),
   ];
   return (
-    <nav ref={barEl} aria-label="Main" data-phone-bar className="pointer-events-none absolute inset-x-0 bottom-0 z-(--layer-rail) framed:hidden">
+    <nav ref={barEl} aria-label="Main" data-phone-bar data-bar-form={form} className="pointer-events-none absolute inset-x-0 bottom-0 z-(--layer-rail) framed:not-data-bar-form:hidden">
       <Sheet open={open} onOpenChange={setOpen}>
         <div className={DOCK}>
           <div

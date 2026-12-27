@@ -11,8 +11,8 @@
  *
  * Beyond the panel, the walk-through drives the template's own sample where it is still there. On Home: its facts of a
  * year ("A year, counted") with the assistant off and again once it is switched off; the view context it hands the
- * model, three of whose lines are matched by their shape, so a sample whose figures move still passes; the Ask on its
- * revenue card; and `view_home` for the last 90 days, whose answer is the fake model quoting the first insight of the
+ * model, three of whose lines are matched by their shape, so a sample whose figures move still passes; the question
+ * its revenue leaves for the panel; and `view_home` for the last 90 days, whose answer is the fake model quoting the first insight of the
  * result it received (scripts/fake-llm.ts), recognised by its address and by being a line of that context, never by a
  * sentence written here. On /members, a lookup through its prepared query (`explore_members`) with no Proposal, an
  * approved change by the ids it drilled shown without a reload and its Activity line arriving on Now's "Changes" open in
@@ -80,6 +80,10 @@ const page = await browser();
  *  and every step after the first timed out. */
 const PANEL = `deepQuery('[data-assistant]:not([data-assistant="omit"])')`;
 const CONTENT = `deepQuery('[data-scroll-region]')`;
+/** Every launcher in the markup, drawn or not. It stands twice, in the top bar and in the page's head, and the window draws
+ *  one of the two: a press goes to the drawn one (`LAUNCHER`), and "no launcher" means none in the markup at all. */
+const LAUNCHERS = `deepQueryAll('[data-assistant-launcher]')`;
+const LAUNCHER = `${LAUNCHERS}.find((b) => b.getBoundingClientRect().width > 0)`;
 const MESSAGE = `deepQuery('textarea[aria-label="Message"]', ${PANEL})`;
 const SEND = `deepQuery('button[aria-label="Send"]', ${PANEL})`;
 const PROPOSALS = `deepQueryAll('article[aria-label^="Proposal from Assistant"]', ${PANEL})`;
@@ -135,7 +139,7 @@ try {
     for (const route of ROUTES) {
       await page.open(`${base}${route}`, { width: 1440 });
       await sleep(400);
-      const found = await page.eval<number>(`deepQueryAll('[data-assistant], button[aria-label="Assistant"], button[aria-label^="Ask: "]').length`);
+      const found = await page.eval<number>(`deepQueryAll('[data-assistant], [data-assistant-launcher], [data-ask], button[aria-label^="Ask: "]').length`);
       if (found) fail(`${route} has ${found} agent control(s) with no assistant and no host`);
     }
     ok(`${ROUTES.length} pages and views have no panel, no launcher and no Ask`);
@@ -149,7 +153,6 @@ try {
     if (status !== 404) fail(`POST /api/assistant answered ${status}, expected 404`);
     ok('POST /api/assistant answers 404');
   } else {
-    const LAUNCHER = `deepQuery('button[aria-label="Assistant"]')`;
     const LAUNCH = `${LAUNCHER}.click()`;
     const panelOpen = () => page.eval<boolean>(`!!${PANEL}`);
     const openPanel = async () => { await page.eval(LAUNCH); await until('the panel to open', panelOpen, Boolean); };
@@ -222,23 +225,28 @@ try {
         ['the day in progress, counted in no total', /^- \d{1,2} [A-Z][a-z]{2} is in progress and counted in no total\.$/m],
       ];
       for (const [what, shape] of lines) if (!shape.test(viewContext)) fail(`Home's view context does not state ${what} (${shape})`);
-      // It leads with the sentence the page is headed by.
+      // It leads with the news the page opens on, which the Tile states: each figure, change and run in the first line is
+      // in the Tile's words, or in the sentence its scale is described by.
       const lead = viewContext.split('\n').find((_, i, all) => all[i - 1]?.startsWith('Insights'))?.replace(/^- /, '') ?? '';
-      if (!lead || !(await page.eval<string>(`deepQuery('h1', ${CONTENT})?.textContent ?? ''`)).includes(lead)) fail(`Home's view context does not lead its insights with the page's title: "${lead}"`);
-      ok(`the model was given Home's view context: ${viewContext.length} characters, led by the page's title, with ${lines.map(([what]) => what).join(', ')}`);
+      const claims = lead.match(/[\d,]+\.\d{2}(?![\d%])|\d+(?:st|nd|rd|th) record in a row|(?:up|down) [\d.]+%/gi) ?? [];
+      const opens = await page.eval<string>(`(() => { const t = deepQuery('[data-tile]', ${CONTENT}); return t ? [deepText(t), ...deepQueryAll('[role="img"]', t).map((i) => i.getAttribute('aria-label') ?? '')].join(' ') : ''; })()`);
+      const unsaid = claims.filter((c) => !opens.toLowerCase().includes(c.toLowerCase()));
+      if (!claims.length || unsaid.length) fail(`Home's view context leads its insights with "${lead}", and the Tile the page opens on does not state ${unsaid.join(', ') || 'any figure of it'}: "${opens.replace(/\s+/g, ' ')}"`);
+      ok(`the model was given Home's view context: ${viewContext.length} characters, led by the news the page opens on, with ${lines.map(([what]) => what).join(', ')}`);
 
-      // Handoff: Ask on a card posts its question into the panel as the person's, with the page's view context.
-      const ASK = `deepQuery('button[aria-label^="Ask: "]', ${CONTENT})`;
-      const askLabel = await page.eval<string>(`${ASK}?.getAttribute('aria-label') ?? ''`);
-      if (!askLabel) fail('Home has no Ask on its revenue card while the assistant is on');
-      const question = askLabel.replace(/^Ask: /, '');
+      // Handoff: on the console a card draws no Ask of its own. It leaves its question for the panel, which offers it as a
+      // button; pressing that posts it as the person's, with the page's view context.
+      const question = await page.eval<string>(`deepQuery('[data-protagonist="Revenue"] [data-ask]', ${CONTENT})?.getAttribute('data-ask') ?? ''`);
+      if (!question) fail('Home\'s revenue leaves no question for the panel while the assistant is on');
+      const ASK = `deepQueryAll('button', ${PANEL}).find((b) => deepText(b).trim() === ${JSON.stringify(question)})`;
+      await until(`the panel to offer "${question}"`, () => page.eval<boolean>(`!!${ASK}`), Boolean);
       const beforeAsk = (await recorded()).length;
       await press(ASK);
       await until('the asked question in the thread', () => page.eval<string[]>(`deepQueryAll('[data-role="user"]', ${PANEL}).map((m) => m.textContent)`), (ms) => ms.some((m) => m.includes(question)));
       const asked = await until('the request carrying the question', async () => (await recorded()).slice(beforeAsk), (rs) => rs.some((r) => JSON.stringify(r.messages?.at(-1)).includes(question.slice(0, 40))));
       const askedSystem = String(asked.find((r) => JSON.stringify(r.messages?.at(-1)).includes(question.slice(0, 40)))?.messages?.find((m) => m.role === 'system')?.content ?? '');
-      if (!askedSystem.includes('<view-context>')) fail('the question the Ask on Home\'s revenue card posted reached the model without the view context');
-      ok(`the Ask on Home's revenue card posted "${question}" into the panel, and the model received it with Home's view context`);
+      if (!askedSystem.includes('<view-context>')) fail('the question of Home\'s revenue, asked from the panel, reached the model without the view context');
+      ok(`the panel offered the question of Home's revenue, "${question}"; pressed, it was posted, and the model received it with Home's view context`);
 
       // A view tool: another period, read without navigating. The fake model quotes the first insight of the result it
       // received, so the answer is recognised by that result's address and by being a line of the context it carried.
@@ -253,7 +261,7 @@ try {
       const quoted = viewReply.slice(`From ${ADDRESS}: `.length);
       if (!(result!.context as string).split('\n').includes(`- ${quoted}`)) fail(`the answer about ${ADDRESS} is not a line of the context view_home returned: "${quoted}"`);
       ok(`view_home read the last 90 days without leaving the page, and the answer quotes a line of its context: "${viewReply.slice(0, 120)}"`);
-    } else na('Home\'s view context, the Ask on its revenue card and view_home', 'the sample Home is not in this product');
+    } else na('Home\'s view context, the question of its revenue and view_home', 'the sample Home is not in this product');
 
     // A reply is rendered as markdown, never as the model's own markup: the list, the bold and the table are
     // ELEMENTS, and the characters that made them are gone from the panel's text.
@@ -458,7 +466,7 @@ try {
       await until('the thread to be stored', stored, (v) => !!v?.includes('What is this page?'));
       await reach('/settings');
       const SWITCH = `deepQueryAll('label').find((x) => deepText(x).includes('Show the assistant'))?.control`;
-      const absent = () => page.eval<boolean>(`!${LAUNCHER} && !${PANEL}`);
+      const absent = () => page.eval<boolean>(`!${LAUNCHERS}.length && !${PANEL}`);
       await press(SWITCH);
       await until('the launcher and panel to go from /settings', absent, Boolean);
       const elsewhere = SAMPLE.members ? '/members' : rail.find((r) => r !== '/settings' && r !== '/' && !r.startsWith('/system')) ?? landing;
@@ -469,7 +477,7 @@ try {
       if (SAMPLE.home) {
         await page.open(`${base}/`, { width: 1440 });
         await until(`the facts of "${YEAR}" on Home with the assistant switched off`, yearFacts, (n) => n > 0);
-        if (await page.eval<boolean>(`!!deepQuery('button[aria-label^="Ask: "]')`)) fail('Home shows the Ask on its revenue card with the assistant switched off');
+        if (await page.eval<boolean>(`!!deepQuery('button[aria-label^="Ask: "], [data-ask]')`)) fail('Home still offers its cards\' questions with the assistant switched off');
         if (!(await absent())) fail('/ still shows the assistant with the switch off');
       }
       await page.open(`${base}/settings`, { width: 1440 });
