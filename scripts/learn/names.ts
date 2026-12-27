@@ -37,7 +37,7 @@ export const GROUPS: Group[] = [
     ['line-control', 'Field edge', 'The edge of a checkbox and of a field'],
     ['on-button', 'Words on the second button', 'The label of a button that is not the main one'],
     ['button-line', 'Edge of the second button', 'The line around it'],
-    ['chosen', 'Chosen option', 'The paper of the chosen part of a switch'],
+    ['field', 'Field', 'The paper of a field and a search box'], ['chosen', 'Chosen option', 'The paper of the chosen part of a switch'],
     ['chosen-line', 'Edge of the chosen option', 'The line around it'],
   ] },
   { title: 'Navigation and tables', about: 'Where a person is, and what a column holds.', names: [

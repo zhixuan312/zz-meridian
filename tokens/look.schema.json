@@ -12,6 +12,7 @@
     { "name": "line", "group": "theme", "type": "color", "by": "set" },
     { "name": "line-strong", "group": "theme", "type": "color", "by": "set" },
     { "name": "line-control", "group": "theme", "type": "color", "by": "set" },
+    { "name": "field", "group": "theme", "type": "color", "by": "set" },
     { "name": "on-button", "group": "theme", "type": "color", "by": "set" },
     { "name": "button-line", "group": "theme", "type": "color", "by": "set" },
     { "name": "chosen", "group": "theme", "type": "color", "by": "set" },

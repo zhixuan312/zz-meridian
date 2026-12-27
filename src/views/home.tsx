@@ -208,6 +208,9 @@ function YearCounted({ data }: { data: HomeData }) {
   );
 }
 
+/** A sentence whose region is one word: "eu-west-1" is a name, and a line that ends in the middle of it reads as two. */
+const whole = (text: string) => text.split(/\b([a-z]{2}-[a-z]+-\d)\b/).map((part, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{part}</span> : part));
+
 /** At most four lines, each opening the page where it is handled; one line when there is nothing to say. A line's link is a flex item, laid out as a box, so it carries `hit`: a finger's 44px whatever its own height. */
 function WorthKnowing({ data }: { data: HomeData }) {
   const title = 'Worth knowing';
@@ -216,7 +219,7 @@ function WorthKnowing({ data }: { data: HomeData }) {
       <CardHeader title={title} />
       <CardBody>
         {data.worth.length ? (
-          <SentenceRows narrow rows={data.worth.map((w) => ({ key: w.text, text: w.href ? <Link href={w.href} title={w.text} className="row-link hit hover:text-accent-ink">{w.text}</Link> : <span title={w.text}>{w.text}</span> }))} />
+          <SentenceRows narrow rows={data.worth.map((w) => ({ key: w.text, text: w.href ? <Link href={w.href} title={w.text} className="row-link hit hover:text-accent-ink"><span>{whole(w.text)}</span></Link> : <span title={w.text}>{whole(w.text)}</span> }))} />
         ) : (
           <EmptyState kind="error" layout="inline" title="What it comes from could not be read">The incidents, the customers or the releases did not answer. The rest of the page is unaffected.</EmptyState>
         )}

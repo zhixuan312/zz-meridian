@@ -11,7 +11,7 @@ export type ControlSize = 'sm' | 'md' | 'lg';
  */
 export const controlFrame = cn(
   /* control-frame: on a coarse pointer a field is at least 44px tall (base.css). */
-  'control-frame rounded-field border border-line-strong bg-surface text-ink shadow-control',
+  'control-frame rounded-field border border-line-strong bg-field text-ink shadow-control',
   'transition-[border-color,box-shadow,background-color] duration-(--dur-hover)',
   'hover:border-line-control/40',
   // Focus is the one ring every control has: 2 wide in the pigment, 2 outside the frame (the family's rule 121).

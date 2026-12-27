@@ -179,6 +179,7 @@ function coloursFrom(sources: Source[], theme: Theme, out: Record<string, Value>
   const plainOn = (c: Colour) => surface !== null && c.on !== null && apart(c.on, surface) < (dark ? 12 : 4);
   set('on-button', surface && first((s) => groups(of(s, ['second-button'], ['words']).filter((c) => plainOn(c) && contrast(c.value, surface) >= 4), count)[0])?.best);
   set('button-line', surface && first((s) => groups(of(s, ['second-button'], ['line']).filter((c) => (plainOn(c) || (c.on !== null && apart(c.on, paper ?? surface) < 4)) && contrast(c.value, surface) > 1.1), count)[0])?.best);
+  set('field', surface && first((s) => groups(of(s, ['input'], ['fill']).filter((c) => c.on !== null && (dark ? lch(c.value).L < 0.45 : lch(c.value).L > 0.9) && lch(c.value).C < 0.03), count)[0])?.best);
   set('head', first((s) => groups(of(s, ['table-head'], ['fill']).filter(quiet), area)[0])?.best);
   set('on-head', first((s) => groups(of(s, ['table-head'], ['words']), count)[0])?.best);
 
@@ -212,7 +213,7 @@ function coloursFrom(sources: Source[], theme: Theme, out: Record<string, Value>
     for (let i = 1; i <= 6; i++) out[`avatar-${i}`] = { value: shift('#808080', { L: dark ? 0.72 : 0.7, C: 0.1, h }), from: 'derived', why: by };
     // Such a brand is its panels: the Tile is one of them, and what a chart compares with has their hue beside its own colour.
     if (!out.tile) set('tile', p, 'the largest of the pale panels the brand paints');
-    if (surface) { out['chart-neutral'] = { value: mix(shift('#808080', { L: 0.7, C: 0.1, h }), surface, dark ? 0.32 : 0.36), from: 'derived', why: by }; out['chart-neutral-strong'] = { value: reading(3.4, surface, { h, C: 0.09 }), from: 'derived', why: by }; out['tile-mark'] = { value: reading(3.4, out.tile ? String(out.tile.value) : surface, { h, C: 0.09 }), from: 'derived', why: by }; }
+    if (surface) { out['chart-neutral'] = { value: mix(shift('#808080', { L: 0.7, C: 0.1, h }), surface, dark ? 0.32 : 0.36), from: 'derived', why: by }; out['chart-neutral-strong'] = { value: reading(3.4, surface, { h, C: 0.13 }), from: 'derived', why: by }; out['tile-mark'] = { value: reading(3.4, out.tile ? String(out.tile.value) : surface, { h, C: 0.13 }), from: 'derived', why: by }; }
   }
   statesFrom(sources, of, out, dark);
   chartFrom(sources, of, out);

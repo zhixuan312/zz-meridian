@@ -33,7 +33,7 @@ A brand sets, for the light theme and for the dark:
 | | Names |
 |---|---|
 | Papers | `ground` (the page), `frame` (the rail and the bar), `surface` (a card), `surface-sunk`, `surface-raised`, `surface-inverse` |
-| Lines | `line`, `line-strong`, `line-control` |
+| Lines | `line`, `line-strong`, `line-control`; `field`, the paper of a field |
 | Words | `ink`, `ink-2`, `ink-3`, `ink-inverse` |
 | Its colour | `accent` with its `-hover`, `-ink`, `-tint` and `on-accent`; `pigment` (what the main button is filled with) with `pigment-hover` and `on-pigment` |
 | Other buttons | `on-button`, `button-line`; `chosen` and `chosen-line`, the option a switch is on |

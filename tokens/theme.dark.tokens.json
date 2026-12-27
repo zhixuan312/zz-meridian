@@ -120,6 +120,16 @@
       },
       "$description": "An outline that is the only signal: a checkbox or radio at rest. At least 3:1 on surface."
     },
+    "field": {
+      "$type": "color",
+      "$value": "{palette.neutral.19-7}",
+      "$description": "The paper of a field, a select and a search box.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--surface)"
+        }
+      }
+    },
     "on-button": {
       "$type": "color",
       "$value": "{palette.neutral.97}",

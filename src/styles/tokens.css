@@ -154,6 +154,7 @@
   --line:rgba(255,255,255,0.075);
   --line-strong:rgba(255,255,255,0.13);
   --line-control:rgba(255,255,255,0.42);
+  --field:var(--surface);
   --on-button:var(--ink);
   --button-line:var(--line-strong);
   --chosen:var(--surface);
@@ -297,6 +298,7 @@
       --line:rgba(16,18,28,0.08);
       --line-strong:rgba(16,18,28,0.14);
       --line-control:rgba(16,18,28,0.46);
+      --field:var(--surface);
       --on-button:var(--ink);
       --button-line:var(--line-strong);
       --chosen:var(--surface);
@@ -439,6 +441,7 @@
   --line:rgba(16,18,28,0.08);
   --line-strong:rgba(16,18,28,0.14);
   --line-control:rgba(16,18,28,0.46);
+  --field:var(--surface);
   --on-button:var(--ink);
   --button-line:var(--line-strong);
   --chosen:var(--surface);
@@ -579,6 +582,7 @@
   --line:rgba(255,255,255,0.075);
   --line-strong:rgba(255,255,255,0.13);
   --line-control:rgba(255,255,255,0.42);
+  --field:var(--surface);
   --on-button:var(--ink);
   --button-line:var(--line-strong);
   --chosen:var(--surface);
