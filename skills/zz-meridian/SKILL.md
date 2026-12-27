@@ -183,7 +183,7 @@ The sentence is the whole brief you will get, so turn the homework into decision
    zone and its currency: "today", "late" and every money figure depend on them. A currency is evidence of a place
    (a pound sign, a UK zone), stronger than the machine the run happens on. The person the rail shows signed in
    (`--user`, `--role`) is theirs when the product has one, else the team's name and a role; never the sample's. While
-   the sample's records stand, the rail still draws the sample's person: it is the one `src/data/access.ts` signs in, and
+   the sample's records stand, the rail still draws the sample's person: it is the one `optional:src/data/access.ts` signs in, and
    becomes yours with your own records.
 5. **What their words mean.** A term the request uses but does not define ("late", "best seller", "active") gets a
    definition you choose, written in the Glossary and as a question with your recommendation.
