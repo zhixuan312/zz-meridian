@@ -34,7 +34,7 @@ const git = (at: string, ...args: string[]) => said('git', ['-c', 'user.name=t',
 let worn: Said & { at: string; copy: Record<string, string>; update: Said; dry: Said; after: Said };
 let flagged: Said & { at: string; dry: Said; manifest: ReturnType<typeof manifest>; config: Record<string, string>; accents: string[]; logo: string }, adopted: Said & { at: string; dry: Said }, older: Said & { at: string; dry: Said };
 let turned: { at: string; ours: ReturnType<typeof manifest>; oursConfig: Record<string, string>; first: ReturnType<typeof manifest>; copy: string[]; second: ReturnType<typeof manifest>; secondCopy: string[]; back: Said; backConfig: Record<string, string>; backManifest: ReturnType<typeof manifest>; files: Record<string, string>; backFiles: Record<string, string> };
-let guarded: { refused: Said; font: string; accent: string; left: string[]; branded: Said }, cloned: Said;
+let guarded: { refused: Said; font: string; accent: string; left: string[]; branded: Said }, cloned: Said, laid: string[];
 let kept: { at: string; config: Record<string, string>; logo: string; manifest: ReturnType<typeof manifest>; out: string }, spoiled: { at: string; brand: Said; update: Said; missing: Said; healed: Said; stopped: Said; before: Record<string, string>; left: Record<string, string> };
 
 beforeAll(async () => {
@@ -93,16 +93,18 @@ beforeAll(async () => {
     (async () => {
       // A team that keeps a font, and a file of tokens, under the names a brand's would take.
       const at = path.join(root, 'fonted'), font = 'src/styles/fonts/Figtree.woff2', accent = 'tokens/accent.team.tokens.json'; fs.cpSync(path.join(ROOT, 'cli/test/fixture-next-app'), at, { recursive: true });
-      dir('fonted/src/styles/fonts'); dir('fonted/tokens'); fs.writeFileSync(path.join(at, font), 'the team’s own'); fs.writeFileSync(path.join(at, accent), '{"team":1}');
+      dir('fonted/src/styles/fonts'); dir('fonted/tokens'); fs.writeFileSync(path.join(at, font), 'the team’s own'); fs.writeFileSync(path.join(at, 'tokens/accent.brand.tokens.json'), '{"team":2}'); fs.writeFileSync(path.join(at, accent), '{"team":1}');
       await git(at, 'init', '-q'); await git(at, 'add', '-A'); await git(at, 'commit', '-qm', 'team');
       const refused = await said(process.execPath, [cli, 'adopt', '--no-install', '--look', basalt], at, env), left = (await git(at, 'status', '--porcelain')).out.split('\n').filter(Boolean);
-      fs.rmSync(path.join(at, font)); await git(at, 'commit', '-qam', 'moved');
+      fs.rmSync(path.join(at, font)); fs.rmSync(path.join(at, 'tokens/accent.brand.tokens.json')); await git(at, 'commit', '-qam', 'moved');
       await run(cli, at, 'adopt', '--no-install', '--look', gadget);
       fs.writeFileSync(path.join(at, font), 'the team’s own');
       guarded = { refused, left, branded: await said(process.execPath, [cli, 'brand', '--allow-dirty', '--look', basalt], at, env), font: read(at, font), accent: read(at, accent) };
       // A clone whose lines end as Windows writes them holds the same brand.
       const c = await create('crlf', '--look', gadget), copy = path.join(c.at, '.meridian/brand', copies(c.at)[0]!);
       for (const f of ['brand.json', 'BRAND.md', 'logo.svg']) fs.writeFileSync(path.join(copy, f), read(copy, f).replaceAll('\n', '\r\n'));
+      const windows = path.join(root, 'windows'); fs.cpSync(gadget, windows, { recursive: true }); fs.writeFileSync(path.join(windows, 'BRAND.md'), read(windows, 'BRAND.md').replaceAll('\n', '\r\n'));
+      laid = [copies((await create('from-windows', '--look', windows)).at)[0]!.slice(-12), copies(c.at)[0]!.slice(-12)];
       cloned = await said(process.execPath, [cli, 'brand', '--allow-dirty', '--name', 'New'], c.at, env);
     })(),
     (async () => {
@@ -199,7 +201,7 @@ describe('an adopted project', () => {
 describe('files of the team’s own under the names a brand’s would take', () => {
   it('stop adopt before it writes anything', () => {
     expect(guarded.refused.code).toBe(1);
-    expect(guarded.refused.out).toMatch(/nothing was written:\s+src\/styles\/fonts\/Figtree\.woff2/);
+    expect(guarded.refused.out).toMatch(/nothing was written:\s+tokens\/accent\.brand\.tokens\.json\s+src\/styles\/fonts\/Figtree\.woff2/);
     expect(guarded.left).toEqual([]);
   });
   it('stop brand --look too, and a file of tokens the look never offered stays', () => {
@@ -209,6 +211,7 @@ describe('files of the team’s own under the names a brand’s would take', () 
   });
 });
 it('knows its copy of the brand in a clone whose lines end in CRLF', () => { expect(cloned.out).not.toMatch(/was edited/); expect(cloned.code).toBe(0); });
+it('lays the same copy of a brand whose folder was written on Windows', () => { expect(laid[0]).toBe(laid[1]); });
 
 describe('brand --look', () => {
   it('makes of a project what create makes with the same brand, and records the same bytes', () => {

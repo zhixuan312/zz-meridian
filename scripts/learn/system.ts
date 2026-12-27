@@ -189,11 +189,14 @@ export function faultsIn(system: BrandSystem, list = readList()): { faults: Faul
 
 /** Why an SVG is not a safe drawing, or null. It is read as XML, so what a browser would run cannot hide in a comment. */
 export function svgFault(text: string): string | null {
-  if (/<\?(?!xml\s)/i.test(text)) return 'holds an instruction to load something beside it';
+  // Comments and instructions in the order they stand: either may hold the other's signs as words.
+  for (const [, instruction] of text.matchAll(/<!--[^]*?-->|<\?([^\s?]+)[^]*?\?>/g)) if (instruction && /^xml-stylesheet$/i.test(instruction)) return 'names a stylesheet beside it';
   let root: XmlNode;
   try { root = parseXml(text.replace(/^\uFEFF/, '').replace(/<!DOCTYPE\s+svg(?:\s+PUBLIC\s+"[^"<>]*"\s+"[^"<>]*")?\s*>/i, ''), 'it'); } catch (e) { return `is not a readable SVG: ${plain((e as Error).message, 120)}`; }
   const local = (s: string) => s.split(':').at(-1)!.toLowerCase();
   if (local(root.tag) !== 'svg') return 'is not an SVG: its first element is not <svg>';
+  /** An address a stylesheet may hold with no plain `url(`: in a function that takes one bare, or behind an escape. */
+  const hidden = (style: string) => /image-set\(|\bimage\(|\bsrc\(/i.test(style) || style.includes('\\');
   const queue = [root];
   for (let n = queue.pop(); n; n = queue.pop()) {
     const tag = local(n.tag);
@@ -202,12 +205,14 @@ export function svgFault(text: string): string | null {
     const css = tag === 'style' ? [n.text] : [];
     for (const [name, value] of Object.entries(n.attrs)) {
       const at = local(name);
+      if (name.startsWith('xmlns') && value.trim() === 'http://www.w3.org/1999/xhtml') return 'holds a part of a web page, which a drawing does not need';
       if (/^on/.test(at)) return `holds a script (${plain(at, 20)})`;
       if ((at === 'href' || at === 'src') && !/^\s*(?:#|data:image\/(?:png|jpeg|webp);base64,)/i.test(value)) return `leads to an address outside itself (${at})`;
       if (!name.startsWith('xmlns')) css.push(value);
+      if (/^(?:style|fill|stroke|filter|mask|clip-path|marker(?:-\w+)?|cursor)$/.test(at) && hidden(value)) return 'holds a style that loads or runs something';
     }
     for (const value of css) {
-      if (/@import|expression\(|javascript:|image-set\(|\bimage\(|\bsrc\(/i.test(value) || (value.includes('\\') && (tag === 'style' || value.includes('(')))) return 'holds a style that loads or runs something';
+      if (/@import|expression\(|javascript:/i.test(value) || (tag === 'style' && hidden(value))) return 'holds a style that loads or runs something';
       for (const m of value.matchAll(/url\(\s*["']?\s*([^"')]*)/gi)) if (!/^(?:#|data:image\/(?:png|jpeg|webp);base64,)/i.test(m[1]!)) return 'leads to an address outside itself (url)';
     }
     queue.push(...n.children);

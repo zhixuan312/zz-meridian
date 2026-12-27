@@ -364,6 +364,9 @@ https://github.com/zhixuan312/zz-meridian/blob/master/skills/zz-meridian/referen
     if (brings && existingFile(at, brings) === 'conflict') conflicts.push(`public/${name}`);
     else if (!brings && fs.lstatSync(at).isFile()) ownDrawings.set(`public/${name}`, fs.readFileSync(at));
   }
+  // So does the accent a colour of the product's own is written to, by a brand or by a flag.
+  const accent = `tokens/accent.${brand['accent-name'] ?? 'brand'}.tokens.json`;
+  if (((asked && asked !== 'ours') || brand.hex || brand.hue) && !brand.accent && fs.existsSync(path.join(root, accent))) conflicts.push(accent);
   // So do the files of its typeface, in `src/styles/fonts/`.
   try { if (asked && asked !== 'ours') conflicts.push(...fontsInTheWay(asked.folder, root)); } catch (e) { return fail((e as Error).message); }
   // A new logo replaces the template's own icon, while an icon of the project's own stays. The template's own logo and

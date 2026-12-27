@@ -4,17 +4,17 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 ## [1.10.1] · 2026-12-28
 
-Corrects seven faults of 1.10.0's brand systems, three of them serious. If you have worn a brand folder that came from somebody else, look at the comment at the top of `src/styles/face.ts`: it holds words and no code.
+Corrects the faults a review found in 1.10.0's brand systems, three of them serious. If you have worn a brand folder that came from somebody else, look at the comment at the top of `src/styles/face.ts`: it holds words and no code.
 
 ### Fixed
 
 - The licence words of a brand folder can no longer end the comment they are written into in `src/styles/face.ts`. A folder made for it could put code into a project that wore it, and `learn check` found no fault.
 - `learn --out` on a folder that was learned into before removes the typeface files its `brand.json` named and no others. It removed the whole of `fonts/`. A folder that holds an `evidence/` of something else is refused, as any other folder with files is.
-- `adopt --look` and `brand --look` stop before they write anything where a brand's typeface would be written over a file of your own in `src/styles/fonts/`, and leave a `tokens/accent.*.tokens.json` that is yours.
+- `adopt --look` and `brand --look` stop before they write anything where a brand's typeface would be written over a file of your own in `src/styles/fonts/`, `adopt` does so for a `tokens/accent.brand.tokens.json` of yours too, with a brand or with `--hex`. Your other accent files stay; they were deleted.
 - Two sources of one name (two `home.png`) can be read again: the second run stopped half way. The report says when a source took the place of an earlier one of its name.
 - `learn use` asks for a short name (`--as`) where a brand's has no letter from a to z. Every such brand was kept as `brand`, each in place of the one before.
 - A project's copy of its brand is recognised in a clone whose lines end in CRLF, as Git writes them on Windows.
-- A logo that names a stylesheet beside it, or an address without `url()` or in escapes, is refused as one that leads outside itself.
+- A logo that names a stylesheet beside it, or an address without `url()` or in escapes, is refused as one that leads outside itself, and so is one that holds a part of a web page.
 
 ## [1.10.0] · 2026-12-28
 

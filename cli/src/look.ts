@@ -33,18 +33,18 @@ export function filesOf(folder: string): Files {
   return new Map([...out].sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
-// A clone on Windows may end each line of a text with CRLF: the same words, so the same digest.
-const written = (rel: string, bytes: Buffer): Buffer => (/\.(?:json|md|svg|txt)$/i.test(rel) ? Buffer.from(bytes.toString('latin1').replaceAll('\r\n', '\n'), 'latin1') : bytes);
+/** A text with its lines ended as this package writes them, and any other file as it is: a font holds a zero byte, and a text none. */
+const evenLines = (bytes: Buffer): Buffer => (bytes.includes(0) ? bytes : Buffer.from(bytes.toString('latin1').replaceAll('\r\n', '\n'), 'latin1'));
 const digestOf = (files: Files): string => {
   const h = createHash('sha256');
-  for (const [rel, bytes] of files) h.update(`${rel}\0${createHash('sha256').update(written(rel, bytes)).digest('hex')}\n`);
+  for (const [rel, bytes] of files) h.update(`${rel}\0${createHash('sha256').update(bytes).digest('hex')}\n`);
   return h.digest('hex').slice(0, 12);
 };
 
 /** A brand ready to be put into a project: where its copy goes, and the bytes. */
 export type Copy = { look: string; name: string; files: Files };
 function copyOf(name: string, folder: string): Copy {
-  const files = filesOf(fs.realpathSync(folder)), digest = digestOf(files);
+  const files: Files = new Map([...filesOf(fs.realpathSync(folder))].map(([rel, bytes]) => [rel, evenLines(bytes)])), digest = digestOf(files);
   // A project's own copy, given as a folder, already carries its digest in its name.
   const plain = name.endsWith(`-${digest}`) ? name.slice(0, -digest.length - 1) : name;
   return { look: `${FOLDER}/${plain}-${digest}`, name: plain, files };
@@ -109,7 +109,8 @@ export function wornFolder(root: string, look: string): string {
   const folder = inside(root, look), files = filesOf(folder);
   const back = `Put it back from git (git checkout -- ${look}). To change the brand, change the folder it was learned into and run zz-meridian brand --look <folder>. Nothing was changed`;
   if (!files.size) throw new Error(`${look}, the brand this project wears, is missing. ${back}`);
-  if (digestOf(files) !== m[2]) throw new Error(`${look}, the brand this project wears, was edited: its files are no longer the ones that were worn. ${back}`);
+  // A clone on Windows may end each line of a text with CRLF: the same words, so the same brand.
+  if (digestOf(files) !== m[2] && digestOf(new Map([...files].map(([rel, bytes]) => [rel, evenLines(bytes)]))) !== m[2]) throw new Error(`${look}, the brand this project wears, was edited: its files are no longer the ones that were worn. ${back}`);
   return folder;
 }
 
