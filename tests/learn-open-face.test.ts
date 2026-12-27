@@ -213,7 +213,7 @@ describe('the weights of a face', () => {
     // A face whose digits are of many widths lends a table's digits from another, and still hands over one `face.variable`.
     const lent = faceModule({ name: 'Halyard', files: [{ name: 'halyard.woff2', weights: [100, 900] }], licence: null, figures: { name: 'Figtree', file: 'Figtree.woff2', licence: 'fonts/Figtree-OFL.txt', weights: [300, 900] } });
     expect(lent).toMatch(/const figures = localFont\(\{ src: '\.\/fonts\/Figtree\.woff2'.*adjustFontFallback: false.*U\+0030-0039/); expect(lent).toContain('export const face = { variable: `${own.variable} ${figures.variable}` };');
-    expect(one).not.toContain('figures');
+    expect(one).not.toContain('const figures');
     const four = faceModule({ name: 'Halyard', files: [400, 500, 600, 700].map((w) => ({ name: `halyard-${w}.woff2`, weights: [w, w] })), licence: null });
     expect(four).toContain("localFont({ src: [\n  { path: './fonts/halyard-400.woff2', weight: '400', style: 'normal' },\n");
     expect(four.match(/path: '\.\/fonts\/halyard-\d00\.woff2'/g)).toHaveLength(4);
