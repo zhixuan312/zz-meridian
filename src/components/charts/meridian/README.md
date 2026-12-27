@@ -30,7 +30,7 @@ The Meridian has no size of its own. The line is 1px; the dots 8px across (4px r
 |---|---|
 | Rest | No line. Tiles show the period's figure and delta. |
 | Pointing | The line and dots on every Trend chart, the marked column on every Column chart; the tooltip on the chart under the pointer; tiles whose points are the page's show the day. The tooltip fades in over `dur-hover`. |
-| Keyboard | A focused chart draws a 2px `accent` ring around its plot while it has focus; the line moves with the keys. |
+| Keyboard | A focused chart draws a 2px `accent` ring around its plot while it has focus; the line, or on a Column chart the marked column, moves with the keys. |
 | Left | Leaving the chart (pointer out, Escape, blur) clears the index everywhere. |
 
 ## Behaviour

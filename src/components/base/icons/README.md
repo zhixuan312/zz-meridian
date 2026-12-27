@@ -6,7 +6,7 @@ Status: beta
 
 ## Anatomy
 
-1. **Glyph**: a Lucide icon at Lucide's own stroke of 2. Some parts set their own: 1.75 in the side bar, the phone's bar, the Search input and an Empty state, 2.25 for the check on a chosen option and a sorted column's arrow, 3 inside a Checkbox. It is coloured by its context (`ink-3` at rest in navigation, `ink` when current, or `accent-ink` under a finger, `currentColor` in buttons).
+1. **Glyph**: a Lucide icon at Lucide's own stroke of 2. Some parts set their own: 1.75 for a place's icon in the side bar and in the phone's bar, in the Search input and an Empty state, 2.25 for the check on a chosen option and a sorted column's arrow, 3 inside a Checkbox. It is coloured by its context (`ink-3` at rest in navigation, `ink` when current, or `accent-ink` under a finger, `currentColor` in buttons).
 
 ## Sizes
 
