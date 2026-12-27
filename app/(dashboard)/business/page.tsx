@@ -25,7 +25,7 @@ const readPeriod = cache((period: ReturnType<typeof parsePeriod>) => revenueTool
  * The page asks its feature before it renders — the rail's hiding is presentation, not this gate — then the masthead
  * renders and the title, the period select and the body read the address inside their
  * own boundaries, as Home's do. Each fallback takes the room of what it waits for, and so does `loading.tsx`, so the
- * body starts at one height from the first frame to the last. The eight parts are one boundary. Next always passes the
+ * body starts at one height from the first frame to the last. The six parts are one boundary. Next always passes the
  * address; the default keeps the component callable with none, which a check that renders it bare relies on.
  */
 export default async function RevenuePage({ searchParams }: { searchParams: SearchParams } = { searchParams: Promise.resolve({}) }) {

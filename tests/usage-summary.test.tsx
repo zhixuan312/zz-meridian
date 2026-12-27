@@ -8,7 +8,7 @@ vi.mock('next/headers', () => ({
   headers: async () => new Headers(),
 }));
 
-import { formatCompact, formatDuration, formatPercent } from '@/lib/format';
+import { formatPercent } from '@/lib/format';
 import { contextText } from '@/lib/shared-context';
 // The scope names the project's own timezone, so a project branded to another one still states the same contract.
 import { app } from '@/app.config';
@@ -36,15 +36,9 @@ describe('what Usage says of the period', () => {
     expect(week.current.requests).toBeLessThan(month.current.requests);
   });
 
-  it('says under its title the requests a day, the share answered with an error and the median day\'s p95', async () => {
-    const { data } = await usageTool.read({ period: '30d' });
-    const { current: c } = days(data).totals;
-    expect(data.line).toBe(`${formatCompact(c.requests / 30)} requests a day, ${formatPercent(c.errorRate, 2)} of them errors, and a median day's p95 of ${formatDuration(c.p95)}.`);
-  });
-
   it('draws no part when no request has arrived', () => {
     const none = { requests: 0, errorRate: 0, p95: 0, revenue: 0 };
-    render(<UsageBody period="30d" day={null} head={{ title: null, facts: [] }} record={null} line={null} days={{ series: [], totals: { current: none, previous: null }, running: null }} calendar={{ days: [], running: false, busiest: null }} figures={null} endpoints={[]} responses={[]} unread={[]} updatedAt="2026-10-05T09:00:00.000Z" now="2026-10-05T09:00:00.000Z" />);
+    render(<UsageBody period="30d" day={null} head={{ title: null, facts: [] }} days={{ series: [], totals: { current: none, previous: null }, running: null }} calendar={{ days: [], running: false, busiest: null }} figures={null} endpoints={[]} responses={[]} unread={[]} updatedAt="2026-10-05T09:00:00.000Z" now="2026-10-05T09:00:00.000Z" />);
     expect(screen.getByText('No requests have arrived yet')).toBeTruthy();
     expect(screen.queryAllByRole('heading', { level: 2 })).toEqual([]);
   });

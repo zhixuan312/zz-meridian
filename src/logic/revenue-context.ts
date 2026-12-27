@@ -1,13 +1,13 @@
 /**
  * Revenue's shared context (decision 0011): what the console page and the console's assistant are told about the money
- * and who pays it. The parts' labels and definitions live here, so a tile's info button and the agents read the same
+ * and who pays it. The parts' labels and definitions live here, so a press on a label and the agents read the same
  * words. The figures are worked out on the server (`revenueData` in `src/logic/revenue-parts.ts`); this file only says
  * them, so the page's client builds the same text from the same data.
  */
 import { app, facts as rules } from '@/app.config';
 import type { CustomerRecord, DailyPoint, Plan } from '@/data/sample';
 import { periods, record } from '@/lib/facts';
-import { FORMATTERS, formatCompact, formatCost, formatPercent, plural } from '@/lib/format';
+import { FORMATTERS, formatCost, formatPercent, plural } from '@/lib/format';
 import { formatDate, formatDay } from '@/lib/format-date';
 import { PERIOD_DAYS, PERIOD_LABEL, type Period } from '@/lib/period';
 import { freshnessOf, type Fact, type Insight, type SharedContext } from '@/lib/shared-context';
@@ -15,19 +15,17 @@ import { CUSTOMER_METRICS, allSentMore, kept } from './customers-context';
 import { HISTORY_UNREAD, against, inDays, unreadNote, type PageHead } from './fact-insight';
 import { HOME_METRICS, NO_PREVIOUS, change } from './home-context';
 
-/** The four tiles and the parts' titles, each with what it counts: the info buttons show `hint` and the agents read it. */
+/** The leading card's figure and the three in its foot, each with what it counts, then the parts' titles. A press on a figure's label shows `hint`, and the agents read it. */
 export const REVENUE_METRICS = {
   revenue: { label: 'Revenue', hint: HOME_METRICS.revenue.hint },
   yearAgo: { label: 'Against a year ago', hint: 'The period against the same days 52 weeks before, or the earliest whole window of its length kept.' },
   best: { label: 'Best day yet', hint: 'The complete day kept with the most revenue, and how many of the best days kept fall in the period.' },
   pastDue: { label: 'Past due', hint: CUSTOMER_METRICS.pastDue.hint },
-  byDay: { label: 'Revenue a day by plan' },
-  whoPays: { label: 'Who pays', hint: 'Each plan\'s share of the period\'s revenue.' },
+  whoPays: { label: 'Who pays' },
   byWindow: { label: 'Revenue a period, by plan' },
   wall: { label: 'Every customer, the last 14 days' },
   worth: { label: 'Worth a look' },
-  sold: { label: 'What they buy', hint: 'The period\'s revenue by model.' },
-  regions: { label: 'Where they are', hint: 'Requests by region over the last 30 complete days.' },
+  sold: { label: 'What they buy' },
 } as const;
 
 /** The wall's three orders, Largest first: the one a page opens on. */
@@ -53,18 +51,16 @@ export type RevenueData = {
   period: Period;
   /** The page's title, worked out on the server from every complete day kept and every customer (`revenueHead`). */
   head: PageHead;
-  /** The line under the title: the customers by status, and the plan that brings the most of the period's revenue (`revenueLine`). */
-  line: string | null;
   days: {
     /** The period's complete days, oldest first and ending yesterday, and the day in progress, counted in none of them. */
     series: DailyPoint[];
     running: DailyPoint | null;
-    /** The period's revenue, the same number of days before it (null when none is kept), and the record as its finding. */
+    /** The period's revenue, the same number of days before it (null when none is kept), and its record, which the context states. */
     revenue: { value: number; previous: number | null; finding: string | null };
     /** The period against an earlier whole window; null when history was unread or no such window is kept. */
     yearAgo: { change: number; from: string; to: string; first: boolean } | null;
     /** The best complete day kept, when `record` holds for it, and how many of the best days kept fall in the period. */
-    best: { value: number; date: string; text: string; inPeriod: number; of: number } | null;
+    best: { value: number; date: string; inPeriod: number; of: number } | null;
     /** The period's revenue by plan, in the order of `PLANS`. */
     byPlan: { plan: Plan; revenue: number }[];
   } | null;
@@ -77,18 +73,15 @@ export type RevenueData = {
   customers: {
     /** The customers that have not left, and how many of them are on each plan. */
     count: number;
-    trial: number;
     byPlan: Record<Plan, number>;
     /** How many are past due, and their share of the revenue of the last 30 complete days. */
     pastDue: { count: number; share: number };
-    /** The eight each order picks, and how many of every customer sent more this week than last. */
+    /** The six each order picks, and how many of every customer sent more this week than last. */
     wall: { orders: Record<WallOrder, WallTile[]>; sentMore: number; of: number };
     worth: WorthLine[];
   } | null;
   /** What they buy: the period's revenue by model. */
   sold: { key: string; label: string; value: number }[] | null;
-  /** Where they are: requests by region over the last 30 complete days. */
-  regions: { label: string; value: number }[] | null;
   /** What could not be read, in words: "the usage by model". */
   unread: string[];
   updatedAt: string;
@@ -110,11 +103,11 @@ export function revenueTitle({ days, customers, revenue, previous, all: every, r
 }
 
 /**
- * What Revenue states at its head, worked out on the server, and the period's record, which the Featured metric states
- * as its finding. `history` is every complete day kept, oldest first and ending yesterday, or null when it could not be
- * read: the revenue is of the period's days, against as many before. A record compares the period with each earlier
- * whole window of its length. The "all" is tried on every customer that has not left, then on each plan, the plan
- * that brings the most revenue first.
+ * What Revenue states at its head, worked out on the server, and the period's record, which the context states.
+ * `history` is every complete day kept, oldest first and ending yesterday, or null when it could not be read: the
+ * revenue is of the period's days, against as many before. A record compares the period with each earlier whole window
+ * of its length. The "all" is tried on every customer that has not left, then on each plan, the plan that brings the
+ * most revenue first.
  */
 export function revenueHead({ period, rows, history }: { period: Period; rows: readonly Pick<CustomerRecord, 'plan' | 'status' | 'revenue' | 'trend'>[]; history: readonly DailyPoint[] | null }): PageHead & { record: string | null } {
   if (!history) return { title: null, facts: [], unknown: HISTORY_UNREAD, record: null };
@@ -123,7 +116,7 @@ export function revenueHead({ period, rows, history }: { period: Period; rows: r
   const days = Math.min(PERIOD_DAYS[period] ?? history.length, history.length);
   // Each whole window of revenue, to the cent, oldest first: the latest is the title's figure and the one before it what it is against.
   const windows = periods(history.map((d) => d.revenue), days).map((sum) => Math.round(sum * 100) / 100);
-  // `beside`: the card's figure and its caption both state this period's revenue, so the record line says the record.
+  // `beside`: the card and the context both state this period's revenue as a figure, so the record line says the record.
   const latest = windows.length ? record(windows, { needs: rules.recordNeedsPeriods, what: `${inDays(days)} of revenue`, format: formatCost, beside: true }) : null;
   if (!windows.length || !counted.length) return { title: null, facts: [], record: latest?.text ?? null };
   return {
@@ -131,20 +124,6 @@ export function revenueHead({ period, rows, history }: { period: Period; rows: r
     facts: [],
     record: latest?.text ?? null,
   };
-}
-
-/**
- * The line under Revenue's title: the customers that have not left by how they stand, and the plan that brings the
- * most of the period's revenue with its share. A clause whose figures could not be read is left out; null when none can be.
- */
-export function revenueLine({ customers, byPlan, period }: { customers: { count: number; trial: number; pastDue: number } | null; byPlan: { plan: Plan; revenue: number }[] | null; period: Period }): string | null {
-  const whole = byPlan?.reduce((s, p) => s + p.revenue, 0) ?? 0;
-  const most = whole && byPlan ? byPlan.reduce((m, p) => (p.revenue > m.revenue ? p : m)) : null;
-  const clauses = [
-    customers && `${formatCompact(customers.count)} ${plural(customers.count, 'customer')}, ${customers.trial} on a trial and ${customers.pastDue} past due`,
-    most && `${most.plan} brings ${formatPercent(most.revenue / whole, 1)} of the revenue of ${PERIOD_DAYS[period] ? `the last ${inDays(PERIOD_DAYS[period])}` : 'every day kept'}`,
-  ].filter((c): c is string => Boolean(c));
-  return clauses.length ? `${clauses.join('; ')}.` : null;
 }
 
 /** "08 Oct to 06 Nov 2025", "08 Oct 2025 to 05 Jan 2026": a window, its year said once when both ends share it. */
@@ -206,7 +185,6 @@ export function revenueContext(data: RevenueData, order: WallOrder = 'largest'):
     facts.push({ label: M.wall.label, value: `${c.wall.sentMore} of ${c.wall.of} sent more this week than last; ${shown}: ${c.wall.orders[order].map((t) => `${t.name} ${costCompact(t.revenue)} ${weekWords(t.week)}`).join(', ')}` });
   }
   if (data.sold) facts.push({ label: M.sold.label, value: data.sold.map((m) => `${m.label} ${costCompact(m.value)}`).join(', ') });
-  if (data.regions) facts.push({ label: M.regions.label, value: data.regions.map((r) => `${r.label} ${formatCompact(r.value)}`).join(', '), definition: M.regions.hint });
 
   const insights: Insight[] = data.head.title ? [{ text: data.head.title }] : [];
   if (days?.revenue.finding) insights.push({ text: `Record: ${days.revenue.finding}.` });

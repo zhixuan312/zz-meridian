@@ -60,7 +60,7 @@ function HomeTile({ data }: { data: HomeData }) {
   );
 }
 
-/** The console's Home: its nine parts, opening on the Tile. The embed leads with the revenue card and never loads the Tile. */
+/** The console's Home: its six parts, opening on the Tile. The embed leads with the revenue card and never loads the Tile. */
 export function HomeOverview(data: HomeData & { revisions?: Revisions; canOpenKeys?: boolean }) {
   return <HomeBody {...data} lead={<HomeTile data={data} />} />;
 }

@@ -18,7 +18,7 @@ export function ticketCounts(rows: { state: Ticket['state'] }[]): { open: number
 
 type TicketsState = { q: string; state: string; priority: string };
 
-/** The tiles' labels and what they count: the info buttons show the hints and the facts carry the same labels. */
+/** The tiles' labels and what they count: a press on a tile's label shows the hint and the facts carry the same labels. */
 export const TICKET_METRICS = {
   open: { label: 'Open tickets', hint: 'Tickets nobody has finished or parked. The count is of every ticket, not of the rows the filters show.' },
   waiting: { label: 'Waiting tickets', hint: 'Tickets parked until something outside the team happens.' },

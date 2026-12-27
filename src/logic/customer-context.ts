@@ -129,15 +129,13 @@ export function customerContext(data: CustomerData): SharedContext {
     }] : []),
     { label: 'Region and seats', value: `${c.region}, ${c.seats} ${plural(c.seats, 'seat')}` },
     { label: 'Customer since', value: formatDate(c.joined) },
-    ...(latest ? [{ label: 'Its latest requests in the sampled log', value: latest.length ? `${latest.map((r) => r.id).join(', ')}, newest first: the latest ${latest.length} only, where the log holds more; explore_customer counts them all by status class` : 'none' }] : []),
+    ...(latest ? [{ label: 'Its latest requests in the sampled log', value: latest.length ? `${latest.map((r) => r.id).join(', ')}, newest first: the latest ${latest.length} only, where the log holds more at ${evidence}; explore_customer counts them all by status class` : 'none' }] : []),
   ];
-  // A title that states the week leaves this line to say what a week is; one that does not (a trial) leaves it the change.
+  // A title that states how the week moved says it; under one that does not (a trial), this line does.
   const stated = c.status === 'active' || c.status === 'past due';
   const insights: Insight[] = [
     { text: titleOf(c) },
-    ...(change === null ? [] : [stated
-      ? { text: 'This week is its requests over the last 7 days, and last week the 7 before.', evidence }
-      : { text: `Its requests are ${change >= 0 ? 'up' : 'down'} ${formatPercent(Math.abs(change), 0)} over the last 7 days against the 7 before.`, evidence }]),
+    ...(change === null || stated ? [] : [{ text: `Its requests are ${change >= 0 ? 'up' : 'down'} ${formatPercent(Math.abs(change), 0)} over the last 7 days against the 7 before.`, evidence }]),
   ];
   return {
     view: 'customer',

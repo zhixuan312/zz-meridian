@@ -14,7 +14,7 @@ export const app = {
   name: 'Meridian',
   /** The line a search engine and a link preview show under the name. */
   description: 'Traffic, latency, revenue and health for every endpoint.',
-  /** The environment this product runs as: every page's kicker, and the line under the name in a rail that has one navigation. */
+  /** The environment this product runs as: the line under the name in a rail that has one navigation, the phone's status line where it has no other, and the workspace's name and slug as Settings starts with them. */
   workspace: 'Production',
   /** The accent preset the product ships with; a person can still change it in Settings. */
   accent: 'meridian' as const,
@@ -40,16 +40,16 @@ void (app satisfies AppIdentity);
 
 /**
  * The product's workspaces, in the order the rail's menu lists them. A workspace is where a person looks, not what they
- * may do: access is decided by each page's feature, never by this. Each is `label` (its name), `audience` (a sentence
- * saying who it is for, drawn on its home) and `homeHref` (the entry the menu opens). The rail's menu offers a workspace
- * when the person may open at least one of its destinations and opens `homeHref`, or the first of them they may open
- * when the home is not one — which is the only place a workspace and a grant meet. A project without workspaces deletes
- * this declaration and the `workspace` field of its entries; `zz-meridian adopt` writes it that way.
+ * may do: access is decided by each page's feature, never by this. Each is `label` (its name) and `homeHref` (the entry
+ * the menu opens). The rail's menu offers a workspace when the person may open at least one of its destinations and opens
+ * `homeHref`, or the first of them they may open when the home is not one — which is the only place a workspace and a
+ * grant meet. A project without workspaces deletes this declaration and the `workspace` field of its entries;
+ * `zz-meridian adopt` writes it that way.
  */
 export const workspaces = {
-  main: { label: 'Main', audience: 'For everyone who needs the whole product at a glance: how it is doing, who is in it and how it is set up.', homeHref: '/' },
-  business: { label: 'Business', audience: 'For the people who answer for customers and usage: traffic, who relies on the product and what they ask of it.', homeHref: '/business' },
-  engineering: { label: 'Engineering', audience: 'For the people who run the product: whether it is up, who holds its keys, what is being fixed, tested and released.', homeHref: '/engineering' },
+  main: { label: 'Main', homeHref: '/' },
+  business: { label: 'Business', homeHref: '/business' },
+  engineering: { label: 'Engineering', homeHref: '/engineering' },
 } as const;
 export type WorkspaceId = keyof typeof workspaces;
 void (workspaces satisfies Record<string, Workspace>);

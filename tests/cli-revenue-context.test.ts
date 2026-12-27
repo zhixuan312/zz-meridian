@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { formatCost, formatPercent } from '@/lib/format';
 import { PERIODS, type Period } from '@/lib/period';
 import { contextText } from '@/lib/shared-context';
-import { CUSTOMERS, DAYS, REGIONS, USAGE, demoSeries, demoTotals } from '@/system/fixtures/company';
+import { CUSTOMERS, DAYS, USAGE, demoSeries, demoTotals } from '@/system/fixtures/company';
 import { MODELS } from '@/system/fixtures/sample';
 import { customerFigures } from '@/logic/customers-context';
 import { revenueContext, yearAgoNote } from '@/logic/revenue-context';
@@ -15,7 +15,7 @@ const NOW = '2026-10-03T09:00:00Z';
 /** Revenue's data as its read builds it from the sample, with each read the test leaves out as one that failed. */
 const reads = (period: Period, over: Partial<RevenueReads> = {}): RevenueReads => {
   const { current, running } = demoSeries(period);
-  return { period, days: { series: current, totals: demoTotals(period), running }, history: DAYS, customers: CUSTOMERS, usage: USAGE, models: MODELS, regions: REGIONS, updatedAt: '2026-10-03T08:56:00Z', now: NOW, ...over };
+  return { period, days: { series: current, totals: demoTotals(period), running }, history: DAYS, customers: CUSTOMERS, usage: USAGE, models: MODELS, updatedAt: '2026-10-03T08:56:00Z', now: NOW, ...over };
 };
 const context = (period: Period, over?: Partial<RevenueReads>) => revenueContext(revenueData(reads(period, over)));
 
@@ -27,7 +27,7 @@ describe("Revenue's context", () => {
     expect(context('30d').address).toBe('/business?period=30d');
   });
 
-  it('names its address and the period, and states the four tiles, who pays and the customers', () => {
+  it('names its address and the period, and states the leading card\'s figures, who pays and the customers', () => {
     const c = context('30d');
     expect(c.address).toBe('/business?period=30d');
     const fact = (label: string) => c.facts.find((f) => f.label === label);
@@ -69,8 +69,8 @@ describe("Revenue's context", () => {
   });
 
   it('says a read that failed could not be read, and the rest stands', () => {
-    const c = context('30d', { usage: null, regions: null });
-    expect(c.unknowns[0]).toBe('The usage by model and the regions could not be read, so what they state is missing, not zero.');
+    const c = context('30d', { usage: null });
+    expect(c.unknowns[0]).toBe('The usage by model could not be read, so what it states is missing, not zero.');
     expect(c.facts.map((f) => f.label)).not.toContain('What they buy');
     expect(c.facts.map((f) => f.label)).toContain('Revenue');
   });

@@ -124,7 +124,7 @@ describe('compute cost and gross margin', () => {
 
 describe('a read that fails', () => {
   it('leaves the rest of Home standing and the context saying what could not be read', async () => {
-    fail.names.add('usage');
+    fail.names.add('compute');
     const { context, data } = await as(PERSONAS.owner);
     const text = contextText(context);
     expect(text).toContain(formatCost(data.revenue!.value));

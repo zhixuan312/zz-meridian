@@ -31,11 +31,11 @@ const describeSample = describe.skipIf(!present);
 // Nothing below is reached without the sample: every suite that reads these is skipped, so a value stands in only to
 // keep the module's shape and is never a figure a case reports.
 const absent = undefined as never;
-const DEMO_NOW = sample?.DEMO_NOW ?? absent, DEMO_UPDATED_AT = sample?.DEMO_UPDATED_AT ?? absent, RECORDS = sample?.INCIDENTS ?? absent, MODELS = sample?.MODELS ?? absent, REQUESTS = sample?.REQUESTS ?? absent, SERVICES = sample?.SERVICES ?? absent;
-const COMPUTE = company?.COMPUTE ?? absent, COSTS = company?.COSTS ?? absent, CUSTOMERS = company?.CUSTOMERS ?? absent, ENDPOINTS = company?.ENDPOINTS ?? absent, REGIONS = company?.REGIONS ?? absent, STATUS_MIX = company?.STATUS_MIX ?? absent, USAGE = company?.USAGE ?? absent, WEEKDAY_HOURS = company?.WEEKDAY_HOURS ?? absent, demoSeries = company?.demoSeries ?? absent, demoTotals = company?.demoTotals ?? absent;
+const DEMO_NOW = sample?.DEMO_NOW ?? absent, DEMO_UPDATED_AT = sample?.DEMO_UPDATED_AT ?? absent, RECORDS = sample?.INCIDENTS ?? absent, REQUESTS = sample?.REQUESTS ?? absent, SERVICES = sample?.SERVICES ?? absent;
+const COMPUTE = company?.COMPUTE ?? absent, COSTS = company?.COSTS ?? absent, CUSTOMERS = company?.CUSTOMERS ?? absent, ENDPOINTS = company?.ENDPOINTS ?? absent, REGIONS = company?.REGIONS ?? absent, STATUS_MIX = company?.STATUS_MIX ?? absent, WEEKDAY_HOURS = company?.WEEKDAY_HOURS ?? absent, demoSeries = company?.demoSeries ?? absent, demoTotals = company?.demoTotals ?? absent;
 const MEMBERS = roster?.MEMBERS ?? absent;
 const API_KEYS = records?.API_KEYS ?? absent;
-const RELEASES = engineering?.RELEASES ?? absent, RUNS = engineering?.RUNS ?? absent, TICKETS = engineering?.TICKETS ?? absent;
+const RELEASES = engineering?.RELEASES ?? absent, RUNS = engineering?.RUNS ?? absent;
 const PAST_RECORDS = ops?.PAST_INCIDENTS ?? absent;
 const traceOf = dataSample?.traceOf ?? absent, usageOf = dataSample?.usageOf ?? absent;
 type IncidentRecord = NonNullable<Sample>['INCIDENTS'][number];
@@ -44,13 +44,13 @@ import { Meridian } from '@/components/charts/meridian';
 import type { Incident } from '@/components/patterns/incident-card';
 import { MetricTile } from '@/components/patterns/metric-tile';
 import { median, WEEKDAY_NAMES, weekday } from '@/lib/insight';
-import { formatCompact, formatCost, formatDuration, formatPercent, plural } from '@/lib/format';
+import { formatCompact, formatCost, formatDuration, formatPercent } from '@/lib/format';
 import { formatDate, formatDay } from '@/lib/format-date';
 import { contextText, freshnessOf, type SharedContext } from '@/lib/shared-context';
 import { systemPrompt } from '@/lib/assistant/prompt';
 import type { Period } from '@/lib/period';
 import { HomeOverview } from '@/views/home-overview';
-import { homeContext, homeLine, unwellNames, type HomeData } from '@/logic/home-context';
+import { homeContext, unwellNames, type HomeData } from '@/logic/home-context';
 import { homeData, homeHead, type HomeReads } from '@/logic/home-parts';
 import { customersContext } from '@/logic/customers-context';
 import { SCOPES } from '@/logic/key-scopes';
@@ -97,8 +97,8 @@ const everyIncident = () => [...derivedRecords().INCIDENTS, ...derivedRecords().
 const reads = (period: Period, { costs = true }: { costs?: boolean } = {}): HomeReads => ({
   period, day: null,
   days: { series: demoSeries(period).current, previous: demoSeries(period).previous, totals: demoTotals(period), running: demoSeries(period).running },
-  history: history(), customers: CUSTOMERS, usage: USAGE, models: MODELS, compute: COMPUTE, ...(costs ? { costs: COSTS } : {}),
-  services: SERVICES, incidents: everyIncident(), releases: RELEASES.map((r) => ({ ...r, verification: verificationOf(r, RUNS) })), tickets: TICKETS,
+  history: history(), customers: CUSTOMERS, compute: COMPUTE, ...(costs ? { costs: COSTS } : {}),
+  services: SERVICES, incidents: everyIncident(), releases: RELEASES.map((r) => ({ ...r, verification: verificationOf(r, RUNS) })),
   updatedAt: DEMO_UPDATED_AT.toISOString(), now: DEMO_NOW.toISOString(),
 });
 const home = (period: Period, who?: { costs?: boolean }): HomeData => homeData(reads(period, who));
@@ -149,23 +149,15 @@ describeSample("the Home's shared context", () => {
     const full = home('30d');
     expect(Object.keys(viewer)).not.toContain('computeCost');
     expect(Object.keys(viewer)).not.toContain('grossMargin');
-    // The line states the customers and the requests from the data, and the margin only for a person who may read it.
-    for (const data of [viewer, full]) {
-      expect(data.line).toContain(`${formatCompact(data.customers!.count)} ${plural(data.customers!.count, 'customer')}`);
-      expect(data.line).toContain(`${formatCompact(data.requests!.value)} requests in 30 days`);
-      expect(data.line).toContain(data.services!.unwell!);
-    }
-    const margin = formatPercent(full.grossMargin!.value, 1);
-    expect(viewer.line).not.toContain(margin);
-    expect(full.line).toContain(`a gross margin of ${margin}`);
     expect(contextText(homeContext(viewer))).not.toMatch(/cost|margin/i);
+    expect(contextText(homeContext(full))).toMatch(/Gross margin: [\s\S]*Compute cost: /);
   });
   it('says what could not be read, and states the rest', () => {
-    const data = homeData({ ...reads('30d'), usage: null, costs: null, releases: null });
-    expect([data.sold, data.computeCost, data.grossMargin]).toEqual([null, null, null]);
-    expect(data.unread).toEqual(['the usage by model', 'the compute cost', 'the releases']);
+    const data = homeData({ ...reads('30d'), compute: null, costs: null, releases: null });
+    expect([data.compute, data.computeCost, data.grossMargin]).toEqual([null, null, null]);
+    expect(data.unread).toEqual(['the compute', 'the compute cost', 'the releases']);
     const c = homeContext(data);
-    expect(c.unknowns[0]).toBe('The usage by model, the compute cost and the releases could not be read, so what they state is missing, not zero.');
+    expect(c.unknowns[0]).toBe('The compute, the compute cost and the releases could not be read, so what they state is missing, not zero.');
     expect(contextText(c)).toContain(formatCost(data.revenue!.value));
     expect(data.worth.map((w) => w.href)).not.toContain('/releases?state=ready');
   });
@@ -542,7 +534,7 @@ describeSample('what a context states beside its title', () => {
     const known = homeData(source);
     const missing = homeData({ ...source, days: null });
     expect(missing).toMatchObject({
-      totals: null, revenue: null, tokens: null, requests: null, band: null, compute: null, sold: null, record: null,
+      totals: null, revenue: null, tokens: null, requests: null, band: null, compute: null, record: null,
       head: { title: null },
     });
     expect(missing.head.facts).toEqual(known.head.facts);
@@ -557,7 +549,7 @@ describeSample('what a context states beside its title', () => {
       expect('grossMargin' in missing).toBe(false);
     }
     const context = homeContext(missing);
-    expect(context.facts.filter((fact) => ['Revenue', 'Compute in use', 'Compute cost', 'What we sell'].includes(fact.label))).toEqual([]);
+    expect(context.facts.filter((fact) => ['Revenue', 'Compute in use', 'Compute cost'].includes(fact.label))).toEqual([]);
   });
 
   it('still represents a successfully read empty period as zero, not an unread period', () => {
@@ -583,22 +575,6 @@ describeSample('what a context states beside its title', () => {
     expect(c.title).toBe('Home');
   });
 
-  it('says under the Home\'s title each service that is not operational, then the customers, the requests and their change, and gross margin for who may read it', () => {
-    const service = (name: string, status: 'operational' | 'degraded' | 'outage') => ({ name, status });
-    const month = { days: 30, customers: 320, requests: 1_101_098_030, previous: 1_051_357_951 };
-    // A service that is not operational leads: it is the one thing on the line a person may have to act on, and on a
-    // day the title states a record it is the only place on the page that says it.
-    expect(homeLine({ ...month, margin: 0.6237, services: SERVICES })).toBe(`320 customers, 1.1B requests in 30 days (up 4.7%), and a gross margin of 62.4%. ${unwellNames(SERVICES)}.`);
-    expect(homeLine({ ...month, services: [service('Files', 'outage'), service('Edge gateway', 'degraded'), service('Webhooks', 'degraded'), service('Dashboard', 'operational')] })).toBe('320 customers and 1.1B requests in 30 days (up 4.7%). Files is down, Edge gateway is degraded and Webhooks is degraded.');
-    expect(homeLine({ ...month, services: [service('Files', 'operational')] })).toBe('320 customers, 1.1B requests in 30 days (up 4.7%), and every service is operational.');
-    // None monitored is not the same as all of them well: the clause states the one thing that is true of an empty read.
-    // A product monitoring none says so in the same place a degraded service does: its own sentence, since the reader
-    // has to know that the quiet on the page is an empty read and not a healthy one.
-    expect(homeLine({ ...month, services: [] })).toBe('320 customers and 1.1B requests in 30 days (up 4.7%). No service is monitored yet.');
-    // What could not be read is left out, and no period before leaves the change out.
-    expect(homeLine({ ...month, previous: null, customers: null, margin: null, services: null })).toBe('1.1B requests in 30 days.');
-    expect(homeLine({ days: 0, customers: null, requests: null, previous: null, services: null })).toBeNull();
-  });
 });
 
 describeSample('a title and a fact follow the product\'s configuration', () => {

@@ -86,7 +86,7 @@ function PaletteInView({ access }: { access: Promise<ChromeAccess | null> }) {
 }
 
 /**
- * The phone bar below 1024px: the same workspace the rail shows, in the same place on the address. Each workspace's
+ * The phone bar below 744px: the same workspace the rail shows, in the same place on the address. Each workspace's
  * name in More opens the first page this person may open in it (its home when they may), and a workspace with no page
  * they may open is left out. A workspace still decides nothing about access.
  */

@@ -1,28 +1,26 @@
 /**
- * What Home states, worked out on the server from what its read could read: the title and the facts of a year, the
- * line under the title, and each part's figures, lines and points (`HomeData`). Pure: it is handed rows and returns
- * figures, so the read in `src/logic/tools.ts` and a test build Home the same way, and no row reaches the browser.
+ * What Home states, worked out on the server from what its read could read: the title, the facts of a year, and each
+ * part's figures, lines and points (`HomeData`). Pure: it is handed rows and returns figures, so the read in
+ * `src/logic/tools.ts` and a test build Home the same way, and no row reaches the browser.
  *
  * A read that failed is handed as null: its part is null, `unread` names it, and the rest stands. What compute cost is
  * handed only for a person who may read it; for anyone else it is undefined, and the data has no key for a cost or a
  * margin at all.
  */
-import { facts as rules, workspaces } from '@/app.config';
+import { facts as rules } from '@/app.config';
 import type { Incident } from '@/components/patterns/incident-card';
 import type { ReleaseRow } from '@/data/engineering';
-import type { ComputeRow, CostRow, CustomerRecord, DailyPoint, Model, Ticket, UsageRow } from '@/data/sample';
+import type { ComputeRow, CostRow, CustomerRecord, DailyPoint } from '@/data/sample';
 import { first, periods, record, total, type Fact } from '@/lib/facts';
 import { steady } from '@/logic/service-facts';
 import { changeOf, formatCompact, formatCost, formatDuration, formatPercent, plural } from '@/lib/format';
 import { formatDate, shiftDay } from '@/lib/format-date';
-import { median } from '@/lib/insight';
 import { PERIOD_DAYS, type Period } from '@/lib/period';
 import { totalsOf, type Totals } from '@/lib/totals';
-import { allSentMore, customerFigures, customersAddress, kept, sentMore } from './customers-context';
+import { customerFigures, customersAddress, kept } from './customers-context';
 import { HISTORY_UNREAD, handed, inDays, type PageHead, type ServiceNow } from './fact-insight';
-import { INCIDENTS_OPEN, SERVICES_OPERATIONAL, SOLD_SLOTS, homeLine, homeTitle, unwellNames, type HomeData, type HomeFigure, type HomeWindow, type WorthKnowing } from './home-context';
-import { releaseMoment, releasesAddress, releaseFigures, stageOf } from './releases-context';
-import { ticketCounts } from './tickets-context';
+import { homeTitle, unwellNames, type HomeData, type HomeFigure, type WorthKnowing } from './home-context';
+import { releaseMoment, releasesAddress, stageOf } from './releases-context';
 import { customerAddress } from './customer-context';
 
 /** The most facts "A year, counted" states, and the most lines worth knowing. */
@@ -49,12 +47,6 @@ export function windowsOf<T>(history: readonly DailyPoint[], length: number, of:
   return out;
 }
 
-/** A window as the year's card and revenue a period draw it: its requests, the median day's p95 and its revenue. */
-const homeWindow = (days: DailyPoint[]) => {
-  const { requests, p95, revenue } = totalsOf(days);
-  return { requests, p95, revenue };
-};
-
 /**
  * The year's sentence, or null when fewer than two windows run from the first that starts on or after the first request,
  * or that first window has no requests to compare against: how requests moved to the latest, and their p95 range.
@@ -65,7 +57,7 @@ const homeWindow = (days: DailyPoint[]) => {
  */
 export function yearLine(history: readonly DailyPoint[], length: number): string | null {
   const first = history.find((d) => d.requests > 0)?.date;
-  const windows = windowsOf(history, length, (days) => ({ ...homeWindow(days), whole: first !== undefined && days[0].date >= first }));
+  const windows = windowsOf(history, length, (days) => ({ ...totalsOf(days), whole: first !== undefined && days[0].date >= first }));
   const from = windows.findIndex((w) => w.whole);
   const counted = from < 0 ? [] : windows.slice(from);
   if (counted.length < 2) return null;
@@ -78,15 +70,11 @@ export function yearLine(history: readonly DailyPoint[], length: number): string
   return `${requests}, and p95 stayed between ${Math.round(Math.min(...p95))} and ${Math.round(Math.max(...p95))}ms`;
 }
 
-/**
- * The year's card: its windows, its title, which is the year's sentence (`yearLine`), and the median of the windows'
- * p95, which its latency chart draws as its baseline.
- */
+/** The year's card: the requests of each window, and its title, which is the year's sentence (`yearLine`). */
 export function yearOf(history: readonly DailyPoint[], period: Period): NonNullable<HomeData['year']> {
   const length = PERIOD_DAYS[period] ?? history.length;
-  const windows: HomeWindow[] = windowsOf(history, length, homeWindow);
-  const p95 = windows.map((w) => w.p95);
-  return { title: yearLine(history, length) ?? 'Requests and latency, a period at a time', windows, median: p95.length ? median(p95) : null };
+  const windows = windowsOf(history, length, (days) => ({ requests: totalsOf(days).requests }));
+  return { title: yearLine(history, length) ?? 'Requests and latency, a period at a time', windows };
 }
 
 /**
@@ -134,11 +122,9 @@ export function yearFacts(history: readonly DailyPoint[]): Fact[] {
  * compares the period with each earlier whole window of its length, so 90 days and All, which have fewer windows than
  * a record needs, state the change or the figure alone.
  *
- * The title states a record itself, figure and run together, which is the news the page opens on. So the console's
- * revenue card takes no finding: a second sentence with the same figure and the same ordinal, one screen below the
- * first, is one fact said twice. An embed has no such headline — its frame names the view and its period and nothing
- * else — and there the card is the only place the record can stand, which is why the line is returned and not dropped.
- * Revenue states its record on the card instead, because its title only alludes to it.
+ * The title states a record itself, figure and run together, and the context leads with it. The record is returned as a
+ * line of its own too, for the part a surface opens on: the console's Tile states it as its sentence, and an embed's
+ * revenue card as its finding.
  */
 export function homeHead({ period, totals, history, services }: { period: Period; totals: HomeData['totals']; history: readonly DailyPoint[] | null; services: readonly ServiceNow[] | null }): PageHead & { record: string | null } {
   if (!history) return { title: null, facts: [], unknown: HISTORY_UNREAD, record: null };
@@ -162,25 +148,22 @@ export type HomeReads = {
   days: { series: DailyPoint[]; previous: DailyPoint[]; totals: { current: Totals; previous: Totals | null }; running: DailyPoint | null } | null;
   history: DailyPoint[] | null;
   customers: CustomerRecord[] | null;
-  usage: UsageRow[] | null;
-  models: Model[] | null;
   compute: ComputeRow[] | null;
   costs?: CostRow[] | null;
   services: ServiceNow[] | null;
   /** Every incident, newest first. */
   incidents: Incident[] | null;
   releases: ReleaseRow[] | null;
-  tickets: Pick<Ticket, 'state'>[] | null;
   updatedAt: string;
   now: string;
 };
 
-/** A figure over the period's dates and over the dates before them: the sum of `value` of the rows whose date is in each, and one point a period day. */
-function overDays<R extends { date: string }>(rows: readonly R[], dates: readonly string[], before: readonly string[], value: (rows: R[]) => number): { now: number; before: number | null; points: number[] } {
+/** A figure over the period's dates and over the dates before them: the sum of `value` of the rows whose date is in each. */
+function overDays<R extends { date: string }>(rows: readonly R[], dates: readonly string[], before: readonly string[], value: (rows: R[]) => number): HomeFigure {
   const byDate = new Map<string, R[]>();
   for (const r of rows) byDate.set(r.date, [...(byDate.get(r.date) ?? []), r]);
   const of = (ds: readonly string[]) => ds.flatMap((d) => byDate.get(d) ?? []);
-  return { now: value(of(dates)), before: before.length ? value(of(before)) : null, points: dates.map((d) => value(byDate.get(d) ?? [])) };
+  return { value: value(of(dates)), previous: before.length ? value(of(before)) : null };
 }
 
 /** GPU-hours used over GPU-hours provisioned; zero when nothing was provisioned. */
@@ -240,42 +223,20 @@ export function homeData(r: HomeReads): HomeData {
   const days = read(r.days, 'the days');
 
   const counted = read(r.customers, 'the customers') ? kept(r.customers) : null;
-  const every = counted ? allSentMore(counted) : null;
   const customers = counted && {
     count: counted.length,
     active: counted.filter((x) => x.status === 'active').length,
     trial: counted.filter((x) => x.status === 'trial').length,
     pastDue: counted.filter((x) => x.status === 'past due').length,
-    finding: every?.text ?? null,
   };
-
-  let sold: HomeData['sold'] = null;
-  // Its rows and its labels: either read failing leaves the part unread, and each that failed is named.
-  const usage = read(r.usage, 'the usage by model') ? r.usage : null;
-  if (read(r.models, 'the models') && usage && days) {
-    const inPeriod = new Set(dates);
-    const of = (model: string) => cents(sum(usage.filter((u) => u.model === model && inPeriod.has(u.date)).map((u) => u.revenue)));
-    // The largest first, the order a Composition bar takes its slots in; past its slots, the rest are one part.
-    const byModel = r.models.map((m) => ({ key: m.id, label: m.label, value: of(m.id) })).sort((a, b) => b.value - a.value);
-    const rest = byModel.slice(SOLD_SLOTS);
-    const parts = rest.length ? [...byModel.slice(0, SOLD_SLOTS), { key: 'other', label: 'Other', value: cents(sum(rest.map((m) => m.value))) }] : byModel;
-    const whole = sum(parts.map((m) => m.value));
-    sold = parts.map((m) => ({ ...m, share: whole ? m.value / whole : 0 }));
-  }
 
   let compute: HomeData['compute'] = null;
   const inPeriod = new Set(dates);
   const computeRows = (r.compute ?? []).filter((x) => inPeriod.has(x.date));
   // A period with days but no compute row is no figure, not 0% of nothing; an empty period is a successfully read zero.
   if (read(r.compute, 'the compute') && days && (computeRows.length || dates.length === 0)) {
-    const held = overDays(r.compute, dates, before, inUse);
-    const rows = computeRows;
-    const regions = [...new Set(rows.map((x) => x.region))].map((region) => ({ region, value: inUse(rows.filter((x) => x.region === region)) }));
-    compute = {
-      value: held.now, previous: held.before, points: held.points,
-      used: Math.round(sum(rows.map((x) => x.used))), provisioned: sum(rows.map((x) => x.gpus * 24)),
-      fullest: regions.length ? regions.reduce((m, x) => (x.value > m.value ? x : m)) : null,
-    };
+    const regions = [...new Set(computeRows.map((x) => x.region))].map((region) => ({ region, value: inUse(computeRows.filter((x) => x.region === region)) }));
+    compute = { ...overDays(r.compute, dates, before, inUse), fullest: regions.length ? regions.reduce((m, x) => (x.value > m.value ? x : m)) : null };
   }
 
   // What compute cost, and gross margin with it, only for a person who may read it: for anyone else neither key exists.
@@ -283,10 +244,9 @@ export function homeData(r: HomeReads): HomeData {
   if (r.costs !== undefined) {
     if (read(r.costs, 'the compute cost') && days) {
       const cost = overDays(r.costs, dates, before, (rows) => cents(sum(rows.map((x) => x.compute))));
-      const computeCost: HomeFigure = { value: cost.now, previous: cost.before, points: cost.points };
       const margin = (revenue: number, cost: number) => (revenue ? (revenue - cost) / revenue : 0);
-      money.computeCost = computeCost;
-      money.grossMargin = c?.revenue ? { value: margin(c.revenue, cost.now), previous: p && cost.before !== null ? margin(p.revenue, cost.before) : null, points: series.map((d, i) => margin(d.revenue, cost.points[i])) } : null;
+      money.computeCost = cost;
+      money.grossMargin = c?.revenue ? { value: margin(c.revenue, cost.value), previous: p && cost.previous !== null ? margin(p.revenue, cost.previous) : null } : null;
     } else {
       money.computeCost = null;
       money.grossMargin = null;
@@ -296,8 +256,6 @@ export function homeData(r: HomeReads): HomeData {
   const services = read(r.services, 'the services') ? { operational: r.services.filter((s) => s.status === 'operational').length, of: r.services.length, unwell: unwellNames(r.services) } : null;
   const incidents = read(r.incidents, 'the incidents') ? r.incidents : null;
   const releases = read(r.releases, 'the releases') ? r.releases : null;
-  const tickets = read(r.tickets, 'the tickets') ? r.tickets : null;
-  const dash = (n: number | null | undefined) => (n === null || n === undefined ? '—' : String(n));
   const best = series.length ? series.reduce((m, d) => (d.revenue > m.revenue ? d : m)) : null;
   const band = days ? steady(series, rules.band) : null;
 
@@ -308,7 +266,6 @@ export function homeData(r: HomeReads): HomeData {
     totals,
     running: r.days?.running ?? null,
     head: { title: head.title, facts: head.facts, ...(head.unknown ? { unknown: head.unknown } : {}) },
-    line: homeLine({ days: series.length, customers: customers?.count ?? null, requests: c?.requests ?? null, previous: p?.requests ?? null, ...(r.costs !== undefined ? { margin: money.grossMargin?.value ?? null } : {}), services: r.services }),
     revenue: c ? { value: c.revenue, previous: p?.revenue ?? null, points: series.map((d) => d.revenue), average: series.length ? cents(c.revenue / series.length) : 0, best: best && { date: best.date, value: best.revenue }, running: r.days?.running?.revenue ?? null } : null,
     customers,
     tokens: c ? { value: sum(series.map((d) => d.tokens)), requests: c.requests } : null,
@@ -317,28 +274,7 @@ export function homeData(r: HomeReads): HomeData {
     compute,
     ...money,
     year: r.history ? yearOf(r.history, r.period) : null,
-    sold,
     services,
-    business: {
-      lines: [
-        { label: 'Revenue', value: c ? formatCost(c.revenue) : '—' },
-        { label: 'Customers', value: dash(customers?.count) },
-        { label: 'On a trial', value: dash(customers?.trial) },
-        { label: 'Past due', value: dash(customers?.pastDue) },
-      ],
-      fact: counted?.length ? every?.text ?? `${counted.filter((x) => sentMore(x.trend)).length} of ${counted.length} customers sent more requests this week than last` : null,
-      href: workspaces.business.homeHref,
-    },
-    engineering: {
-      lines: [
-        { label: SERVICES_OPERATIONAL, value: services ? `${services.operational} of ${services.of}` : '—' },
-        { label: INCIDENTS_OPEN, value: dash(incidents?.filter((i) => i.state !== 'resolved').length) },
-        { label: 'Releases in testing', value: dash(releases && releaseFigures(releases).testing) },
-        { label: 'Tickets open', value: dash(tickets && ticketCounts(tickets).open) },
-      ],
-      fact: r.history ? steady(r.history, rules.band)?.text ?? null : null,
-      href: workspaces.engineering.homeHref,
-    },
     worth: worthKnowing({ incidents, customers: r.customers, releases, now: r.now }),
     unread,
     updatedAt: r.updatedAt,

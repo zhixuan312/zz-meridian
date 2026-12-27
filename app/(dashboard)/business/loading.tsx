@@ -27,7 +27,7 @@ export function RevenueSkeleton() {
 
 /**
  * Revenue on its way: the masthead as the page will have it (its kicker, the room of its sentence, the
- * freshness and where the period control and Export stand), then the first screen's parts.
+ * freshness and where the period control stands), then the first screen's parts.
  */
 export default function RevenueLoading() {
   return (

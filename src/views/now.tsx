@@ -30,9 +30,9 @@ import { Unread } from './unread';
 const PRIORITY = { high: 'High', normal: 'Normal', low: 'Low' } as const;
 
 /**
- * The page's protagonist, its one Featured metric: the days inside the band over every complete day kept, the steady
- * fact as its finding (the line the context carries), and each of the strip's days' p95 a day. Its mark is a wrapper
- * whose display is `contents`, so the stack's layout is unchanged.
+ * The page's protagonist, its one Featured metric: the days inside the band over every complete day kept, the days
+ * outside it named in its caption, and each of the strip's days' p95 a day. Its mark is a wrapper whose display is
+ * `contents`, so the stack's layout is unchanged.
  *
  * The card is named for the band, so the chart draws it: the region under the ceiling, and a dot on each day the band
  * left out. The dots come from the strip's own states, which are the same membership the figure above counts — the day
@@ -110,13 +110,12 @@ function Services({ data, end }: { data: NowData; end: Date }) {
 
 /**
  * The open incident, its updates timed from its start, its owner and its ticket; several are one list, the most
- * severe first; with none the part stays and says when the last one was resolved and how long it lasted. The card is
- * a card of its own, so the part's title stands above it.
+ * severe first; with none the part stays and says when the last one was resolved and how long it lasted. The title is
+ * the card's own, so the part starts and ends on the lines of the card beside it.
  */
 function Incidents({ incidents, end }: { incidents: NonNullable<NowData['incidents']>; end: Date }) {
   const { open, latest } = incidents;
   return (
-    // v5: the title is the card's own, so the part starts and ends on the band's lines as the card beside it does.
     <Card>
       <CardHeader title={open.length > 1 ? P.incidents : P.incident} />
       {open.length ? (
@@ -273,7 +272,7 @@ const ENDPOINT_COLUMNS: Column<Endpoint>[] = [
   { key: 'errors', header: 'Error rate', numeric: true, mobile: 'fact', cell: (e) => formatPercent(e.errorRate, 2), mobileCell: (e) => `${formatPercent(e.errorRate, 2)} errors` },
 ];
 
-/** Slowest endpoints: every endpoint by p95, the slowest first, over the 30 days the endpoints cover. */
+/** Slowest endpoints: the six slowest by p95, the slowest first, over the 30 days the endpoints cover. */
 function Endpoints({ endpoints }: { endpoints: NonNullable<NowData['endpoints']> }) {
   return (
     <DataTable
@@ -281,7 +280,7 @@ function Endpoints({ endpoints }: { endpoints: NonNullable<NowData['endpoints']>
       description="Each endpoint by p95 over the last 30 days, the slowest first"
       caption="Each endpoint by p95, the slowest first"
       noun="endpoints"
-      // v5: the slowest six, as tall as the changes beside them, so the band closes level.
+      // The slowest six, as tall as the changes beside them, so the band closes level.
       rows={endpoints.slice(0, 6)}
       columns={ENDPOINT_COLUMNS}
       rowKey={(e) => `${e.method} ${e.route}`}
@@ -307,10 +306,10 @@ function Changes({ events, end }: { events: NonNullable<NowData['activity']>; en
 }
 
 /**
- * Now's body: thirteen parts, in order, the head being the page frame's and the Featured metric leading the rest. Each part draws what the read handed it and
- * works nothing out; a part whose read failed says so in its own place, and the rest stands. With nothing arrived yet
- * one card says so and no part is drawn. The changes are kept live: a change the product records redraws the page.
- * The embed's fullscreen view draws it too.
+ * Now's body: nine parts, in order, the head being the page frame's and the Featured metric leading the rest. Each part
+ * draws what the read handed it and works nothing out; a part whose read failed says so in its own place, and the rest
+ * stands. With nothing arrived yet one card says so and no part is drawn. The changes are kept live: a change the
+ * product records redraws the page. The embed's fullscreen view draws it too.
  */
 export function NowBody(data: NowData & { revisions?: Revisions }) {
   useLive(['services', 'incidents', 'releases', 'tests', 'days', 'usage', 'models', 'compute', 'endpoints', 'tickets', 'activity'], data.revisions);
@@ -344,7 +343,6 @@ export function NowBody(data: NowData & { revisions?: Revisions }) {
         {work ? <Work work={work} /> : <Unread title={P.work} what="the tickets" />}
         {shipping ? <Shipping shipping={shipping} /> : <Unread title={P.shipping} what="the releases" />}
       </Row>
-      {/* v2's subtraction, kept: the second band card, the month's four tiles and the runs a day leave this page. */}
       <Row split="2/3">
         {endpoints ? <Endpoints endpoints={endpoints} /> : <Unread title={P.endpoints} what="the endpoints" />}
         {activity ? <Changes events={activity} end={end} /> : <Unread title={P.changes} what="the changes" />}

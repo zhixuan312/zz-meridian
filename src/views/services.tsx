@@ -26,9 +26,9 @@ const PARTS = { services: 'Each service, 90 days', incidents: 'Incidents' } as c
 const FLOOR = 0.7;
 
 /**
- * The page's protagonist, its one Featured metric: the uptime the title states, written as the title writes it, the
- * longest run as its finding, and the share of the services operational on each day of their strips, the last the day
- * in progress, drawn running. Its mark is a wrapper whose display is `contents`, so the stack's layout is unchanged.
+ * The page's protagonist, its one Featured metric: the uptime the title states, written as the title writes it, and the
+ * share of the services operational on each day of their strips, the last the day in progress, drawn running. Its mark
+ * is a wrapper whose display is `contents`, so the stack's layout is unchanged.
  */
 function Uptime({ services, end }: { services: ServicesData['services']; end: Date }) {
   const share = operationalShare(services);
@@ -56,15 +56,12 @@ function Uptime({ services, end }: { services: ServicesData['services']; end: Da
 }
 
 /**
- * Incidents: one list, the open ones first, newest first, each in the Incident card's card form with its owner, its
- * ticket and how long it has lasted so far; then the resolved ones, newest first, in its row form, each with how long
- * it lasted. The open cards are cards of their own, as on Now, so the part's title stands above them and the resolved
- * rows share one card under them.
+ * Incidents: one card with its title inside. The open ones come first, newest first, each with its owner, its ticket and
+ * how long it has lasted so far; then the resolved ones, newest first, as rows, each with how long it lasted.
  */
 function Incidents({ incidents, end }: { incidents: NonNullable<ServicesData['incidents']>; end: Date }) {
   const { open, resolved } = incidents;
   return (
-    // v5: one card with its title inside: the open incidents, then the resolved ones as rows under a hairline.
     <section aria-label={PARTS.incidents}>
       <Card className="overflow-hidden">
         <CardHeader title={PARTS.incidents} description="The open ones first, then the resolved, newest first" />
@@ -113,7 +110,7 @@ export function ServicesBody(data: ServicesBodyData) {
     <Stack>
       <ShareContext context={servicesContext(data)} />
       <Uptime services={services} end={end} />
-      {/* v5: the services, then the incidents, each the page's width: beside each other the shorter stood half empty. */}
+      {/* The services, then the incidents, each the page's width: beside each other the shorter stood half empty. */}
       <Card className="overflow-hidden">
         <CardHeader title={PARTS.services} description="The worst first, then in the order the team reads its stack: the state now, p95, every day's mark and how long each has run" divided />
         <StatusList services={worstFirst} end={end} run noun={SERVICE_NOUN} />

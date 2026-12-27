@@ -22,7 +22,7 @@ const readNow = cache(() => nowTool.read({}));
  * The page asks its feature before it renders — the rail's hiding is presentation, not this gate — then the masthead
  * renders and the title and the body read inside their own boundaries, as Home's and Usage's do.
  * Each fallback takes the room of what it waits for, and so does `loading.tsx`, so the body starts at one height from
- * the first frame to the last. The thirteen parts are one boundary: a part with a boundary of its own would be written
+ * the first frame to the last. The nine parts are one boundary: a part with a boundary of its own would be written
  * after the others.
  */
 export default async function NowPage() {
@@ -46,7 +46,7 @@ export default async function NowPage() {
 async function Title() {
   const { data } = await readNow();
   const title = data.head.title;
-  // v4, under a pointer: a title that reports a service that is not operational carries the state's dot and leads to the services.
+  // A title that reports a service that is not operational carries the state's dot and leads to the services.
   if (!title || !/degraded|down|outage|unavailable/i.test(title)) return title;
   return <HeadStatus href="/services">{title}</HeadStatus>;
 }

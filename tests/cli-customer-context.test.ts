@@ -55,9 +55,9 @@ describe("One customer's context", () => {
     expect(titleOf(largest)).toMatch(new RegExp(`^${largest.name} paid \\$[\\d,.]+ in 30 days and sent [\\d.]+% (more|less) this week than last$`));
   });
 
-  it('says what a week is where the title states how it moved, how it moved where the title does not, and nothing when there is no trend', () => {
+  it('says how the week moved where the title does not, and nothing where the title says it or there is no trend', () => {
     const [largest] = CUSTOMERS;
-    expect(customerContext({ customer: largest, ...at }).insights[1]).toEqual({ text: 'This week is its requests over the last 7 days, and last week the 7 before.', evidence: `/requests?q=${encodeURIComponent(largest.name)}` });
+    expect(customerContext({ customer: largest, ...at }).insights).toHaveLength(1);
     const trial = CUSTOMERS.find((c) => c.status === 'trial')!;
     expect(customerContext({ customer: trial, ...at }).insights[1].text).toMatch(/^Its requests are (up|down) \d+% over the last 7 days against the 7 before\.$/);
     expect(customerContext({ customer: { ...largest, trend: [] }, ...at }).insights).toEqual([{ text: `${largest.name} paid ${formatCost(largest.revenue)} in 30 days` }]);

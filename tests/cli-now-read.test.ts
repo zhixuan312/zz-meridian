@@ -54,17 +54,14 @@ describe("Now's context states engineering as it is", () => {
     }
   });
 
-  it('the open incident with its owner and its ticket, and the days inside the band with the four facts about them', async () => {
+  it('the open incident with its owner and its ticket, and the days inside the band with those outside it by date', async () => {
     const { context, data } = await as(PERSONAS.owner);
     const text = contextText(context);
     const incident = INCIDENTS.find((i) => i.state !== 'resolved')!;
     const ticket = TICKETS.find((t) => t.id === incident.ticketId)!;
     for (const s of [incident.service, incident.owner!, ticket.title]) expect(text, s).toContain(s);
     expect(text).toContain(`${data.band!.inside} of ${data.band!.of} days`);
-    // The four facts of the band: the days outside it by date, in the steady line that heads the page, then the year,
-    // p95 on the busiest day yet, and the share answered without an error.
     expect(text).toContain(data.head.facts[0]!.text);
-    for (const fact of data.band!.facts.filter((f) => f.about !== 'outside')) expect(text, fact.text).toContain(fact.text);
   });
 
   it("each model's requests and p95 of the median day over the last 30 complete days", async () => {
@@ -112,15 +109,6 @@ describe("Now's context states engineering as it is", () => {
     const slowest = [...data.endpoints!].sort((a, b) => b.p95 - a.p95)[0]!;
     const fact = context.facts.find((f) => /slowest endpoints/i.test(f.label))!;
     expect(fact.value).toContain(`${slowest.method} ${slowest.route} ${formatDuration(slowest.p95)}`);
-  });
-
-  it('the last 30 complete days: releases out, tickets closed with how long each took, runs passed of all, incidents resolved', async () => {
-    const { data } = await as(PERSONAS.owner);
-    const text = await said();
-    for (const tile of [data.month.releases, data.month.tickets, data.month.runs, data.month.incidents]) {
-      if (!tile) continue;
-      expect(text, tile.label).toContain(`${tile.label} ${tile.value}${tile.of !== undefined ? ` of ${tile.of}` : ''}, ${tile.line}`);
-    }
   });
 
   it('what changed, newest first', async () => {

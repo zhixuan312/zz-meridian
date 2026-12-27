@@ -35,14 +35,12 @@ const costCompact = FORMATTERS['cost-compact'];
 
 /**
  * The revenue card, the page's one Featured metric: the period's revenue, its change, a day's average and the best day,
- * and revenue a day with the day in progress drawn running. The day in progress is the
- * Meridian's last date, so pointing at it reads it, and its pill says "so far". It is the page's protagonist, marked on
- * a wrapper that is itself the row's first grid item, its card stretched to fill it: a wrapper whose display is
- * `contents` draws no box, so the row's two columns would land on nothing.
+ * and revenue a day with the day in progress drawn running. The day in progress is the Meridian's last date, so
+ * pointing at it reads it, and its pill says "so far". It is an embed's protagonist, marked on the wrapper its card is
+ * stretched to fill.
  *
- * It carries a finding only where the surface around it has no headline of its own to state the period's record: the
- * console's page title says it, figure and run together, and the card would state it again one screen below. An embed
- * is framed by the view's name and period alone, so there the card carries it. `finding` is that line.
+ * It carries the period's record as its finding: an embed is framed by the view's name and period alone, so the card is
+ * the one place there that can say it, as the Tile says it on the console. `finding` is that line.
  */
 export function RevenueCard({ data, dates, finding, inline }: { data: HomeData; dates: string[]; finding?: string | null; /** In an agent's card: the chart keeps a short, fixed height, so the card and the figures under it fit what a card may take. */ inline?: boolean }) {
   const r = data.revenue;
@@ -114,10 +112,6 @@ function marginTile(data: HomeData): ReactNode[] {
 }
 
 /**
- * Running it: the services, the days inside the band, compute in use, and compute cost for a person who may read it.
- * The services' figure is a count of a count, so it is a word, and its line counts by state those that are not operational.
- */
-/**
  * How many services are down and how many degraded, from the line that names them. The page's head already names each
  * one, as its one line, so this card counts them by state and says no name a second time.
  */
@@ -128,6 +122,10 @@ function stateCount(unwell: string | null): string {
   return [down ? `${down} down` : null, degraded ? `${degraded} degraded` : null].filter(Boolean).join(' · ') || unwell;
 }
 
+/**
+ * Running it: the services, the days inside the band, compute in use, and compute cost for a person who may read it.
+ * The services' figure is a count of a count, so it is a word, and its line counts by state those that are not operational.
+ */
 function operatingTiles(data: HomeData): ReactNode[] {
   const { band, compute, services } = data;
   const C = COMPANY_METRICS;
@@ -154,9 +152,7 @@ function operatingTiles(data: HomeData): ReactNode[] {
 
 /**
  * A share's change against the period before, in points, said as every tile says its change: "up 0.3 points vs
- * previous period". It is a tile's one line, so it is held to what a phone's tile beside its Sparkline has room for
- * (about 200px of the line at 390px, in Geist at 12px): a move of two digits, "down 12.3 points vs previous period",
- * is 194px, where the context's "vs the previous 30 days" cut the line at 205px.
+ * previous period". It is a figure's one line, so it says "previous period" where the context names its days.
  */
 function points(now: number, before: number | null): string {
   if (before === null) return 'No earlier period to compare';
@@ -170,10 +166,7 @@ const windowWords = (data: HomeData) => {
   return n ? `${n} days a column, counted back from yesterday, the latest highlighted` : 'Every complete day kept, as one column';
 };
 
-/**
- * The year: requests a window, the latest highlighted, and the median day's p95 a window with the windows' median as
- * its baseline. Two charts on one cursor, the windows' own, each from zero, under the sentence that states them.
- */
+/** The year: requests a window, the latest highlighted, on a cursor of the windows' own, under the sentence that states them. */
 function YearCard({ data, keys }: { data: HomeData; keys: string[] }) {
   const year = data.year;
   if (!year) return <Unread title="Requests and latency, a period at a time" what="the history" />;
@@ -239,7 +232,7 @@ export const isEmpty = (data: HomeData) => data.revenue !== null && data.series.
 export const meridianDates = (data: HomeData) => [...data.series.map((d) => d.date), ...(data.running ? [data.running.date] : [])];
 
 /**
- * The Home's nine parts, in order: the console page and the MCP view in fullscreen. The head is the page frame's. Each
+ * The Home's six parts, in order: the console page and the MCP view in fullscreen. The head is the page frame's. Each
  * part draws what the read handed it and works nothing out; a part whose read failed says so in its own place.
  *
  * `lead` is the part it opens on, and the surface's to choose. The product's overview opens on the Tile, the one part on
@@ -248,7 +241,7 @@ export const meridianDates = (data: HomeData) => [...data.series.map((d) => d.da
  */
 export function HomeBody({ lead, ...data }: HomeData & { lead: ReactNode; revisions?: Revisions; canOpenKeys?: boolean }) {
   // Exactly the feature's needs (FEATURES.home): /api/live refuses a name the caller may not read, so `costs` is left out.
-  useLive(['days', 'usage', 'models', 'compute', 'incidents', 'customers', 'services', 'tickets', 'tests', 'releases'], data.revisions);
+  useLive(['days', 'compute', 'incidents', 'customers', 'services', 'tests', 'releases'], data.revisions);
   // No complete day kept: one card says nothing has arrived, and no figure is drawn as if it had.
   if (isEmpty(data)) {
     // The day in progress is in no series, but it can still hold traffic: "nothing has arrived" was false while today did.
@@ -275,9 +268,9 @@ export function HomeBody({ lead, ...data }: HomeData & { lead: ReactNode; revisi
     <Meridian dates={dates} day={data.day}>
       <ShareHome data={data} />
       <Stack>
-        {/* Then three parts of four rows each, on the page's three columns: the company's figures, the running of it, and
-            what is worth knowing. Then the year. What we sell and revenue a period are Revenue's, and are read there. */}
         {lead}
+        {/* Three cards of rows on the page's three columns: the company's figures, the running of it, and what is worth
+            knowing. Then the year. */}
         <Row split="thirds">
           <FigureRows title={`The company, ${PERIOD_LABEL[data.period].toLowerCase()}`}>{[...companyTiles(data), ...marginTile(data)]}</FigureRows>
           <FigureRows title="Running it">{operatingTiles(data)}</FigureRows>

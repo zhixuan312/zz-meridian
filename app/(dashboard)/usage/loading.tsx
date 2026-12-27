@@ -23,7 +23,7 @@ export function UsageSkeleton() {
 
 /**
  * Usage on its way: the masthead as the page will have it (its kicker, the room of its sentence, the
- * freshness and where the period control and Export stand), then the parts' shapes.
+ * freshness and where the period control stands), then the parts' shapes.
  */
 export default function UsageLoading() {
   return (

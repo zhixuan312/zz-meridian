@@ -22,7 +22,7 @@ export function stageOf(r: ReleaseRow): Stage {
   return r.verification.unresolved.length > 0 ? 'testing' : 'ready';
 }
 
-/** The tiles' labels and what they count: the info buttons show the hints and the facts carry the same labels. */
+/** The tiles' labels and what they count: a press on a tile's label shows the hint and the facts carry the same labels. */
 export const RELEASE_METRICS = {
   live: { label: 'Live versions', hint: 'The version released last for each service and environment. A release that has not gone out is never live.' },
   ready: { label: 'Ready to release', hint: 'Releases whose every required verification has passed and that have not gone out.' },

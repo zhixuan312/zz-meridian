@@ -1,6 +1,6 @@
 /**
- * What Usage states, worked out on the server from what its read could read: the title and the facts of the period,
- * the line under the title, and each part's figures and points (`UsageData`). Pure: it is handed rows and returns
+ * What Usage states, worked out on the server from what its read could read: the title, the facts of the
+ * period, and each part's figures and points (`UsageData`). Pure: it is handed rows and returns
  * figures, so the read in `src/logic/tools.ts` and a test build Usage the same way, and the history reaches the
  * browser only as the calendar's values.
  *
@@ -18,7 +18,7 @@ import { PERIOD_DAYS, type Period } from '@/lib/period';
 import type { Totals } from '@/lib/totals';
 import { HISTORY_UNREAD, handed, inDays, type PageHead } from './fact-insight';
 import { weekdayAverages } from './home-parts';
-import { usageLine, usageTitle, type UsageData } from './usage-context';
+import { usageTitle, type UsageData } from './usage-context';
 
 const count = (n: number) => n.toLocaleString('en-US');
 
@@ -47,14 +47,10 @@ function periodFacts(history: readonly DailyPoint[], days: number): Fact[] {
 /** The days a period covers of every day kept: its length, or every day kept where fewer are, as with All. */
 const coveredBy = (period: Period, history: readonly DailyPoint[]) => Math.min(PERIOD_DAYS[period] ?? history.length, history.length);
 
-/**
- * The period's record for requests: the latest whole period against every earlier one of its length, or null. The
- * title says it in its words, and the Featured metric states its line as its finding.
- */
+/** The period's record for requests: the latest whole period against every earlier one of its length, or null. The title says it in its words. */
 function periodRecord(period: Period, history: readonly DailyPoint[]) {
   const days = coveredBy(period, history);
-  // `beside`: the card's figure and its caption both state this period's requests, so the record line says the record.
-  return record(periods(history.map((d) => d.requests), days), { needs: rules.recordNeedsPeriods, what: `${inDays(days)} of requests`, format: formatCompact, beside: true });
+  return record(periods(history.map((d) => d.requests), days), { needs: rules.recordNeedsPeriods, what: `${inDays(days)} of requests`, format: formatCompact });
 }
 
 /**
@@ -107,9 +103,6 @@ export function usageData(r: UsageReads): UsageData {
     period: r.period,
     day: r.day,
     head,
-    // As the title: a record of the period's own days, so only when both were read.
-    record: days && history?.length ? periodRecord(r.period, history)?.text ?? null : null,
-    line: days ? usageLine({ days: days.series.length, totals: days.totals.current }) : null,
     days,
     calendar: history && {
       days: [...history.map((d) => ({ date: d.date, value: d.requests })), ...(running ? [{ date: running.date, value: running.requests }] : [])],

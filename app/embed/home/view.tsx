@@ -10,9 +10,10 @@ import type { HomeData } from '@/logic/home-context';
 import { PERIOD_LABEL } from '@/lib/period';
 
 /**
- * Inline: the revenue card and the three tiles beside it. Fullscreen: the console's Home, its nine parts. Both share the
- * same context. Both state the period's record on the revenue card: the frame above them names the view and its period,
- * where the console's page names the record itself, so this is the one surface left that can say it.
+ * Inline: the revenue card and the three tiles under it. Fullscreen: the console's Home, its six parts, opening on the
+ * revenue card where the console opens on the Tile. Both share the same context. Both state the
+ * period's record on the revenue card: the frame above them names the view and its period, and the Tile, which says the
+ * record on the console, is not drawn here.
  */
 export function EmbedHome(p: HomeData) {
   const s = useSurface();

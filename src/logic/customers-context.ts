@@ -11,7 +11,7 @@ import { compareValues } from '@/lib/sort';
 
 type CustomersState = { q: string; plan: string; status: string; sort: string; dir: string; page: string };
 
-/** The tiles' definitions: the info buttons show them and the agents read them. */
+/** The tiles' definitions: a press on a tile's label shows them and the agents read them. */
 export const CUSTOMER_METRICS = {
   customers: { label: 'Customers', hint: 'Customers that have not left.' },
   revenue: { label: 'Revenue, last 30 days', hint: 'What every customer was billed for metered usage, before credits.' },

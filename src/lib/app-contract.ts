@@ -33,7 +33,7 @@ export type AppIdentity = {
 };
 
 /** A workspace, as the rail's menu and its home read it. */
-export type Workspace = { label: string; audience: string; homeHref: string };
+export type Workspace = { label: string; homeHref: string };
 
 /**
  * `needs` is the feature's own need from `src/data/features.ts`, by reference: the rail asks it of the person. `feature`

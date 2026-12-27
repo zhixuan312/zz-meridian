@@ -114,12 +114,11 @@ describe('Services, when more than one incident is open', () => {
 });
 
 describe('what Home tells the assistant of the business', () => {
-  it('is how many customers there are and how many of each status, the figures the Customers tile and the Business card count', async () => {
+  it('is how many customers there are and how many of each status, the figures the Customers tile counts', async () => {
     const { context, data } = await viewTools.find((t) => t.name === 'home')!.read({ period: '30d' });
-    const { customers, business } = data as HomeData;
+    const { customers } = data as HomeData;
     const fact = context.facts.find((f) => f.label === 'Customers')?.value ?? '';
     expect(fact).toBe(`${customers!.count}: ${customers!.active} active, ${customers!.trial} on a trial, ${customers!.pastDue} past due`);
-    expect(business.lines.find((l) => l.label === 'Customers')?.value).toBe(String(customers!.count));
   });
 });
 

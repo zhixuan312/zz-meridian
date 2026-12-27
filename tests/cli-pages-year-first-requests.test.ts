@@ -1,9 +1,8 @@
 // @vitest-environment node
-// Named cli-* so the payload leaves it out: it is about the sample's own Home and Now, which a product replaces.
+// Named cli-* so the payload leaves it out: it is about the sample's own Home, which a product replaces.
 import { describe, expect, it } from 'vitest';
 import type { DailyPoint } from '@/data/sample';
 import { yearLine, yearOf } from '@/logic/home-parts';
-import { nowData } from '@/logic/now-parts';
 
 const DAY = 86_400_000;
 /** 120 complete days ending 14 Oct 2026: none with a request for the first 40, then 1,000 a day growing by 10, each at p95 300 ms. */
@@ -42,25 +41,9 @@ describe("the year's sentence, when the days kept begin before the first request
     expect(yearOf(outage, '30d').title).toMatch(/^Requests grew [\d.]+% in a year, and p95 stayed between 300 and 300ms$/);
   });
 
-  it('is the line Now states among the facts of the band', () => {
-    const now = '2026-10-15T09:00:00.000Z';
-    const data = nowData({
-      services: [], incidents: [], releases: [], runs: [], history, usage: [], models: [], compute: [], endpoints: [], tickets: [], activity: [],
-      reader: 'members_1', updatedAt: now, now,
-    });
-    const year = data.band?.facts.find((f) => f.about === 'year');
-    expect(year?.text).toBe(yearOf(history, '30d').title);
-  });
-
   it('is not stated with fewer than two windows with a request every day', () => {
     const late = history.map((d, i) => (i < 95 ? { ...d, requests: 0, p95: 0 } : d));
     expect(yearLine(late, 30)).toBeNull();
-    const now = '2026-10-15T09:00:00.000Z';
-    const data = nowData({
-      services: [], incidents: [], releases: [], runs: [], history: late, usage: [], models: [], compute: [], endpoints: [], tickets: [], activity: [],
-      reader: 'members_1', updatedAt: now, now,
-    });
-    expect(data.band?.facts.map((f) => f.about)).not.toContain('year');
   });
 
   it('does not state a percentage change from a zero-request baseline', () => {

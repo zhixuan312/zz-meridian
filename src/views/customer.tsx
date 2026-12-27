@@ -154,10 +154,9 @@ function Latest({ data, rows }: { data: CustomerData; rows: NonNullable<Customer
 }
 
 /**
- * One customer's page: the head (the trail to Business and Customers, and the title), then why
- * it is worth opening, the three tiles, what it asks for and its latest requests. It has no period control: every
- * part names the window it covers. A part whose read failed says so in its place; one its reader may not read is
- * absent.
+ * One customer's page: the head (the trail to Business and Customers, and the title), then the three tiles, where it
+ * stands, what it asks for and its latest requests. It has no period control: every part names the window it covers. A
+ * part whose read failed says so in its place; one its reader may not read is absent.
  */
 export function CustomerView(data: CustomerData) {
   useShareView(customerContext(data));

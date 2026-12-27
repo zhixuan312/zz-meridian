@@ -1,12 +1,12 @@
 /**
  * The Home's shared context (decision 0011): what the console page, the MCP view and the console's assistant are
- * all told about the company. The tiles' definitions live here too, so the person's info button and the agents read
- * the same words. The figures are worked out on the server (`homeData` in `src/logic/home-parts.ts`); this file only
- * says them, so the page's client builds the same text from the same data.
+ * all told about the company. The figures' definitions live here too, so what a press on a label shows a person and
+ * what the agents read are the same words. The figures are worked out on the server (`homeData` in
+ * `src/logic/home-parts.ts`); this file only says them, so the page's client builds the same text from the same data.
  */
 import type { DailyPoint } from '@/data/sample';
 import { app } from '@/app.config';
-import { formatCompact, formatCost, formatDuration, formatPercent, inWords, ordinal, plural } from '@/lib/format';
+import { formatCompact, formatCost, formatDuration, formatPercent, inWords, ordinal } from '@/lib/format';
 import { formatDate, formatDay } from '@/lib/format-date';
 import { sameWeekdayBaseline, weekday, median, WEEKDAY_NAMES } from '@/lib/insight';
 import { PERIOD_DAYS, PERIOD_LABEL, type Period } from '@/lib/period';
@@ -14,7 +14,7 @@ import { freshnessOf, type Fact, type Insight, type SharedContext } from '@/lib/
 import type { Totals } from '@/lib/totals';
 import { STATE, against, factInsight, inDays, unreadNote, worst, type PageHead, type ServiceNow } from './fact-insight';
 
-/** The traffic's four figures, each label and what it counts: Home's tiles draw them, and Usage's context states the first three. The tile's info button shows `hint`; the agents read it too. */
+/** The traffic's four figures, each label and what it counts: Home draws the requests and the revenue, and Usage's context states the first three. A press on a figure's label shows `hint`; the agents read it too. */
 export const HOME_METRICS = {
   requests: { label: 'Requests', hint: 'Every call answered, at any status.' },
   errorRate: { label: 'Error rate', hint: 'Share of requests answered with a 5xx or a 429.' },
@@ -22,7 +22,7 @@ export const HOME_METRICS = {
   revenue: { label: 'Revenue', hint: 'Billed for metered usage, before credits.' },
 } as const;
 
-/** The company's figures Home states beside them, each with its label and what it counts, for the tiles and the agents alike. */
+/** The company's figures Home states beside them, each with its label and what it counts, for the page and the agents alike. */
 export const COMPANY_METRICS = {
   customers: { label: 'Customers', hint: 'Customers that have not left.' },
   tokens: { label: 'Tokens served', hint: 'Input and output, every model.' },
@@ -30,20 +30,14 @@ export const COMPANY_METRICS = {
   compute: { label: 'Compute in use', hint: 'GPU-hours used of those provisioned.' },
   computeCost: { label: 'Compute cost', hint: 'What the GPUs provisioned cost.' },
   grossMargin: { label: 'Gross margin', hint: 'Revenue less compute cost, over revenue.' },
-  sold: { label: 'What we sell', hint: 'Revenue by model.' },
 } as const;
 
-/** One whole window of the period's length, counted back over every complete day kept: the year's card and revenue a period draw a column each. */
-export type HomeWindow = { from: string; to: string; requests: number; p95: number; revenue: number };
-/** A label and its figure, as a team's card lists them. A figure that could not be read is a dash. */
-type HomeLine = { label: string; value: string };
+/** One whole window of the period's length, counted back over every complete day kept: the year's card draws a column each. */
+export type HomeWindow = { from: string; to: string; requests: number };
 /** A line worth knowing across the company, with the address where it is handled; the line that says there is none has none. */
 export type WorthKnowing = { text: string; href?: string };
-/** A figure of a tile, the same figure over the period before (null when none is kept) and its points, a day each. */
-export type HomeFigure = { value: number; previous: number | null; points: number[] };
-
-/** The models What we sell names, one a categorical slot of its Composition bar; the rest are one part after them, "Other". */
-export const SOLD_SLOTS = 4;
+/** A figure and the same figure over the period before, null when none is kept. */
+export type HomeFigure = { value: number; previous: number | null };
 
 /**
  * What Home's read hands the page, its embed and its context: the figures, lines and points the parts draw, never a
@@ -62,35 +56,26 @@ export type HomeData = {
   /** The page's title and the facts of a year, worked out on the server from every complete day kept (`homeHead`). */
   head: PageHead;
   /**
-   * The period's record as its own line, figure and run together, or null when the period is not one: the news the
-   * console's title opens on, and the finding an embed's revenue card states, since an embed's frame cannot.
+   * The period's record as its own line, figure and run together, or null when the period is not one: the sentence of
+   * the console's Tile, and the finding of an embed's revenue card.
    */
   record: string | null;
-  /** The line under the title: customers, requests and their change, gross margin for a person who may read it, and the services (`homeLine`). */
-  line: string | null;
   /** The revenue card: the period's revenue, a day's average, the best day, and revenue a day with the day in progress apart. */
-  revenue: (HomeFigure & { average: number; best: { date: string; value: number } | null; running: number | null }) | null;
-  /** The customers that have not left, by status, and the `all` fact as the tile's finding when one holds. */
-  customers: { count: number; active: number; trial: number; pastDue: number; finding: string | null } | null;
+  revenue: (HomeFigure & { points: number[]; average: number; best: { date: string; value: number } | null; running: number | null }) | null;
+  /** The customers that have not left, by status. */
+  customers: { count: number; active: number; trial: number; pastDue: number } | null;
   tokens: { value: number; requests: number } | null;
-  requests: HomeFigure | null;
+  requests: (HomeFigure & { points: number[] }) | null;
   /** The period's complete days inside the band (`steady` with `facts.band`). */
   band: { inside: number; of: number; text: string } | null;
-  /** GPU-hours used over provisioned, as a share and as the hours themselves, and the fullest region. */
-  compute: (HomeFigure & { used: number; provisioned: number; fullest: { region: string; value: number } | null }) | null;
+  /** GPU-hours used over provisioned, as a share, and the fullest region. */
+  compute: (HomeFigure & { fullest: { region: string; value: number } | null }) | null;
   computeCost?: HomeFigure | null;
   grossMargin?: HomeFigure | null;
-  /** The year's card and revenue a period: one window a column, oldest first, the card's title, and the windows' median p95 (null with no window). */
-  year: { title: string; windows: HomeWindow[]; median: number | null } | null;
-  /**
-   * What we sell: the period's revenue by model, the largest first, each with its share of the whole. Past the
-   * Composition bar's categorical slots (`SOLD_SLOTS`) the rest are one part, "Other", so every share is of all revenue.
-   */
-  sold: { key: string; label: string; value: number; share: number }[] | null;
+  /** The year's card: its title, and one window a column, oldest first. */
+  year: { title: string; windows: HomeWindow[] } | null;
   /** How many services are operational now, of how many, and each one that is not with its state. */
   services: { operational: number; of: number; unwell: string | null } | null;
-  business: { lines: HomeLine[]; fact: string | null; href: string };
-  engineering: { lines: HomeLine[]; fact: string | null; href: string };
   /** At most four lines, in their order; none when what they come from could not be read. */
   worth: WorthKnowing[];
   /** What could not be read, in words: "the usage by model". */
@@ -127,45 +112,11 @@ export function homeTitle({ days, revenue, previous, record: latest, services }:
  */
 export const NO_SERVICES = 'no service is monitored yet';
 
-/** The labels of Engineering's lines the context states elsewhere: the services as a figure, the open incident as worth knowing. */
-export const SERVICES_OPERATIONAL = 'Services operational';
-export const INCIDENTS_OPEN = 'Incidents open';
-
 /** Each service that is not operational with its state, those down first: "Files is down and Inference API is degraded". Null when every one is. */
 export function unwellNames(services: readonly ServiceNow[]): string | null {
   const said = (['outage', 'degraded'] as const).flatMap((state) => services.filter((s) => s.status === state).map((s) => `${s.name} is ${STATE[state]}`));
   return said.length ? inWords(said) : null;
 }
-
-/**
- * The one line under the Home's title: the customers that have not left, the period's requests and their change, gross
- * margin when the reader may read it, and the services, each one that is not operational named with its state. A
- * record's title has no clause about the services, so what is wrong today is said here whatever the title says. A
- * clause whose figures could not be read is left out; null when none can be stated.
- */
-export function homeLine({ days: n, customers, requests, previous, margin, services }: { days: number; customers: number | null; requests: number | null; previous: number | null; margin?: number | null; services: readonly ServiceNow[] | null }): string | null {
-  const moved = requests !== null ? against(requests, previous) : null;
-  const figures = [
-    customers !== null && `${formatCompact(customers)} ${plural(customers, 'customer')}`,
-    requests !== null && n > 0 && `${formatCompact(requests)} requests in ${inDays(n)}${moved ? ` (${moved.way === 'level' ? 'level' : `${moved.way} ${moved.by}`})` : ''}`,
-    typeof margin === 'number' && `a gross margin of ${formatPercent(margin, 1)}`,
-  ].filter((c): c is string => Boolean(c));
-  // A service that is not operational, or a product monitoring none, is the one thing on this line a person may have to
-  // act on: it is its own sentence, after the figures and with an "and" of its own, rather than the last clause of a
-  // list, where on a day the title states a record it is the only place on the page that says it. A line whose services
-  // are all well keeps that clause last, inside the sentence, where it reassures rather than announces.
-  const unwell = services ? unwellNames(services) : null;
-  const unwellOrNone = unwell ?? (services && !services.length ? NO_SERVICES : null);
-  const well = services && !unwell && services.length ? 'every service is operational' : null;
-  const said = asList(unwellOrNone ? figures : [...figures, well].filter((c): c is string => Boolean(c)));
-  if (unwellOrNone) return `${said ? `${asSentence(said)}. ` : ''}${asSentence(unwellOrNone)}.`;
-  return said ? `${asSentence(said)}.` : null;
-}
-
-/** The clauses as one list, with a comma before the last, since a clause carries commas and figures of its own: "A", "A and B", "A, B, and C". */
-const asList = (xs: string[]) => (xs.length < 3 ? inWords(xs) : `${xs.slice(0, -1).join(', ')}, and ${xs.at(-1)}`);
-/** A clause as a sentence: its first letter up. */
-const asSentence = (s: string) => `${s[0]!.toUpperCase()}${s.slice(1)}`;
 
 /** What a context says when no day is kept before the period: `all`, or a product's first days. */
 export const NO_PREVIOUS = 'No previous period is kept, so no figure has a change.';
@@ -173,7 +124,7 @@ export const NO_PREVIOUS = 'No previous period is kept, so no figure has a chang
 /**
  * "up 12.4% vs the previous 30 days (0.80%)": the relative change, its direction, and, given `format`, the figure it is
  * against. Nothing when there is no period before, or when its figure was zero. Home leaves the figure out, for its
- * budget: it states eleven figures where Usage states four.
+ * budget.
  */
 export function change(now: number, before: number | null | undefined, period: Period, format?: (n: number) => string): string | undefined {
   const n = PERIOD_DAYS[period];
@@ -192,17 +143,8 @@ function pointsChange(now: number, before: number | null | undefined, period: Pe
 }
 
 /**
- * The year's card as the context says it: its title, then the latest window's p95. The latest window is the period
- * itself, whose requests the facts already state, so the title and its p95 stand for the windows.
- */
-function yearInsight({ title, windows }: NonNullable<HomeData['year']>): Insight {
-  const latest = windows.at(-1);
-  return { text: latest ? `${title} (the latest window at ${formatDuration(latest.p95)}).` : `${title}.` };
-}
-
-/**
  * The Home's context for `data`, with the person pointing at day `index` of the series, or at nothing. It leads with
- * the head's figures (customers, requests, gross margin when the reader may read it, the services), then each part's
+ * the company's (customers, requests, gross margin when the reader may read it, the services), then each other part's
  * figure with its unit, change and definition, the title and the facts of a year, and the lines worth knowing. With a
  * day pointed at, the line about that day takes the place of the year's facts, so the text keeps to its budget.
  */
@@ -235,18 +177,12 @@ export function homeContext(data: HomeData, index: number | null = null): Shared
     facts.push({ label: M.compute.label, value: `${pct(k.value)}${k.fullest ? `; the fullest ${k.fullest.region}, ${pct(k.fullest.value)}` : ''}`, definition: M.compute.hint });
   }
   if (data.computeCost) facts.push({ label: M.computeCost.label, value: formatCost(data.computeCost.value), change: change(data.computeCost.value, data.computeCost.previous, period), definition: M.computeCost.hint });
-  if (data.sold) facts.push({ label: M.sold.label, value: data.sold.map((m) => `${m.label} ${pct(m.share)}`).join(', '), definition: M.sold.hint });
-  // The team's lines that no other figure here states: the releases and the tickets. The services are stated above, and
-  // the open incident is worth knowing below.
-  const engineering = data.engineering.lines.filter((l) => l.label !== SERVICES_OPERATIONAL && l.label !== INCIDENTS_OPEN && l.value !== '—');
-  if (engineering.length) facts.push({ label: 'Engineering', value: engineering.map((l, i) => `${i ? l.label.toLowerCase() : l.label} ${l.value}`).join(', ') });
 
   // The title first, as the page is headed; then the year, its facts or the day pointed at, and the lines worth knowing.
   const insights: Insight[] = data.head.title ? [{ text: data.head.title }] : [];
-  if (data.year) insights.push(yearInsight(data.year));
+  if (data.year) insights.push({ text: `${data.year.title}.` });
   const pointed = index !== null ? series[index] : undefined;
   if (!pointed) insights.push(...data.head.facts.map(factInsight));
-  if (data.customers?.finding) insights.push({ text: `All: ${data.customers.finding}.` });
   insights.push(...data.worth.map((w) => ({ text: w.text.endsWith('.') ? w.text : `${w.text}.`, evidence: w.href })));
 
   const unknowns: string[] = [];

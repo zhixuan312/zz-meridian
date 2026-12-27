@@ -43,10 +43,6 @@ export type UsageData = {
   day: string | null;
   /** The page's title and the facts of the period, worked out on the server from every complete day kept (`usageHead`). */
   head: PageHead;
-  /** The period's record when it is the busiest of its length yet, the Featured metric's finding; null otherwise. */
-  record: string | null;
-  /** The line under the title: requests a day, the share answered with an error and the median day's p95 (`usageLine`). */
-  line: string | null;
   /** The period's complete days, oldest first and ending yesterday, their totals and those of as many days before, and the day in progress on its own. */
   days: { series: DailyPoint[]; totals: { current: Totals; previous: Totals | null }; running: DailyPoint | null } | null;
   /** Every complete day kept and the day in progress, a value each, oldest first; the busiest complete day, null when none is kept. */
@@ -79,12 +75,6 @@ export function usageTitle({ days, requests, previous, record: latest }: { days:
   return moved.way === 'level' ? `${said}, level with the ${period} before` : `${said}, ${moved.by} ${moved.way === 'up' ? 'more' : 'less'} than the ${period} before`;
 }
 
-/** The line under Usage's title, from the period's complete days: requests a day, the share answered with an error, and the median day's p95. Null with no day. */
-export function usageLine({ days, totals }: { days: number; totals: Totals }): string | null {
-  if (!days) return null;
-  return `${formatCompact(totals.requests / days)} requests a day, ${formatPercent(totals.errorRate, 2)} of them errors, and a median day's p95 of ${formatDuration(totals.p95)}.`;
-}
-
 /** What the status classes are, as "How it was answered" colours them: the expected outcome the quietest, those that need somebody in status colours. */
 export const STATUS_COLOR = { '2xx': 'neutral', '3xx': 'neutral-ink', '4xx': 'warning', '5xx': 'critical' } as const;
 
@@ -103,7 +93,7 @@ function partFacts(data: UsageData): Fact[] {
     facts.push({ label: `${USAGE_PARTS.where}, the last 30 days`, value: figures.regions.map((r) => `${r.label} ${formatPercent(whole ? r.value / whole : 0, 0)} (p50 ${formatDuration(r.p50)})`).join(', '), definition: 'p50 is the median latency: half of the requests finished faster.' });
   }
   if (endpoints?.length) {
-    // As the Bar list draws them: the five most requested, and one row past five as itself.
+    // As the Bar list draws them: the most requested by name (`ASKED`), and one row past them as itself.
     const ranked = [...endpoints].sort((a, b) => b.requests - a.requests);
     const cut = ranked.length === ASKED + 1 ? ASKED + 1 : ASKED;
     const rest = ranked.slice(cut);

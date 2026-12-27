@@ -14,7 +14,6 @@ import { collectionFor, resolveAccess } from '@/data/access';
 import { collections } from '@/data/collections';
 import { collectionTag, read } from '@/data/read';
 import { readTickets } from '@/data/tickets';
-import type { HomeData } from '@/logic/home-context';
 import { ticketCounts } from '@/logic/tickets-context';
 import { viewTools } from '@/logic/tools';
 
@@ -48,16 +47,6 @@ describe('a ticket created from the page', () => {
     }
     expect((await stored()).length).toBe(before);
     expect(cache.tags).not.toContain(TAG);
-  });
-});
-
-describe('a ticket created from the page, as Home counts it', () => {
-  it('raises the open tickets of Home\'s Engineering card at its next read', async () => {
-    const home = viewTools.find((t) => t.name === 'home')!;
-    const open = async () => Number(((await home.read({ period: '30d' })).data as HomeData).engineering.lines.find((l) => l.label === 'Tickets open')!.value);
-    const before = await open();
-    expect(await createTicket({ ...draft, title: 'Counted by Home' })).toEqual({ ok: true });
-    expect(await open()).toBe(before + 1);
   });
 });
 

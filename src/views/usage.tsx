@@ -39,9 +39,8 @@ function ShareUsage({ data }: { data: UsageData }) {
 }
 
 /**
- * The page's protagonist, its one Featured metric: the period's requests, their change, the period's record as its
- * finding, and requests a day with the day in progress drawn running. The caption states the exact count, about the
- * period it names, which stays true while a day is read. Its mark is a wrapper whose display is `contents`.
+ * The page's protagonist, its one Featured metric: the period's requests, their change, and requests a day with the day
+ * in progress drawn running. Its mark is a wrapper whose display is `contents`.
  */
 function Requests({ data, days, dates }: { data: UsageData; days: Days; dates: string[] }) {
   const { series, running, totals } = days;
@@ -135,7 +134,7 @@ function WhereFrom({ figures }: { figures: UsageFigures }) {
   );
 }
 
-/** What is asked for: requests by endpoint over the last 30 complete days, the five most requested and the rest in one row. */
+/** What is asked for: requests by endpoint over the last 30 complete days, the most requested by name (`ASKED`) and the rest in one row. */
 function Asked({ endpoints }: { endpoints: NonNullable<UsageData['endpoints']> }) {
   return (
     <Card>

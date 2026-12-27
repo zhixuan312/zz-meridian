@@ -1,6 +1,6 @@
 /**
- * What Revenue states, worked out on the server from what its read could read: the title, the line under it, and each
- * part's figures, lines and points (`RevenueData`). Pure: it is handed rows and returns figures, so the read in
+ * What Revenue states, worked out on the server from what its read could read: the title and each part's
+ * figures, lines and points (`RevenueData`). Pure: it is handed rows and returns figures, so the read in
  * `src/logic/tools.ts` and a test build Revenue the same way, and no customer's record reaches the browser.
  *
  * A read that failed is handed as null: its part is null, `unread` names it, and the rest stands. The period moves
@@ -16,11 +16,11 @@ import { PERIOD_DAYS, type Period } from '@/lib/period';
 import type { Totals } from '@/lib/totals';
 import { customerFigures, kept, sentMore, week } from './customers-context';
 import { windowsOf } from './home-parts';
-import { revenueHead, revenueLine, type RevenueData, type WallOrder, type WallTile, type WorthLine } from './revenue-context';
+import { revenueHead, type RevenueData, type WallOrder, type WallTile, type WorthLine } from './revenue-context';
 import { customerAddress } from './customer-context';
 
-/** How many tiles the wall holds, best days a tile counts and lines worth a look. */
-const WALL = 8;
+/** How many customers the wall draws (two rows of the page's three columns), the best days the foot counts from and the most lines worth a look. */
+const WALL = 6;
 const BEST = 10;
 const WORTH_LINES = 4;
 /** The days ahead a trial's end is worth a look within. */
@@ -38,7 +38,6 @@ export type RevenueReads = {
   customers: CustomerRecord[] | null;
   usage: UsageRow[] | null;
   models: Model[] | null;
-  regions: { label: string; value: number }[] | null;
   updatedAt: string;
   now: string;
 };
@@ -72,10 +71,10 @@ function bestOf(history: readonly DailyPoint[], series: readonly DailyPoint[]): 
   if (!fact) return null;
   const inPeriod = new Set(series.map((d) => d.date));
   const top = [...history].sort((a, b) => b.revenue - a.revenue).slice(0, BEST);
-  return { value: history[at].revenue, date: history[at].date, text: fact.text, inPeriod: top.filter((d) => inPeriod.has(d.date)).length, of: top.length };
+  return { value: history[at].revenue, date: history[at].date, inPeriod: top.filter((d) => inPeriod.has(d.date)).length, of: top.length };
 }
 
-/** The eight each order of the wall picks from every customer that has not left: the largest, those that fell most and those that grew most this week. */
+/** The six each order of the wall picks from every customer that has not left: the largest, those that fell most and those that grew most this week. */
 function wallOf(counted: readonly CustomerRecord[]): Record<WallOrder, WallTile[]> {
   const tiles = counted.map((c): WallTile => ({ id: c.id, name: c.name, plan: c.plan, revenue: c.revenue, week: week(c.trend), trend: c.trend }));
   const moved = (way: 1 | -1) => tiles.filter((t) => t.week !== null && t.week * way > 0).sort((a, b) => way * (b.week! - a.week!));
@@ -142,7 +141,6 @@ export function revenueData(r: RevenueReads): RevenueData {
     const { revenue, pastDue } = customerFigures(counted);
     customers = {
       count: counted.length,
-      trial: counted.filter((c) => c.status === 'trial').length,
       byPlan: Object.fromEntries(PLANS.map((p) => [p, counted.filter((c) => c.plan === p).length])) as Record<Plan, number>,
       pastDue: { count: pastDue.length, share: revenue ? sum(pastDue.map((c) => c.revenue)) / revenue : 0 },
       wall: { orders: wallOf(counted), sentMore: counted.filter((c) => sentMore(c.trend)).length, of: counted.length },
@@ -162,17 +160,13 @@ export function revenueData(r: RevenueReads): RevenueData {
     sold = r.models.map((m) => ({ key: m.id, label: m.label, value: cents(sum(usage.filter((u) => u.model === m.id).map((u) => u.revenue))) }));
   }
 
-  const regions = read(r.regions, 'the regions') ? r.regions.map(({ label, value }) => ({ label, value })) : null;
-
   return {
     period: r.period,
     head: { title: head.title, facts: head.facts, ...(head.unknown ? { unknown: head.unknown } : {}) },
-    line: revenueLine({ customers: customers && { count: customers.count, trial: customers.trial, pastDue: customers.pastDue.count }, byPlan: days?.byPlan ?? null, period: r.period }),
     days,
     history,
     customers,
     sold,
-    regions,
     unread,
     updatedAt: r.updatedAt,
     now: r.now,

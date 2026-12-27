@@ -25,7 +25,6 @@ vi.mock('@/app.config', async (orig) => {
 });
 
 import { FEATURES, type FeatureId } from '@/data/features';
-import { SERVICES_LINE } from '@/logic/services-context';
 import HomeLoading from '../app/(dashboard)/(home)/loading';
 import RevenueLoading from '../app/(dashboard)/business/loading';
 import CustomerLoading from '../app/(dashboard)/customers/[id]/loading';
@@ -74,7 +73,7 @@ const LOADING: [string, () => ReactElement, FeatureId, string[]][] = [
   ['/releases', ReleasesLoading, 'releases', []],
   ['/requests/<id>', RequestLoading, 'request', []],
   ['/requests', RequestsLoading, 'requests', []],
-  ['/services', ServicesLoading, 'services', [SERVICES_LINE]],
+  ['/services', ServicesLoading, 'services', []],
   ['/settings', SettingsLoading, 'settings', []],
   ['/tests', TestsLoading, 'tests', []],
   ['/usage', UsageLoading, 'usage', []],

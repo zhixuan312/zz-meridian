@@ -13,18 +13,18 @@ import type { DailyPoint, Endpoint } from '@/data/sample';
 import { runOf } from '@/lib/facts';
 import { steady } from '@/logic/service-facts';
 import { formatCompact, formatDuration, formatPercent, inWords, plural } from '@/lib/format';
-import { formatDate, formatDay, formatRelative } from '@/lib/format-date';
+import { formatDate, formatRelative } from '@/lib/format-date';
 import { freshnessOf, type Fact, type Insight, type SharedContext } from '@/lib/shared-context';
 import { STATE, handed, headInsights, worst, type PageHead, type ServiceNow } from './fact-insight';
 import { moreOpen, servicesNow } from './services-context';
 
-/** The window the month's figures, the models and the runs a day cover, in the words every label names it with. */
+/** The window the models cover, in the words every label names it with. */
 export const MONTH = 'last 30 complete days';
 
-/** What two figures count, for the page's column heads and the agents alike: every other definition is in its card's line. */
+/** Two of the models' columns: their heads, and what the first counts, as the context defines it. */
 export const NOW_METRICS = {
   p95: { label: 'p95, median day', hint: "A model's p95 is its median day's." },
-  errors: { label: 'Errors, 5xx and 429', hint: 'Errors count responses with a 5xx or a 429.' },
+  errors: { label: 'Errors, 5xx and 429' },
 } as const;
 
 /** A model over the last 30 complete days: the route it serves, its requests, its p95 and time to first token on the median day, and its errors. */
@@ -33,13 +33,6 @@ export type NowModel = { id: string; label: string; serves: string; requests: nu
 export type NowRegion = { region: string; gpus: number; used: number; share: number };
 /** A ticket in play as Work lists it: its owner by name, whether it is the reader's own, and where the Tickets page finds it. */
 export type NowTicket = { id: string; title: string; priority: 'high' | 'normal' | 'low'; state: 'open' | 'waiting'; owner: string | null; mine: boolean; href: string };
-/** One of the month's four tiles: its figure, of how many when it counts a share, its line of at most 32 characters, and the one finding when it has it. */
-export type NowTile = { label: string; value: number; of?: number; line: string; finding?: { text: string; day: string; tone: 'warning' } };
-/** A fact of the days inside the band, by what it is about: the days outside by date, the year, p95 on the busiest day yet and the requests answered without an error. */
-export type BandFact = { about: 'outside' | 'year' | 'busiest' | 'answered'; text: string };
-/** A day's verification runs by how they ended. */
-export type NowRunDay = { date: string; passed: number; skipped: number; failed: number };
-
 /**
  * What Now's read hands the page, its embed and its context. `head` is the page's title and the days inside the band,
  * worked out on the server (`nowHead`). Each part's key is null when its read failed, and `unread` names it.
@@ -47,16 +40,14 @@ export type NowRunDay = { date: string; passed: number; skipped: number; failed:
 export type NowData = {
   services: Service[];
   head: PageHead;
-  /** The line under the title: how long after its start each update of the open incident came, the services and the days inside the band. */
-  line: string | null;
   /** Every incident nobody has resolved, the most severe first and then the newest; and the latest one resolved, with its line, for the card that says none is open. */
   incidents: { open: Incident[]; latest: { incident: Incident; text: string } | null } | null;
   /**
    * The days inside the band: the last 360 complete days a state, ending on the latest (`end`), a day outside the band
-   * marked; each of those days' p95 in whole milliseconds, the Featured metric's chart; the steady count over every
-   * complete day kept; the share of the days shown inside it; and the four facts.
+   * marked; each of those days' p95 in whole milliseconds, the Featured metric's chart; and the steady count over
+   * every complete day kept.
    */
-  band: { days: DayState[]; p95: number[]; end: string; inside: number; of: number; share: number; facts: BandFact[] } | null;
+  band: { days: DayState[]; p95: number[]; end: string; inside: number; of: number } | null;
   models: NowModel[] | null;
   /** Compute in use on the latest complete day (`day`), a row a region, the fullest first. Null when its read failed, and then `unread` names it, or when it holds no complete day yet. */
   compute: { day: string; regions: NowRegion[]; fullest: string | null } | null;
@@ -71,10 +62,6 @@ export type NowData = {
   work: { tickets: NowTicket[]; more: number; href: string } | null;
   /** Every endpoint, the slowest p95 first, over the 30 days the endpoints cover. */
   endpoints: Endpoint[] | null;
-  /** The four figures of the last 30 complete days, each null when what it counts could not be read. */
-  month: { releases: NowTile | null; tickets: NowTile | null; runs: NowTile | null; incidents: NowTile | null };
-  /** The verification runs a day, the last 30 complete days and then the day in progress, which is still running. */
-  runs: { days: NowRunDay[]; running: boolean } | null;
   /** The latest changes, newest first. */
   activity: ActivityEvent[] | null;
   /** What could not be read, in words: "the tickets". */
@@ -127,12 +114,8 @@ export const NOW_PARTS = {
   shipping: 'Shipping',
   work: 'Work',
   endpoints: 'Slowest endpoints',
-  runs: 'Verification runs a day, by how they ended',
   changes: 'Changes',
 } as const;
-/** The month's four tiles by name, for a tile whose figure could not be read. */
-export const NOW_TILES = { releases: 'Releases out', tickets: 'Tickets closed', runs: 'Runs passed', incidents: 'Incidents resolved' } as const;
-
 /** The most services "Services, now" lists whole, and how many of the longest runs it keeps past that. */
 export const SERVICES_WHOLE = 8;
 const LONGEST_RUNS = 3;
@@ -155,15 +138,13 @@ export function servicesShown(services: Service[]): Service[] {
 
 /**
  * Nothing has arrived yet: every read answered, and none holds a record of any part (no service, no complete day, no
- * incident, no request of a model, no compute, no release, no ticket, no endpoint, no run and no change). A read that
+ * incident, no request of a model, no compute, no release, no ticket in play, no endpoint and no change). A read that
  * failed is not this: its part says so and the rest stands.
  */
 export function nothingArrived(d: NowData): boolean {
   const ships = d.shipping && (d.shipping.testing.length || d.shipping.ready.length || d.shipping.live.length);
-  const ran = d.runs?.days.some((x) => x.passed + x.skipped + x.failed);
-  const counted = Object.values(d.month).some((t) => t?.value);
   return !d.unread.length && !d.services.length && !d.band && !d.incidents?.open.length && !d.incidents?.latest && !d.models?.some((m) => m.requests)
-    && !d.compute && !ships && !d.work?.tickets.length && !d.endpoints?.length && !ran && !counted && !d.activity?.length;
+    && !d.compute && !ships && !d.work?.tickets.length && !d.endpoints?.length && !d.activity?.length;
 }
 
 /** A day of the band's strip as one character, so the 360 days cross to the browser as one string, as the services' strips do. */
@@ -199,15 +180,14 @@ const UNREAD: Record<string, string> = {
   'the usage': "no model's figures are stated",
   'the models': "no model's figures are stated",
   'the compute': 'compute in use is not stated',
-  'the releases': 'what ships and the releases out are not stated',
-  'the verification runs': 'the runs are not stated',
-  'the tickets': 'the work and the tickets closed are not stated',
+  'the releases': 'what ships is not stated',
+  'the tickets': 'the work is not stated',
   'the endpoints': 'no endpoint is stated',
   'the changes': 'no change is stated',
 };
 
 export function nowContext(data: NowData): SharedContext {
-  const { services, incidents, band, models, compute, shipping, work, endpoints, month, activity, head, updatedAt, now } = data;
+  const { services, incidents, models, compute, shipping, work, endpoints, activity, head, updatedAt, now } = data;
   const at = new Date(now);
   const pct = (n: number) => formatPercent(n, 1);
 
@@ -245,8 +225,6 @@ export function nowContext(data: NowData): SharedContext {
   if (endpoints?.length) {
     facts.push({ label: 'Slowest endpoints, p95 over 30 days', value: endpoints.slice(0, 3).map((e) => `${e.method} ${e.route} ${formatDuration(e.p95)}`).join('; ') });
   }
-  const tiles = [month.releases, month.tickets, month.runs, month.incidents].filter((t): t is NowTile => t !== null);
-  if (tiles.length) facts.push({ label: `The ${MONTH}`, value: tiles.map((t) => `${t.label} ${t.value}${t.of !== undefined ? ` of ${t.of}` : ''}, ${t.line}${t.finding ? ` (${t.finding.text})` : ''}`).join('; ') });
   if (activity) {
     const newest = activity[0];
     facts.push({ label: 'Changes', value: newest ? `${activity.length} latest; the newest ${formatRelative(newest.at, at)}: ${newest.actor}${newest.via ? ` via ${newest.via}` : ''} ${newest.verb} ${newest.object}` : 'none recorded' });
@@ -267,15 +245,11 @@ export function nowContext(data: NowData): SharedContext {
       insights.push({ text: `No incident is open${incidents.latest ? `; ${incidents.latest.text}` : ''}.` });
     }
   }
-  // The days outside the band are named by the steady line above, so the band's other three facts follow it.
-  if (band) for (const f of band.facts) if (f.about !== 'outside') insights.push({ text: `${f.text}.` });
 
   const unknowns: string[] = [];
   for (const name of data.unread) unknowns.push(`${name[0].toUpperCase()}${name.slice(1)} could not be read, so ${UNREAD[name] ?? 'what they state is missing'}.`);
   if (head.unknown) unknowns.push(head.unknown);
   if (incidents?.open.some((i) => i.state === 'monitoring')) unknowns.push('A monitoring incident has a fix in place that nobody has yet confirmed holds.');
-  // The day in progress is in no figure above but the runs a day, where it is drawn as running.
-  if (data.runs?.running) unknowns.push(`${formatDay(now)} is in progress and counted in no figure but the runs a day.`);
 
   return {
     view: 'now',

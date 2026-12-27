@@ -19,7 +19,7 @@ import { readTickets } from '@/data/tickets';
 import { read, readActivity, readAll, readDays, readEndpoints, readIncidents, readResponses, readServices, revisionsOf } from '@/data/metrics';
 import {
   DEMO_UPDATED_AT, STATUS_TEXT, payloadsOf, traceOf,
-  type ApiKey, type ComputeRow, type CostRow, type CustomerRecord, type Member, type Model, type RequestRow, type Ticket, type UsageRow,
+  type ApiKey, type ComputeRow, type CostRow, type CustomerRecord, type Member, type Model, type RequestRow, type UsageRow,
 } from '@/data/sample';
 import { PERIODS } from '@/lib/period';
 import { defineViewTool, type ViewTool } from '@/lib/shared-context';
@@ -75,7 +75,7 @@ const rowsOf = <T>(name: string) => attempt(async () => (await readAll(name)).ro
 export const homeTool = defineViewTool({
   name: 'home',
   title: 'Home',
-  description: 'The company over a period: revenue, customers, tokens served, requests, the days inside the band and compute in use, each with its change; the year at a period a window and the facts it holds; what we sell by model; the Business and Engineering workspaces at a glance; and what is worth knowing across the company.',
+  description: 'The company over a period: its revenue and requests, each against the period before; its customers by status, the tokens served, the days inside the band and compute in use; how many services are operational; a year of requests, a window the length of the period at a time, and the facts of the year; and what is worth knowing across the company.',
   needs: FEATURES.home.needs,
   page: '/',
   input: z.object({ period, day }),
@@ -86,13 +86,13 @@ export const homeTool = defineViewTool({
     // once: for anyone else it is not read at all, and the data carries nothing in its place.
     const mayCost = await can(await resolveAccess(), 'costs', 'read');
     // Each read apart from the others: one that fails leaves its part saying so and the rest standing.
-    const { value: [days, history, customers, usage, models, compute, costs, services, incidents, releases, tickets], revisions } = await revisionsOf(() => Promise.all([
-      attempt(() => readDays(p)), readHistory(), rowsOf<CustomerRecord>('customers'), rowsOf<UsageRow>('usage'), rowsOf<Model>('models'), rowsOf<ComputeRow>('compute'),
+    const { value: [days, history, customers, compute, costs, services, incidents, releases], revisions } = await revisionsOf(() => Promise.all([
+      attempt(() => readDays(p)), readHistory(), rowsOf<CustomerRecord>('customers'), rowsOf<ComputeRow>('compute'),
       mayCost ? rowsOf<CostRow>('costs') : undefined,
-      attempt(readServices), attempt(async () => (await readIncidents()).all), attempt(async () => (await readReleases()).rows), rowsOf<Ticket>('tickets'),
+      attempt(readServices), attempt(async () => (await readIncidents()).all), attempt(async () => (await readReleases()).rows),
     ]));
     const data = homeData({
-      period: p, day: d ?? null, days, history, customers, usage, models, compute, ...(mayCost ? { costs } : {}), services, incidents, releases, tickets,
+      period: p, day: d ?? null, days, history, customers, compute, ...(mayCost ? { costs } : {}), services, incidents, releases,
       updatedAt: updatedAt(), now: days?.observedAt ?? clock().toISOString(),
     });
     const index = d ? data.series.findIndex((x) => x.date === d) : -1;
@@ -170,7 +170,7 @@ export const servicesTool = defineViewTool({
 export const nowTool = defineViewTool({
   name: 'now',
   title: 'Now',
-  description: 'Engineering now: every service and the incidents nobody has resolved, with their owners and tickets; the days inside the latency and error band with their facts; each model over the last 30 complete days; compute in use a region; what ships; the work, with the reader\'s own marked; the slowest endpoints; the releases out, tickets closed, runs passed and incidents resolved over the last 30 complete days; the runs a day; and the latest changes.',
+  description: 'Engineering now: every service and the incidents nobody has resolved, with their owners and tickets; the days inside the latency and error band, with those outside it by date; each model over the last 30 complete days; compute in use a region; what ships; the work, with the reader\'s own marked; the slowest endpoints; and the latest changes.',
   needs: FEATURES.now.needs,
   page: '/engineering',
   input: z.object({}),
@@ -178,11 +178,11 @@ export const nowTool = defineViewTool({
   async read() {
     await requireNeed(FEATURES.now.needs);
     // Each read apart from the others: one that fails leaves its part saying so and the rest standing.
-    const { value: [access, services, incidents, releases, runs, history, usage, models, compute, endpoints, tickets, activity], revisions } = await revisionsOf(() => Promise.all([
-      resolveAccess(), attempt(readServices), attempt(async () => (await readIncidents()).all), attempt(async () => (await readReleases()).rows), attempt(async () => (await readRuns()).rows),
+    const { value: [access, services, incidents, releases, history, usage, models, compute, endpoints, tickets, activity], revisions } = await revisionsOf(() => Promise.all([
+      resolveAccess(), attempt(readServices), attempt(async () => (await readIncidents()).all), attempt(async () => (await readReleases()).rows),
       readHistory(), rowsOf<UsageRow>('usage'), rowsOf<Model>('models'), rowsOf<ComputeRow>('compute'), attempt(readEndpoints), attempt(async () => (await readTickets()).rows), attempt(readActivity),
     ]));
-    const data = nowData({ services, incidents, releases, runs, history, usage, models, compute, endpoints, tickets, activity, reader: access.subjectId, updatedAt: updatedAt(), now: clock().toISOString() });
+    const data = nowData({ services, incidents, releases, history, usage, models, compute, endpoints, tickets, activity, reader: access.subjectId, updatedAt: updatedAt(), now: clock().toISOString() });
     return { context: nowContext(data), data: { ...data, revisions } };
   },
   explore: nowExplore,
@@ -191,7 +191,7 @@ export const nowTool = defineViewTool({
 export const usageTool = defineViewTool({
   name: 'usage',
   title: 'Usage',
-  description: 'Requests over a period against the period before, with the line of errors and latency under the title and the facts of the period; requests a day; a year of requests a day; and, over the last 30 complete days, when they come by hour and by weekday and hour, where from by region, what is asked for by endpoint and how it was answered by status class.',
+  description: 'Requests over a period against the period before, a day at a time, with the facts of the period; a year of requests a day; and, over the last 30 complete days, when they come by hour and by weekday and hour, where from by region, what is asked for by endpoint and how it was answered by status class.',
   needs: FEATURES.usage.needs,
   page: '/usage',
   input: z.object({ period, day }),
@@ -232,17 +232,17 @@ export const customersTool = defineViewTool({
 export const revenueTool = defineViewTool({
   name: 'revenue',
   title: 'Revenue',
-  description: 'Revenue over a period against the period before and against a year ago, the best day yet, revenue by plan and who pays it, who is past due, every customer\'s week, the customers on each plan from a trial to Enterprise, what is worth a look, what they buy by model and where they are by region.',
+  description: 'Revenue over a period against the period before and against a year ago, the best day yet, revenue by plan with how many customers each plan has, who is past due, what they buy by model, revenue a period by plan, how many customers sent more this week than last and how the six largest moved, and what is worth a look.',
   needs: FEATURES.revenue.needs,
   page: '/business',
   input: z.object({ period }),
   async read({ period: p = '30d' }) {
     await requireNeed(FEATURES.revenue.needs);
     // Each read apart from the others: one that fails leaves its part saying so and the rest standing.
-    const { value: [days, history, customers, usage, models, regions], revisions } = await revisionsOf(() => Promise.all([
-      attempt(() => readDays(p)), readHistory(), rowsOf<CustomerRecord>('customers'), rowsOf<UsageRow>('usage'), rowsOf<Model>('models'), rowsOf<{ label: string; value: number }>('regions'),
+    const { value: [days, history, customers, usage, models], revisions } = await revisionsOf(() => Promise.all([
+      attempt(() => readDays(p)), readHistory(), rowsOf<CustomerRecord>('customers'), rowsOf<UsageRow>('usage'), rowsOf<Model>('models'),
     ]));
-    const data = revenueData({ period: p, days, history, customers, usage, models, regions, updatedAt: updatedAt(), now: days?.observedAt ?? clock().toISOString() });
+    const data = revenueData({ period: p, days, history, customers, usage, models, updatedAt: updatedAt(), now: days?.observedAt ?? clock().toISOString() });
     return { context: revenueContext(data), data: { ...data, revisions } };
   },
   explore: revenueExplore,

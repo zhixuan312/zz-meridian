@@ -13,7 +13,7 @@ type Read = Awaited<ReturnType<typeof readRequests>>;
 /** One page of the log as a view holds it; `pageSize` is how many rows the server pages by. */
 export type RequestsData = Pick<Read, 'total' | 'summary' | 'state'> & { rows: LoggedRequest[]; pageSize: number; updatedAt: string; now: string };
 
-/** The tiles' definitions: the info buttons show them and the agents read them. */
+/** The tiles' definitions: a press on a tile's label shows them and the agents read them. */
 export const REQUEST_METRICS = {
   count: { label: 'Requests', filtered: 'Matching requests', hint: 'Requests that match the filters. The line shows them in 5-minute steps; the change compares the last half hour with the one before.' },
   errors: { label: 'Errors and limits', hint: 'Share answered with a 5xx or a 429.' },

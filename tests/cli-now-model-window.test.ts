@@ -5,7 +5,7 @@ import { nowData, type NowReads } from '@/logic/now-parts';
 import { MODELS } from '@/system/fixtures/sample';
 import { USAGE } from '@/system/fixtures/company';
 
-const base: NowReads = { services: [], incidents: [], releases: [], runs: [], history: [], usage: [], models: [MODELS[0]], compute: [], endpoints: [], tickets: [], activity: [], reader: 'probe', updatedAt: '2026-10-03T04:00:00Z', now: '2026-10-03T04:00:00Z' };
+const base: NowReads = { services: [], incidents: [], releases: [], history: [], usage: [], models: [MODELS[0]], compute: [], endpoints: [], tickets: [], activity: [], reader: 'probe', updatedAt: '2026-10-03T04:00:00Z', now: '2026-10-03T04:00:00Z' };
 const row = (date: string, requests: number) => ({ ...USAGE[0], date, model: MODELS[0].id, requests, errors: 0, p95: requests, ttft: requests });
 
 describe('Now model figures over the last 30 complete calendar days', () => {

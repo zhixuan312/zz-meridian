@@ -12,7 +12,7 @@ import { listed, type Fact, type Insight, type SharedContext } from '@/lib/share
 /** `runs` is `latest` to keep only the latest run of each verification, which is what the tiles count; anything else is every run. */
 type TestsState = { q: string; state: string; release: string; runs?: string };
 
-/** The tiles' labels and what they count: the info buttons show the hints and the facts carry the same labels. */
+/** The tiles' labels and what they count: a press on a tile's label shows the hint and the facts carry the same labels. */
 export const TEST_METRICS = {
   latest: { label: 'Latest runs', hint: 'Verifications with a run: one for each release, suite and endpoint, the one that started last. Earlier runs of the same verification are history.' },
   failing: { label: 'Failing now', hint: 'Latest runs that failed. A run that failed and was followed by a pass is not counted.' },

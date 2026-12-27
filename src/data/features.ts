@@ -27,14 +27,14 @@ const CUSTOMERS_NEED: Need = 'customers:read';
 
 /** Each feature: its name as a person reads it, and the need a person must satisfy to reach it. */
 export const FEATURES: Record<FeatureId, { title: string; needs: Need }> = {
-  home: { title: 'Home', needs: { allOf: ['days:read', 'usage:read', 'models:read', 'compute:read', 'incidents:read', 'customers:read', 'services:read', 'tickets:read', 'tests:read', 'releases:read'] } },
+  home: { title: 'Home', needs: { allOf: ['days:read', 'compute:read', 'incidents:read', 'customers:read', 'services:read', 'tests:read', 'releases:read'] } },
   requests: { title: 'Requests', needs: 'requests:read' },
   request: { title: 'Request', needs: { allOf: ['requests:read', 'endpoints:read'] } },
   usage: { title: 'Usage', needs: { allOf: ['days:read', 'hours:read', 'regions:read', 'endpoints:read', 'responses:read'] } },
   services: { title: 'Services', needs: { allOf: ['services:read', 'incidents:read', 'days:read'] } },
   customers: { title: 'Customers', needs: CUSTOMERS_NEED },
   customer: { title: 'Customer', needs: CUSTOMERS_NEED },
-  revenue: { title: 'Revenue', needs: { allOf: ['customers:read', 'days:read', 'usage:read', 'models:read', 'regions:read'] } },
+  revenue: { title: 'Revenue', needs: { allOf: ['customers:read', 'days:read', 'usage:read', 'models:read'] } },
   now: { title: 'Now', needs: { allOf: ['services:read', 'incidents:read', 'releases:read', 'tests:read', 'days:read', 'usage:read', 'models:read', 'compute:read', 'endpoints:read', 'tickets:read', 'activity:read'] } },
   keys: { title: 'API keys', needs: 'keys:read' },
   members: { title: 'Members', needs: 'members:read' },

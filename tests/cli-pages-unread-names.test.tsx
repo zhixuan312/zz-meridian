@@ -1,4 +1,4 @@
-// Named cli-* so the payload leaves it out: it is about the sample's own Now, Home and Revenue, which a product replaces.
+// Named cli-* so the payload leaves it out: it is about the sample's own Now and Revenue, which a product replaces.
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Tooltip } from 'radix-ui';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -32,14 +32,13 @@ import { NowBody } from '@/views/now';
 import { nowContext } from '@/logic/now-context';
 import { nowData, type NowReads } from '@/logic/now-parts';
 import { RevenueBody } from '@/views/revenue';
-import { homeTool, revenueTool } from '@/logic/tools';
+import { revenueTool } from '@/logic/tools';
 
 beforeEach(() => { fail.names.clear(); });
 
 const reads: NowReads = {
   services: SERVICES, incidents: INCIDENTS.map(({ owner, ticketId: _, ...i }) => ({ ...i, ...(owner ? { owner } : {}) })),
   releases: RELEASES.map((r) => ({ ...r, verification: verificationOf(r, RUNS) })),
-  runs: RUNS.map((r) => ({ ...r, release: null })),
   history: null, usage: USAGE, models: MODELS, compute: COMPUTE, endpoints: ENDPOINTS,
   tickets: TICKETS.map((t) => ({ ...t, assignee: null })),
   activity: ACTIVITY, reader: 'members_1', updatedAt: DEMO_UPDATED_AT.toISOString(), now: DEMO_NOW.toISOString(),
@@ -77,26 +76,6 @@ describe('Now names what could not be read, and only that', () => {
   it('names both when both could not be read', () => {
     expect(nowData({ ...reads, usage: null, models: null }).unread).toEqual(expect.arrayContaining(['the usage', 'the models']));
     expect(now({ ...reads, usage: null, models: null })).toMatch(/The usage and the models could not be read/);
-  });
-});
-
-describe("Home's What we sell names what could not be read", () => {
-  it('blames the models when the models read failed and the usage was read', async () => {
-    fail.names.add('models');
-    const { data, context } = await homeTool.read({ period: '30d' });
-    expect(data.unread).toContain('the models');
-    expect(data.unread).not.toContain('the usage by model');
-    const text = context.unknowns.join(' ');
-    expect(text).toMatch(/The models could not be read/);
-    expect(text).not.toMatch(/The usage by model could not be read/);
-  });
-
-  it('names both when both failed', async () => {
-    fail.names.add('models');
-    fail.names.add('usage');
-    const { data, context } = await homeTool.read({ period: '30d' });
-    expect(data.unread).toEqual(expect.arrayContaining(['the usage by model', 'the models']));
-    expect(context.unknowns.join(' ')).toMatch(/The usage by model and the models could not be read/);
   });
 });
 

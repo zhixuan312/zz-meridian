@@ -12,14 +12,14 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: (to: string) => url.replaced.push(to), push() {}, refresh() {}, back() {}, forward() {}, prefetch() {} }),
 }));
 
-import { CUSTOMERS, DAYS, REGIONS, USAGE, demoSeries, demoTotals } from '@/system/fixtures/company';
+import { CUSTOMERS, DAYS, USAGE, demoSeries, demoTotals } from '@/system/fixtures/company';
 import { MODELS } from '@/system/fixtures/sample';
 import { RevenueBody } from '@/views/revenue';
 import { revenueData } from '@/logic/revenue-parts';
 
 function body() {
   const { current, running } = demoSeries('30d');
-  const data = revenueData({ period: '30d', days: { series: current, totals: demoTotals('30d'), running }, history: DAYS, customers: CUSTOMERS, usage: USAGE, models: MODELS, regions: REGIONS, updatedAt: '2026-10-03T08:56:00Z', now: '2026-10-03T09:00:00Z' });
+  const data = revenueData({ period: '30d', days: { series: current, totals: demoTotals('30d'), running }, history: DAYS, customers: CUSTOMERS, usage: USAGE, models: MODELS, updatedAt: '2026-10-03T08:56:00Z', now: '2026-10-03T09:00:00Z' });
   return render(<Tooltip.Provider><RevenueBody {...data} /></Tooltip.Provider>);
 }
 

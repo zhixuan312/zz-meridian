@@ -20,7 +20,6 @@ const reads: NowReads = {
   // As a page is handed them: the record without the id of its ticket, an owner only when there is one.
   services: null, incidents: INCIDENTS.map(({ owner, ticketId: _, ...i }) => ({ ...i, ...(owner ? { owner } : {}) })),
   releases: RELEASES.map((r) => ({ ...r, verification: verificationOf(r, RUNS) })),
-  runs: RUNS.map((r) => ({ ...r, release: null })),
   history: demoSeries('all').current, usage: USAGE, models: MODELS, compute: COMPUTE, endpoints: ENDPOINTS,
   tickets: TICKETS.map((t) => ({ ...t, assignee: null })),
   activity: ACTIVITY, reader: 'members_1', updatedAt: DEMO_UPDATED_AT.toISOString(), now: DEMO_NOW.toISOString(),

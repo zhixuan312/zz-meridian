@@ -29,8 +29,6 @@ import { customerAddress } from '@/logic/customer-context';
 const M = REVENUE_METRICS;
 const linkClass = 'row-link inline-flex items-center gap-1 font-medium text-ink hover:text-accent-ink';
 const costCompact = FORMATTERS['cost-compact'];
-/** The wall stands on the page's three columns: two rows of three. */
-const WALL_SHOWN = 6;
 
 type Days = NonNullable<RevenueData['days']>;
 type Customers = NonNullable<RevenueData['customers']>;
@@ -48,10 +46,9 @@ function NoDays({ title }: { title: string }) {
 }
 
 /**
- * The page's protagonist, its one Featured metric: the period's revenue, its change, the record as its finding and
- * revenue a day with the day in progress drawn running. The hero rounds a figure past nine characters ("$3.3M"), so the
- * caption states it in full, about the period it names, which stays true while a day is read. Its mark is a wrapper
- * that is itself the row's first grid item, its card stretched to fill it, so the row's two columns are its.
+ * The page's protagonist, its one Featured metric: the period's revenue, its change, revenue a day with the day in
+ * progress drawn running, and in its foot the three figures that support it. Its mark is the wrapper its card is
+ * stretched to fill.
  */
 function RevenueFigure({ days, dates, period, foot }: { days: Days; dates: string[]; period: RevenueData['period']; foot: FootFigure[] }) {
   const { revenue, running, series } = days;
@@ -160,7 +157,7 @@ function ByWindow({ period, history }: { period: RevenueData['period']; history:
 }
 
 /**
- * Every customer, the last 14 days: the eight the chosen order picks, each a compact tile inside one link to the
+ * Every customer, the last 14 days: the six the chosen order picks, each a compact tile inside one link to the
  * customer's page, then how many of every customer sent more this week than last, and the way to every customer.
  */
 function Wall({ customers, order, onOrder }: { customers: Customers; order: WallOrder; onOrder: (o: WallOrder) => void }) {
@@ -177,7 +174,7 @@ function Wall({ customers, order, onOrder }: { customers: Customers; order: Wall
         {shown.length ? (
           // One wall, so its cells are divided by hairlines on the page's three columns and none is a box of its own.
           <ul data-cols="3" data-wall className="touch:grid touch:grid-cols-2 touch:gap-3">
-            {shown.slice(0, WALL_SHOWN).map((t) => (
+            {shown.map((t) => (
               <li key={t.id} className="min-w-0">
                 <Link href={customerAddress(t.id)} className="block rounded-lg [&:hover_h2]:text-accent-ink">
                   <MetricTile size="compact" label={t.name} value={t.revenue} format={costCompact} note={t.plan} delta={t.week} compare="vs last week" points={t.trend} />
@@ -240,7 +237,7 @@ export function RevenueBody(data: RevenueData & { revisions?: Revisions; canOpen
   };
   useShareView(revenueContext(data, order));
   // Exactly the feature's needs (FEATURES.revenue): /api/live refuses a name the caller may not read.
-  useLive(['customers', 'days', 'usage', 'models', 'regions'], data.revisions);
+  useLive(['customers', 'days', 'usage', 'models'], data.revisions);
   if (isEmpty(data)) {
     return (
       <Stack>

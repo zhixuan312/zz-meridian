@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Incident } from '@/components/patterns/incident-card';
 import { verificationOf } from '@/data/verification';
 import { contextText } from '@/lib/shared-context';
-import { formatDay, formatRelative } from '@/lib/format-date';
+import { formatRelative } from '@/lib/format-date';
 import { servicesNow } from '@/logic/services-context';
 import { ACTIVITY, DEMO_NOW, DEMO_UPDATED_AT, INCIDENTS, MODELS, SERVICES, type IncidentRecord } from '@/system/fixtures/sample';
 import { COMPUTE, ENDPOINTS, USAGE, demoSeries } from '@/system/fixtures/company';
@@ -24,7 +24,6 @@ const EVERY = [...INCIDENTS, ...PAST_INCIDENTS.slice(1)].map(handed).sort((a, b)
 const reads = (over: Partial<NowReads> = {}): NowReads => ({
   services: SERVICES, incidents: EVERY,
   releases: RELEASES.map((r) => ({ ...r, verification: verificationOf(r, RUNS) })),
-  runs: RUNS.map((r) => ({ ...r, release: null })),
   history: demoSeries('all').current, usage: USAGE, models: MODELS, compute: COMPUTE, endpoints: ENDPOINTS,
   tickets: TICKETS.map((t) => ({ ...t, assignee: MEMBERS.find((m) => m.id === t.assigneeId)?.name ?? null })),
   activity: ACTIVITY, reader: 'members_1', updatedAt: DEMO_UPDATED_AT.toISOString(), now: DEMO_NOW.toISOString(), ...over,
@@ -95,11 +94,10 @@ describe("Now's context", () => {
     expect(contextText(c).length).toBeLessThanOrEqual(BUDGET);
   });
 
-  it('says what it could not read, and counts the day in progress in nothing but the runs a day', () => {
+  it('says what it could not read', () => {
     const c = nowContext(nowData(reads({ tickets: null, compute: null })));
     expect(c.unknowns).toContain('The compute could not be read, so compute in use is not stated.');
-    expect(c.unknowns).toContain('The tickets could not be read, so the work and the tickets closed are not stated.');
-    expect(c.unknowns).toContain(`${formatDay(DEMO_NOW.toISOString())} is in progress and counted in no figure but the runs a day.`);
+    expect(c.unknowns).toContain('The tickets could not be read, so the work is not stated.');
     expect(c.facts.map((f) => f.label)).not.toContain('Work');
   });
 });

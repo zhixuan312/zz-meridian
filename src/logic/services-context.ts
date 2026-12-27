@@ -24,9 +24,6 @@ import { handed, headInsights, inDays, type PageHead } from './fact-insight';
  */
 export type ServicesData = { services: Service[]; incidents: { open: Incident[]; resolved: Incident[] } | null; head: PageHead; updatedAt: string; now: string };
 
-/** The one sentence under the page's title. It reads no data, so the loading state draws it too and the masthead does not move. */
-export const SERVICES_LINE = 'Every service, how it is right now, and what happened in the last 90 days.';
-
 /**
  * How much of each list the context states, so it holds its budget however many services and incidents there are:
  * the first service lines in the team's order, the open incidents and the resolved ones newest first. Past each, it
@@ -109,14 +106,13 @@ export function servicesTitle({ uptime, days, run: held }: { uptime: number; day
 
 /**
  * The run the page states: that of the service whose current run is the longest, the team's order deciding a tie, when
- * it is that service's longest and does not reach the earliest day of its strip; null otherwise. The title names it,
- * and the Featured metric states its line as its finding.
+ * it is that service's longest and does not reach the earliest day of its strip; null otherwise. The title names it.
  */
-export function longestRun(services: readonly Pick<Service, 'name' | 'days'>[]): { name: string; length: number; text: string } | null {
+export function longestRun(services: readonly Pick<Service, 'name' | 'days'>[]): { name: string; length: number } | null {
   // The first in the team's order wins a tie, because a later one must be longer to replace it.
   const runs = services.map((s) => run(s.days, 'operational', { name: s.name }));
   const leader = runs.reduce<(typeof runs)[number]>((m, r) => (r && (!m || r.length > m.length) ? r : m), null);
-  return leader?.longest ? { name: services[runs.indexOf(leader)].name, length: leader.length, text: leader.text } : null;
+  return leader?.longest ? { name: services[runs.indexOf(leader)].name, length: leader.length } : null;
 }
 
 /**

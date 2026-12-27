@@ -9,7 +9,6 @@ import { Freshness } from '@/components/patterns/freshness';
 import { Busy } from '@/components/patterns/page-loading';
 import { packServices } from '@/logic/summarise';
 import { PackedServicesBody } from '@/views/services';
-import { SERVICES_LINE } from '@/logic/services-context';
 import { servicesTool } from '@/logic/tools';
 import { SERVICES_SENTENCE, ServicesSkeleton } from './loading';
 
@@ -34,7 +33,6 @@ export default async function ServicesPage() {
       name="Services"
       title={<Title />}
       sentenceRoom={SERVICES_SENTENCE}
-      description={SERVICES_LINE}
       meta={<Freshness updatedAt={DEMO_UPDATED_AT} now={DEMO_NOW} />}
     >
       <Suspense fallback={<Busy name="services"><ServicesSkeleton /></Busy>}>
