@@ -46,7 +46,7 @@ flags at the top of the script:
 
 | Diagnostic | What it checks |
 |---|---|
-| `node scripts/audit.ts [--atlas]` | Every page at six widths and every embed view at two, in both themes, for layout, accessibility and contrast defects. |
+| `node scripts/audit.ts [--atlas]` | Every page at six widths and every embed view at two, in both themes, for layout, accessibility and contrast defects; with `--atlas`, the Atlas's pages at 1440, 390 and 320px. |
 | `node scripts/interactions.ts` | Every control pressed and every link followed, on desktop and phone. |
 | `node scripts/keyboard.ts` | Tab through each page and back: focus rings, reach and order. |
 | `node scripts/frame.ts [--routes <a page of each rail>]` | The frame around a page at its boundaries: the phone's bar under 744px, the compact rail from 744px, the side bar from 1124px; at 768px each place's tooltip on hover and on focus, and a page's main action in its head; no sideways scroll at any. Tier 1: it fails, inside the function sweeps. |
