@@ -72,13 +72,13 @@ export function useKeptPress(): (e: { nativeEvent: Event }) => void {
   const last = useRef<Event | null>(null);
   const given = useRef(new WeakSet<Event>());
   /** Gives `target` a press, and again on each next frame until React has answered it. */
-  const give = useCallback((target: Element, e: PointerEvent, frames = GIVEN) => {
+  const give = useCallback(function again(target: Element, e: PointerEvent, frames = GIVEN): void {
     // One that React does not answer must not send the browser anywhere, until the last, which is left to it.
     if (frames > 0) window.addEventListener(e.type, (x) => { if (x === e && last.current !== e) x.preventDefault(); }, { once: true });
     given.current.add(e);
     target.dispatchEvent(e);
     if (last.current === e || frames === 0) return;
-    requestAnimationFrame(() => { if (target.isConnected) give(target, new PointerEvent(e.type, e), frames - 1); });
+    requestAnimationFrame(() => { if (target.isConnected) again(target, new PointerEvent(e.type, e), frames - 1); });
   }, []);
   usePressThrough(give);
   useEffect(() => {
