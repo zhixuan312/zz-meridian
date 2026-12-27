@@ -576,8 +576,11 @@ function stringsOf(src: string): { value: string; before: string }[] {
  */
 function writesClass(src: string, name: string): boolean {
   const word = new RegExp(`(?:^|[\\s'"\`])${name}(?=$|[\\s'"\`$])`);
-  if (!word.test(src)) return false;
+  if (!src.includes(name)) return false;
   const live = uncommented(src);
+  // The key of a class list's object needs no quotes where the class is one word: `cn({ shimmer: loading })`.
+  if ([...live.matchAll(/\b(?:cn|clsx|cx|classNames)\(/g)].some((m) => new RegExp(`[{,]\\s*${name}\\s*:`).test(live.slice(m.index, closeOf(live, m.index + m[0].length - 1) + 1)))) return true;
+  if (!word.test(src)) return false;
   if ([...live.matchAll(/\bclass(?:Name)?\s*=\s*(["'])([^"']*)\1/g)].some((m) => word.test(m[2]!))) return true;
   return stringsOf(live).some(({ value, before }) => word.test(value)
     && !/\b(?:from|import|require)\s*\(?\s*$/.test(before)
@@ -595,18 +598,22 @@ function dangerButtonOrColour(root: string): string[] | null {
 }
 
 /**
- * The team's files that draw a band of tiles (`<Row split="tiles">`) and, in the same file, a tile with a `finding` or
- * with `points`, neither of which a band draws. A compact tile is left out: it never drew a finding, and a band keeps its
- * shape. A tile made in one file and put in a band by another is not seen.
+ * The team's files that draw a band of tiles (`<Row split="tiles">`, or the records template's `summary`, which is one)
+ * and, in the same file, a tile with a `finding` or with `points`, neither of which a band draws. A tile given its props
+ * by a spread counts where the file names one of the two. A compact tile is left out: it never drew a finding, and a band
+ * keeps its shape. A tile made in one file and put in a band by another is not seen.
  */
 const tilesBandLosesParts = (root: string): string[] | null =>
   matching(root, (rel, src) => {
     const live = uncommented(src);
     const row = localName(rel, live, 'src/components/base/shell', 'Row');
     const tile = localName(rel, live, 'src/components/patterns/metric-tile', 'MetricTile');
-    return row !== null && tile !== null
-      && jsxTagAttrs(live, row).some((attrs) => /(['"`])tiles\1/.test(attrs.get('split') ?? ''))
-      && jsxTagAttrs(live, tile).some((attrs) => (attrs.has('finding') || attrs.has('points')) && !/(['"`])compact\1/.test(attrs.get('size') ?? ''));
+    const records = localName(rel, live, 'src/components/templates/records', 'Records');
+    const band = (row !== null && jsxTagAttrs(live, row).some((attrs) => /(['"`])tiles\1/.test(attrs.get('split') ?? '')))
+      || (records !== null && jsxTagAttrs(live, records).some((attrs) => attrs.has('summary')));
+    if (!band || tile === null) return false;
+    const spread = new RegExp(`<${esc(tile)}\\b[^<>]*\\{\\s*\\.\\.\\.`).test(live) && /\b(?:finding|points)\s*:/.test(live);
+    return spread || jsxTagAttrs(live, tile).some((attrs) => (attrs.has('finding') || attrs.has('points')) && !/(['"`])compact\1/.test(attrs.get('size') ?? ''));
   });
 
 /** The team's files that import the room of the line under a page's title, or keep it in a loading state with `lead`. */

@@ -35,7 +35,7 @@ function endMove(move: ViewTransition) {
  * it, which then has the pointer until it is released. A press on what does not move, such as the rail, arrives by
  * itself and is left alone. A browser that does not say which transition runs (`activeViewTransition`) is left as it is.
  */
-export function usePressThrough() {
+function usePressThrough(give: (target: Element, e: PointerEvent) => void) {
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
       const move = (document as Document & { activeViewTransition?: ViewTransition | null }).activeViewTransition;
@@ -44,7 +44,7 @@ export function usePressThrough() {
       const under = document.elementFromPoint(e.clientX, e.clientY);
       if (!under || under === e.target) return;
       e.stopImmediatePropagation();
-      under.dispatchEvent(new PointerEvent('pointerdown', e));
+      give(under, new PointerEvent('pointerdown', e));
       under.setPointerCapture(e.pointerId);
       // A finger's focus follows its tap. A mouse gives it on the press, whose place is already decided, so it is given here.
       if (e.pointerType !== 'mouse') return;
@@ -53,25 +53,41 @@ export function usePressThrough() {
     };
     document.addEventListener('pointerdown', onDown, true);
     return () => document.removeEventListener('pointerdown', onDown, true);
-  }, []);
+  }, [give]);
 }
+
+/** For how many frames a press is given again. React is deaf for one or two, and longer on a slow phone. */
+const GIVEN = 30;
 
 /**
  * Keeps a press that React does not hear. From the moment it starts a move until the new page is in place, a frame or
  * two, React answers no event: a button pressed then did nothing, and a link was followed by the browser as a full page
- * load. The returned handler, on the frame's capture phase, hears every press in the frame that React answers. One it did not hear while a move
- * runs is held back and given again on the next frame, until React answers it or the move is over and the browser may
- * do what it would have done. A browser that does not say which transition runs is left as it is.
+ * load. The returned handler, on the frame's capture phase, hears every press in the frame that React answers. One it
+ * did not hear while a move runs is held back and given again frame by frame, until React answers it or the control is
+ * gone; the last time the browser may do what it would have done. A press handed over by `usePressThrough` is given the
+ * same way, since handing it over ends the move and not React's silence. A browser that does not say which transition
+ * runs is left as it is.
  */
 export function useKeptPress(): (e: { nativeEvent: Event }) => void {
   const last = useRef<Event | null>(null);
+  const given = useRef(new WeakSet<Event>());
+  /** Gives `target` a press, and again on each next frame until React has answered it. */
+  const give = useCallback((target: Element, e: PointerEvent, frames = GIVEN) => {
+    // One that React does not answer must not send the browser anywhere, until the last, which is left to it.
+    if (frames > 0) window.addEventListener(e.type, (x) => { if (x === e && last.current !== e) x.preventDefault(); }, { once: true });
+    given.current.add(e);
+    target.dispatchEvent(e);
+    if (last.current === e || frames === 0) return;
+    requestAnimationFrame(() => { if (target.isConnected) give(target, new PointerEvent(e.type, e), frames - 1); });
+  }, []);
+  usePressThrough(give);
   useEffect(() => {
     const kept = (e: PointerEvent) => {
-      const moving = Boolean((document as Document & { activeViewTransition?: ViewTransition | null }).activeViewTransition);
-      if (last.current === e || !moving || !(e.target instanceof Element) || !e.target.closest('[data-drawer-frame]')) return;
+      const { activeViewTransition: move } = document as Document & { activeViewTransition?: ViewTransition | null };
+      if (given.current.has(e) || last.current === e || !move || !(e.target instanceof Element) || !e.target.closest('[data-drawer-frame]')) return;
       const target = e.target;
       e.preventDefault();
-      requestAnimationFrame(() => target.dispatchEvent(new PointerEvent(e.type, e)));
+      requestAnimationFrame(() => { if (target.isConnected) give(target, new PointerEvent(e.type, e)); });
     };
     // The window hears an event after React, which listens on the document.
     window.addEventListener('pointerdown', kept);
@@ -80,7 +96,7 @@ export function useKeptPress(): (e: { nativeEvent: Event }) => void {
       window.removeEventListener('pointerdown', kept);
       window.removeEventListener('click', kept);
     };
-  }, []);
+  }, [give]);
   return useCallback((e) => { last.current = e.nativeEvent; }, []);
 }
 

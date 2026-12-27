@@ -45,7 +45,7 @@ export function RequestsView({ rows, total, summary, state, pageSize, updatedAt,
   const change = (patch: Partial<typeof REQUEST_FILTERS>) => setF({ ...patch, by: '', page: '1' });
   const [draft, setDraft] = useSearchDraft(state.q, (q) => change({ q }));
   const clear = () => { setDraft(''); setF({ ...REQUEST_FILTERS, page: '1' }); };
-  const { buckets, deltas } = summary;
+  const { deltas } = summary;
   const note = summary.partial ? ' Worked out from the newest 500 of them.' : '';
 
   return (
@@ -54,9 +54,9 @@ export function RequestsView({ rows, total, summary, state, pageSize, updatedAt,
       summary={
         <>
           {/* The count takes the same intent the same measure takes on Home and Usage: this product bills for what goes through it, so more of it is the business. A volume read as neither good nor bad on one page and as good on two others is one measure with two meanings. */}
-          <MetricTile label={isFiltered ? REQUEST_METRICS.count.filtered : REQUEST_METRICS.count.label} value={summary.count} format={formatCompact} points={buckets.count} delta={deltas.count} compare="vs the half hour before" intent="up" hint={`${REQUEST_METRICS.count.hint}${note}`} />
-          <MetricTile label={REQUEST_METRICS.errors.label} value={summary.errorShare ?? '—'} format={(n) => formatPercent(n, 1)} points={buckets.errors} delta={deltas.errors} compare="vs the half hour before" intent="down" hint={`${REQUEST_METRICS.errors.hint}${note}`} />
-          <MetricTile label={REQUEST_METRICS.p95.label} value={summary.p95 ?? '—'} format={formatDuration} points={buckets.p95} delta={deltas.p95} compare="vs the half hour before" intent="down" hint={`${REQUEST_METRICS.p95.hint}${note}`} />
+          <MetricTile label={isFiltered ? REQUEST_METRICS.count.filtered : REQUEST_METRICS.count.label} value={summary.count} format={formatCompact} delta={deltas.count} compare="vs the half hour before" intent="up" hint={`${REQUEST_METRICS.count.hint}${note}`} />
+          <MetricTile label={REQUEST_METRICS.errors.label} value={summary.errorShare ?? '—'} format={(n) => formatPercent(n, 1)} delta={deltas.errors} compare="vs the half hour before" intent="down" hint={`${REQUEST_METRICS.errors.hint}${note}`} />
+          <MetricTile label={REQUEST_METRICS.p95.label} value={summary.p95 ?? '—'} format={formatDuration} delta={deltas.p95} compare="vs the half hour before" intent="down" hint={`${REQUEST_METRICS.p95.hint}${note}`} />
         </>
       }
     >

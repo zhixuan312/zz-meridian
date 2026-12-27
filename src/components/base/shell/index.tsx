@@ -12,7 +12,7 @@ import { ConsoleSurface } from '@/components/base/surface';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useConnection, formatShowing } from '@/lib/kept';
 import dynamic from 'next/dynamic';
-import { MOVES, StillOnNavigation, movePage, useKeptPress, usePressThrough, useStillMove } from './moves';
+import { MOVES, StillOnNavigation, movePage, useKeptPress, useStillMove } from './moves';
 import { PagePrimary } from './primary';
 
 export { usePagePrimary } from './primary';
@@ -221,7 +221,6 @@ export function AppShell({
   children: ReactNode;
 }) {
   const guard = useLeaveGuard();
-  usePressThrough();
   const heard = useKeptPress();
   const main = useRef<HTMLElement>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);

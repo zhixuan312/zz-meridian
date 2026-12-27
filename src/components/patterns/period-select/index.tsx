@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { PERIODS, PERIOD_LABEL, PERIOD_SHORT, periodShown, type Period } from '@/lib/period';
 import { Segmented } from '@/components/ui/segmented';
@@ -40,6 +41,7 @@ function UrlControl<P extends string>({ value, options }: { value: P; options: r
   const router = useRouter();
   const path = usePathname();
   const params = useSearchParams();
+  useEffect(() => periodShown.answered(path), [path, value]);
   return (
     <Control
       value={value}

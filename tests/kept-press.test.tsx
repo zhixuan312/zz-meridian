@@ -48,6 +48,19 @@ describe('a press while a move starts', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it('is forgotten when its control is gone', async () => {
+    const onPress = vi.fn();
+    const { unmount } = render(<Frame onPress={onPress} />);
+    doc.activeViewTransition = {};
+    const button = screen.getByRole('button');
+    const again = vi.spyOn(button, 'dispatchEvent');
+    silence();
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    unmount();
+    await frame(); await frame();
+    expect(again).toHaveBeenCalledTimes(1);
+  });
+
   it('is left alone when no move runs, and when React answered it', async () => {
     const onPress = vi.fn();
     render(<Frame onPress={onPress} />);

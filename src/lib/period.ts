@@ -10,12 +10,17 @@ export const PERIODS = ['7d', '30d', '90d', 'all'] as const;
 export type Period = (typeof PERIODS)[number];
 
 /**
- * The period last pressed on a page in this browser, by the page's path: what the control's place draws while the page
+ * The period pressed on a page that has not answered yet, by the page's path: what the control's place draws while the page
  * is on its way and its address names no period. An address that names one is what the page will show, so it goes first.
  * Nothing on a server and before the first press.
  */
 const shown = new Map<string, string>();
-export const periodShown = { get: (path: string): string | null => shown.get(path) ?? null, set: (path: string, p: string) => { shown.set(path, p); } };
+export const periodShown = {
+  get: (path: string): string | null => shown.get(path) ?? null,
+  set: (path: string, p: string) => { shown.set(path, p); },
+  /** The page has answered: what it shows now is its own, so the press is forgotten. */
+  answered: (path: string) => { shown.delete(path); },
+};
 
 /** The picker's own default. Read it with `parsePeriod(undefined)`, which returns this for anything it does not know —
  *  a product's own period context does not need a second constant to start from. */

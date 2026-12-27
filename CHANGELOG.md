@@ -8,12 +8,13 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 ### Breaking
 
-- `tiles-band-draws-no-finding`: since 1.0.0 a band of tiles (`<Row split="tiles">`) draws each tile's name, figure and one line, and hides a `finding` or a sparkline (`points`) passed to a `MetricTile` in it. Put what must be read in the tile's `note`, or move the tile into a `Row` with any other `split`. No type check, test or build says so: look at the page.
+- `tiles-band-draws-no-finding`: since 1.0.0 a band of tiles (`<Row split="tiles">`) draws each tile's name, figure and one line, and hides a `finding` or a sparkline (`points`) passed to a `MetricTile` in it, a list page's `summary` tiles among them. Put what must be read in the tile's `note`, or move the tile into a `Row` with any other `split`. No type check, test or build says so: look at the page.
 - `shimmer-class-removed`: the class `shimmer` left in 1.0.0, and an element that writes it draws nothing. Use a still card, `NotYet`, or a `Skeleton`.
 
 ### Fixed
 
-- A press made as a page changes is no longer lost. For a frame or two while a change of place starts, React answers no event: a button pressed then did nothing, and a link was followed as a full page load. The shell keeps such a press and gives it again when React listens.
+- A press on a button, a link or a menu made as a page changes is no longer lost. For a frame or two while a change of place starts, React answers no event: a button pressed then did nothing, and a link was followed as a full page load. The shell keeps such a press and gives it again when React listens.
+- In the sample, Requests' three tiles pass no sparkline: a band draws none.
 - A press that ends a move early no longer reports an `AbortError` in the console.
 - A Data table with a `title` and a `toolbar` draws its `actions` and its `description` again: the actions at the end of the title's row, the description behind the title.
 - On a phone, a page's main action stands in the first of its titled lists; it stood in every one.

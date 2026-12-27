@@ -1207,6 +1207,24 @@ describe('what the first review of 1.0.0 found an update did not say', () => {
     expect(named(id, { 'app/globals.css': "/* url('../src/styles/fonts/Geist-Variable.woff2') */\n@font-face { src: url(/fonts/Geist-Variable.woff2); }\n" })).toBeNull();
   });
 
+  it('names a band the records template draws, and a tile given its finding by a spread', () => {
+    const id = 'tiles-band-draws-no-finding';
+    const tile = "import { MetricTile } from '@/components/patterns/metric-tile';\n";
+    const file = (src: string) => named(id, { 'src/views/a.tsx': tile + src });
+    const records = "import { Records } from '@/components/templates/records';\n";
+    const row = "import { Row } from '@/components/base/shell';\n";
+    expect(file(`${records}export const A = () => <Records summary={<><MetricTile label="R" value={1} points={p} /></>}>x</Records>;\n`)).toEqual(['src/views/a.tsx']);
+    expect(file(`${records}export const A = () => <Records summary={<MetricTile label="R" value={1} />}>x</Records>;\n`)).toBeNull();
+    expect(file(`${row}const ts = [{ label: 'R', value: 1, finding: { text: 'x' } }];\nexport const A = () => <Row split="tiles">{ts.map((t) => <MetricTile key={t.label} {...t} />)}</Row>;\n`)).toEqual(['src/views/a.tsx']);
+    expect(file(`${row}const ts = [{ label: 'R', value: 1 }];\nexport const A = () => <Row split="tiles">{ts.map((t) => <MetricTile key={t.label} {...t} />)}</Row>;\n`)).toBeNull();
+  });
+
+  it('reads a class written as an unquoted key of a class list', () => {
+    const file = (src: string) => named(`${STILL}-class-removed`, { 'src/views/a.tsx': src });
+    expect(file(`export const A = () => <i className={cn({ ${STILL}: loading })} />;\n`)).toEqual(['src/views/a.tsx']);
+    expect(file(`const o = { ${STILL}: 1 };\n`)).toBeNull();
+  });
+
   it.each([['button-danger-removed', DANGER], [STILL + '-class-removed', STILL]])('%s names a file that writes the class as a whole word', (id, cls) => {
     const file = (body: string) => named(id, { 'src/views/a.tsx': `${body}\n` });
     for (const body of [

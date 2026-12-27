@@ -8,13 +8,17 @@ type JoinLists = (list: HTMLElement, say: (first: boolean) => void) => () => voi
 function primaryLists(): JoinLists {
   const lists = new Map<HTMLElement, (first: boolean) => void>();
   const tell = () => {
-    const [first] = [...lists.keys()].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    // A list in a panel that is not shown, or for another width, cannot hold the action a person is looking for.
+    const [first] = [...lists.keys()].filter((l) => l.checkVisibility?.() ?? !l.closest('[hidden]')).sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
     lists.forEach((say, list) => say(list === first));
   };
   return (list, say) => {
     lists.set(list, say);
     tell();
-    return () => { lists.delete(list); tell(); };
+    // A list that is shown or put away changes size, which is when the action may have to move.
+    const seen = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(tell);
+    seen?.observe(list);
+    return () => { seen?.disconnect(); lists.delete(list); tell(); };
   };
 }
 

@@ -61,6 +61,10 @@ describe("a page's main action in the head of a list", () => {
     expect(holders(container)).toEqual(['Activity']);
   });
 
+  it('passes over a list that is not shown', () => {
+    expect(holders(render(<PageFrame title="Team" primary={invite}><div hidden>{members}</div>{activity}</PageFrame>).container)).toEqual(['Activity']);
+  });
+
   it('is in the first HTML of a page with one list, before anything runs', () => {
     expect(renderToString(<PageFrame title="Team" primary={invite}>{members}</PageFrame>)).toMatch(/data-primary-slot[^>]*><button>Invite/);
   });
