@@ -77,13 +77,13 @@ describe('the after-release measurement leaves navigation out', () => {
 
   it('runs every timed suite except navigation', () => {
     expect(TIMED_SUITES).toContain('navigation');
-    expect(timedSuites(TIMED_SUITES, { navigation: false })).toEqual(['sizes', 'live', 'checks', 'vitals']);
+    expect(timedSuites(TIMED_SUITES, { navigation: false })).toEqual(['sizes', 'live', 'checks', 'vitals', 'arrival', 'motion']);
     expect(timedSuites(TIMED_SUITES)).toEqual([...TIMED_SUITES]);
   });
 
   it('includes a timed suite added to the plan', () => {
     const added = [...TIMED_SUITES, 'added-suite'] as const;
-    expect(timedSuites(added, { navigation: false })).toEqual(['sizes', 'live', 'checks', 'vitals', 'added-suite']);
+    expect(timedSuites(added, { navigation: false })).toEqual(['sizes', 'live', 'checks', 'vitals', 'arrival', 'motion', 'added-suite']);
   });
 
   it('keeps the function navigation and the persona checks when the timed navigation is left out', () => {

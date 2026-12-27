@@ -25,6 +25,44 @@ export function timedOutcome(status: 'ok' | 'FAIL' | 'not run'): 'ok' | 'reporte
   return status === 'FAIL' ? 'reported' : status;
 }
 
+/** What the product is, read from its files: whether it has an assistant, and its static pages. */
+export type ProductShape = { assistant: boolean; pages: readonly string[] };
+
+/**
+ * What the arrival or the motion check says, from its exit and its own lines: 0 passed, 2 could not run or left a step
+ * unrun, anything else found something and is reported. An exit of 2 carries the script's reason, which it prints as
+ * `not run <step>: <why>` on its output and, where it stopped altogether, `<script>: not run, <why>` on its errors.
+ *
+ * One exit of 2 is the product's shape and not evidence missing, so it is `n/a`: the only steps the motion check left
+ * unrun are the panel's, in a product with no assistant, or the period's, in a product with no page at that route. The
+ * files decide that, never the script's words: it says the server has no assistant whenever no launcher is drawn, which
+ * in a product that has one is a check that did not run. A route that answers 404 stops the script before its closing
+ * line, and before it counts a step that already failed, so a run holding a FAIL is never `n/a` and its reason names it.
+ */
+export function measuredOutcome(
+  script: 'arrival' | 'motion',
+  { status, out, err }: { status: number | null; out: string; err: string },
+  product: ProductShape,
+): { status: 'ok' | 'reported' | 'not run' | 'n/a'; reason: string } {
+  if (status !== 2) return { status: status === 0 ? 'ok' : 'reported', reason: '' };
+  const steps = [...out.matchAll(/^not run ([^:]+): (.+)$/gm)].map(([, step, why]) => ({ step, why }));
+  const stopped = new RegExp(`^${script}: not run, (.+)$`, 'm').exec(err)?.[1];
+  const failed = [...out.matchAll(/^FAIL\s+(.+)$/gm)].map((m) => `failed before it stopped: ${m[1]}`);
+
+  if (script === 'motion' && !failed.length) {
+    const noPage = (route: string | undefined) => (route && !product.pages.includes(route) ? `this product has no page at ${route}` : null);
+    const absent = steps.map(({ step, why }) => {
+      if (step === 'the panel') return product.assistant ? null : 'this product has no assistant';
+      return step === 'the period' ? noPage(/^no other period to press on (\S+)$/.exec(why)?.[1]) : null;
+    });
+    // The period is the last step, so the address that stopped the script is the period's only once the panel has a line.
+    if (stopped) absent.push(/^(ok|FAIL|not run)\s+the panel: /m.test(out) ? noPage(/^https?:\/\/[^/]+(\/\S*) answered 404$/.exec(stopped)?.[1]) : null);
+    if (absent.length && absent.every((a) => a !== null)) return { status: 'n/a', reason: absent.join('; ') };
+  }
+  const reasons = [...steps.map(({ step, why }) => `${step}: ${why}`), ...(stopped ? [stopped] : []), ...failed];
+  return { status: 'not run', reason: reasons.join('; ') || 'it gave no reason' };
+}
+
 /** A browser depth: the function sweeps and the timed suites. */
 export type BrowserDepth = 'fn' | 'timed';
 
@@ -38,8 +76,12 @@ export function navigationPlan(depth: BrowserDepth): { judged: boolean; runs: nu
   return { judged: depth !== 'fn', runs: 1 };
 }
 
-/** The timed suites a run measures, in the order they run: sizes against the built app, then the timed set. */
-export const TIMED_SUITES = ['sizes', 'navigation', 'live', 'checks', 'vitals'] as const;
+/**
+ * The timed suites a run measures, in the order they run: sizes against the built app, then the timed set. The arrival
+ * and the motion checks are last: the first loads every console page twice, which would warm the server the others are
+ * measured on.
+ */
+export const TIMED_SUITES = ['sizes', 'navigation', 'live', 'checks', 'vitals', 'arrival', 'motion'] as const;
 export type TimedSuite = (typeof TIMED_SUITES)[number];
 
 /**

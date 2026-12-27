@@ -22,10 +22,14 @@
  * product — the same page that settles in 12.5 s alone takes 25.4 s beside a dozen browsers.
  *
  * `timed` is what judges a time: the navigation of every rail route with its budgets
- * judged, the live-data checks (scripts/live.ts), the product's own `timedChecks` and the Web Vitals floors
- * (scripts/vitals.ts). A quiet machine gives truer figures, nobody waits for one, and each timed figure is reported with
+ * judged, the live-data checks (scripts/live.ts), the product's own `timedChecks`, the Web Vitals floors
+ * (scripts/vitals.ts), whether each part stands where its still card stood (scripts/arrival.ts) and what a change of
+ * place, of the assistant and of the period animates (scripts/motion.ts). The motion check needs the assistant on: where
+ * no function sweep has started the app that way, the fake LLM and an app of its own are started for it and stopped after
+ * it. A quiet machine gives truer figures, nobody waits for one, and each timed figure is reported with
  * the conditions it was taken in and never blocks. It runs last, alone. It is Tier 2: a suite that prints FAIL is listed
- * under `reported` and leaves the run green; a suite that could not run is `not run`, never ok.
+ * under `reported` and leaves the run green; a suite that could not run is `not run`, never ok; and a suite whose only
+ * unrun steps are about something this product does not have is `n/a`, with the reason.
  *
  * `--no-navigation` leaves the timed navigation out of the run; the other timed suites, the function navigation and the
  * persona checks still run. The after-release Tier 2 comparison asks for the timed depth this way because navigation
@@ -55,13 +59,13 @@ import { CHROME, launch } from './lib/chrome.ts';
 import { fakeModelArgs, fakeModelProblems, type FakeModelStep } from './lib/config-hooks.ts';
 import { declaredNotRun, selectSmokeRoutes } from './lib/coverage.ts';
 import { browserGone } from './lib/stall.ts';
-import { afterSetupStep, FN_SWEEPS, navigationPlan, navigationRuns, sweepsFor, TIMED_SUITES, timedOutcome, timedSuites, type FnSweep, type TimedSuite } from './lib/browser-plan.ts';
+import { afterSetupStep, FN_SWEEPS, measuredOutcome, navigationPlan, navigationRuns, sweepsFor, TIMED_SUITES, timedOutcome, timedSuites, type FnSweep, type TimedSuite } from './lib/browser-plan.ts';
 import { auditFindings } from './lib/audit-findings.ts';
 import { capacityFrom, pool } from './lib/pool.ts';
 import { workspaceHomes } from './lib/journey.ts';
 import { clearParts, readParts } from './lib/tier2.ts';
 import { envValues, unsafeDataUrls } from './lib/data-url.ts';
-import { APP_DIR, railRoutes } from './lib/routes.ts';
+import { APP_DIR, discover, railRoutes } from './lib/routes.ts';
 import { sampleSurfaces } from './lib/sample.ts';
 import { holdArgs } from './lib/args.ts';
 import verifyConfig from './verify.config.ts';
@@ -280,6 +284,21 @@ function reportTimed(name: string, r: Ran): void {
   beneath(`${r.out}\n${r.err}`);
 }
 
+/** A timed suite that could not run: a line of its own and an entry in the closing line, each with the reason. */
+function leftUnrun(name: string, took: number | null, why: string): void {
+  phase('not run', name, took, `(${why})`);
+  notRun.push(`${name} (${why})`);
+}
+
+/** The arrival or the motion check, run against `base` and reported as `measuredOutcome` reads it. */
+async function measure(script: 'arrival' | 'motion', name: string, base: string): Promise<void> {
+  const r = await run(`scripts/${script}.ts`, ['--base', base]);
+  const { status, reason } = measuredOutcome(script, r, { assistant: hasAssistant, pages: discover() });
+  if (status === 'n/a') phase('n/a', name, r.took, `(${reason})`);
+  else if (status === 'not run') leftUnrun(name, r.took, reason);
+  else reportTimed(name, r);
+}
+
 /**
  * The pages a suite measured again on a fresh browser because the one before it stopped painting, as one line. A retry
  * that passes must stay visible: a stall that recurs on every run has to reach the closing line, not sit in the log as a
@@ -364,7 +383,25 @@ const refusal = config.refusal === 'absent'
   ? { absent: true, selector: '[data-missing-page]', page: 'the missing page' }
   : { absent: false, selector: '[data-no-access]', page: 'NoAccess' };
 
+/** The fake LLM on a port of its own; `url` is empty when it did not start. */
+async function startFakeLlm(): Promise<{ url: string; child: ChildProcess }> {
+  const child = spawn(process.execPath, ['scripts/fake-llm.ts', '--port', '0', ...fakeModelArgs(fakeSteps)], { cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit'], detached: true });
+  children.push(child);
+  const url = await new Promise<string>((resolve) => {
+    let buf = '';
+    child.stdout!.on('data', (d) => { buf += String(d); const m = /fake-llm listening on (\S+)/.exec(buf); if (m) resolve(m[1]); });
+    child.on('close', () => resolve(''));
+  });
+  return { url, child };
+}
+/** The app's environment with the assistant on, answered by the fake LLM at `llmUrl`. */
+const assistantEnv = (llmUrl: string, key: string): NodeJS.ProcessEnv => ({ ...app, ASSISTANT_PROVIDER: 'openai-compatible', ASSISTANT_BASE_URL: llmUrl, ASSISTANT_API_KEY: key, ASSISTANT_MODEL: 'fake' });
+/** A distinctive key per run: the walk-through searches everything the browser can get for it. */
+const assistantKey = () => `browser-${randomBytes(16).toString('hex')}`;
+
 let server = await start(app);
+/** Whether `server` has the assistant on: the function sweeps restart it that way, and the motion check needs it. */
+let assistantOn = false;
 const up = afterSetupStep(server.ok, 'the app server', 'it did not start');
 if (!up.carryOn) { notRun.push(...up.notRun); finish(); }
 
@@ -513,13 +550,7 @@ if (want('fn')) {
       report('assistant absent without its variables', off);
     }
 
-    const fake = spawn(process.execPath, ['scripts/fake-llm.ts', '--port', '0', ...fakeModelArgs(fakeSteps)], { cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit'], detached: true });
-    children.push(fake);
-    const llmUrl = await new Promise<string>((resolve) => {
-      let buf = '';
-      fake.stdout!.on('data', (d) => { buf += String(d); const m = /fake-llm listening on (\S+)/.exec(buf); if (m) resolve(m[1]); });
-      fake.on('close', () => resolve(''));
-    });
+    const { url: llmUrl } = await startFakeLlm();
     if (!llmUrl) {
       // The fake LLM did not start, so the assistant checks cannot run; the sweeps that do not need it still do, and the
       // walk-through is reported not run rather than allowed to hide everything after it.
@@ -527,14 +558,14 @@ if (want('fn')) {
       failed = true;
       if (sweep('rest')) notRun.push('the assistant walk-through (the fake LLM did not start)');
     } else {
-      // A distinctive key per run: the walk-through searches everything the browser can get for it.
-      const key = `browser-${randomBytes(16).toString('hex')}`;
+      const key = assistantKey();
       stop(server.server);
-      server = await start({ ...app, ASSISTANT_PROVIDER: 'openai-compatible', ASSISTANT_BASE_URL: llmUrl, ASSISTANT_API_KEY: key, ASSISTANT_MODEL: 'fake' });
+      server = await start(assistantEnv(llmUrl, key));
       // The server the remaining sweeps run against did not come back: that is the one thing nothing below can work
       // around. Its own result decides — an earlier FAIL says nothing about whether this restart worked.
       const restarted = afterSetupStep(server.ok, 'the assistant restart', 'the assistant server did not come back');
       if (!restarted.carryOn) { notRun.push(...restarted.notRun); finish(); }
+      assistantOn = true;
       here = `http://127.0.0.1:${server.port}`;
       log(`server: assistant on (fake LLM at ${llmUrl}, ASSISTANT_* set) at ${here}`);
       if (sweep('rest')) {
@@ -606,6 +637,24 @@ if (want('timed')) {
   }
   if (timedSuite('vitals')) {
     reportTimed('LCP, INP, CLS and dropped frames on a mid-range phone', await run('scripts/vitals.ts', ['--base', here]));
+  }
+  if (timedSuite('arrival')) await measure('arrival', 'arrival: a part stands where its still card stood', here);
+  if (timedSuite('motion')) {
+    const name = 'motion: a change of place, the assistant opening, a change of period';
+    // A product with no assistant is still measured, on the app the run started: its place and its period move too.
+    if (assistantOn || !hasAssistant) await measure('motion', name, here);
+    else {
+      // Tier 2: a fake LLM or an app that does not start leaves the check unrun, never a failure of the run.
+      const fake = await startFakeLlm();
+      if (!fake.url) leftUnrun(name, null, 'the fake LLM did not start');
+      else {
+        const on = await start(assistantEnv(fake.url, assistantKey()), false);
+        if (on.ok) await measure('motion', name, `http://127.0.0.1:${on.port}`);
+        else leftUnrun(name, null, 'the app with the assistant on did not start');
+        stop(on.server);
+      }
+      stop(fake.child);
+    }
   }
 }
 

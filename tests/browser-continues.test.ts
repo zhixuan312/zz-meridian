@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { afterSetupStep } from '../scripts/lib/browser-plan.ts';
+import { afterSetupStep, measuredOutcome } from '../scripts/lib/browser-plan.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SOURCE = fs.readFileSync(path.join(ROOT, 'scripts/browser.ts'), 'utf8');
@@ -48,6 +48,60 @@ describe('a step everything below depends on', () => {
     expect(SOURCE).not.toMatch(/(?<!let )failed = false/);
     expect(SOURCE).toContain('if (!dropped.ok)');
     expect(SOURCE).toContain("start({ ...app, LIVE_DROP_HINTS: '1' }, false)");
+  });
+});
+
+// The arrival and the motion checks say three things with their exit, and the run must keep them apart: a step that could
+// not run is evidence missing, a step that ran and found something is a report, and a step about something this product
+// does not have is neither. The lines below are the ones scripts/motion.ts and scripts/arrival.ts print.
+describe('what the arrival and the motion checks say', () => {
+  const template = { assistant: true, pages: ['/', '/usage'] };
+  const PLACE = "ok      a place: the page area's old and new images run m-fade for 240 ms: old(page) m-fade 240 ms";
+  const REDUCED = 'ok      reduced: under reduced motion nothing runs for any time: nothing ran';
+  const PANEL = "ok      the panel: the page area's group runs for 240 ms from one width to another: group(page) unnamed 240 ms 1200 to 800 wide";
+  const NO_PANEL = 'not run the panel: no launcher is drawn on /: the server has no assistant';
+  const NO_PERIOD = 'not run the period: no other period to press on /usage';
+  const FAILED = "FAIL    a place: the page area's old and new images run m-fade for 240 ms: nothing ran";
+  const GONE = 'motion: not run, http://127.0.0.1:4000/usage answered 404';
+  const ran = (status: number | null, out: string[] = [], err = '') => ({ status, out: out.join('\n'), err });
+
+  it('is ok for an exit of 0 and reported for an exit of 1, with or without an assistant', () => {
+    expect(measuredOutcome('motion', ran(0, [PLACE, REDUCED, PANEL]), template).status).toBe('ok');
+    expect(measuredOutcome('arrival', ran(0), template).status).toBe('ok');
+    expect(measuredOutcome('arrival', ran(1), template).status).toBe('reported');
+    expect(measuredOutcome('motion', ran(1, [FAILED, REDUCED, NO_PANEL]), { ...template, assistant: false }).status).toBe('reported');
+    expect(measuredOutcome('motion', ran(null), template).status).toBe('reported');
+  });
+
+  it("is not run for an exit of 2, with the script's own reason", () => {
+    expect(measuredOutcome('arrival', ran(2, [], 'arrival: not run, http://127.0.0.1:4000/ answered nothing'), template)).toEqual({ status: 'not run', reason: 'http://127.0.0.1:4000/ answered nothing' });
+    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, PANEL, NO_PERIOD]), template)).toEqual({ status: 'not run', reason: 'the period: no other period to press on /usage' });
+    expect(measuredOutcome('motion', ran(2), template)).toEqual({ status: 'not run', reason: 'it gave no reason' });
+  });
+
+  it('is n/a where the only steps unrun are about an assistant or a page this product does not have', () => {
+    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, NO_PANEL]), { ...template, assistant: false })).toEqual({ status: 'n/a', reason: 'this product has no assistant' });
+    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, PANEL], GONE), { assistant: true, pages: ['/'] })).toEqual({ status: 'n/a', reason: 'this product has no page at /usage' });
+    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, PANEL, NO_PERIOD]), { assistant: true, pages: ['/'] }).status).toBe('n/a');
+    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, NO_PANEL], GONE), { assistant: false, pages: ['/'] })).toEqual({ status: 'n/a', reason: 'this product has no assistant; this product has no page at /usage' });
+  });
+
+  it('is not run where the product has what the step needs, or another step is unrun too', () => {
+    // The script says the server has no assistant whenever no launcher is drawn; the product's files decide.
+    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, NO_PANEL]), template).status).toBe('not run');
+    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, PANEL], GONE), template).status).toBe('not run');
+    expect(measuredOutcome('motion', ran(2, ['not run a place: no place to press in the rail on /', NO_PANEL]), { ...template, assistant: false }).status).toBe('not run');
+    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, NO_PANEL, NO_PERIOD]), { ...template, assistant: false }).status).toBe('not run');
+    // A server that stopped, and a first page that is missing, are not the period's page being absent.
+    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, PANEL], 'motion: not run, http://127.0.0.1:4000/usage answered nothing'), { assistant: true, pages: ['/'] }).status).toBe('not run');
+    expect(measuredOutcome('motion', ran(2, [], 'motion: not run, http://127.0.0.1:4000/ answered 404'), { assistant: false, pages: [] }).status).toBe('not run');
+  });
+
+  it('names a step that failed before the script stopped, and never calls that run n/a', () => {
+    const { status, reason } = measuredOutcome('motion', ran(2, [FAILED, REDUCED, PANEL], GONE), { assistant: true, pages: ['/'] });
+    expect(status).toBe('not run');
+    expect(reason).toContain('/usage answered 404');
+    expect(reason).toContain('failed before it stopped: a place');
   });
 });
 
