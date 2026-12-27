@@ -398,7 +398,7 @@ const many = (n: number, what: string, more = 's') => `${n} ${what}${n === 1 ? '
 function arrangeFrom(sources: Source[], system: BrandSystem, open: Open[], put: (name: string, found: { value: string; seen: Colour['seen']; why: string } | null) => void): void {
   const whole = (p: Arrangement | null) => Boolean(p) && [p!.title, p!.weight, p!.body, p!.fields, p!.boxed, p!.lines, p!.rows].every(Number.isFinite) && Boolean(p!.seen);
   const pages = sources.flatMap((s) => (Array.isArray(s.e.arranged) ? s.e.arranged.filter(whole) : [])), lead = leadOf(pages);
-  const look = () => open.push({ theme: 'both', name: 'shell', unset: false, why: "No page showed the brand's product at work: look at one for where its navigation stands.", candidates: [['top', 'a bar across the window'], ['side', 'a column at the left, edge to edge'], ['inset', 'a column on the ground, and the page a sheet beside it']].map(([value, note]) => ({ value: value!, note: note! })) });
+  const shot = sources.flatMap((s) => s.e.pictures)[0], look = () => open.push({ theme: 'both', name: 'shell', unset: false, why: "No page showed the brand's product at work: look at one for where its navigation stands.", candidates: [['top', 'a bar across the window'], ['side', 'a column at the left, edge to edge'], ['inset', 'a column on the ground, and the page a sheet beside it']].map(([value, note]) => ({ value: value!, note: note!, ...(shot ? { seen: { file: shot } } : {}) })) });
   if (!lead) {
     look();
     // A site that was read before this was: what it is like is not known, so nothing is moved until it is read again.
