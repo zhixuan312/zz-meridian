@@ -62,3 +62,24 @@ describe("a status list: each strip's name", () => {
     expect(names).toEqual(['Gateway, last 30 days', 'Files, last day']);
   });
 });
+
+describe('a status list cut to a few rows', () => {
+  const names = (c: HTMLElement) => [...c.querySelectorAll('li')].map((li) => li.querySelector('p')?.textContent);
+
+  it('keeps a service that is down ahead of a degraded one, and both ahead of the rest', () => {
+    const services = [service('Search', run('operational', 5)), service('Billing', [...run('operational', 4), 'degraded']), service('Inference', [...run('operational', 4), 'outage']), service('Embed', run('operational', 5))];
+    const { container } = render(<StatusList services={services} end={end} limit={2} />);
+    expect(names(container).slice(0, 2)).toEqual(['Inference', 'Billing']);
+  });
+});
+
+describe("a compact status list's uptime", () => {
+  it('never rounds a service that was not up all the time to a hundred', () => {
+    const nearly = { ...service('Inference', run('operational', 5)), uptime: 0.99995 };
+    const lower = { ...service('Billing', run('operational', 5)), uptime: 0.9981 };
+    const { container } = render(<StatusList services={[nearly, lower]} end={end} compact />);
+    expect(container.textContent).toContain('99.995%');
+    expect(container.textContent).not.toContain('100.00%');
+    expect(container.textContent).toContain('99.81%');
+  });
+});

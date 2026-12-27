@@ -14,6 +14,8 @@ const STATE: Record<ServiceStatus, { tone: Tone; word: string; ink: string }> = 
   outage: { tone: 'critical', word: 'Down', ink: 'text-critical-ink' },
 };
 /** What a row says of its run when its last day is not an operational one: there is no run to count. */
+/** The order a cut list keeps its services in. */
+const WORST_FIRST: Record<ServiceStatus, number> = { outage: 0, degraded: 1, operational: 2 };
 const TODAY: Record<Exclude<ServiceStatus, 'operational'>, string> = { degraded: 'Degraded today', outage: 'Down today' };
 
 
@@ -91,8 +93,9 @@ export function StatusList({
 }) {
   const s = summarise(services, noun);
   const head = STATE[s.status];
-  // The worst first where the list is cut, so what is left out is what needs no look.
-  const drawn = limit === undefined ? services : [...services].sort((x, y) => Number(x.status === 'operational') - Number(y.status === 'operational')).slice(0, limit);
+  // The worst first where the list is cut, so what is left out is what needs no look: a service that is down, then a
+  // degraded one, then the rest, each kind in the order given.
+  const drawn = limit === undefined ? services : [...services].sort((x, y) => WORST_FIRST[x.status] - WORST_FIRST[y.status]).slice(0, limit);
   const rest = services.slice().filter((svc) => !drawn.includes(svc));
   return (
     <div className={cn('@container min-w-0', className)}>
@@ -122,7 +125,7 @@ export function StatusList({
               </div>
               <div>
                 <p className={cn('text-xs font-medium', svc.status === 'operational' ? 'font-regular text-ink-2' : st.ink)}>{st.word}</p>
-                <p className={cn('t-num t-caption mt-0.5', compact && 'whitespace-nowrap')}>{compact ? `${(svc.uptime * 100).toFixed(2)}% · ${metric(svc)}` : metric(svc)}</p>
+                <p className={cn('t-num t-caption mt-0.5', compact && 'whitespace-nowrap')}>{compact ? `${(svc.uptime * 100).toFixed(svc.uptime >= 0.9999 ? 3 : 2)}% · ${metric(svc)}` : metric(svc)}</p>
               </div>
             </li>
           );

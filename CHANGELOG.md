@@ -44,6 +44,10 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 - A linked label in a Range strip, in Diverging bars and in an Activity feed changes colour under the pointer, as every other row link does.
 - A Range strip's row with neither end reads "no value", not "up to no value".
 - `node scripts/check.ts` no longer reads the prop names `rail` and `highlight` in a README as token names.
+- The command palette closed by its shortcut forgets its query, as it does closed any other way; it opened again still holding what was typed.
+- The sheet that teaches Safari how to install hands focus back to the Install row when it closes; focus was left on the page.
+- A compact Status list writes a service's uptime to three decimals from 99.99%, so 99.995% is no longer written "100.00%".
+- A Status list cut to a few rows keeps a service that is down ahead of a degraded one; it kept them in the order given, and could cut the one that was down.
 - A column chart formatted every value on every render; it formats each once.
 - A refused workspace name is announced with its field: the name's input is named by its row's label, and is marked invalid and described by the refusal while it is drawn.
 - A press on the sign-in list, the assistant's launcher and the rail's Search row moves over its duration and no longer jumps.

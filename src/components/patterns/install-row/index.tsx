@@ -1,6 +1,6 @@
 'use client';
 
-import { useSyncExternalStore, useState as useReactState } from 'react';
+import { useRef, useSyncExternalStore, useState as useReactState } from 'react';
 import { Download } from 'lucide-react';
 import { app } from '@/app.config';
 import { cn } from '@/lib/cn';
@@ -104,6 +104,7 @@ export type InstallRowProps = {
 export function InstallRow({ className, label, preview }: InstallRowProps) {
   const live = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const [open, setOpen] = useReactState<'ios' | 'mac' | null>(null);
+  const row = useRef<HTMLButtonElement>(null);
   const name = app.name;
   const text = label ?? `Install ${name}`;
 
@@ -137,6 +138,7 @@ export function InstallRow({ className, label, preview }: InstallRowProps) {
   return (
     <>
       <button
+        ref={row}
         type="button"
         onClick={() => void press()}
         className={cn(
@@ -152,6 +154,8 @@ export function InstallRow({ className, label, preview }: InstallRowProps) {
           <DialogContent
             title={text}
             size="sm"
+            // The dialog has no trigger of its own to go back to, so closing it hands focus to the row that opened it.
+            onCloseAutoFocus={(e) => { e.preventDefault(); row.current?.focus(); }}
             footer={
               <DialogClose asChild>
                 <Button variant="primary">Done</Button>

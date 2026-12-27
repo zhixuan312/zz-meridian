@@ -37,7 +37,10 @@ export function CommandPalette({ nav }: { /** Every destination the rail offers,
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        // The shortcut closes without the dialog's own change event, so it clears the query itself, as every other
+        // way of closing does; opening, the query is already empty.
         setOpen((o) => !o);
+        setQ('');
       }
     };
     window.addEventListener('keydown', onKey);
