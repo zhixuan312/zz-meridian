@@ -12,6 +12,10 @@
  *
  * They are captured once for each size a look may start from, since a chart is drawn as wide as the room it is given.
  *
+ * How a look arranges a page is a sheet of its own (`src/styles/forms`), which `scripts/learn/show.ts` lays over these
+ * pages. Two parts are other elements in another arrangement, the navigation across the window and the leading days as a
+ * line: a second copy wears those, and only the two parts are taken from it.
+ *
  * The copy wears a made-up brand, since a product in a brand's look says its name and its mark in another way than
  * Meridian does. The brand's own values are cut out of the stylesheet: `scripts/learn/show.ts` puts another's in their place.
  */
@@ -57,7 +61,9 @@ export function digest(): string {
 /** Marks around the brand's values in the built stylesheet, so that they can be cut out whole. */
 const [FROM, TO] = ['.specimen-tokens-from{--at:0}', '.specimen-tokens-to{--at:1}'], MARKED = /\.specimen-tokens-from\s*\{[^}]*\}[^]*\.specimen-tokens-to\s*\{[^}]*\}/;
 
-async function build(dir: string): Promise<void> {
+/** What the two copies wear: the engine's own arrangement, and the one whose parts are other elements. */
+const OWN = { shell: 'side', hold: 'cards', scale: 'even', trend: 'pen' }, OTHER = { ...OWN, shell: 'top', trend: 'line' };
+async function build(dir: string, arrange: Record<string, string>): Promise<void> {
   // What a project is made of, and nothing more.
   const list = (args: string[]) => execFileSync('git', ['ls-files', '-z', ...args], { cwd: ROOT }).toString('utf8').split('\0').filter(Boolean);
   for (const f of new Set([...list(['-c']), ...list(['-o', '--exclude-standard'])])) {
@@ -69,7 +75,7 @@ async function build(dir: string): Promise<void> {
   fs.cpSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'), { recursive: true, verbatimSymlinks: true, mode: fs.constants.COPYFILE_FICLONE });
 
   const { writeSystem } = await import('../../scripts/learn/system.ts'), { designSystem } = await import('../../scripts/learn/values.ts');
-  const brand = path.join(dir, 'out/neutral'), { system } = designSystem([], { brand: 'Neutral', light: { ground: '#F6F6F7', pigment: '#3A4A5E' }, both: { 'radius-control': 8, 'radius-mark': 4 } });
+  const brand = path.join(dir, 'out/neutral'), { system } = designSystem([], { brand: 'Neutral', light: { ground: '#F6F6F7', pigment: '#3A4A5E' }, both: { 'radius-control': 8, 'radius-mark': 4, ...arrange } });
   // The widest of the faces the package holds, so that no word of a chart is too wide for the place it was given.
   Object.assign(system.face, { name: 'Sora', standIn: 'Sora' });
   writeSystem(brand, system);
@@ -130,6 +136,7 @@ const PLAIN = String.raw`((name) => {
     mark.before('{{mark:' + parseFloat(mark.style.width) + '}}'); mark.after('{{/mark}}');
   }
   for (const sign of doc.querySelectorAll('[data-lockup-words] > :first-child')) { sign.before('{{sign}}'); sign.after('{{/sign}}'); }
+  for (const [sel, mark] of [['aside[aria-label=Primary]', 'nav'], ['[data-tile-drawing]', 'trend']]) for (const part of doc.querySelectorAll(sel)) { part.before('{{' + mark + '}}'); part.after('{{/' + mark + '}}'); }
   const text = document.createTreeWalker(doc, NodeFilter.SHOW_TEXT); while (text.nextNode()) if (text.currentNode.nodeValue.includes(name)) text.currentNode.nodeValue = text.currentNode.nodeValue.replaceAll(name, '{{name}}');
   for (const e of doc.querySelectorAll('[aria-label*="' + name + '"], [alt*="' + name + '"]')) for (const a of ['aria-label', 'alt']) if (e.hasAttribute(a)) e.setAttribute(a, e.getAttribute(a).replaceAll(name, '{{name}}'));
   for (const a of ['data-theme', 'data-density', 'style', 'class']) doc.removeAttribute(a);
@@ -184,8 +191,12 @@ async function capture(base: string, size: string, sheets: Set<string>): Promise
   } finally { page.close(); } }));
   return files;
 }
-async function captureAll(base: string, dir: string): Promise<void> {
+/** The one part between its marks. */
+const partOf = (html: string, mark: string) => new RegExp(`\\{\\{${mark}\\}\\}([^]*?)\\{\\{/${mark}\\}\\}`).exec(html)?.[1] ?? null;
+async function captureAll(base: string, dir: string, other: string): Promise<void> {
   const sheets = new Set<string>(), files = new Map<string, string>();
+  for (const [name, html] of await capture(other, 'comfortable', new Set())) for (const mark of name === 'home-phone.html' ? [] : ['nav', 'trend']) { const part = partOf(html, mark); if (part) files.set(`other/${mark}-${name}`, `${part}\n`); }
+  if (files.size !== 4) throw new Error(`the other arrangement gave ${[...files.keys()].join(', ')}: a navigation for three pages and one line were expected`);
   for (const size of SIZES) { resize(dir, size); for (const [name, text] of [...await capture(base, size, sheets)].sort()) files.set(`${size}/${name}`, text); }
   files.set('style.css', `${await sheetOf(base, [...sheets])}\n`);
   for (const [name, text] of files) for (const m of text.matchAll(/(?:url\(|@import|\b(?:src|href)=)\s*["']?([^"')\s>]*)/g)) if (!/^(?:#|data:|$)/.test(m[1]!)) throw new Error(`${name} would load ${m[1]}`);
@@ -202,12 +213,16 @@ if (import.meta.main) {
     process.exitCode = was === now ? 0 : 1;
   } else {
     // SPECIMEN_COPY names a copy to keep: it is built where it has no build, and captured again where it has one.
-    const given = process.env.SPECIMEN_COPY, dir = given ?? fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'meridian-specimen-')));
-    let server: ChildProcess | undefined;
+    const given = process.env.SPECIMEN_COPY, at = given ?? fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'meridian-specimen-')));
+    const servers: ChildProcess[] = [], ready = async (name: string, arrange: Record<string, string>) => {
+      const dir = path.join(at, name);
+      if (!fs.existsSync(path.join(dir, '.next/BUILD_ID'))) await build(dir, arrange);
+      const { base, server } = await serve(dir); servers.push(server);
+      return { dir, base };
+    };
     try {
-      if (!given || !fs.existsSync(path.join(dir, '.next/BUILD_ID'))) await build(dir);
-      const served = await serve(dir); server = served.server;
-      await captureAll(served.base, dir);
-    } finally { server?.kill(); if (!given) fs.rmSync(dir, { recursive: true, force: true }); }
+      const own = await ready('own', OWN), other = await ready('other', OTHER);
+      await captureAll(own.base, own.dir, other.base);
+    } finally { for (const server of servers) server.kill(); if (!given) fs.rmSync(at, { recursive: true, force: true }); }
   }
 }

@@ -1,43 +1,46 @@
 @import "./head-bar.css";
 /* No part has a box (the look's word `hold`: rows): a part is a strip with its name, and dense lines under it. */
-[data-page-width] { --stack-gap: 0px; --card-pad: 20px; max-width: none; padding-inline: 0; }
-header#content { --gutter: 20px; }
-[data-page-width] :is(.card, [data-lead]) { border: 0; border-radius: 0; background: none; box-shadow: none; }
-[data-split] { overflow: clip; border-inline: 0; border-bottom: 0; border-radius: 0; background: none; box-shadow: none; }
-[data-split] > *, [data-split] > .card { box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line); }
-[data-page-width] [data-stack] > * + * { border-top: 1px solid var(--line); }
-/* Groups of figures stand two and two, and what is not figures has the row under them to itself, so a sentence is read whole. */
-@media (min-width: 1024px) {
-  [data-page-width] [data-split]:not([data-split='tiles']):has([data-figure-rows]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  [data-page-width] [data-split]:has([data-figure-rows]) > :nth-child(n) { grid-column: auto; }
-  [data-page-width] [data-split]:has([data-figure-rows]) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+[data-shell] {
+  [data-page-width] { --stack-gap: 0px; --card-pad: 20px; max-width: none; padding-inline: 0; }
+  header#content { --gutter: 20px; }
+  [data-page-width] :is(.card, [data-lead]) { border: 0; border-radius: 0; background: none; box-shadow: none; }
+  [data-split] { overflow: clip; border-inline: 0; border-bottom: 0; border-radius: 0; background: none; box-shadow: none; }
+  [data-split] > *, [data-split] > .card { box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line); }
+  [data-page-width] [data-stack] > * + * { border-top: 1px solid var(--line); }
+  /* Groups of figures stand two and two, and what is not figures has the row under them to itself, so a sentence is read whole. */
+  @media (min-width: 1024px) {
+    [data-page-width] [data-split]:not([data-split='tiles']):has([data-figure-rows]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-page-width] [data-split]:has([data-figure-rows]) > :nth-child(n) { grid-column: auto; }
+    [data-page-width] [data-split]:has([data-figure-rows]) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  }
+  /* The strip. */
+  [data-page-width] .card > [data-card-head]:not([data-lined='md']) { align-items: center; }
+  [data-page-width] .card > [data-card-head] { min-height: 36px; padding-block: 7px; border-bottom: 1px solid var(--line); background: var(--surface-sunk); }
+  [data-page-width] .card > [data-card-head] .t-card { font-size: var(--text-sm); line-height: 20px; }
+  [data-page-width] .card > [data-card-body] { padding-top: 0; padding-bottom: 0; }
+  [data-page-width] .card > [data-card-body]:not(:has(> :is([data-figure-rows], [data-sentence-rows]))) { padding-block: 16px; }
+  @media (pointer: fine) and (min-width: 1024px) {
+    /* A figure is one line: its name, what is said of it, and the figure at the end. */
+    [data-page-width] [data-figure-rows] > .card { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; min-height: 40px; padding: 0; align-items: center; }
+    [data-figure-rows] > .card > :first-child { min-height: 20px; }
+    [data-figure-rows] > .card > :first-child h2 { font-size: var(--text-sm); }
+    [data-figure-rows] [data-tile-line] { grid-column: 2; grid-row: 1; flex-wrap: nowrap; }
+    [data-figure-rows] [data-tile-line] [data-note] { -webkit-line-clamp: 1; }
+    [data-figure-rows] [data-figure-box], [data-figure-rows] [data-value] { grid-column: 3; grid-row: 1; }
+    [data-figure-rows] [data-value] { font-size: var(--text-sm); line-height: 20px; }
+    [data-page-width] [data-sentence-rows] > li { min-height: 40px; padding-block: 0; }
+    [data-page-width] [data-sentence-rows] > li > .line-clamp-3 { -webkit-line-clamp: 1; }
+  }
+  /* The leading figure is a heading over its days. */
+  [data-page-width] [data-tile] { --on-tile: var(--ink); padding: 20px 0 0; border-radius: 0; background: none; box-shadow: none; outline: 0; color: var(--ink); }
+  [data-tile] [data-tile-grid] { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+  [data-tile] [data-tile-grid] > *, [data-tile] :is([data-tile-axis], [data-tile-legend]) { padding-inline: 20px; }
+  [data-tile] [data-tile-grid] > [data-tile-scale] { padding-inline: 0; }
+  [data-tile] [data-tile-kicker] { color: var(--ink-3); }
+  [data-tile] [data-tile-sentence] { font-size: var(--text-sm); line-height: 20px; font-weight: var(--weight-label); }
+  [data-tile] [data-tile-facts] { margin-top: 0; padding-top: 4px; color: var(--ink-2); }
+  [data-tile] [data-tile-drawing] { height: 160px; margin-inline: 20px; color: var(--accent); }
+  [data-tile] [data-tile-axis] { color: var(--ink-3); }
+  [data-tile] [data-tile-legend] { margin-top: 0; padding-bottom: 12px; color: var(--ink-3); }
+  [data-tile] [data-tile-legend] > :first-child { background: var(--accent); }
 }
-/* The strip. */
-[data-page-width] .card > [data-card-head] { min-height: 36px; padding-block: 7px; align-items: center; border-bottom: 1px solid var(--line); background: var(--surface-sunk); }
-[data-page-width] .card > [data-card-head] .t-card { font-size: var(--text-sm); line-height: 20px; }
-[data-page-width] .card > [data-card-body] { padding-top: 0; padding-bottom: 0; }
-[data-page-width] .card > [data-card-body]:not(:has(> :is([data-figure-rows], [data-sentence-rows]))) { padding-block: 16px; }
-@media (pointer: fine) and (min-width: 1024px) {
-  /* A figure is one line: its name, what is said of it, and the figure at the end. */
-  [data-page-width] [data-figure-rows] > .card { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; min-height: 40px; padding: 0; align-items: center; }
-  [data-figure-rows] > .card > :first-child { min-height: 20px; }
-  [data-figure-rows] > .card > :first-child h2 { font-size: var(--text-sm); }
-  [data-figure-rows] [data-tile-line] { grid-column: 2; grid-row: 1; flex-wrap: nowrap; }
-  [data-figure-rows] [data-tile-line] [data-note] { -webkit-line-clamp: 1; }
-  [data-figure-rows] [data-figure-box], [data-figure-rows] [data-value] { grid-column: 3; grid-row: 1; }
-  [data-figure-rows] [data-value] { font-size: var(--text-sm); line-height: 20px; }
-  [data-page-width] [data-sentence-rows] > li { min-height: 40px; padding-block: 0; }
-  [data-page-width] [data-sentence-rows] > li > .line-clamp-3 { -webkit-line-clamp: 1; }
-}
-/* The leading figure is a heading over its days. */
-[data-page-width] [data-tile] { --on-tile: var(--ink); padding: 20px 0 0; border-radius: 0; background: none; box-shadow: none; outline: 0; color: var(--ink); }
-[data-tile] [data-tile-grid] { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
-[data-tile] [data-tile-grid] > *, [data-tile] :is([data-tile-axis], [data-tile-legend]) { padding-inline: 20px; }
-[data-tile] [data-tile-grid] > [data-tile-scale] { padding-inline: 0; }
-[data-tile] [data-tile-kicker] { color: var(--ink-3); }
-[data-tile] [data-tile-sentence] { font-size: var(--text-sm); line-height: 20px; font-weight: var(--weight-label); }
-[data-tile] [data-tile-facts] { margin-top: 0; padding-top: 4px; color: var(--ink-2); }
-[data-tile] [data-tile-drawing] { height: 160px; margin-inline: 20px; color: var(--accent); }
-[data-tile] [data-tile-axis] { color: var(--ink-3); }
-[data-tile] [data-tile-legend] { margin-top: 0; padding-bottom: 12px; color: var(--ink-3); }
-[data-tile] [data-tile-legend] > :first-child { background: var(--accent); }

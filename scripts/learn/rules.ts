@@ -202,6 +202,10 @@ const BOTH: Record<string, { rule: string; make: (form: (name: string) => string
   tag: { rule: 'A dot and a word where the main button has no hue, since such a brand marks little; else filled, the commonest form', make: (_, facts) => (facts.restrained ? ['marked', 'no tag was seen, and the brand marks little: a dot in its hue, and a word'] : ['filled', 'no tag was seen: a pale fill is the commonest form']) },
   rules: { rule: 'Lines', make: () => ['lines', 'no table was seen: a line is the safer way to hold a row'] },
   density: { rule: 'Comfortable', make: () => ['comfortable', 'no table was seen'] },
+  scale: { rule: 'Even', make: () => ['even', 'no page and no title was seen'] },
+  hold: { rule: "What goes with the size of the words: bands beside loud ones, no boxes beside fine ones, rows beside small ones, else cards", make: (f) => [({ loud: 'bands', fine: 'open', small: 'rows' } as Record<string, string>)[String(f('scale'))] ?? 'cards', 'no page was seen: it goes with the size of the words'] },
+  shell: { rule: 'What goes with the parts: a bar over cards and bands, a column beside open parts, an inset sheet around rows', make: (f) => [({ open: 'side', rows: 'inset' } as Record<string, string>)[String(f('hold'))] ?? 'top', 'its product was not seen: it goes with what holds the parts'] },
+  trend: { rule: 'What goes with the parts: a line where they have no box, else bars', make: (f) => [/^(?:open|rows)$/.test(String(f('hold'))) ? 'line' : 'bars', 'it goes with what holds the parts'] },
 };
 
 /** The rules, for the documents: one row a name. */

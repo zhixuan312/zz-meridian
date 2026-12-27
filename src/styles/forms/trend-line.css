@@ -1,2 +1,4 @@
 /* The leading figure's days are a line over a wash (the look's word `trend`: line); the Tile draws it. */
-[data-tile] [data-tile-drawing] { align-items: stretch; }
+[data-shell] {
+  [data-tile] [data-tile-drawing] { align-items: stretch; }
+}

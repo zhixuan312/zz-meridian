@@ -1,15 +1,17 @@
 /* The head is one bar under a pointer: the name, its one line beside it, and the controls, on a hairline across the page. */
-@media (pointer: fine) and (min-width: 1024px) {
-  header#content { min-height: 56px; padding-block: 0; border-bottom: 1px solid var(--line); }
-  header#content > div:first-of-type { min-height: 56px; align-items: center; }
-  header#content [data-frame-heading] { grid-column: 1; }
-  header#content h1 { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
-  header#content :is(h1 > .t-page, h1.t-page) { flex: none; font-size: var(--text-base); line-height: 24px; letter-spacing: var(--track-text); }
-  header#content h1 > [data-title] { flex: 1; margin-top: 0; font-size: var(--text-sm); }
-  /* A page headed by its name alone: the name, then what the page answers, then the controls. */
-  header#content > div:has(> [data-head-beside]) { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; }
-  header#content > div > [data-head-beside] { grid-column: 3; }
-  header#content [data-head-line] { grid-column: 2; grid-row: 1; margin-top: 0; font-size: var(--text-sm); }
-  header#content [data-head-tools] { height: auto; }
-  [data-frame-ask] { top: 12px; margin-top: 12px; margin-bottom: -12px; }
+[data-shell] {
+  @media (pointer: fine) and (min-width: 1024px) {
+    header#content { --text-page: var(--text-base); min-height: 56px; padding-block: 0; border-bottom: 1px solid var(--line); }
+    header#content > div:has(> :is([data-frame-heading], [data-head-beside])) { min-height: 56px; align-items: center; }
+    header#content [data-frame-heading] { grid-column: 1; }
+    header#content h1 { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+    header#content .t-page, header#content .t-page > span { flex: none; line-height: 24px; letter-spacing: var(--track-text); }
+    header#content h1 > [data-title] { flex: 1; margin-top: 0; font-size: var(--text-sm); }
+    /* A page headed by its name alone: the name, then what the page answers, then the controls. */
+    header#content > div:has(> [data-head-beside]) { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; }
+    header#content > div > [data-head-beside] { grid-column: 3; }
+    header#content [data-head-line] { grid-column: 2; grid-row: 1; margin-top: 0; font-size: var(--text-sm); }
+    header#content [data-head-tools] { height: auto; }
+    [data-frame-ask] { top: 12px; margin-top: 12px; margin-bottom: -12px; }
+  }
 }

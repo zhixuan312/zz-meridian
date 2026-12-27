@@ -54,7 +54,7 @@ const source = (ref: string, corner: number): Evidence => {
   return {
     source: { kind: 'site', ref, read: '2026-12-28' }, pictures: ['page.png'], themes: { light: { ground: '#F3F4F0', answers: ['light'], picture: 'page.png' } },
     colours: [{ value: '#EB9D2A', paint: 'fill', area: 0.01, role: 'main-button', on: '#F3F4F0', count: 1, seen }],
-    faces: [], corners: [{ role: 'card', px: corner, round: false, count: 1, height: 400, seen }], lines: [], shadows: [], density: [], declared: [], logos: [], notes: [],
+    faces: [], corners: [{ role: 'card', px: corner, round: false, count: 1, height: 400, seen }], lines: [], shadows: [], density: [], arranged: [], declared: [], logos: [], notes: [],
   };
 };
 describe('a page to sign in on', () => {

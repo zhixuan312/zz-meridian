@@ -28,7 +28,7 @@ function page(p: Page): Evidence {
     corners: (p.corners ?? []).map(([role, px, count, height = 40]): Corner => ({ role, px: px === 'round' ? height / 2 : px, round: px === 'round', count, height, seen })),
     lines: p.row ? [{ role: 'line', value: '#DDDDDD', px: 1, on: p.ground, count: p.row[2], seen }] : [],
     shadows: p.shades ? [{ role: 'card', value: 'rgba(0, 0, 0, 0.1) 0px 2px 10px 0px', count: p.shades, seen }] : [],
-    density: p.row ? [{ part: 'row', px: p.row[0], count: p.row[1], width: 1440 }] : [], declared: p.declared ?? [], logos: [], notes: [],
+    density: p.row ? [{ part: 'row', px: p.row[0], count: p.row[1], width: 1440 }] : [], arranged: [], declared: p.declared ?? [], logos: [], notes: [],
   };
 }
 

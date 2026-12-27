@@ -1,5 +1,7 @@
 /* The leading figure's days are columns that fill their width (the look's word `trend`: bars). */
-[data-tile] [data-tile-drawing] [data-stroke] { width: 76%; min-width: 3px; border-radius: min(var(--radius-mark), 999px); }
-[data-tile] [data-tile-drawing] [data-stroke='now'] { background: var(--spark); }
-/* So are the columns of a chart of a few. */
-[data-column] { max-width: 76%; }
+[data-shell] {
+  [data-tile] [data-tile-drawing] [data-stroke] { width: 76%; min-width: 3px; border-radius: min(var(--radius-mark), 999px); }
+  [data-tile] [data-tile-drawing] [data-stroke='now'] { background: var(--spark); }
+  /* So are the columns of a chart of a few. */
+  [data-column] { max-width: 76%; }
+}

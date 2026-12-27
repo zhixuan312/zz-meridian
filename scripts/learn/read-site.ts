@@ -8,6 +8,7 @@ import path from 'node:path';
 import { ReadStop, emptyEvidence, fileStem, type Evidence, type ReadOptions, type Theme } from './evidence.ts';
 import { checkAddress } from './lib/address.ts';
 import { Browser, keepPicture } from './lib/browse.ts';
+import { arrangementOf } from './lib/arrange.ts';
 import { onto, same, toHex } from './lib/colour.ts';
 import { declaredOf, faceOf, faceUses, gather } from './lib/gather.ts';
 import { measureFaces } from './lib/ink.ts';
@@ -149,6 +150,8 @@ export function finish(e: Evidence, views: ReadView[]): void {
     e.themes[theme] = { ground: home.ground, answers: [...new Set(of.map((v) => v.view.asked))], picture: home.view.file };
   }
   gather(e, views);
+  const wide = views.filter((v) => v.view.width === 1440);
+  e.arranged = wide.filter((v) => v.theme === wide[0]!.theme).map((v) => arrangementOf(v.view)).filter((a) => a !== null);
   e.declared = declaredOf(views.map((v) => v.view.page), views.flatMap((v) => v.parts.map((p) => p.value).filter(Boolean)));
   for (const v of views.filter((x) => x.view.width === 1440).slice(0, 2)) {
     const mark = v.view.boxes.find((b) => b.logo && !b.aside && b.r[1] < 200);

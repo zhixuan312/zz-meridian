@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "names": [
     { "name": "ground", "group": "theme", "type": "color", "by": "set" },
     { "name": "frame", "group": "theme", "type": "color", "by": "set" },
@@ -152,10 +152,10 @@
     { "name": "tag", "group": "look", "type": "string", "by": "set", "words": ["quiet", "marked", "outlined", "filled"] },
     { "name": "rules", "group": "look", "type": "string", "by": "set", "words": ["lines", "room"] },
     { "name": "density", "group": "look", "type": "string", "by": "set", "words": ["compact", "comfortable", "roomy"] },
-    { "name": "shell", "group": "look", "type": "string", "by": "set", "words": ["side", "top", "inset"] },
-    { "name": "hold", "group": "look", "type": "string", "by": "set", "words": ["cards", "open", "bands", "rows"] },
-    { "name": "scale", "group": "look", "type": "string", "by": "set", "words": ["even", "fine", "loud", "small"] },
-    { "name": "trend", "group": "look", "type": "string", "by": "set", "words": ["pen", "bars", "line"] },
+    { "name": "shell", "group": "look", "type": "string", "by": "set", "since": 3, "words": ["side", "top", "inset"] },
+    { "name": "hold", "group": "look", "type": "string", "by": "set", "since": 3, "words": ["cards", "open", "bands", "rows"] },
+    { "name": "scale", "group": "look", "type": "string", "by": "set", "since": 3, "words": ["even", "fine", "loud", "small"] },
+    { "name": "trend", "group": "look", "type": "string", "by": "set", "since": 3, "words": ["pen", "bars", "line"] },
     { "name": "dur-press", "group": "look", "type": "duration", "by": "computed" },
     { "name": "dur-enter", "group": "look", "type": "duration", "by": "computed" },
     { "name": "dur-grow", "group": "look", "type": "duration", "by": "computed" },

@@ -128,9 +128,10 @@ export function readView(view: View): ReadView {
 
 /** How much a filled control looks like the one to press: how it stands from its ground, its hue, its place and its size. */
 function score(value: string, on: string, c: RawBox, square: boolean): number {
-  const stands = on === PICTURE ? 0.6 : Math.min(1, (contrast(value, on) - 1) / 2);
+  // A bright green on white is as pale as a grey and is still the first thing seen, so its hue counts as well as its light.
+  const stands = on === PICTURE ? 0.6 : Math.min(1, Math.max((contrast(value, on) - 1) / 2, (chroma(value) - chroma(on)) / 0.16));
   if (stands < 0.12) return 0;
-  return stands * (chroma(value) > 0.08 ? 1.7 : 1) * (c.r[1] < 1000 ? 2 : 1) * (square ? 0.15 : 1) * Math.min(1.5, Math.sqrt(c.r[2] * c.r[3]) / 70);
+  return stands * (1 + 0.9 * Math.min(1, chroma(value) / 0.14)) * (c.r[1] < 1000 ? 2 : 1) * (square ? 0.15 : 1) * Math.min(1.5, Math.sqrt(c.r[2] * c.r[3]) / 70);
 }
 
 function words(view: View, surface: Surface, roles: Map<number, Role>, buttons: Button[], kind: Map<number, string>, parts: Part[], all: number) {

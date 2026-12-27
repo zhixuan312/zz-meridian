@@ -33,11 +33,11 @@ export const LARGEST = 6_000_000;
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const FILES = ['home', 'list', 'record', 'sign-in', 'home-phone', 'sheet', 'sheet-phone'] as const;
 
-type Specimen = { css: string; pages: Record<string, string> };
+type Specimen = { css: string; pages: Record<string, string>; /** The navigation across the window for each page that has one, and the leading days as a line. */ nav: Record<string, string>; line: string };
 export function readSpecimen(at = path.join(ROOT, 'cli/specimen'), size = 'comfortable'): Specimen {
   if (!fs.existsSync(path.join(at, 'style.css'))) throw new ReadStop('the pages a brand is shown on are not in this copy of Meridian: run npx zz-meridian learn show <folder>.');
   const read = (f: string) => fs.readFileSync(path.join(at, f), 'utf8');
-  return { css: read('style.css'), pages: Object.fromEntries(FILES.map((f) => [f, read(`${size}/${f}.html`)])) };
+  return { css: read('style.css'), pages: Object.fromEntries(FILES.map((f) => [f, read(`${size}/${f}.html`)])), nav: Object.fromEntries(['home', 'list', 'record'].map((f) => [f, read(`other/nav-${f}.html`)])), line: read('other/trend-home.html') };
 }
 
 // ---- the brand, whole enough to draw -------------------------------------------------------------------------------
@@ -68,7 +68,7 @@ function drawable(system: BrandSystem): { system: BrandSystem; lent: string[] } 
 const hexOf = (value: string): string => /^#[0-9a-f]{6}$/i.test(value) ? value : '#808080';
 
 /** The CSS a project that wears this brand would have, from the same two scripts, in a folder of its own. */
-function wornCss(system: BrandSystem, face: Face, logo: Buffer | null): string {
+function wornCss(system: BrandSystem, face: Face, logo: Buffer | null): { tokens: string; forms: string } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'meridian-show-'));
   try {
     fs.cpSync(path.join(ROOT, 'tokens'), path.join(dir, 'tokens'), { recursive: true });
@@ -77,7 +77,9 @@ function wornCss(system: BrandSystem, face: Face, logo: Buffer | null): string {
     fs.writeFileSync(path.join(dir, 'package.json'), '{ "type": "module" }\n');
     wearTokens(dir, { system, filled: [], face, art: { logo, logoDark: null, icon: null, iconGround: null } }, { accent: 'brand', logo });
     execFileSync(process.execPath, [path.join(dir, 'scripts/tokens.ts')], { cwd: dir, stdio: 'pipe' });
-    return fs.readFileSync(path.join(dir, 'src/styles/tokens.css'), 'utf8').replace(/\/\*[^]*?\*\//g, '');
+    const read = (f: string) => fs.readFileSync(f, 'utf8').replace(/\/\*[^]*?\*\//g, ''), sheets = path.join(ROOT, 'src/styles');
+    const whole = (css: string, at: string): string => css.replace(/@import\s*"([^"]+)";/g, (_, f: string) => { const file = path.join(at, f); return whole(read(file), path.dirname(file)); });
+    return { tokens: read(path.join(dir, 'src/styles/tokens.css')), forms: whole(read(path.join(dir, 'src/styles/forms.css')), sheets) };
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 const TYPES: Record<string, string> = { '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf' };
@@ -195,14 +197,17 @@ export async function drawPage(folder: string, { specimen, out }: { specimen?: s
   const art = { logo: svgAt(folder, raw.assets.logo), logoDark: svgAt(folder, raw.assets.logoDark), icon: svgAt(folder, raw.assets.icon) };
   const { pages, phone } = await cut(folder, pictures(folder, system.themes.default));
 
-  const worn = `${fontCss(face)}\n${wornCss(system, face, art.logo)}`;
+  const { tokens, forms } = wornCss(system, face, art.logo), worn = `${fontCss(face)}\n${tokens}`;
   const brand = plain(String(system.brand ?? ''), 80) || 'This brand', name = brand.length <= 18 || art.logo ? brand : 'Case Desk';
   const values = (html: string) => html.replace(/\{\{((?:weight|radius)-[a-z]+)\}\}/g, (_, n: string) => formOf(n, system.both[n]!.value!));
+  // Two parts are other elements in another arrangement: the page keeps its own, or takes the other's.
+  const arranged = (f: string, html: string) => html.replace(/\{\{nav\}\}([^]*?)\{\{\/nav\}\}/g, (_, own: string) => (system.both.shell!.value === 'top' ? from.nav[f] ?? own : own))
+    .replace(/\{\{trend\}\}([^]*?)\{\{\/trend\}\}/g, (_, own: string) => (system.both.trend!.value === 'line' ? from.line : own));
   const shown: Shown = {
     brand, system, face: { drawn: face.name, own: Boolean(raw.face.files) || /own typeface/.test(String(raw.face.why ?? '')), lent: faceLent }, pages, phone, lent: new Set(lent),
     moved: movedIn(system), left: faultLines(check.faults), logo: art.logo !== null,
   };
-  const data = JSON.stringify({ css: from.css, pages: Object.fromEntries(FILES.map((f) => [f, values(signed(from.pages[f]!, name, art))])) }).replaceAll('<', '\\u003c');
+  const data = JSON.stringify({ css: `${from.css}\n${forms}`, pages: Object.fromEntries(FILES.map((f) => [f, values(signed(arranged(f, from.pages[f]!), name, art))])) }).replaceAll('<', '\\u003c');
   const script = `sha256-${crypto.createHash('sha256').update(CLIENT).digest('base64')}`;
   // No address may be asked for anything, by the page or by a frame in it, whatever a value turns out to hold.
   const html = `<!doctype html>\n<html lang="en" data-theme="${system.themes.default}" data-accent="brand">\n<head>\n<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src '${script}'; base-uri 'none'; form-action 'none'">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${brand.replace(/[&<>]/g, '')}: its design system</title>\n<style id="worn">${worn.replaceAll('</', '<\\/')}</style>\n<style>${STYLE}</style>\n</head>\n<body>\n${pageOf(shown)}\n<script type="application/json" id="specimen">${data}</script>\n<script>${CLIENT}</script>\n</body>\n</html>\n`;

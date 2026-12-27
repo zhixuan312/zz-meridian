@@ -259,7 +259,9 @@ export function solve(given: BrandSystem): Solved {
         }
         if (!fails(own, c).length) continue;
       }
-      const to = nearest(c[name]!, (v) => !fails(own, { ...c, [name]: v }, MARGIN).length) ?? nearest(c[name]!, (v) => !fails(own, { ...c, [name]: v }).length);
+      // A quiet bar is told from its track by standing further from the paper, on the words' side: never by sinking into it.
+      const away = (v: string) => name !== 'chart-neutral' || !c.ink || !c.surface || (lch(v).L - lch(c.surface).L) * (lch(c.ink).L - lch(c.surface).L) > 0;
+      const to = nearest(c[name]!, (v) => away(v) && !fails(own, { ...c, [name]: v }, MARGIN).length) ?? nearest(c[name]!, (v) => away(v) && !fails(own, { ...c, [name]: v }).length);
       if (to) { c[name] = to; why.set(name, say(now)); }
     }
     if (SERIES.every((n) => c[n]) && c.surface && (chartFaults(theme, c).length || all.some((n) => SERIES.includes(n.move) && !((n.measure(c) ?? n.min) >= n.min)))) {

@@ -79,6 +79,7 @@ export const FORMS: Group[] = [
   ] },
   { title: 'Forms', about: '', names: [
     ['shade', 'Shade', 'How a card is lifted'], ['glow', 'Light', 'Whether anything gives off light'], ['tag', 'Tag', 'How a state is drawn'], ['rules', 'Rows', 'How the rows of a table are parted'], ['density', 'Room', 'How large things are to begin with'],
+    ['shell', 'Navigation', 'Where it stands beside a page'], ['hold', 'Parts', 'What holds a part of a page'], ['scale', 'Large words', 'How far they stand from the small ones'], ['trend', 'Leading days', 'How the leading figure\'s days are drawn'],
   ] },
 ];
 
@@ -89,6 +90,10 @@ export const WORDS: Record<string, Record<string, string>> = {
   tag: { quiet: 'a dot and a word, and a tag only where one is needed', marked: 'a dot in its own hue and a word', outlined: 'a tag with an edge in its own hue', filled: 'a tag with a pale fill and no edge' },
   rules: { lines: 'a line between two rows', room: 'room between two rows, and no line' },
   density: { compact: 'compact', comfortable: 'comfortable', roomy: 'roomy' },
+  shell: { side: 'a column at the left, edge to edge', top: 'a bar across the window', inset: 'a column on the ground, and the page a sheet beside it' },
+  hold: { cards: 'a box each, with a gap between them', open: 'no box: hairlines across the whole page', bands: 'large round fields of colour, with cards in them', rows: 'no box: a strip with a name, and dense lines under it' },
+  scale: { even: 'even: a figure is three times a word', fine: 'large, and set light', loud: 'as large as the page holds', small: 'hardly larger, told by weight' },
+  trend: { pen: 'thin strokes', bars: 'columns that fill their width', line: 'a line over a wash' },
 };
 
 const ALL = new Map([...GROUPS, ...FORMS].flatMap((g) => g.names.map(([name, words, job]) => [name, { words, job, group: g.title }] as const)));

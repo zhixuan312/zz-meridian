@@ -6,7 +6,7 @@
  * Nothing is invented here. A name no source shows is left out, for `rules.ts` to fill. A name whose evidence says two
  * things, or says a colour and not its part, is set to null and listed with what was seen, for somebody to choose.
  */
-import type { Density, Colour, Evidence, Role, Theme } from './evidence.ts';
+import type { Arrangement, Density, Colour, Evidence, Role, Theme } from './evidence.ts';
 import { cleanName, today } from './evidence.ts';
 import { STAND_INS, chooseFace, drawnAs, drawnUnder, type Chosen } from './faces.ts';
 import type { OpenFace } from './open-face.ts';
@@ -322,6 +322,8 @@ function formsFrom(sources: Source[], system: BrandSystem, open: Open[], found: 
   }, role === 'card' || role === 'tag' ? cards : sources);
   put('radius-control', corner('main-button', 40) ?? corner('input', 40)); put('radius-field', corner('input', 40)); put('radius-card', corner('card', 20)); put('radius-tag', corner('tag', 40));
 
+  arrangeFrom(cards, system, open, put);
+
   const face = leading(sources, found);
   if (face) {
     system.face = { name: cleanName(face.name), from: 'read', why: plain(face.why), ...(face.open ? { files: face.open.files.map((f) => ({ file: `fonts/${f.name}`, weights: f.weights })), kind: face.kind, licence: `fonts/${face.open.licence.name}` } : { standIn: face.standIn! }) };
@@ -335,10 +337,14 @@ function formsFrom(sources: Source[], system: BrandSystem, open: Open[], found: 
       out[name] = { value: drawnUnder(own ?? face.holds, heavy, most), from: seen && w.setting.darkness !== null ? 'measured' : 'read', why: plain(heavy > most ? `${why}; ${most} is the most this part carries` : why), ...(seen ? { seen } : {}) };
       return w;
     };
-    const title = weight('weight-title', ['title', 'heading'], 40, 700);
+    // A look whose words are as large as the page holds carries them as heavy as its face goes.
+    const loud = out.scale?.value === 'loud', title = weight('weight-title', ['title', 'heading'], 40, loud ? 900 : 700);
+    // Where the size of the words is the brand's mark, the weight is that of its largest words and not of its commonest title.
+    const lead = sources.flatMap((s) => s.e.arranged ?? [])[0], drawn = Number(out['weight-title']?.value ?? 0);
+    if (lead && title && (loud ? drawn < lead.weight - 40 : out.scale?.value === 'fine' && drawn > 520)) out['weight-title'] = { value: drawnUnder(own ?? face.holds, lead.weight, 900), from: 'measured', why: `its largest words, ${lead.title}px high, are set at ${lead.weight}`, ...(seenOf(lead) ? { seen: seenOf(lead) } : {}) };
     // Nothing on the page is heavier than its title by more than a step: a brand that whispers its titles does not shout its rows.
-    const most = Math.min(660, Math.max(500, Number(out['weight-title']?.value ?? 640) + 20));
-    weight('weight-card', ['heading'], 19, most); weight('weight-label', ['tag', 'table-head', 'frame'], 13, Math.min(500, most - 40)); weight('weight-action', ['main-button', 'second-button'], 15, most); weight('weight-head', ['table-head'], 14, most);
+    const most = Math.min(loud ? 900 : 660, Math.max(500, Number(out['weight-title']?.value ?? 640) + 20));
+    weight('weight-card', ['heading'], 19, most); weight('weight-label', ['tag', 'table-head', 'frame'], 13, Math.min(500, most - 40)); weight('weight-action', ['main-button', 'second-button'], 15, Math.min(660, most)); weight('weight-head', ['table-head'], 14, Math.min(660, most));
     if (title) {
       // Meridian's own title is set at -0.02 em; what is added is the difference.
       const add = Math.min(0.03, Math.max(-0.03, Math.round((title.setting.track + 0.02) * 1000) / 1000)), seen = seenOf(title.setting);
@@ -374,6 +380,41 @@ function formsFrom(sources: Source[], system: BrandSystem, open: Open[], found: 
     const { s, r } = rows, seen = s.e.lines[0]?.seen ?? { file: s.e.pictures[0] ?? null, theme: system.themes.default }, lines = s.e.lines.filter((l) => l.role === 'line').reduce((n, l) => n + l.count, 0);
     put('rules', { value: lines >= r.count * 0.3 ? 'lines' : 'room', seen, why: `${lines} lines for ${r.count} rows` });
   }
+}
+
+const many = (n: number, what: string, more = 's') => `${n} ${what}${n === 1 ? '' : more}`;
+/**
+ * The words that arrange a page, from how the brand's own pages are put together. Every page votes: what it holds many of
+ * counts, and how large its words are says what stands beside them where nothing is counted. A campaign's page is laid
+ * under a bar whatever the product looks like, so the navigation is read off a product's page alone; without one the
+ * word follows from the rest (`rules.ts`), and is named as worth a look.
+ */
+function arrangeFrom(sources: Source[], system: BrandSystem, open: Open[], put: (name: string, found: { value: string; seen: Colour['seen']; why: string } | null) => void): void {
+  const pages = sources.flatMap((s) => s.e.arranged ?? []), lead = pages[0];
+  if (!lead) {
+    // Slides and documents show no page of a site: the weight of their titles still says how the brand speaks.
+    const said = sources.flatMap((s) => s.e.faces).find((f) => f.role === 'title' && f.declared !== null);
+    if (said && (said.declared! >= 750 || said.declared! <= 350)) put('scale', { value: said.declared! >= 750 ? 'loud' : 'fine', seen: said.seen, why: `its titles are set at ${said.declared}` });
+    return;
+  }
+  const { title: px, weight, body } = lead, words = `its largest words are ${px}px at ${weight}, beside text of ${body}px`;
+  const scale = px >= 56 && weight >= 750 ? 'loud' : (px >= 40 && weight <= 420) || (px >= 64 && weight <= 520) ? 'fine' : px / body <= 2.2 || (px <= 48 && body <= 15) ? 'small' : 'even';
+  put('scale', { value: scale, seen: lead.seen, why: words });
+  const most = (of: 'fields' | 'boxed' | 'lines' | 'rows') => pages.reduce((a, b) => (b[of] > a[of] ? b : a));
+  const fields = most('fields'), boxed = most('boxed'), lines = most('lines'), rows = most('rows'), leans = { loud: 'bands', fine: 'open', small: 'rows', even: 'cards' }[scale];
+  const votes = ([
+    ['bands', (fields.fields >= 2 ? 2 : fields.fields * 0.5), fields, `${many(fields.fields, 'field')} of colour larger than a card on one page`],
+    ['open', (lines.lines >= 8 ? 2 : lines.lines / 8) + (lines.lines >= 5 && lead.boxed < 3 ? 1 : 0), lines, `${many(lines.lines, 'hairline')} across a page, and ${many(lead.boxed, 'box', 'es')} on the first`],
+    ['cards', (boxed.boxed >= 6 ? 2 : boxed.boxed / 6), boxed, `${many(boxed.boxed, 'box', 'es')} with an edge or a shade on one page`],
+    ['rows', (rows.rows >= 20 ? 1.5 : 0) + (body <= 15 ? 0.5 : 0) + (system.themes.default === 'dark' ? 0.5 : 0), rows, `${many(rows.rows, 'row')} on one page, beside text of ${body}px`],
+  ] as const).map(([value, n, at, why]) => ({ value, n: n + (value === leans ? 1 : 0), at, why })).sort((a, b) => b.n - a.n);
+  const [won, next] = votes;
+  put('hold', { value: won!.value, seen: won!.at.seen, why: won!.why });
+  const side = pages.find((p) => p.side);
+  if (side) put('shell', { value: side.side === 'inset' ? 'inset' : 'side', seen: side.seen, why: 'a column of places stands at the left of its product' });
+  const file = (p: Arrangement) => (p.seen.file ? { seen: { file: p.seen.file } } : {});
+  if (won!.n - next!.n < 1) open.push({ theme: 'both', name: 'hold', unset: false, why: 'What holds the parts of a page is close: look at the pictures, and at the product if it can be seen.', candidates: votes.slice(0, 2).map((v) => ({ value: v.value, note: plain(v.why), ...file(v.at) })) });
+  if (!side) open.push({ theme: 'both', name: 'shell', unset: false, why: "No page showed the brand's product at work: look at one for where its navigation stands.", candidates: [['top', 'a bar across the window'], ['side', 'a column at the left, edge to edge'], ['inset', 'a column on the ground, and the page a sheet beside it']].map(([value, note]) => ({ value: value!, note: note! })) });
 }
 
 /** The whole way from evidence to a brand's values: read, filled by the rules, and moved until it reads. */

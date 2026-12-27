@@ -25,8 +25,8 @@ const accentFiles = fs.readdirSync(path.join(ROOT, 'tokens')).filter((f) => /^ac
 const THEMES = ['theme.dark.tokens.json', 'theme.light.tokens.json'];
 
 describe('the names a look may set are one frozen list', () => {
-  it('is version 2, and names nothing twice', () => {
-    expect(schema.version).toBe(2);
+  it('is version 3, and names nothing twice', () => {
+    expect(schema.version).toBe(3);
     const names = schema.names.map((n) => n.name);
     expect(new Set(names).size).toBe(names.length);
     for (const n of schema.names) expect(['theme', 'accent', 'look'], n.name).toContain(n.group);
@@ -37,14 +37,14 @@ describe('the names a look may set are one frozen list', () => {
     const set = schema.names.filter((n) => n.by === 'set');
     // Colours are given for each theme and everything else once.
     for (const n of set) expect(n.group, n.name).toBe(n.type === 'color' ? 'theme' : 'look');
-    expect(set.length).toBe(83);
+    expect(set.length).toBe(87);
   });
 
   it('holds each form to its words', () => {
     const look = tokens('look.tokens.json');
     const forms = schema.names.filter((n) => n.words);
-    expect(forms.map((n) => n.name)).toEqual(['shade', 'glow', 'tag', 'rules', 'density']);
-    expect(forms.map((n) => look.get(n.name)!.$value)).toEqual(['soft', 'lit', 'quiet', 'lines', 'comfortable']);
+    expect(forms.map((n) => n.name)).toEqual(['shade', 'glow', 'tag', 'rules', 'density', 'shell', 'hold', 'scale', 'trend']);
+    expect(forms.map((n) => look.get(n.name)!.$value)).toEqual(['soft', 'lit', 'quiet', 'lines', 'comfortable', 'side', 'cards', 'even', 'pen']);
     for (const n of forms) expect(n.words, n.name).toContain(look.get(n.name)!.$value);
   });
 

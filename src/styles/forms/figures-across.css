@@ -1,14 +1,16 @@
 /* A named group of figures runs across the page, a figure a cell, and groups stand one under the other. */
-[data-split]:not([data-split='tiles']):has([data-figure-rows]) { grid-template-columns: minmax(0, 1fr); }
-[data-split]:has([data-figure-rows]) > :nth-child(n) { grid-column: auto; }
-[data-figure-rows] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@container (min-width: 720px) { [data-figure-rows] { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
-.card:has(> [data-card-body] > [data-figure-rows]) { container-type: inline-size; }
-[data-figure-rows] > .card { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; align-content: normal; min-height: 0; }
-[data-figure-rows] > .card + .card { border-top: 0; }
-[data-figure-rows] > .card > :first-child { min-height: 20px; }
-[data-figure-rows] > .card > :first-child h2 { font-size: var(--text-sm); color: var(--ink-2); }
-[data-figure-rows] > .card > :first-child :is(h2, h2 *) { white-space: normal; overflow: visible; text-wrap: balance; }
-[data-figure-rows] [data-figure-box] { justify-self: start; }
-[data-figure-rows] [data-value] { text-align: left; }
-[data-figure-rows] [data-tile-line] { margin-top: 0; }
+[data-shell] {
+  [data-split]:not([data-split='tiles']):has([data-figure-rows]) { grid-template-columns: minmax(0, 1fr); }
+  [data-split]:has([data-figure-rows]) > :nth-child(n) { grid-column: auto; }
+  [data-figure-rows] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @container (min-width: 720px) { [data-figure-rows] { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
+  .card:has(> [data-card-body] > [data-figure-rows]) { container-type: inline-size; }
+  [data-figure-rows] > .card { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; align-content: normal; min-height: 0; }
+  [data-figure-rows] > .card + .card { border-top: 0; }
+  [data-figure-rows] > .card > :first-child { min-height: 20px; }
+  [data-figure-rows] > .card > :first-child h2 { font-size: var(--text-sm); color: var(--ink-2); }
+  [data-figure-rows] > .card > :first-child :is(h2, h2 *) { white-space: normal; overflow: visible; text-wrap: balance; }
+  [data-figure-rows] [data-figure-box] { justify-self: start; }
+  [data-figure-rows] [data-value] { text-align: left; }
+  [data-figure-rows] [data-tile-line] { margin-top: 0; }
+}

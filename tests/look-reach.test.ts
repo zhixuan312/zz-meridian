@@ -157,7 +157,8 @@ describe('every name of the look reaches a part', () => {
   it('each word of a form changes what a part draws', () => {
     const own = JSON.parse(read('tokens/look.tokens.json')) as TokenFile;
     const now = drawnWith(read('src/styles/tokens.css'));
-    for (const form of names.filter((n) => n.words)) {
+    // How a page is arranged is a sheet of its own for each word, held in tests/look-arrange.test.ts.
+    for (const form of names.filter((n) => n.words && !['shell', 'hold', 'scale', 'trend'].includes(n.name))) {
       for (const word of form.words!.filter((w) => w !== own.form![form.name]!.$value)) {
         expect(drawnWith(generate((tokens) => setIn(tokens, 'look.tokens.json', { [form.name]: { value: word } }))) === now, `${form.name}: ${word}`).toBe(false);
       }
