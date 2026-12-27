@@ -51,7 +51,8 @@ export function Banner({
           <p className={cn('text-sm font-medium', t.title)}>{keepHyphenated(title)}</p>
           {children ? <div className="t-small mt-0.5 text-ink-2">{keepHyphenated(children)}</div> : null}
         </div>
-        {action ? <div className="flex shrink-0 items-center gap-2 @min-[32rem]:-my-1">{action}</div> : null}
+        {/* An action may draw nothing (Ask, where no agent listens): then its place takes no gap either. */}
+        {action ? <div className="flex shrink-0 items-center gap-2 not-has-[>:not([hidden])]:hidden @min-[32rem]:-my-1">{action}</div> : null}
       </div>
       {onDismiss ? (
         <button type="button" aria-label="Dismiss" onClick={onDismiss} className="press hit -my-0.5 -mr-1.5 grid size-6 shrink-0 place-items-center rounded-sm text-ink-3 hover:bg-fill-hover hover:text-ink">

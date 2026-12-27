@@ -68,8 +68,8 @@ function Incidents({ incidents, end }: { incidents: NonNullable<ServicesData['in
         <div className="divide-y divide-line">
           {open.map((i) => (
             <div key={i.id}>
-              {/* The margin takes back what the padding adds, so the line costs its own height and no more. */}
-              <p className="t-caption -mb-1 px-(--card-pad) pt-1">Open for <span className="t-num font-medium text-ink-2">{lastedOf(i, end)}</span> so far</p>
+              {/* With the incident's own 8 above its badges, 12 between the two: what stands under the badges too. */}
+              <p className="t-caption mb-1 px-(--card-pad) pt-1">Open for <span className="t-num font-medium text-ink-2">{lastedOf(i, end)}</span> so far</p>
               <IncidentCard incident={i} now={end} variant="bare" />
             </div>
           ))}

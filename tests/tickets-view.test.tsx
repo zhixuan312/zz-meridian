@@ -48,6 +48,15 @@ describe('the tickets page, for someone who may', () => {
     expect([...row.querySelectorAll('td[data-mobile="fact"]')].map((c) => c.textContent).join(' ')).toMatch(/\bOpen\b/);
   });
 
+  it('keeps who has a ticket in the table at every width, and gives up the times first', () => {
+    // The page's head promises who has each ticket, and beside the open assistant the table dropped exactly that column.
+    view();
+    const drops = (name: RegExp) => screen.getByRole('columnheader', { name }).getAttribute('data-hide-below');
+    expect(drops(/^Assigned to/)).toBeNull();
+    expect(drops(/^Opened/)).toBe('lg');
+    expect(drops(/^Last changed/)).toBe('lg');
+  });
+
   it('offers on each row only the steps its state allows', async () => {
     expect(await stepsOf('Gateway answers 502 under load')).toEqual(['Move to waiting', 'Move to closed']);
     expect(await stepsOf('Rotate the signing key')).toEqual(['Move to open', 'Move to closed']);

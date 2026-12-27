@@ -162,7 +162,7 @@ export function SettingRow({ label, description, children, className }: { label:
     <div className={cn('flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-t border-line pt-5 first:border-0 first:pt-0', className)}>
       <div className="min-w-0 flex-1 basis-56">
         <p className="text-sm font-medium">{label}</p>
-        {description ? <p className="t-caption mt-1 text-pretty">{description}</p> : null}
+        {description ? <p className="t-caption mt-1 text-balance">{description}</p> : null}
       </div>
       {/* A control keeps its own width beside the label, and on a line of its own is never wider than the row. */}
       <div className="max-w-full shrink-0">{children}</div>

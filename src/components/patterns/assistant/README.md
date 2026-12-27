@@ -22,7 +22,7 @@ One. Width `assistant-width` (400px). Messages: a person's in a `fill-hover` bub
 
 ## Sizes
 
-Head 56px, composer padding 12px, thread padding 16px, message gap 16px. Launcher 32px high and 76px wide under a pointer, 36px high under a finger, where the `hit` class gives 44px.
+Head 56px, composer padding 12px above and below and 16px at the sides, thread padding 16px, message gap 16px. Launcher 32px high and 76px wide under a pointer, 36px high under a finger, where the `hit` class gives 44px.
 
 ## States
 

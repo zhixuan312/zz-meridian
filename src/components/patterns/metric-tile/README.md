@@ -61,7 +61,7 @@ It has no figure at the figure size, no hint, no icon and no finding, whatever i
 
 | Part | Compact | Default |
 |---|---|---|
-| Padding | `space-4` 16px at the sides, `space-3` 12px above | `card-pad` (20 to 28px, 20 under a pointer) at the sides and below, 2px less above; under 640px, on a card of its own, 16px at the sides and 12px above and below; 14px above and below in a band under a pointer; a Sparkline runs to the bottom edge |
+| Padding | `space-4` 16px at the sides, `space-3` 12px above | `card-pad` (20 to 28px, 20 under a pointer) at the sides and below, 2px less above; under 640px, on a card of its own, 16px at the sides and 12px above and below; 14px above and below in a band under a pointer, and 2px less than `card-pad` above and below in a band elsewhere from 768px; a Sparkline runs to the bottom edge |
 | Radius, border | The Card's: `radius-lg`, `line` | The same; in a band the band's |
 | Rows | 2px apart; 8px above the Sparkline | On a card of its own, 12px and 8px apart (under 640px a number is 8px under its label), 8px above the Sparkline; in a band under a pointer, 6px and 2px |
 | Height with a Sparkline | About 92px with the change beside the name, 114px in three rows | Under a pointer 156px, 178px with a finding of one line |

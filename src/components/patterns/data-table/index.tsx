@@ -116,7 +116,7 @@ const PHONE_ROLES = [
   // Facts flow on the second line, left to right whatever their column's alignment, each whole; one longer than the
   // card ends in an ellipsis.
   // A fact is a flex row of its content and its dot, so the dot stays beside it whatever element the cell renders.
-  '@max-[640px]:[&_td[data-mobile=fact]]:order-3 @max-[640px]:[&_td[data-mobile=fact]]:!flex @max-[640px]:[&_td[data-mobile=fact]]:items-center @max-[640px]:[&_td[data-mobile=fact]]:gap-1 @max-[640px]:[&_td[data-mobile=fact]]:max-w-full @max-[640px]:[&_td[data-mobile=fact]]:overflow-hidden @max-[640px]:[&_td[data-mobile=fact]]:whitespace-nowrap @max-[640px]:[&_td[data-mobile=fact]]:!text-left @max-[640px]:[&_td[data-mobile=fact]]:text-xs @max-[640px]:[&_td[data-mobile=fact]]:text-ink-3',
+  '@max-[640px]:[&_td[data-mobile=fact]]:order-3 @max-[640px]:[&_td[data-mobile=fact]]:!flex @max-[640px]:[&_td[data-mobile=fact]]:items-center @max-[640px]:[&_td[data-mobile=fact]]:gap-1.5 @max-[640px]:[&_td[data-mobile=fact]]:max-w-full @max-[640px]:[&_td[data-mobile=fact]]:overflow-hidden @max-[640px]:[&_td[data-mobile=fact]]:whitespace-nowrap @max-[640px]:[&_td[data-mobile=fact]]:!text-left @max-[640px]:[&_td[data-mobile=fact]]:text-xs @max-[640px]:[&_td[data-mobile=fact]]:text-ink-3',
   '@max-[640px]:[&_td[data-mobile=hidden]]:hidden',
   // The first fact on each visual line shows no leading dot: a wrapped line never starts on a separator. The row's own
   // first fact has none; one that wrapped keeps its dot's room after it, unseen, so it is as wide as when it wrapped.
@@ -140,9 +140,13 @@ const SELECT = [
 /* Literal strings, as in the Table: Tailwind finds classes by reading the source. */
 const HIDE: Record<Breakpoint, string> = { sm: '@max-[512px]:hidden', md: '@max-[672px]:hidden', lg: '@max-[896px]:hidden', xl: '@max-[1152px]:hidden' };
 
+/**
+ * A record's title is never cut where the table is short of room, as a phone's rows and as the columns of a table under
+ * 896px (a tablet, or the page beside the open assistant): it wraps whole, since the title is what tells one row from the
+ * next and a finger rests on no cell to read its `title`.
+ */
+const ROW_TITLE = '@max-[896px]:[&_.truncate]:whitespace-normal @max-[896px]:[&_.truncate]:[overflow-wrap:anywhere]';
 /** A cell's few own classes: what its column adds to the table's rules. */
-/** As rows on a phone a record's title is never cut: it wraps whole, since the title is what tells one row from the next. */
-const ROW_TITLE = '@max-[640px]:[&_.truncate]:whitespace-normal @max-[640px]:[&_.truncate]:[overflow-wrap:anywhere]';
 const cellClass = (c: { align?: 'left' | 'right' | 'center'; numeric?: boolean; muted?: boolean; truncate?: boolean; hideBelow?: Breakpoint }) =>
   cn(c.numeric && 't-num', c.align === 'center' && '!text-center', c.muted && 'text-ink-2', c.hideBelow && HIDE[c.hideBelow]);
 
@@ -406,7 +410,7 @@ export function DataTable<R>({
   }
 
   // A fact that starts a visual line on the phone card shows no leading dot, so a wrapped line never opens with "·".
-  // Measured after layout from each fact cell's top against the previous fact's, only while the table's own container is
+  // Measured after layout from each fact cell's top against the previous fact's bottom, only while the table's own container is
   // in the phone layout (under 640px), and again whenever that container resizes. Above it the rows are columns and
   // nothing is read; a render that leaves the rows and the fact columns alone re-measures nothing.
   const box = useRef<HTMLElement>(null);
@@ -419,13 +423,15 @@ export function DataTable<R>({
       if (frame.clientWidth >= 640) return;
       for (const tr of root.querySelectorAll<HTMLElement>('tbody tr')) {
         const cells = Array.from(tr.querySelectorAll<HTMLElement>('td[data-mobile="fact"]'));
+        // A fact is on a new line when it starts under the one before it. Facts of one line are centred on it, so a
+        // badge's top is not its neighbour's, and tops compared for equality took the pair for two lines.
         let prev: number | null = null;
         for (const td of cells) {
-          const top = Math.round(td.getBoundingClientRect().top);
+          const { top, bottom } = td.getBoundingClientRect();
           if (prev === null) td.setAttribute('data-first-fact', 'row');
-          else if (top !== prev) td.setAttribute('data-first-fact', 'line');
+          else if (top >= prev - 1) td.setAttribute('data-first-fact', 'line');
           else td.removeAttribute('data-first-fact');
-          prev = top;
+          prev = bottom;
         }
       }
     };
@@ -436,7 +442,9 @@ export function DataTable<R>({
   }, [shown, loading, factKeys]);
   // Over the phone's bar the page's main action ends this head: it adds to this list, so it stands beside the list's
   // name, and nothing floats over a row. Beside the rail it is in the page's head, and this copy is not drawn.
-  const phonePrimary = primary ? <div data-primary-slot className="-my-1.5 ml-auto self-center framed:hidden [&_button]:min-h-11">{primary}</div> : null;
+  // `place` is what its row asks of it: over a toolbar it is a row of the head, with the room the head's rows keep; alone
+  // beside the name its height comes out of the head's own padding.
+  const phonePrimary = (place: string) => (primary ? <div data-primary-slot className={cn('framed:hidden [&_button]:min-h-11', place)}>{primary}</div> : null);
   return (
     <section ref={box} aria-label={caption} className={cn('card overflow-hidden', className)}>
       {/* The table's name heads its card, as every card's does. With a toolbar the two share one row under a pointer: the
@@ -445,14 +453,16 @@ export function DataTable<R>({
           it counts; the bar's own copy of it is not drawn. */}
       {title && toolbar ? (
         <div data-card-head className="flex flex-col gap-x-6 gap-y-3 px-(--card-pad) py-3.5 md:border-b md:border-line desk:h-13 desk:flex-row desk:items-center desk:py-0">
-          <div className="flex shrink-0 items-baseline gap-2">
-            <h2 className="t-card">{title}</h2>
-            {count !== undefined ? <span data-count className="t-num text-sm whitespace-nowrap text-ink-2">{count}</span> : null}
-            {phonePrimary}
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="flex items-baseline gap-2">
+              <h2 className="t-card">{title}</h2>
+              {count !== undefined ? <span data-count className="t-num text-sm whitespace-nowrap text-ink-2">{count}</span> : null}
+            </div>
+            {phonePrimary('ml-auto')}
           </div>
-          <div className={cn('min-w-0 flex-1', count !== undefined && '[&_[data-bar-end]:not(:has(>:not([data-count])))]:hidden [&_[data-count]]:hidden')}>{toolbar}</div>
+          <div className={cn('min-w-0 flex-1', count !== undefined && '[&_[data-count]]:hidden')}>{toolbar}</div>
         </div>
-      ) : title ? <CardHeader title={title} count={count} description={description} actions={phonePrimary || actions ? <>{actions}{phonePrimary}</> : undefined} divided /> : toolbar ? <div className="px-(--card-pad) py-3.5 md:border-b md:border-line">{toolbar}</div> : null}
+      ) : title ? <CardHeader title={title} count={count} description={description} actions={primary || actions ? <>{actions}{phonePrimary('-my-1.5')}</> : undefined} className={primary ? 'phone:items-center' : undefined} divided /> : toolbar ? <div className="px-(--card-pad) py-3.5 md:border-b md:border-line">{toolbar}</div> : null}
       {body}
       {/* The footer stays while any offered size could split the rows: hiding it at total <= size unmounted the size
           control the person had just used, with no way back to a smaller page. The page navigation itself is hidden at

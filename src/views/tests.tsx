@@ -18,6 +18,7 @@ import { matchingRuns, routeOf, TEST_METRICS, testFigures, testsContext } from '
 
 const VERDICT_TONE: Record<RunRow['state'], Tone> = { passed: 'positive', failed: 'critical', skipped: 'warning' };
 const link = 'underline-offset-2 hover:underline';
+const releaseHref = (version: string) => `/releases?q=${encodeURIComponent(version)}`;
 
 /**
  * The verification runs, newest first, under the three figures the assistant is also told. `now` is the read's observation
@@ -41,10 +42,14 @@ export function TestsView({ rows, now, revisions }: { rows: RunRow[]; now: strin
 
   const columns: Column<RunRow>[] = [
     {
-      key: 'suite', header: 'Verification', grow: true, truncate: true, mobile: 'title', sortValue: (r) => r.suite, title: (r) => `${capitalise(r.suite)} on ${r.endpointId}`,
+      key: 'suite', header: 'Verification', grow: true, truncate: true, mobile: 'title', sortValue: (r) => r.suite, title: (r) => `${capitalise(r.suite)}${r.release ? ` on ${r.release.version}` : ', release unavailable'} · ${r.endpointId}`,
       cell: (r) => (
         <span className="flex min-w-0 flex-col">
-          <span className="truncate font-medium">{capitalise(r.suite)}</span>
+          <span className="truncate font-medium">
+            {capitalise(r.suite)}
+            {/* Under 896px the Release column has given its room to why a run failed, so the run names its version here. */}
+            <span className="hidden @max-[896px]:inline">{r.release ? <> on <Link href={releaseHref(r.release.version)} className={link}>{r.release.version}</Link></> : ', release unavailable'}</span>
+          </span>
           <Link href={`/requests?q=${encodeURIComponent(routeOf(r.endpointId))}`} className={`t-caption truncate ${link}`}>{r.endpointId}</Link>
         </span>
       ),
@@ -52,10 +57,10 @@ export function TestsView({ rows, now, revisions }: { rows: RunRow[]; now: strin
       mobileCell: (r) => `${capitalise(r.suite)} on ${r.endpointId}`,
     },
     {
-      key: 'release', header: 'Release', truncate: true, hideBelow: 'md', mobile: 'fact', sortValue: (r) => r.release?.version ?? '', title: (r) => (r.release ? `${r.release.version} · ${r.release.service} · ${r.release.environment} · ${r.release.commit}` : 'Release unavailable'),
+      key: 'release', header: 'Release', truncate: true, hideBelow: 'lg', mobile: 'fact', sortValue: (r) => r.release?.version ?? '', title: (r) => (r.release ? `${r.release.version} · ${r.release.service} · ${r.release.environment} · ${r.release.commit}` : 'Release unavailable'),
       cell: (r) => (r.release ? (
         <span className="flex min-w-0 flex-col">
-          <Link href={`/releases?q=${encodeURIComponent(r.release.version)}`} className={`truncate font-medium ${link}`}>{r.release.version}</Link>
+          <Link href={releaseHref(r.release.version)} className={`truncate font-medium ${link}`}>{r.release.version}</Link>
           <span className="t-caption truncate">{r.release.service} · {r.release.environment} · {r.release.commit}</span>
         </span>
       ) : <span className="text-ink-3">Unavailable</span>),
@@ -65,8 +70,11 @@ export function TestsView({ rows, now, revisions }: { rows: RunRow[]; now: strin
     { key: 'duration', header: 'Duration', numeric: true, muted: true, hideBelow: 'lg', mobile: 'fact', sortValue: (r) => r.durationMs, cell: (r) => (r.state === 'skipped' ? 'Not run' : formatDuration(r.durationMs)), mobileCell: (r) => (r.state === 'skipped' ? 'Not run' : formatDuration(r.durationMs)) },
     { key: 'started', header: 'Started', numeric: true, mobile: 'fact', sortValue: (r) => r.startedAt, cell: (r) => formatRelative(r.startedAt, asOf), mobileCell: (r) => `Started ${formatRelative(r.startedAt, asOf)}` },
     {
-      key: 'failure', header: 'Why it failed', muted: true, truncate: true, hideBelow: 'lg', mobile: 'hidden', sortValue: (r) => r.failure ?? '', title: (r) => r.failure ?? '',
-      cell: (r) => r.failure ?? <span className="text-ink-3">{'—'}</span>,
+      // The page promises why a run failed, so this column never gives way and never cuts: a long reason takes the lines
+      // it needs, in the table and on a card.
+      key: 'failure', header: 'Why it failed', muted: true, mobile: 'fact', sortValue: (r) => r.failure ?? '',
+      cell: (r) => (r.failure ? <span className="block text-pretty [overflow-wrap:anywhere]">{r.failure}</span> : <span data-no-reason className="text-ink-3">{'—'}</span>),
+      mobileCell: (r) => (r.failure ? <span className="whitespace-normal text-pretty [overflow-wrap:anywhere]">{r.failure}</span> : null),
     },
   ];
 
@@ -93,6 +101,8 @@ export function TestsView({ rows, now, revisions }: { rows: RunRow[]; now: strin
             title={f.release ? `Runs of ${of ? `${of.version}, ${of.service}` : f.release}` : 'Every run'}
             rows={matching}
             columns={columns}
+            // A card draws the reason as its last fact; a run with no reason draws no fact there, not a dot before nothing.
+            className="@max-[640px]:[&_td[data-mobile=fact]:has([data-no-reason])]:!hidden"
             rowKey={(r) => r.id}
             empty={{ title: 'No runs yet', body: 'A run appears here once a suite has run against an endpoint of a release.' }}
             state={{ sort: f.sort, dir: f.dir, page: f.page }}

@@ -10,7 +10,7 @@ Status: beta
 |---|---|---|---|
 | Head | PageFrame: "Releases" and one line, "What is live in each environment, what is ready to go out, and what is still in testing." No button: the page changes nothing | The name with the line under it | The name in the top bar, the workspace under it; no line is drawn |
 | 1 | Three Metric tiles, one band: Live versions, Ready to release, In testing, each counting every release whatever the filters show, with the versions it counts | Three across | Three rows of one card |
-| 2 | Data table, "Every release" with how many beside its title, and the search, State and Environment in the title's row: Release with its service and environment and a Live mark on the version that is out, State, Verification (once the table is wider than 672px), Commit (wider than 896px), Released or changed | Columns | The search and a Filters button, then cards: release and state, verification and "Released …" or "Changed …" |
+| 2 | Data table, "Every release" with how many beside its title, and the search, State and Environment in the title's row: Release with its service and environment and a Live mark on the version that is out, State, Verification (each one still unresolved on its own line once the table is wider than 672px; until then, how many failed, were skipped or have not run), Commit (wider than 896px), Released or changed ("Last change", the age alone, until the table is wider than 672px) | Columns | The search and a Filters button, then cards: release and state, verification and "Released …" or "Changed …" |
 
 The body (rows 1 and 2, under the head) is the records template, `Records` from `src/components/templates/records`. The head is drawn by the server page, because nothing on it shares state with the body.
 
@@ -21,7 +21,7 @@ The body (rows 1 and 2, under the head) is the records template, `Records` from 
 | Loading | `loading.tsx`: "Releases" in the head with a bar in its line's room, then the row of tiles and the table, a still card each, and the page's own fallback is the same, at the height the page's first rows have at both widths, so nothing moves when the page arrives |
 | Default | Every release, the most recently released or changed first; the filters live in the address |
 | Filtered | Only the releases that match, and "n of m" beside the table's title; the tiles keep counting every release |
-| In testing | The state "In testing", "1 of 2 passed" and one line for each verification still unresolved, such as "load on POST /v1/messages: no run yet" |
+| In testing | The state "In testing", "1 of 2 passed" and a line for each verification still unresolved, its verdict first, such as "No run yet: contract on POST /v1/files"; in a table under 672px and on a card, how many of each verdict, such as "1 not run" |
 | Ready | The state "Ready to release": every required verification passed and the release has not gone out |
 | Released | The state "Released"; the version released last for its service and environment also carries Live |
 | No matches | The table's filtered-empty state with Clear filters |
@@ -65,5 +65,5 @@ Releases' prepared query (`releasesExplore` in `src/logic/releases-explore.ts`, 
 ## Content
 
 - A state is named in the product's words: In testing, Ready to release, Released.
-- A required verification that has not run reads "no run yet", never as passed.
+- A required verification that has not run reads "No run yet", or "not run" where they are counted, never as passed.
 - The copy never offers to deploy, publish or roll back anything.

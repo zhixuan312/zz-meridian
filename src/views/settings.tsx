@@ -206,16 +206,24 @@ function Assistant() {
 function AssistantSection({ available }: { available: Promise<boolean> }) {
   const { prefs, set } = usePreferences();
   const has = use(available);
+  const switchId = useId();
+  const aboutId = useId();
   useReport('Assistant', has ? `the assistant is ${prefs.assistant ? 'shown' : 'hidden'} on this device` : 'this product has no assistant');
   if (!has) return null;
   return (
     <FormSection title="Assistant">
-      <Switch
-        label="Show the assistant"
-        description="The panel and the Ask that opens it. Your conversation stays on this device, and hiding the assistant keeps it."
-        checked={prefs.assistant}
-        onCheckedChange={(on) => { set({ assistant: on }); toast({ tone: 'neutral', title: on ? 'Assistant shown' : 'Assistant hidden' }); }}
-      />
+      {/* A switch is small enough to stay at the end of its name's line on the narrowest phone. */}
+      <SettingRow className="flex-nowrap" label={<label htmlFor={switchId}>Show the assistant</label>} description={<span id={aboutId}>The panel and the Ask that opens it. Your conversation stays on this device, and hiding the assistant keeps it.</span>}>
+        {/* As high as the name's line, so the switch is centred on it. */}
+        <span className="flex h-5 items-center">
+          <Switch
+            id={switchId}
+            aria-describedby={aboutId}
+            checked={prefs.assistant}
+            onCheckedChange={(on) => { set({ assistant: on }); toast({ tone: 'neutral', title: on ? 'Assistant shown' : 'Assistant hidden' }); }}
+          />
+        </span>
+      </SettingRow>
     </FormSection>
   );
 }

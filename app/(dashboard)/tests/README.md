@@ -10,7 +10,7 @@ Status: beta
 |---|---|---|---|
 | Head | PageFrame: "Tests" and one line, "What ran against each release, what failed and why, and where to look next." No button: the page changes nothing | The name with the line under it | The name in the top bar, the workspace under it; no line is drawn |
 | 1 | Three Metric tiles, one band: Latest runs (of how many runs kept), Failing now and Skipped now (which, and how many more), each counting every run whatever the filters show | Three across | Three rows of one card |
-| 2 | Data table, "Every run", or "Runs of v4.18.2, Edge gateway" when the address carries a release, with how many beside its title, and in the title's row the search, Verdict, and Runs (all of them, or the latest of each verification, which is what the tiles count): Verification with its endpoint, Release with its service, environment and commit (once the table is wider than 672px), Verdict, Duration (wider than 896px), Started, Why it failed (wider than 896px) | Columns | The search and a Filters button, then cards: verification and verdict, release, duration ("Not run" for a skipped run) and "Started …" |
+| 2 | Data table, "Every run", or "Runs of v4.18.2, Edge gateway" when the address carries a release, with how many beside its title, and in the title's row the search, Verdict, and Runs (all of them, or the latest of each verification, which is what the tiles count): Verification with its endpoint, Release with its service, environment and commit (once the table is wider than 896px; until then the version stands beside the verification's name), Verdict, Duration (wider than 896px), Started, Why it failed (at every width, whole, over as many lines as it needs) | Columns | The search and a Filters button, then cards: verification and verdict, release, duration ("Not run" for a skipped run) and "Started …", then why a failed run failed, whole |
 
 The body (rows 1 and 2, under the head) is the records template, `Records` from `src/components/templates/records`. The head is drawn by the server page, because nothing on it shares state with the body.
 
@@ -24,7 +24,7 @@ The body (rows 1 and 2, under the head) is the records template, `Records` from 
 | One release | The table is titled "Runs of v4.18.2, Edge gateway" and holds only that release's runs, reached from the Releases page; Clear in its filters returns to every run |
 | No matches | The table's filtered-empty state with Clear filters |
 | No runs | The table's first-run empty state; the row of tiles is not drawn |
-| Release unavailable | A run that names no release the page has says "Unavailable" in the table and "Release unavailable" on a card, in place of a version |
+| Release unavailable | A run that names no release the page has says "Unavailable" in the table's Release column, "release unavailable" beside the verification's name once that column is dropped, and "Release unavailable" on a card, in place of a version |
 | Failed read | Nothing is shown that was not read: `error.tsx`, inside the shell at the data width, like every page: the head says "This view did not load"; one card says retrying usually works and where an incident would show, with Retry (primary), a second way out read from `nav` (Check Services where the product has one, the home page where it does not), and the reference when the error carries one |
 
 ## Data
@@ -35,7 +35,7 @@ The page has no action, no server action and no control that reruns anything: th
 
 ## Surfaces
 
-- **Console**: as above. Between the two, in a window from 744px to 1023px beside the compact rail, the head is the phone's, the tiles are three rows of one card under a window 768px wide and from there stand two across with the third under them until the page is 48rem wide, and the table keeps its columns while it is 640px wide. **Mobile**: cards of text, with no link, because a link one line of caption high is no target for a thumb; the table links a run to its endpoint's requests and, once it is 672px wide, to its release. **Embed**: not offered.
+- **Console**: as above. Between the two, in a window from 744px to 1023px beside the compact rail, the head is the phone's, the tiles are three rows of one card under a window 768px wide and from there stand two across with the third under them until the page is 48rem wide, and the table keeps its columns while it is 640px wide. **Mobile**: cards of text, with no link, because a link one line of caption high is no target for a thumb; the table links a run to its endpoint's requests and to its release. **Embed**: not offered.
 
 ## Agents
 

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Tooltip } from 'radix-ui';
 import { MoreHorizontal, Plus } from 'lucide-react';
 import { PageFrame } from '@/components/base/shell';
+import { keepHyphenated } from '@/components/base/text-roles';
 import { useShareView } from '@/components/base/use-share-view';
 import { Records } from '@/components/templates/records';
 import { Badge, type Tone } from '@/components/ui/badge';
@@ -151,7 +152,7 @@ export function TicketsView({ rows, now, revisions, may = { create: true, update
       key: 'title', header: 'Ticket', grow: true, truncate: true, mobile: 'title', sortValue: (t) => t.title, title: (t) => `${t.title} · ${t.service}`,
       cell: (t) => (
         <span className="flex min-w-0 flex-col">
-          <span className="truncate font-medium">{t.title}</span>
+          <span className="truncate font-medium">{keepHyphenated(t.title)}</span>
           <span className="t-caption truncate">{t.service}</span>
         </span>
       ),
@@ -172,12 +173,13 @@ export function TicketsView({ rows, now, revisions, may = { create: true, update
     // On a phone the state is told with the priority: a card keeps one status, and that is the row's step.
     { key: 'state', header: 'State', mobile: may.update ? 'hidden' : 'status', sortValue: (t) => t.state, cell: (t) => <Badge tone={STATE_TONE[t.state]} dot>{capitalise(t.state)}</Badge> },
     {
-      key: 'assignee', header: 'Assigned to', muted: true, hideBelow: 'lg', mobile: 'fact', sortValue: (t) => t.assignee ?? '',
+      // The page's head promises who has each ticket, so this column stays while the table is a table; the two times go first.
+      key: 'assignee', header: 'Assigned to', muted: true, mobile: 'fact', sortValue: (t) => t.assignee ?? '',
       cell: (t) => (t.assignee ? t.assignee : <span className="text-ink-3">Nobody</span>),
       mobileCell: (t) => (t.assignee ? `Assigned to ${t.assignee}` : 'Assigned to nobody'),
     },
     { key: 'opened', header: 'Opened', numeric: true, muted: true, hideBelow: 'lg', mobile: 'hidden', sortValue: (t) => t.openedAt, cell: (t) => formatRelative(t.openedAt, asOf) },
-    { key: 'changed', header: 'Last changed', numeric: true, mobile: 'fact', sortValue: (t) => t.updatedAt, cell: (t) => formatRelative(t.updatedAt, asOf), mobileCell: (t) => `Changed ${formatRelative(t.updatedAt, asOf)}` },
+    { key: 'changed', header: 'Last changed', numeric: true, hideBelow: 'lg', mobile: 'fact', sortValue: (t) => t.updatedAt, cell: (t) => formatRelative(t.updatedAt, asOf), mobileCell: (t) => `Changed ${formatRelative(t.updatedAt, asOf)}` },
     ...(may.update ? [{
       key: 'steps', header: <span className="sr-only">Actions</span>, align: 'right' as const, mobile: 'status' as const,
       cell: (t: TicketRow) => (

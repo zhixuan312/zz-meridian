@@ -27,7 +27,7 @@ export type Service = { name: string; description: string; status: ServiceStatus
  * name, the bars, the state) on a wide card and on a narrow one. Literal strings, so Tailwind finds them.
  */
 const ROWS = [
-  '[&>li]:grid [&>li]:grid-cols-[minmax(0,1fr)_auto] [&>li]:items-center [&>li]:gap-x-6 [&>li]:gap-y-3 [&>li]:border-b [&>li]:border-line [&>li]:px-(--card-pad) [&>li]:py-4 [&>li:last-child]:border-0 @2xl:[&>li]:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)_5.5rem]',
+  '[&>li]:grid [&>li]:grid-cols-[minmax(0,1fr)_auto] [&>li]:gap-x-6 [&>li]:gap-y-3 [&>li]:border-b [&>li]:border-line [&>li]:px-(--card-pad) [&>li]:py-4 [&>li:last-child]:border-0 @2xl:[&>li]:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)_5.5rem]',
   '[&>li>div:nth-child(2)]:col-span-2 [&>li>div:nth-child(2)]:row-start-2 [&>li>div:nth-child(2)]:min-w-0 @2xl:[&>li>div:nth-child(2)]:col-span-1 @2xl:[&>li>div:nth-child(2)]:row-start-auto',
   '[&>li>div:nth-child(3)]:col-start-2 [&>li>div:nth-child(3)]:row-start-1 [&>li>div:nth-child(3)]:text-right @2xl:[&>li>div:nth-child(3)]:col-start-auto @2xl:[&>li>div:nth-child(3)]:row-start-auto',
 ].join(' ');
@@ -106,7 +106,9 @@ export function StatusList({
           <p className="t-caption ml-auto hidden @md:block">{services.length} {plural(services.length, noun.one, noun.other)}</p>
         </div>
       ) : null}
-      <ul className={cn(ROWS, compact && '[&>li]:!py-3.5 @2xl:[&>li]:!grid-cols-[minmax(9rem,12rem)_minmax(0,1fr)_9rem]')}>
+      {/* A compact row's parts are centred on one another: its name is always one line. With descriptions a row starts at
+          its top, so the state stands on the name's line however many lines the description takes. */}
+      <ul className={cn(ROWS, compact ? '[&>li]:items-center [&>li]:!py-3.5 @2xl:[&>li]:!grid-cols-[minmax(9rem,12rem)_minmax(0,1fr)_9rem]' : '[&>li]:items-start')}>
         {drawn.map((svc) => {
           const st = STATE[svc.status];
           return (

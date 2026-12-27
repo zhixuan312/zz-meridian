@@ -315,6 +315,11 @@
   .t-kicker { font-weight: var(--weight-medium); }
 }
 
+/* A band's cell draws neither the shape nor the foot that close a tile on its own, so the cell keeps the room under its
+   last line itself: what the tile has over its name (metric-tile). The pointer's band and the phone's rows, below, state
+   their own two. */
+[data-split='tiles'] > .card { padding-bottom: calc(var(--card-pad) - 2px); }
+
 /* The band: a page's own figures, one card split by hairlines, standing first under the head. Every cell is a name, a
    figure and one line, so a band is one height on every page: no mark, no shape and no second line. */
 @media (pointer: fine) and (min-width: 1024px) {
@@ -448,11 +453,13 @@ code, kbd, pre, samp { font-size: 1em; }
 .glass::after { display: none; }
 
 /* A band's cell says its one line whole. Where the band has the room (a wide page) the line is one line; where it has
-   not (a narrow window, or the page beside the open assistant), every cell keeps two lines and the line wraps, so no
-   figure in it is cut and the cells stay one height. */
+   not (a narrow window, or the page beside the open assistant), the line wraps, so no figure in it is cut, and the row
+   of cells is as high as its longest line needs: one line while every line fits. Each part of the line is a whole line
+   high, so a wrapped line's first row stands level with its neighbours' only one. */
 @media (pointer: fine) and (min-width: 1024px) {
   @container (max-width: 60rem) {
-    [data-split='tiles'] > .card [data-tile-line] { flex-wrap: wrap; align-content: flex-start; height: auto; min-height: 40px; }
+    [data-split='tiles'] > .card [data-tile-line] { flex-wrap: wrap; align-content: flex-start; height: auto; }
+    [data-split='tiles'] > .card [data-tile-line] > * { min-height: 20px; }
     [data-split='tiles'] > .card [data-tile-line] > :last-child { overflow: visible; text-overflow: clip; white-space: normal; }
   }
 }

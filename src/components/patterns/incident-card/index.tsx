@@ -42,7 +42,8 @@ export function IncidentCard({ incident, now, variant = 'card', newest, classNam
     return (
       <div className={cn('grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 px-(--card-pad) py-3.5', className)}>
         <p className="min-w-0 text-sm font-medium text-pretty">{keepHyphenated(incident.title)}</p>
-        <Badge tone={sev.tone}>{sev.word}</Badge>
+        {/* At its own width: stretched over the column the state's word sets, its padding read uneven. */}
+        <Badge tone={sev.tone} className="justify-self-end">{sev.word}</Badge>
         <p className="t-caption min-w-0 text-pretty">
           {incident.service} · <time dateTime={incident.started}>{formatDate(incident.started)}</time>
           {lasted !== null ? <> · lasted {formatDuration(lasted)}</> : null}

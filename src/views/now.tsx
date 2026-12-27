@@ -207,7 +207,7 @@ function Shipping({ shipping }: { shipping: NonNullable<NowData['shipping']> }) 
               {testing.map((r) => (
                 <li key={r.id} className="border-b border-line py-2.5 last:border-0">
                   <p className="flex items-center gap-2 text-sm"><StatusDot tone="warning" /><span className="t-num font-medium text-ink">{r.version}</span><span className="text-ink-2">{r.service}</span></p>
-                  {r.holds.length ? <p className="t-caption mt-0.5 pl-[18px] text-pretty">Held by {r.holds.join('; ')}</p> : null}
+                  {r.holds.length ? <p className="t-caption mt-0.5 pl-4 text-pretty">Held by {r.holds.join('; ')}</p> : null}
                 </li>
               ))}
             </ul>

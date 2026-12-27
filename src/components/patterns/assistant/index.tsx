@@ -229,7 +229,7 @@ export function AssistantPanel({
       {/* Named on screen, not only to a screen reader: the accessible names begin with the words shown. */}
       {/* Clear is there once there is a conversation to clear; an empty panel offers nothing it cannot do. */}
       {messages.length ? <Button size="sm" variant="ghost" icon={<Eraser />} aria-label="Clear conversation" onClick={clear} className="max-lg:h-11">Clear</Button> : null}
-      <Button size="sm" variant="ghost" icon={<X />} aria-label="Close assistant" onClick={onClose} className="-mr-2 max-lg:h-11">Close</Button>
+      <Button size="sm" variant="ghost" icon={<X />} aria-label="Close assistant" onClick={onClose} className="max-lg:h-11">Close</Button>
     </div>
   );
   const body = (Title: ElementType) => (
@@ -308,12 +308,12 @@ export function AssistantPanel({
         ) : null}
       </div>
       {error ? (
-        <div className="shrink-0 px-3 pb-3">
+        <div className="shrink-0 px-4 pb-3">
           <Banner tone="critical" title={error} action={onRetry ? <Button size="sm" onClick={onRetry}>Retry</Button> : undefined} />
         </div>
       ) : null}
       <form
-        className="flex shrink-0 items-end gap-2 border-t border-line p-3"
+        className="flex shrink-0 items-end gap-2 border-t border-line px-4 py-3"
         onSubmit={(e) => {
           e.preventDefault();
           send();
@@ -328,9 +328,12 @@ export function AssistantPanel({
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKey}
-          className="resize-none max-lg:min-h-11"
+          // One line is as high as Send beside it, 44 under a finger and the control's 32 under a pointer, and it is the
+          // padding that makes it so: the line stands in the field's middle, and the field grows from there.
+          style={{ minHeight: 'auto' }}
+          className="resize-none py-2.75 desk:py-1.25"
         />
-        <Button type="submit" variant="primary" icon={<ArrowUp />} aria-label="Send" disabled={!text || busy} className="w-(--control-md) px-0 max-lg:size-11" />
+        <Button type="submit" variant="primary" icon={<ArrowUp />} aria-label="Send" disabled={!text || busy} className="size-11 px-0 desk:size-(--control-md)" />
       </form>
     </>
   );

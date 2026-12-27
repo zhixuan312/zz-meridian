@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { SECTIONS, entries, readRepo, stats } from '@/system/content';
+import { SECTIONS, entries, figures, readRepo, stats } from '@/system/content';
 import { Hero } from '@/system/hero';
 import { Strata } from '@/system/strata';
 import { busiestRoutes, demoSeries } from '@/system/fixtures/company';
@@ -26,9 +26,6 @@ export default function AtlasHome() {
   const release = { version: heading?.[1] ?? s.version, date: heading?.[2] ?? '', summary, headlines: [...latest.matchAll(/^- \*\*(.+?)\*\*/gm)].map((m) => m[1].replace(/[.:]$/, '').replace(/`/g, '')) };
   const changelog = all.find((e) => e.id === 'changelog')?.href;
   const series = demoSeries('30d').current;
-  const counts = [
-    [s.tokens, 'Tokens'], [s.components, 'Components'], [s.patterns, 'Patterns'], [s.templates, 'Templates'], [s.pages, 'Pages'], [s.themes, 'Themes'], [s.accents, 'Accents'], [3, 'Surfaces'],
-  ] as const;
   return (
     <div className="mx-auto w-full max-w-[1320px] px-(--gutter) pb-24">
       {/* Thesis */}
@@ -67,7 +64,7 @@ export default function AtlasHome() {
           and five labels ran past the cell's edge and its neighbour's padding. Four until xl, and a rule only at the start
           of a row, whichever count is in that row. */}
       <section aria-label="The system in numbers" className="mt-20 grid grid-cols-2 border-y border-line sm:grid-cols-4 xl:grid-cols-8">
-        {counts.map(([n, l], i) => (
+        {figures().map(([n, l], i) => (
           <div key={l} className={'border-line px-1 py-6 sm:px-5 ' + (i % 2 ? 'border-l ' : '') + (i % 4 === 0 ? 'sm:border-l-0 ' : 'sm:border-l ') + (i > 0 ? 'xl:border-l' : 'xl:border-l-0')}>
             <p className="t-figure t-num">{n}</p>
             <p className="t-eyebrow mt-2">{l}</p>
@@ -121,11 +118,11 @@ export default function AtlasHome() {
       {/* Guides */}
       <section className="mt-28">
         <SectionHead title="Guides." line="How the surfaces work, how agents fit, and how to start a dashboard from this one." />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {all.filter((e) => e.section === 'start' && e.id !== 'overview').map((e) => (
             <Link key={e.href} href={e.href} className="group flex flex-col rounded-lg border border-line bg-surface/70 p-5 hover:border-line-strong">
               <span className="t-card group-hover:text-accent-ink">{e.title}</span>
-              <span className="t-small mt-2 line-clamp-3 text-ink-2">{e.summary}</span>
+              <span className="t-small mt-2 text-ink-2">{e.summary}</span>
               <span className="t-eyebrow mt-auto pt-5">Read</span>
             </Link>
           ))}

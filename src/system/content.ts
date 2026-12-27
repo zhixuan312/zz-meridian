@@ -242,10 +242,21 @@ export function stats() {
     base: all.filter((e) => e.section === 'base').length,
     components: all.filter((e) => e.section === 'components').length,
     patterns: all.filter((e) => e.section === 'patterns').length,
-    pages: PAGES.length,
+    // The layer's own count, as the rail and the strata write it: its pages and the template some are built from.
+    pages: all.filter((e) => e.section === 'pages').length,
     templates: all.filter((e) => e.kind === 'template').length,
     version: read('CHANGELOG.md').match(/^## \[([\d.]+)\]/m)?.[1] ?? '0.1.0',
   };
+}
+
+/** The front page's strip of figures: each count with its name, a count of one in the singular. */
+export function figures(): [number, string][] {
+  const s = stats();
+  const named: [number, string][] = [
+    [s.tokens, 'Token'], [s.components, 'Component'], [s.patterns, 'Pattern'], [s.templates, 'Template'], [s.pages, 'Page'], [s.themes, 'Theme'], [s.accents, 'Accent'], [3, 'Surface'],
+  ];
+  // Not `plural` from lib/format: scripts/lib/atlas.ts loads this module in plain Node, where that one's `@/` import does not resolve.
+  return named.map(([n, one]) => [n, n === 1 ? one : `${one}s`]);
 }
 
 export function readRepo(p: string) {

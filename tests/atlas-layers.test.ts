@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 // The Atlas's content is server code; the marker it imports is one only the bundler resolves.
 vi.mock('server-only', () => ({}));
 
-import { entries, PAGES, SECTIONS, specOf, stats } from '@/system/content';
+import { entries, figures, PAGES, SECTIONS, specOf, stats } from '@/system/content';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const all = entries();
@@ -42,10 +42,14 @@ describe('layer 4', () => {
 
 
 describe('the front door\'s figures', () => {
-  it('count templates and bound pages apart, from what is there', () => {
+  it('count each layer as the rail and the strata do, and the templates from what is there', () => {
     const s = stats();
-    expect(s.pages).toBe(PAGES.length);
+    for (const layer of ['components', 'patterns', 'pages'] as const) expect(s[layer], layer).toBe(all.filter((e) => e.section === layer).length);
     expect(s.templates).toBe(templateFolders.length);
+  });
+
+  it('name a count of one in the singular and any other in the plural', () => {
+    for (const [n, name] of figures()) expect(name.endsWith('s'), `${n} ${name}`).toBe(n !== 1);
   });
 
   it('count the themes and accents the token resolver offers, so a new accent is counted', () => {

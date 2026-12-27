@@ -42,7 +42,7 @@ function Inline(p: HomeData) {
         <RevenueCard data={p} dates={dates} finding={p.record?.replace(/: \S+?(?=, |$)/, '')} inline />
         {/* In a card the three figures are one line each, a name and its figure (the family's rule 149): what stands under
             each on the page is a press away, in Expand and in the console. */}
-        <Row split="tiles" className="gap-3 max-md:[&>.card]:!min-h-0 max-md:[&>.card]:!py-2 max-md:[&_[data-tile-line]]:!hidden">
+        <Row split="tiles" className="max-md:[&>.card]:!min-h-0 max-md:[&>.card]:!py-2 max-md:[&_[data-tile-line]]:!hidden">
           {companyTiles(p)}
         </Row>
       </Stack>

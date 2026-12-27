@@ -39,6 +39,20 @@ describe('DataTable', () => {
     expect(screen.getByText('643,000')).toBeInTheDocument();
     expect(screen.getByText('643000 requests')).toBeInTheDocument();
   });
+  it('reads facts centred on one line as one line, whatever their heights, and a fact under them as the next', () => {
+    // Customers and Members at 390: a badge is 22 high beside text of 18, so its top is not its neighbour's. Tops
+    // compared for equality called every fact after a badge a wrapped one, and its dot was drawn unseen, after it.
+    const box: Record<string, [top: number, bottom: number]> = { plan: [40, 62], calls: [42, 60], spend: [42, 60], seen: [66, 84] };
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const [top, bottom] = box[this.querySelector('[data-fact]')?.getAttribute('data-fact') ?? ''] ?? [0, 0];
+      return { top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON() {} };
+    });
+    const facts: Column<Row>[] = Object.keys(box).map((key) => ({ key, header: key, mobile: 'fact', cell: () => <span data-fact={key}>{key}</span> }));
+    const { container } = render(<DataTable caption="Customers" rows={rows.slice(0, 1)} columns={[columns[0], ...facts]} rowKey={(r) => r.id} />);
+    rect.mockRestore();
+    expect([...container.querySelectorAll('td[data-mobile="fact"]')].map((td) => td.getAttribute('data-first-fact'))).toEqual(['row', null, null, 'line']);
+  });
+
   it('sorts by a column, and puts the rows that have no value for it last whichever way it is sorted', () => {
     type R = { id: string; last: string | null };
     const rs: R[] = [{ id: 'a', last: '2026-01-01' }, { id: 'b', last: null }, { id: 'c', last: '2026-03-01' }];

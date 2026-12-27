@@ -13,13 +13,18 @@ import { FilterBar } from '@/components/patterns/filter-bar';
 import type { ReleaseRow } from '@/data/engineering';
 import { formatRelative } from '@/lib/format-date';
 import { useLive, type Revisions } from '@/lib/live';
-import { matchingReleases, RELEASE_METRICS, releaseFigures, releaseMoment, releasesContext, stageOf, STAGE_LABEL, unresolvedCounts, unresolvedText, type Stage } from '@/logic/releases-context';
+import { matchingReleases, RELEASE_METRICS, releaseFigures, releaseMoment, releasesContext, stageOf, STAGE_LABEL, unresolvedCounts, type Stage } from '@/logic/releases-context';
 import { capitalise } from '@/lib/format';
 
 const STAGE_TONE: Record<Stage, Tone> = { testing: 'warning', ready: 'accent', released: 'positive' };
 
 /** How many required verifications passed, in the words a row uses: `2 of 3 passed`, or that none are required. */
 const passedText = (r: ReleaseRow) => (r.verification.required === 0 ? 'No required verifications' : `${r.verification.passed} of ${r.verification.required} passed`);
+
+const changedText = (r: ReleaseRow) => (r.releasedAt ? 'Released' : 'Changed');
+
+/** What a required verification came to, first on its line since it is what holds the release: `Failed`, `Skipped` or `No run yet`. */
+const verdictText = (u: ReleaseRow['verification']['unresolved'][number]) => (u.state === 'missing' ? 'No run yet' : capitalise(u.state));
 
 /**
  * The releases, newest first, under the three figures the assistant is also told. `now` is the read's observation time, so
@@ -56,20 +61,24 @@ export function ReleasesView({ rows, now, revisions }: { rows: ReleaseRow[]; now
     },
     { key: 'state', header: 'State', mobile: 'status', sortValue: (r) => STAGE_LABEL[stageOf(r)], cell: (r) => <Badge tone={STAGE_TONE[stageOf(r)]} dot>{STAGE_LABEL[stageOf(r)]}</Badge> },
     {
-      key: 'verification', header: 'Verification', truncate: true, hideBelow: 'md', mobile: 'fact', sortValue: (r) => r.verification.unresolved.length,
-      title: (r) => [passedText(r), ...r.verification.unresolved.map(unresolvedText)].join('; '),
+      // What holds a release is never dropped and never cut: each line starts with the verdict and wraps before the endpoint,
+      // and under 672px, where the column has no room for an endpoint, one line counts them by verdict, as a card does.
+      key: 'verification', header: 'Verification', mobile: 'fact', sortValue: (r) => r.verification.unresolved.length,
       cell: (r) => (
         <span className="flex min-w-0 flex-col">
-          <Link href={`/tests?release=${encodeURIComponent(r.id)}`} className="truncate font-medium underline-offset-2 hover:underline">{passedText(r)}</Link>
-          {r.verification.unresolved.map((u) => <span key={`${u.suite}|${u.endpointId}`} className="t-caption truncate">{unresolvedText(u)}</span>)}
+          <Link href={`/tests?release=${encodeURIComponent(r.id)}`} className="font-medium underline-offset-2 hover:underline">{passedText(r)}</Link>
+          {r.verification.unresolved.map((u) => <span key={`${u.suite}|${u.endpointId}`} className="t-caption @max-[672px]:hidden">{verdictText(u)}: {u.suite} on <span className="inline-block max-w-full [overflow-wrap:anywhere]">{u.endpointId}</span></span>)}
+          {r.verification.unresolved.length ? <span className="t-caption hidden @max-[672px]:block">{unresolvedCounts(r.verification.unresolved)}</span> : null}
         </span>
       ),
       mobileCell: (r) => (r.verification.unresolved.length ? `${passedText(r)}, ${unresolvedCounts(r.verification.unresolved)}` : passedText(r)),
     },
     { key: 'commit', header: 'Commit', muted: true, hideBelow: 'lg', mobile: 'hidden', sortValue: (r) => r.commit, cell: (r) => <code className="font-mono">{r.commit}</code> },
     {
-      key: 'changed', header: 'Released or changed', numeric: true, mobile: 'fact', sortValue: (r) => releaseMoment(r),
-      cell: (r) => `${r.releasedAt ? 'Released' : 'Changed'} ${formatRelative(releaseMoment(r), asOf)}`,
+      // Under 672px the word goes, since State says which it was, and its room keeps a release's service and environment whole.
+      key: 'changed', header: <><span className="@max-[672px]:hidden">Released or changed</span><span className="hidden @max-[672px]:inline">Last change</span></>, numeric: true, mobile: 'fact', sortValue: (r) => releaseMoment(r),
+      cell: (r) => <><span className="@max-[672px]:hidden">{changedText(r)} </span>{formatRelative(releaseMoment(r), asOf)}</>,
+      mobileCell: (r) => `${changedText(r)} ${formatRelative(releaseMoment(r), asOf)}`,
     },
   ];
 

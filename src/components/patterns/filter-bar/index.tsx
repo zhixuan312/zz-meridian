@@ -133,8 +133,10 @@ export function FilterBar({
           <Button size="sm" variant="ghost" icon={<X />} onClick={onClear} className="@max-[52rem]:hidden">Clear</Button>
         ) : null}
         {/* Under a pointer the bar ends its card's title row: the controls stand together at the row's end and the count
-            is the last thing in it. */}
-        <div data-bar-end className="ml-auto flex shrink-0 items-center gap-3 desk:ml-0">
+            is the last thing in it. What stands here may all be undrawn (the view in the sheet, a question the console's
+            panel lists), so each part brings its own room and the box takes it back at the row's end: with nothing drawn
+            it is no wide and the row's own gap goes too, and the control before it ends on the card's content edge. */}
+        <div data-bar-end className="-mr-2 ml-auto flex shrink-0 items-center gap-1 *:mr-2 desk:ml-0">
           {/* On a narrow bar the view moves into the Filters sheet; a bar with no filters has no sheet, so it stays. */}
           {view ? <div className={cn(filters.length && '@max-[52rem]:hidden')}>{view}</div> : null}
           {ask}
