@@ -7,8 +7,8 @@ Status: beta
 ## Anatomy
 
 1. **Disc**: the icon (20px) on a soft circle (48px), with two faint rings around it in the centred layout. The error kind's mark is a triangle and the no-access kind's a lock.
-2. **Title**: what is empty, said plainly (`t-card`).
-3. **Sentence** (optional): what to do or what happens next (`t-small`, `ink-2`).
+2. **Title**: what is empty, said plainly (`t-card`; inline, `text-sm` medium).
+3. **Sentence** (optional): what to do or what happens next (`t-small`, `ink-2`; inline, `t-caption`, `ink-3`).
 4. **Action** (optional): one button.
 
 ## Variants
@@ -24,7 +24,7 @@ Status: beta
 
 | Layout | Use | Spec |
 |---|---|---|
-| Centred | A whole card or page body | 56px vertical padding; the title 32px under the disc; text at most 384px wide |
+| Centred | A whole card or page body | 56px vertical padding; the title 32px under the disc; text at most 336px wide |
 | Inline | In a list, where rows would be | A 36px disc beside one or two lines, the action at the end, or on a line of its own where the row has no room for it |
 
 ## States
@@ -56,7 +56,7 @@ When an agent's query finds nothing, the view shows the filtered state with the 
 - No access is not an alert: nothing failed. Its root carries `data-no-access`, and the title and sentence carry the meaning.
 - Every kind's root carries `data-empty` with its kind. The navigation diagnostic reads `data-empty="first-run"` as data that arrived empty, and `data-empty="error"` as data that failed, so an empty list is not reported as a page that never got ready. A product's own empty state carries the same attribute.
 - The disc is decorative; the title carries the meaning.
-- Title `ink` on `surface` 18.54:1; sentence `ink-2` 7.09:1 (light, meridian).
+- Title `ink` on `surface` 18.54:1; sentence `ink-2` 7.09:1, inline `ink-3` 5.31:1 (light, meridian).
 
 ## Content
 

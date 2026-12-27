@@ -38,7 +38,7 @@ Rows are 20px tall and 12px apart; the bar is 12px inside its row; the axis row 
 |---|---|
 | Arriving | Bars grow from the zero line over `dur-grow`, 45ms apart in drawing order. |
 | Hover | The row's neutral bar steps up to `chart-neutral-strong` over `dur-hover`. |
-| Hover (a linked row's label) | The label keeps its colour, and the bar steps up as on any row. |
+| Hover (a linked row's label) | The label takes `accent-ink` over `dur-hover`, and the bar steps up as on any row. |
 | Focus (a linked row) | The label's link shows the 2px `accent` ring. |
 | No data | The row reads `—`, draws no bar and, sorted, stands after every value. |
 | All no data or zero | No bars, and the axis on the levels of ±1. |

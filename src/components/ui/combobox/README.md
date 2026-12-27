@@ -8,7 +8,7 @@ Status: beta
 
 1. **Field**: the shared control frame with an input in it, the current label (or a placeholder in `ink-3`), and a chevron.
 2. **Leading icon** (optional).
-3. **List**: `surface-raised`, `radius-lg` 16px, `shadow-overlay`, 4px inset; as wide as the field, at most 288px tall, scrolling inside itself.
+3. **List**: `surface-raised`, `radius-lg` 16px, `shadow-overlay`, 4px inset; as wide as the field, at most 252px tall, scrolling inside itself.
 4. **Option**: 32px minimum, `text-sm`, an optional description line in `text-xs` `ink-3`, and a 16px `accent` check on the current choice.
 5. **Custom row** (optional): the last row, "Use “ABC-123”", offering the typed text itself when `allowCustom` and the caller's `customPattern` accept it.
 6. **Message**: the loading line, or "No match for “pri”" while nothing matches.

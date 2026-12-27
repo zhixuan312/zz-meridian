@@ -7,7 +7,7 @@ Status: beta
 ## Anatomy
 
 1. **Plot**: horizontal gridlines in `chart-grid`, the baseline in `chart-axis`, 1px, crisp.
-2. **Y axis**: 3 or 4 "nice" ticks from zero, or from a step under zero when a value falls under it, up to a step at or over the highest value (whole numbers only with `whole`, for a chart of counts or a stack of them, so a top of 10 draws no level at 2.5 or 7.5), labels `text-2xs` `ink-3`, tabular, right-aligned in a gutter sized to the longest label. Axis labels drop cents and exact digits (`$12`, `1.2M`), and money from $10,000 reads at a glance (`$25K`, `$5.0B`) so a large scale does not widen the gutter; the tooltip and table carry the exact amounts.
+2. **Y axis**: 4 or 5 "nice" ticks from zero (3 or 4 on a chart under 200px high), or from a step under zero when a value falls under it, which can add one more, up to a step at or over the highest value (whole numbers only with `whole`, for a chart of counts or a stack of them, so a top of 10 draws no level at 2.5 or 7.5 and a small count takes fewer levels), labels `text-2xs` `ink-3`, tabular, right-aligned in a gutter sized to the longest label. Axis labels drop cents and exact digits (`$12`, `1.2M`), and money from $10,000 reads at a glance (`$25K`, `$5.0B`) so a large scale does not widen the gutter; the tooltip and table carry the exact amounts.
 3. **X axis**: dates, `text-2xs` `ink-3`, one label per 92px, counted back from today so the last day is always labelled.
 4. **Series**: monotone curves that never overshoot their data by default; straight segments with `curve="linear"`, for a few readings; a level held until the next reading with `curve="step"`. A stack's parts, their edges and its running stretch take the same curve.
 5. **Band** (with `band`): the region from the floor up to the band's ceiling, in `fill-track`, under the gridlines, its top edge drawn as the axis is, and its label at an end of that edge — in `ink-2`, since it stands over the fill as often as over the card, where `ink-2` on `fill-track` holds 6.14:1 in light and `ink-3` would barely pass at 4.59:1.
@@ -28,11 +28,11 @@ Status: beta
 | `dashed` | A reference: the previous period, a target, a budget | 1.5px dashed line in `chart-neutral-strong` |
 | `stacked` (chart prop) | The series are the parts of one whole, such as requests by region, or calls split into attributed, unattributed and refused: the top edge is the total. Parts of similar size; a part under a few percent is invisible as a band, so give it a chart or a tile of its own | Bands one on another, the first at the bottom, in one hue: the accent, deepest at the bottom and paler upward, between the theme's `chart-stack-hi` and `chart-stack-lo` (dark 92% to 20%, light 78% to 24%), a 1px `surface` hairline between them; on light the stack fades toward zero (`chart-stack-fade`); the total is the 2px accent line with its glow, as on an `area`. A series given its own `color` keeps it. The readout lists the bands top to bottom and the total; the y-axis is scaled to the total |
 
-**Baseline** (`baseline: { value, label }`): what is usual, such as the period's median, drawn as a dashed hairline (`ink-3` at 60%, dash 3 4) under the data and named by a label (`text-2xs` `ink-3`) at an end of it. It fades in with the data and is named in the screen-reader table's caption ("Latency p95 per day. Median 296ms"). One per chart; the y-axis always reaches it.
+**Baseline** (`baseline: { value, label }`): what is usual, such as the period's median, drawn as a dashed hairline (`ink-3` at 60%, dash 3 4) under the data and named by a label (`text-2xs` `ink-2`) at an end of it. It fades in with the data and is named in the screen-reader table's caption ("Latency p95 per day. Median 296ms"). One per chart; the y-axis always reaches it.
 
 **Where a reference line's label stands.** No series is drawn through the label, whatever the chart draws: one line, several, an area or a stack. Its first place is the right end of the line, its text 6px over it. When a series comes within 4px of the label's box there, the chart looks at both ends for the nearest clear place over the line, which is the label lifted clear of the highest point under it, and the nearest under the line, which is the label set clear of the lowest, its ink no nearer than 5px under the line. The place nearest the line wins; of two as near, the right end comes before the left, and over before under. The points under the label are those inside its width and one more on each side, since a curve never overshoots its data. An area, and every band of a stack, owns all that is under its line, so there the label stands over the line or at the other end. The label keeps to the plot, where it may use the 14px the chart keeps over its top gridline, and never stands under the axis. When no place is clear, or the label is wider than the plot, it is not drawn: the line stands alone and the table's caption still names it. The label's width is not known before it is drawn, so the chart takes 7px a character, which errs wide. Its 4px halo of `surface` is for a gridline that passes behind it, the one thing still drawn there.
 
-**Band** (`band: { value, label }`): the level the page is judged against, such as the p95 a service level asks for. The region from the floor up to that value is filled with `fill-track` — the colour a track is drawn in, which is what a band is: what a figure is measured inside of — and its top edge is drawn as the axis is (`chart-axis`, 1px, crisp), because a wash's edge alone is not a line a reader can hold. It is drawn under the gridlines, so the grid stays a grid. The label stands beside the top edge by the same rule the baseline's does, and is named in the caption after the chart's own label ("Latency p95 per day. Band: p95 under 350 ms"). One per chart; the y-axis always reaches it.
+**Band** (`band: { value, label }`): the level the page is judged against, such as the p95 a service level asks for. The region from the floor up to that value is filled with `fill-track` — the colour a track is drawn in, which is what a band is: what a figure is measured inside of — and its top edge is drawn as the axis is (`chart-axis`, 1px, crisp), because a wash's edge alone is not a line a reader can hold. It is drawn under the gridlines, so the grid stays a grid. The label stands beside the top edge by the same rule the baseline's does, and is named in the caption after the chart's own label ("Latency p95 per day. p95 under 350 ms"). One per chart; the y-axis always reaches it.
 
 **A band is a region; a baseline is a line.** They are not interchangeable and a chart may carry both: a median is one level, a band is everything under one. Where a chart has both, the band's label is placed first, so what the page is judged against is named before what is usual.
 
@@ -62,11 +62,11 @@ Colour: `accent` for the series the page is about; categorical slots 1 to 6 in o
 
 ## Sizes
 
-| Height | Gridlines | Use |
+| Height | Ticks from zero | Use |
 |---|---|---|
-| `fill` (at least 220px) | 4 | Inside the Featured metric and any card whose row is taller than the chart |
-| 248px (default) | 4 | A chart card |
-| 160 to 199px | 3 | A secondary chart; phones; an inline embed |
+| `fill` (at least 220px) | 4 or 5 | Inside the Featured metric and any card whose row is taller than the chart |
+| 248px (default) | 4 or 5 | A chart card |
+| Under 200px | 3 or 4 | A secondary chart; an inline embed (132px on Home) |
 
 ## States
 
@@ -96,9 +96,9 @@ Pointer, touch and keys as in Meridian. The chart redraws in real pixels when it
 
 ## Surfaces
 
-- **Console**: 248px or `fill`; date labels every 92px (six to eight across).
-- **Mobile**: 160 to 200px; three or four date labels; the readout pins to the leading edge at the top of the plot, so it stays still while the finger moves between days.
-- **Embed**: `fill` inside the Featured metric inline, as Home's view draws it; the console height in fullscreen.
+- **Console**: 248px or `fill`; as many date labels as fit at 92px each, up to eleven on a 1440px page.
+- **Mobile**: 220px where the chart is `fill`, as the sample's pages draw it; three or four date labels; the readout pins to the leading edge at the top of the plot, so it stays still while the finger moves between days.
+- **Embed**: 132px inside the Featured metric inline, as Home's view draws it; the console height in fullscreen.
 
 ## Agents
 
@@ -106,7 +106,7 @@ The view shares what the chart shows through `useShareView` (the period and the 
 
 ## Accessibility
 
-- Focusable `role="img"` labelled with what it shows and how to read a day; the `sr-only` table holds every value. The day the keys or the pointer move to is announced through a polite live line ("01 Oct 2026: Requests 100, Errors 3"), since the readout is hidden from a screen reader. A running point is never told by its dashes alone: its row reads "2026-10-03, so far", and its readout and announcement say the same.
+- Focusable `role="img"` labelled with what it shows and how to read a day; the `sr-only` table holds every value. The day the keys or the pointer move to is announced through a polite live line ("01 Oct 2026: Requests 100, Errors 3"), since the readout is hidden from a screen reader. A running point is never told by its dashes alone: its row reads "03 Oct 2026, so far", and its readout and announcement say the same.
 - Marks hold 3:1 on `surface`: slots 1 to 6 from 5.0:1 to 6.1:1 dark, 3.2:1 to 5.2:1 light (slot 5 is labelled everywhere because it falls to 2.5:1 on light). Axis labels `ink-3` 6.32:1 dark, 5.31:1 light.
 - The deepest part of a stack, the one it stands on, holds 3:1 on `surface`: 3.42:1 dark, 3.64:1 light with the meridian accent, and never under 3.26:1 in any theme and accent (`node scripts/contrast.ts --all`, "the deepest part of a stack"). The parts above it are told from their neighbours by the 1px `surface` hairline, and each is named in the legend and the readout.
 - The categorical order passes colour-vision checks: worst adjacent CVD separation 8.7 dark, 10.2 light (`node scripts/contrast.ts`).
@@ -146,7 +146,7 @@ import { TrendChart } from '@/components/charts/trend-chart';
 />
 ```
 
-Props: `dates`, `series` (`key`, `label`, `values`, `color`, `kind`), `format` (`count` | `compact` | `cost` | `cost-compact` | `duration` | `percent`, or a function from a client component), `axisFormat` (with a function `format`), `height` (number or `fill`), `label`, `legend` (defaults to two or more series), `tick`, `tickAt` (which dates carry an x-axis label), `stacked`, `whole` (the values are counts: whole levels only), `baseline`, `band`, `floor` or `domain` (a held scale, never both), `marks`, `spans` (`{ from, to, label }[]`, a period a fact names), `running` (the last point is still in progress), `curve` (`monotone`, `linear` or `step`), `points`.
+Props: `dates`, `series` (`key`, `label`, `values`, `color`, `kind`), `format` (`count` | `compact` | `cost` | `cost-compact` | `duration` | `percent`, or a function from a client component), `axisFormat` (with a function `format`), `height` (number or `fill`), `label`, `legend` (defaults to two or more series), `tick`, `tickAt` (which dates carry an x-axis label), `stacked`, `whole` (the values are counts: whole levels only), `baseline`, `band`, `floor` or `domain` (a held scale, never both), `marks`, `spans` (`{ from, to, label }[]`, a period a fact names), `running` (the last point is still in progress), `curve` (`monotone`, `linear` or `step`), `points`, `className`.
 
 The colour of a stacked part is `stackPart(place, parts)` from `@/components/charts/scale`, the one mix every one-hue stack takes: the accent into the surface, by the part's place from the bottom.
 

@@ -7,7 +7,7 @@ Status: beta
 ## Anatomy
 
 1. **Container**: a square at the control height. Secondary has a 1px `line-strong` border; ghost has none.
-2. **Icon**: one Lucide icon at 1.75 stroke, `currentColor`.
+2. **Icon**: one Lucide icon, `currentColor`, at Lucide's own stroke of 2 unless the icon passed sets another.
 3. **Name**: `label`, required. It is the `aria-label`, and the tooltip when `tooltip` is set.
 
 ## Variants

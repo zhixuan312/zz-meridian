@@ -17,7 +17,7 @@ Status: beta
 | Variant | Use | Difference |
 |---|---|---|
 | Default | Any group of content | As above |
-| Divided header | The body is a table or a list that runs edge to edge | A `line` hairline under the header; header bottom padding 14px |
+| Divided header | The body is a table or a list that runs edge to edge | A `line` hairline under the header; header bottom padding 15px |
 | Interactive | The whole card is one link (a customer, a service) | Hover: border `line-strong`, `shadow-raise` and the lit edge (`edge-lit`) |
 | Wrapped header | A title that must be read whole: an objective, a record's name, the point of the card | `wrap`: the title wraps to as many lines as it needs, and carries no `title` attribute |
 
@@ -97,4 +97,4 @@ import { Card, CardBody, CardFooter, CardHeader } from '@/components/ui/card';
 </Card>
 ```
 
-`Card`: `interactive` and div attributes. `CardHeader`: `title`, `count`, `description`, `actions`, `divided`, `wrap` (let the title wrap to as many lines as it needs, for a title that is the point of the card rather than a label in a list; without it a title that is plain text is also the heading's `title`). `CardBody`: `flush` (no padding, and a first-child `Table` is clipped with its top border dropped). `CardFooter`: div attributes. `CardLink`: `href` and `label` (what a screen reader hears in place of "All": "All customers"). An embed that draws a card with no header imports `Card` from `@/components/ui/card/card`, which loads no popover.
+`Card`: `interactive` and div attributes. `CardHeader`: `title`, `count`, `description`, `actions`, `divided`, `wrap` (let the title wrap to as many lines as it needs, for a title that is the point of the card rather than a label in a list; without it a title that is plain text is also the heading's `title`), `className`. `CardBody`: `flush` (no padding, and a first-child `Table` is clipped with its top border dropped). `CardFooter`: div attributes. `CardLink`: `href` and `label` (what a screen reader hears in place of "All": "All customers"). An embed that draws a card with no header imports `Card` from `@/components/ui/card/card`, which loads no popover.

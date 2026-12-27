@@ -28,7 +28,7 @@ Status: beta
 
 The thumb slides and resizes over `dur-enter` with `ease-out`; labels change colour over `dur-hover`. Under reduced motion the thumb jumps.
 
-The thumb is read only inside a `ResizeObserver` callback, which the browser runs after layout, never in the change's commit, an effect or a frame callback, so a tap forces no layout. A selection change or new options observes the options afresh, including a same-length reordering whose boxes do not resize, and that first observation carries the measurement. On first mount the thumb is not drawn until it, one frame later; after it the thumb slides as above.
+The thumb is read only inside a `ResizeObserver` callback, which the browser runs after layout, never in the change's commit, an effect or a frame callback, so a tap forces no layout. New options observe the options afresh, including a same-length reordering whose boxes do not resize, and that first observation carries the measurement; a selection change observes nothing, and the thumb moves to the place already measured. On first mount the thumb is not drawn until it, one frame later; after it the thumb slides as above.
 
 ## Behaviour
 
@@ -40,7 +40,7 @@ The thumb is read only inside a `ResizeObserver` callback, which the browser run
 
 - **Console**: in the masthead (the period) or a card head (a view switch).
 - **Mobile**: it never wraps. Only when the labels are wider than the room the track has does the track scroll sideways with the edge fade (`scroll-fade-x`), in a card head with counts in the labels ("All 37 · Idea 3 · Scored 25") as much as anywhere else; shorten labels ("30D") where you can, and prefer five options or fewer.
-- **Embed**: the period control in the embed head, `sm`.
+- **Embed**: no embed view draws one; the period is the tool's argument, and the head states it.
 
 ## Agents
 

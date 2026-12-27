@@ -11,7 +11,7 @@ Status: beta
 | Display | `t-display` | `text-display` 52–104px | 56px | 600 · −0.035em · 0.96 | Sign-in, not found, the Atlas front door |
 | Page | `t-page` | `text-page` 36–56px | 28px on 36px | 600 · −0.035em (−0.02em under a pointer) · 1.02 | The page's name: one per screen |
 | Hero | `t-hero` | `text-hero` 52–80px | 46px on 52px | 600 · −0.035em (−0.03em) · 0.95 | The figure in a Featured metric and on the Tile |
-| Section | `t-section` | `text-xl` 24–32px | 20px on 26px | 600 · −0.022em (−0.012em) · 1.1 (1.3 under a pointer) | A heading inside a page, a dialog's title |
+| Section | `t-section` | `text-xl` 24–32px | 20px on 26px | 600 · −0.022em (−0.012em) · 1.3 | A heading inside a page, a dialog's title |
 | Figure | `t-figure` | `text-2xl` 32–42px | 20px on 28px | 600 · −0.03em (−0.015em) · 1 | A Metric tile's number |
 | Card | `t-card` | `text-md` 16px | 16px on 20px | 600 · −0.012em · 1.3 | A card's title |
 | Lead | `t-lead` | `text-md` 16px | 14px on 24px | 400 · `ink-2` · 1.6 | An opening paragraph on a standalone page |
@@ -23,7 +23,7 @@ Status: beta
 | Mono | `t-mono` | `text-sm` 13px, the sans (Sora) with tabular figures | 13px on 20px | 0 · 1.55 | Identifiers, keys, routes, hashes |
 | Number | `t-num` | inherited | inherited | tabular, lining | Any column of numbers |
 
-The large sizes are fluid (`clamp()` on the viewport width) on a phone, a tablet and in an embed. Under a pointer they are one fixed ladder, 12, 13, 14, 16, 20, 28 and 46px, so a page's one conclusion is the only large figure on it. Every line is a whole number of pixels high.
+The large sizes are fluid (`clamp()` on the viewport width) on a phone, a tablet and in an embed. Under a pointer they are one fixed ladder, 12, 13, 14, 16, 20, 28 and 46px, with the display line alone over it at 56px, so a page's one conclusion is the only large figure on it. Every line is a whole number of pixels high.
 
 ## Figures
 

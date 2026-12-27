@@ -43,8 +43,8 @@ Tab height 40px, padding 10px, gap 4px; the first tab's text aligns with the con
 ## Surfaces
 
 - **Console**: as specified.
-- **Mobile**: the strip scrolls sideways with snap points and no scrollbar; it never wraps to a second line. The one exception to "nothing scrolls sideways".
-- **Embed**: fullscreen embeds use tabs in place of the rail; inline embeds show one view and no tabs.
+- **Mobile**: the strip scrolls sideways with snap points and no scrollbar; it never wraps to a second line. It is an exception to "nothing scrolls sideways", as the Segmented control's track is.
+- **Embed**: no embed view draws tabs, inline or fullscreen; each shows one view.
 
 ## Agents
 

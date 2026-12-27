@@ -28,7 +28,7 @@ Status: beta
 
 - Modal: focus moves in, is trapped, and returns to the trigger on close. Escape, the close button and the scrim close it; on a phone, so does pulling the grabber down past 96px.
 - A sheet whose task is on its way is `busy`: none of those closes it, and `aria-busy` says so, until the action answers.
-- Opening a record in a sheet updates the URL (`?request=req_…`), so it can be linked and the back button closes it.
+- Opening a sheet does not change the address. The sample's sheets hold forms, filters and the phone's More, and a request opens as its own page (`/requests/[id]`). A product that opens a record in a sheet may write the address itself, through `open` and `onOpenChange`, so it can be linked and the back button closes it.
 
 ## Surfaces
 
@@ -38,11 +38,11 @@ Status: beta
 
 ## Agents
 
-When an agent opens a record for a person ("show me the slowest request"), the record opens in this sheet, with the address it used.
+An agent does not open a sheet. It points a person at a record ("show me the slowest request") by its address, which opens the record's own page.
 
 ## Accessibility
 
-- Radix Dialog: `role="dialog"`, `aria-modal`, labelled by the title.
+- Radix Dialog: `role="dialog"`, labelled by the title; while it is open the rest of the page is `aria-hidden`.
 - Title `ink` on `surface-raised` 18.54:1; description `ink-2` 7.09:1 (light, meridian).
 
 ## Content

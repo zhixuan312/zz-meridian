@@ -72,7 +72,7 @@ Every row is an `li` carrying `data-row` with its key (`__others` for the folded
 
 - **Console**: up to `limit` rows (default 6); every row under `order="given"`, `max` or `pair`, which fold none.
 - **Mobile**: the meta line hides; everything else holds. A linked label answers a 44px target.
-- **Embed**: the top five, then Expand.
+- **Embed**: the same `limit`. Now draws one in fullscreen; no inline view does.
 
 ## Agents
 

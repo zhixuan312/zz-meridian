@@ -59,7 +59,7 @@ The sentence is a line of text, not a headline: `text-base` 14px on a 24px line,
 | Rail | `rail-compact` 76px from 744 to 1123px, `rail-width` 260px from 1124px |
 | Assistant | `assistant-width` 400px (from 1024px) |
 | Data width | `data-width` 100%: the canvas, for every analytical page |
-| Form width | `form-width` 1253px at the template's own root: a `field-width` card and its head column; a form page grows no wider than that |
+| Form width | `form-width` 1205px under a pointer, the page's gutters included (1173 to 1253px under a finger, by the gutter): a `field-width` card and its head column; a form page grows no wider than that |
 | Reading width | `reading-width` 832px: one long document |
 | Stage width | `stage-width` 1560px: a standalone screen (sign in, not found) |
 | Gutter | `gutter`: 16px on phones to 56px on wide screens (fluid); 32px under a pointer |

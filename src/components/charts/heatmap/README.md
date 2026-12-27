@@ -112,5 +112,6 @@ import { Heatmap } from '@/components/charts/heatmap';
 | `scale` | Both | `max` (the default) or `quantile` |
 | `format`, `unit` | Both | How a value reads and what it counts: "1,318" and "requests" by default |
 | `label` | Both | What the figure shows, for screen readers |
+| `className` | Both | Classes for the `figure` |
 
 Every cell carries `data-step`, 0 for the empty track and 1 to 5, as drawn; a calendar's cell also carries its date as `data-cell`, and `data-col` and `data-row`. Three props are for the Atlas only, where a state is drawn still: `data-preview-date` draws a day as pointed at, `data-preview-cell` an hour (its row and its hour, "3-23" for Thursday 23:00; where the hours group in threes it is the block that holds the hour, so the cell exists at every width), and `data-preview-state="focus"` the grid's focus outline.

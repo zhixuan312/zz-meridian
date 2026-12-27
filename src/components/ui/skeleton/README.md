@@ -6,7 +6,7 @@ Status: beta
 
 ## Anatomy
 
-1. **Bone**: one still mark (`.bone`), a rounded shape (`radius-xs` 5px by default) filled with `fill-track`. It does not move.
+1. **Bone**: one still mark (`.bone`), a rounded shape (`radius-xs` 5px by default) filled with `fill-track`, or, on the still card of a Tile's pigment, with the colour of the words there at 20%. It does not move.
 
 ## Variants
 

@@ -44,7 +44,7 @@ Width 380px (the viewport less 32px on phones); stack of at most three, 8px apar
 
 - **Console**: bottom right, 16px from the edges.
 - **Mobile** (below 640px): top, full width less 16px each side, below the safe area, so a bottom sheet's actions are never under a toast.
-- **Embed**: not used; the host owns notifications. A completed action in an embed changes the view itself.
+- **Embed**: only for what the host refused: a question the chat did not take, a page it did not open (Surface). A completed action in an embed changes the view itself.
 
 ## Agents
 

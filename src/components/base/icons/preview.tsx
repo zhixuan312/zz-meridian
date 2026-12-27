@@ -9,7 +9,7 @@ const SET = [LayoutGrid, Activity, BarChart3, Gauge, Users, KeyRound, Settings, 
 export default function IconsPreview() {
   return (
     <>
-      <Specimen label="The set" note="Lucide, at a 1.75 stroke, in currentColor. One family, never mixed.">
+      <Specimen label="The set" note="Lucide, in currentColor, one family and never mixed. Drawn here at 1.75, the side bar's stroke; a part that sets none draws the library's own 2.">
         <div className="grid grid-cols-6 gap-2 sm:grid-cols-12">
           {SET.map((I, i) => (
             <span key={i} className="grid size-10 place-items-center rounded-md border border-line bg-surface text-ink-2"><I className="size-4" strokeWidth={1.75} /></span>

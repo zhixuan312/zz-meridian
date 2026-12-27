@@ -37,13 +37,13 @@ Input's states, plus:
 
 ## Surfaces
 
-- **Console**: in a table's toolbar, 240 to 320px wide.
-- **Mobile**: the full width of the toolbar's first row; no shortcut hint.
+- **Console**: in a table's toolbar, under a pointer 256px wide where the row has the room, and never under 160px.
+- **Mobile**: in the toolbar's first row, beside the Filters button and Ask, taking the width they leave; a line of its own where the toolbar is under 20rem (280px) wide. No shortcut hint.
 - **Embed**: the one input an embed may carry, to narrow a list the tool returned.
 
 ## Agents
 
-An agent can open a view already filtered (`?q=parallax`); the input then shows the query like any other. When the filter came from the agent, the toolbar says so with an Agent mark ("Filtered by Claude").
+An agent can open a view already filtered (`?q=parallax`); the input then shows the query like any other. When the filter came from the agent, the toolbar says so with an Agent mark ("Set by Claude · these filters came from the assistant").
 
 ## Accessibility
 

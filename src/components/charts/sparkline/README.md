@@ -86,4 +86,4 @@ import { Sparkline } from '@/components/charts/sparkline';
 <Sparkline values={c.seats} curve="step" domain={[0, 50]} color="neutral" height={24} />
 ```
 
-`values` is `(number | null)[]`; `color` is `accent`, `neutral` or a slot; `height` is in pixels; `readout` is `{ label, format? }`; `curve` is `'monotone' | 'linear' | 'step'`; `domain` is `[number, number]`; `format` is `(n: number) => string`, how the title reads the range, a count unless given (a Metric tile passes its own, so a margin reads `62.0% to 71.0%`, not `0.62 to 0.71`).
+`values` is `(number | null)[]`; `color` is `accent`, `neutral` or a slot; `height` is in pixels; `readout` is `{ label, format? }`; `curve` is `'monotone' | 'linear' | 'step'`; `domain` is `[number, number]`; `format` is `(n: number) => string`, how the title reads the range, a count unless given (a Metric tile passes its own, so a margin reads `62.0% to 71.0%`, not `0.62 to 0.71`); `className` goes on the box that holds the line.

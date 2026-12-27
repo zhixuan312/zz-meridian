@@ -42,7 +42,7 @@ One size, `control-md`; it takes its container's width.
 
 ## Surfaces
 
-- **Console** and **Mobile**: as specified; on phones the value truncates and the buttons keep their 32px targets.
+- **Console** and **Mobile**: as specified; on phones the value truncates, and the buttons, drawn at 32px, answer 44px targets.
 - **Embed**: values only. A secret is never shown in an embed: the conversation is not a safe place to reveal it; the embed links to the console.
 
 ## Agents

@@ -1,15 +1,15 @@
 # Meridian
 
-The Meridian is one time cursor shared by every chart and tile on a page: point at a day in any time chart and every chart draws the same line, and every figure reads that day.
+The Meridian is one time cursor shared by every chart and tile on a page: point at a day in any time chart and every chart of those dates marks the same day, and every figure reads it.
 
 Status: beta
 
 ## Anatomy
 
 1. **Provider**: `<Meridian dates>` around a page's rows. It holds one list of dates and one index (the day pointed at, or none).
-2. **Cursor line**: a 1px vertical hairline in `ink-3` at 55%, from the top of the plot to its baseline, in every time chart on the page.
+2. **Cursor line**: a 1px vertical hairline in `ink-3` at 55%, from the top of the plot to its baseline, in every Trend chart on the page. A Column chart given the page's `dates` marks the day on its column instead: the accent, or a 2px `ink` ring when it is stacked or grouped.
 3. **Marks**: a 4px dot on each series at that day, filled with the series colour, ringed 2px in `surface`.
-4. **Tooltip**: only on the chart under the pointer: the date as an eyebrow, then one row per series (swatch, label, value). Other charts show the line and the dots, never a second tooltip.
+4. **Tooltip**: only on the chart under the pointer: the date as an eyebrow, then one row per series (swatch, label, value). Other charts only mark the day, never with a second panel; a plain Column chart shows the value over the column it marks.
 5. **Readouts**: Metric tiles and the Featured metric swap their figure for that day's value and their delta for the date; a Sparkline marks the day with a hairline and a dot. Each does so only when it has one value for each of the Meridian's dates.
 
 ## Variants
@@ -29,13 +29,13 @@ The Meridian has no size of its own. The line is 1px; the dots 8px across (4px r
 | State | What shows |
 |---|---|
 | Rest | No line. Tiles show the period's figure and delta. |
-| Pointing | The line and dots on every chart; the tooltip on the chart under the pointer; tiles whose points are the page's show the day. The tooltip fades in over `dur-hover`. |
+| Pointing | The line and dots on every Trend chart, the marked column on every Column chart; the tooltip on the chart under the pointer; tiles whose points are the page's show the day. The tooltip fades in over `dur-hover`. |
 | Keyboard | A focused chart draws a 2px `accent` ring around its plot while it has focus; the line moves with the keys. |
 | Left | Leaving the chart (pointer out, Escape, blur) clears the index everywhere. |
 
 ## Behaviour
 
-- **Pointer**: the nearest day to the pointer's x. **Touch**: press and drag along the chart; vertical drags still scroll the page (`touch-action: pan-y`).
+- **Pointer**: the nearest day to the pointer's x. **Touch**: press and drag along a Trend chart; vertical drags still scroll the page (`touch-action: pan-y`). A Column chart or a Heatmap reads the column or the cell a finger presses, and does not follow a drag.
 - **Keyboard** on a focused chart: Left and Right move one day, Home and End jump to the first and last, Escape clears.
 - **From an address or a finding**: `Meridian day="2026-09-22"` opens the page pointed at a day (`?day=`), and `usePointMeridian()` points it from outside a chart, as a tile's finding does. A new address day takes over on client navigation; the person's next pointer takes over from there. Rerendering with the same address day does not reset that local cursor.
 - **When the dates change**: the selected date keeps its cursor at its new position. If the frame no longer holds that date, the cursor clears rather than reading another day or an index outside the frame.
@@ -46,7 +46,7 @@ The Meridian has no size of its own. The line is 1px; the dots 8px across (4px r
 ## Surfaces
 
 - **Console**: pointer and keyboard as above.
-- **Mobile**: the finger drags the cursor; a Trend chart's readout stays at the leading edge above the plot, bounded by its width. On wider charts the readout follows the cursor and measures its own width to stay inside the plot.
+- **Mobile**: on a Trend chart the finger drags the cursor, and its readout stays at the leading edge above the plot, bounded by its width. On wider charts the readout follows the cursor and measures its own width to stay inside the plot.
 - **Embed**: the same. The view shares the day the person is looking at with the model (below), so "why did it dip here?" has a referent.
 
 ## Agents

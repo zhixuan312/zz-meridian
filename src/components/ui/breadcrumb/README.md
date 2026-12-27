@@ -1,6 +1,6 @@
 # Breadcrumb
 
-A breadcrumb says where a page sits: its ancestors, each a link, then the page itself. It sits above a record's title in the masthead.
+A breadcrumb says where a page sits: its ancestors, each a link, then the page itself. It sits above the page's title in the masthead, which draws it under a finger from 1024px.
 
 Status: beta
 
@@ -37,8 +37,8 @@ Status: beta
 
 ## Surfaces
 
-- **Console**: as specified.
-- **Mobile**: the same fold, at five levels; the narrower line truncates the current page sooner.
+- **Console**: in the masthead's kicker, under a finger from 1024px. Under a pointer the masthead draws no row above the name: the side bar says where the page is.
+- **Mobile**: not shown; below 1024px the masthead draws no kicker, and a page with a `back` has its back link in the top bar.
 - **Embed**: not shown; an embed has one view and its own head.
 
 ## Agents

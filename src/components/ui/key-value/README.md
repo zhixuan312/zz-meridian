@@ -33,7 +33,7 @@ Static.
 ## Surfaces
 
 - **Console**: one or three columns.
-- **Mobile**: one column, also of a list that has three under a pointer; the label keeps its 128px, and under 26rem (364px) of the list's width a value wraps instead of truncating.
+- **Mobile**: one column, also of a list that has three under a pointer: there each label stands over its value, which still truncates. In a one-column list the label keeps its 128px, and under 26rem (364px) of the list's width a value wraps instead of truncating.
 - **Embed**: one column, at most six rows inline; the rest behind Expand.
 
 ## Agents

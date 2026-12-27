@@ -24,8 +24,8 @@ The tint is derived, never chosen: the name's character codes pick one of the si
 
 | Size | Disc | Initials | Overlap in a group |
 |---|---|---|---|
-| sm | 24px | `text-2xs` 12px | 2px |
-| md (default) | 32px | `text-xs` 12px | 4px |
+| sm (default of a group) | 24px | `text-2xs` 12px | 2px |
+| md (default of a single avatar) | 32px | `text-xs` 12px | 4px |
 | lg | 40px | `text-sm` 13px | 6px |
 
 ## States

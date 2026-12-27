@@ -45,7 +45,7 @@ Head padding 20px 24px 4px; body 12px 24px 24px; footer 14px 24px. Maximum heigh
 
 - Focus moves to the first field (or the close button) on open, is trapped inside, and returns to the trigger on close.
 - Escape, the close button and the scrim close it. On a phone, pulling the grabber down past 96px closes it too; let go sooner, the sheet returns.
-- A dialog whose task is on its way is `busy`: Cancel, Escape and the scrim do not close it, and `aria-busy` says so, until the action answers. Closing it would hide the answer to a request already sent, and invite a second one — a second record, on a create.
+- A dialog whose task is on its way is `busy`: Escape, the scrim, the close button and the grabber do not close it, and `aria-busy` says so, until the action answers. Closing it would hide the answer to a request already sent, and invite a second one — a second record, on a create. A Cancel in the footer is the caller's to disable while the dialog is busy.
 - Enter in a single-field form submits.
 
 ## Surfaces
@@ -60,7 +60,7 @@ When an agent proposes a write, it arrives as a Proposal on the page, not as a d
 
 ## Accessibility
 
-- Radix Dialog: `role="dialog"`, `aria-modal`, labelled by the title and described by the description.
+- Radix Dialog: `role="dialog"`, labelled by the title and described by the description; while it is open the rest of the page is `aria-hidden`.
 - Title `ink` on `surface-raised` 18.54:1; description `ink-2` 7.09:1 (light, meridian).
 
 ## Content
@@ -78,7 +78,8 @@ When an agent proposes a write, it arrives as a Proposal on the page, not as a d
 ## Implementation
 
 ```tsx
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogClose, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 
 <Dialog>
   <DialogTrigger asChild><Button>Revoke key</Button></DialogTrigger>

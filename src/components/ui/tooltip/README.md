@@ -7,7 +7,7 @@ Status: beta
 ## Anatomy
 
 1. **Body**: `surface-inverse`, `radius-sm` 8px, padding 6px by 8px, `shadow-overlay`, at most 256px wide.
-2. **Text**: `text-xs` 12px, `ink-inverse`, line height 1.375.
+2. **Text**: `text-xs` 12px, `ink-inverse`, line height 1.3.
 
 ## A part's description
 
@@ -39,7 +39,7 @@ One size; it wraps at 256px. Offset 6px from its trigger; it flips side and stay
 | State | Spec |
 |---|---|
 | Closed | not rendered |
-| Opening | after 300ms of hover, at once on keyboard focus; then 120ms between neighbouring triggers. Enters with `m-pop` over `dur-enter` |
+| Opening | after 300ms of hover, at once on keyboard focus; then 120ms between neighbouring triggers. One that waited its delay enters with `m-pop` over `dur-enter`; one that opens at once, on keyboard focus or beside a neighbour, is drawn with no entrance |
 | Open | as above |
 | Closing | on pointer leave, blur, Escape or a press; fades over `dur-exit` 140ms |
 
@@ -78,9 +78,11 @@ A label in two to four words; an explanation in one sentence, ending with a full
 ## Implementation
 
 ```tsx
+import { Copy } from 'lucide-react';
+import { IconButton } from '@/components/ui/icon-button';
 import { Tooltip } from '@/components/ui/tooltip';
 
-<Tooltip content="Copy request ID"><IconButton aria-label="Copy request ID">…</IconButton></Tooltip>
+<Tooltip content="Copy request ID"><IconButton label="Copy request ID" icon={<Copy />} /></Tooltip>
 ```
 
 Props: `content`, `side` (`top` | `right` | `bottom` | `left`), `toggle`, `className`. `DescribedTitle` takes `description`, `clip` (classes that cut the title) and the title as children. The app's Providers mount the shared Tooltip provider (300ms delay).
