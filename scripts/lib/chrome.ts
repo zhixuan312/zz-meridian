@@ -4,6 +4,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { isMainThread } from 'node:worker_threads';
 
 /** The Chrome every suite opens: `CHROME`, or the platform's usual install. */
@@ -41,6 +42,20 @@ const COMMAND_TIMEOUT_MS = 30_000;
  * table 368px wide in a 356px frame at 2x that fits at 1x). A picture for the eye asks for 2 itself (scripts/shot.ts).
  */
 const dpr = () => Number(process.env.DPR ?? 1);
+
+/**
+ * What makes a page follow the theme a suite asks for. A product may start everyone in one theme (`theme` in
+ * src/app.config.ts, which wearing a brand sets), and its pages then ignore the browser's preference: a picture asked for
+ * in the dark came out light, and an audit of the dark theme read the light one twice. So the device starts as one whose
+ * person chose to follow the system. A theme the suite itself chooses in the page is stored, and stays. Null for a
+ * product that follows the system already.
+ */
+export function followTheme(product: { app?: { theme?: string }; slug?: string }): string | null {
+  if (!product.app?.theme || !product.slug) return null;
+  const key = JSON.stringify(`${product.slug}.preferences`);
+  return `(() => { try { const p = JSON.parse(localStorage.getItem(${key}) ?? '{}'); if (!p.theme) localStorage.setItem(${key}, JSON.stringify({ ...p, theme: 'system' })); } catch {} })();`;
+}
+const CONFIG = path.resolve(import.meta.dirname, '../../src/app.config.ts');
 
 /** One uncaught exception, as the DevTools protocol reports it: its text, the script's address, and its stack. */
 export type ExceptionDetails = {
@@ -291,6 +306,7 @@ async function attach(proc: ChildProcess, dir: string, handle: Launched, untrust
   } catch (e) {
     throw new ChromeStartError(`Chrome did not answer while it was starting (${(e as Error).message})`);
   }
+  let follows = false;
   const page: Page = {
     errors,
     tolerated,
@@ -342,6 +358,11 @@ async function attach(proc: ChildProcess, dir: string, handle: Launched, untrust
       const features = [{ name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' }];
       if (theme) features.push({ name: 'prefers-color-scheme', value: theme });
       errors.length = 0;
+      if (theme && !follows) {
+        follows = true;
+        const source = fs.existsSync(CONFIG) ? followTheme(await import(pathToFileURL(CONFIG).href)) : null;
+        if (source) await send('Page.addScriptToEvaluateOnNewDocument', { source });
+      }
       await send('Emulation.setEmulatedMedia', { features });
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: dpr(), mobile: width < 600 });
       // A phone is touch: pointer: coarse, so touch targets and tap behaviour are what a phone gets.

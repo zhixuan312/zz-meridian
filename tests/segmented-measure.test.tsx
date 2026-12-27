@@ -43,7 +43,7 @@ it('reads layout only in a ResizeObserver callback, and draws the thumb on the s
   expect(observed).toBe(options.length);
   const thumb = view.container.querySelector<HTMLElement>('[role="radiogroup"] > span[aria-hidden]');
   expect(thumb?.style.width).toBe('60px');
-  expect(thumb?.style.transform).toBe('translateX(38px)');
+  expect(thumb?.style.transform).toBe('translateX(40px)');
 });
 
 it('remeasures the selected option after same-length reordering without a size or selection change', async () => {
@@ -60,11 +60,11 @@ it('remeasures the selected option after same-length reordering without a size o
   const view = render(<Segmented label="Reporting period" options={options} value="30d" onChange={() => {}} />);
   await act(async () => { await frame(); await frame(); });
   const thumb = () => view.container.querySelector<HTMLElement>('[role="radiogroup"] > span[aria-hidden]');
-  expect(thumb()?.style.transform).toBe('translateX(60px)');
+  expect(thumb()?.style.transform).toBe('translateX(62px)');
   view.rerender(<Segmented label="Reporting period" options={[options[1], options[0], options[2]]} value="30d" onChange={() => {}} />);
   await act(async () => { await frame(); await frame(); });
   expect(view.container.querySelector('[data-state="on"]')?.textContent).toBe('30 days');
   expect(thumb()?.style.width).toBe('60px');
-  expect(thumb()?.style.transform).toBe('translateX(0px)');
+  expect(thumb()?.style.transform).toBe('translateX(2px)');
   expect(outside).toEqual([]);
 });

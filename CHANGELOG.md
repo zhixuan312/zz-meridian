@@ -13,7 +13,7 @@ Learn a brand once, and every dashboard made after it looks like that brand. The
 - `create`, `adopt` and `brand` take `--look <kept name | folder | ours>`. Left out of `create`, it is the brand kept on this computer, and the command says which it wore. A project holds its own copy in `.meridian/brand/`, so it builds on any computer and an update keeps it.
 - A brand whose typeface is itself open (Poppins, Inter, Roboto and hundreds more) wears that typeface, fetched from npm with its licence. For any other, the nearest of six open faces stands in, at the weight that looks as dark as the brand's own. Where a brand's typeface has no digits of one width, the columns of a table take theirs from another face, so figures line up.
 - The skill's Learn path, `references/learn.md`, which ends with the result judged beside the brand's real pages by somebody who has not seen the reasoning.
-- New names in the look, each with Meridian's present value: the corners `radius-control`, `radius-card`, `radius-tag`, `radius-mark`; six weights and three letter spacings; `link`, `info`, `tile`, `head`, `place`, `on-button`, `button-line`, `chosen` and their companions; six avatar tints; and five words, `shade`, `glow`, `tag`, `rules` and `density`. `docs/look.md` lists what a brand sets and what the engine works out.
+- New names in the look, each with Meridian's present value: the corners `radius-control`, `radius-field`, `radius-card`, `radius-tag`, `radius-mark`; six weights and three letter spacings; `link`, `info`, `tile`, `head`, `place`, `on-button`, `button-line`, `field`, `chosen` and their companions; six avatar tints; and five words, `shade`, `glow`, `tag`, `rules` and `density`. `docs/look.md` lists what a brand sets and what the engine works out.
 - `scripts/parity.ts` compares every page, embed and card preview of two builds, pixel by pixel.
 
 ### Breaking
@@ -33,6 +33,7 @@ Learn a brand once, and every dashboard made after it looks like that brand. The
 
 - An edge beside a missing shade is drawn. Since 1.0.0 the chosen option of a switch, the current page of a pager and a switch's thumb had lost their hairline, since a shade written as `none` voids every shadow listed with it.
 - The line between a card's head and its table is one line, where two touched and read as one of 2px.
+- `shot.ts`, `audit.ts` and the other browser suites draw the theme they are asked for in a product with a default theme (`theme` in `src/app.config.ts`). Such a product ignored the browser's preference, so a picture asked for in the dark came out light and the dark audit read the light pages.
 - A default theme set in `src/app.config.ts` no longer fails the build's type check in the launch picture's route.
 
 ## [1.0.1] · 2026-12-28
