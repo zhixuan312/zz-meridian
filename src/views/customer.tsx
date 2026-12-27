@@ -52,7 +52,7 @@ function Standing({ data }: { data: CustomerData }) {
             { label: 'Status', value: <span className="inline-flex items-center gap-2"><StatusDot tone={STATUS_TONE[c.status]} />{c.status === 'active' ? 'Active' : standingOf(c)}</span>, title: c.status === 'active' ? 'Active' : standingOf(c) },
             { label: 'Plan', value: c.plan },
             { label: 'Owner, on our side', value: c.owner },
-            { label: 'Region', value: c.region, mono: true },
+            { label: 'Region', value: c.region },
             { label: 'Seats', value: `${c.seats} ${plural(c.seats, 'seat')}` },
             { label: 'Customer since', value: formatDate(c.joined) },
           ]}

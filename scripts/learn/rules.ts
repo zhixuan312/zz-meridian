@@ -47,6 +47,8 @@ function clearOf(brand: number | null, [low, wanted, high]: [number, number, num
  * vermilion: a rust reads as a warning and a pink as nothing at all, so beside a red brand it is lightness that parts them.
  */
 function criticalHue(brand: number | null, warning: number): number {
+  // A red brand's own red is its word for wrong too: its data and its people carry none, so where the red stands on a figure it says one thing.
+  if (brand !== null && isRed(brand)) return brand;
   const told = (h: number) => Math.min(1, turn(h, warning) / 36, brand === null ? 1 : turn(h, brand) / 24);
   let best = 26;
   for (let d = 1; d <= 16; d++) for (const h of [26 + d, 26 - d]) if (h <= 34 && told(h) > told(best) + 1e-9) best = h;
@@ -56,10 +58,10 @@ function criticalHue(brand: number | null, warning: number): number {
 const statePart = (x: Ctx, h: number, part: 'mark' | 'ink' | 'tint', C = 1): string => {
   const amber = h > 50 && h < 110, red = isRed(h);
   // Where its hue could not go far enough from the brand's own, it steps away in lightness as well; an amber on white has no room to.
-  const step = x.facts.hue && turn(lch(x.facts.hue).h, h) < 30 && (x.dark || !amber) ? 0.06 : 0;
+  const step = x.facts.hue && turn(lch(x.facts.hue).h, h) < 30 && (x.dark || !amber) && !red ? 0.06 : 0;
   const mark = shift('#808080', x.dark ? { L: (amber ? 0.79 : red ? 0.67 : 0.72) + step, C: (red ? 0.17 : 0.13) * C, h } : { L: (amber ? 0.66 : red ? 0.52 : 0.56) - step, C: (red ? 0.19 : 0.14) * C, h });
   if (part === 'mark') return mark;
-  return part === 'ink' ? inkOf(x, mark) : mix(mark, x.c.surface!, x.dark ? 0.2 : amber ? 0.16 : 0.11);
+  return part === 'ink' ? inkOf(x, mark) : mix(x.dark ? mark : shift(mark, { L: amber ? 0.8 : red ? 0.62 : 0.72, C: (amber ? 0.15 : 0.17) * C }), x.c.surface!, x.dark ? 0.2 : amber ? 0.24 : red ? 0.12 : 0.18);
 };
 /** The words of a state, from its mark. */
 const inkOf = (x: Ctx, mark: string): string => {
@@ -68,6 +70,8 @@ const inkOf = (x: Ctx, mark: string): string => {
 };
 /** Whether a chart may be drawn in the brand's hue throughout: not for a brand that marks little, nor in a red, which is the word for wrong. */
 const tinted = (x: Ctx) => Boolean(x.facts.hue) && !x.facts.restrained && !isRed(lch(x.facts.hue!).h);
+/** A line or a stroke that is there to compare, at 3.4 to 1 on the card. */
+const strokes = (x: Ctx): string => reading(3.4, x.c.surface!, tinted(x) ? { h: lch(x.c.accent!).h, C: Math.min(0.13, lch(x.c.accent!).C * 0.6) } : { h: lch(x.c.ink!).h, C: Math.min(0.03, lch(x.c.ink!).C) });
 const from = (x: Ctx) => (x.dark ? 'light' : 'dark');
 const known = (x: Ctx, ...names: string[]) => names.every((n) => x.c[n]);
 const state = (name: 'positive' | 'warning' | 'critical', word: string): Rule[] => (['mark', 'ink', 'tint'] as const).map((part) => ({
@@ -76,14 +80,13 @@ const state = (name: 'positive' | 'warning' | 'critical', word: string): Rule[] 
   make: (x) => known(x, 'surface') && [part === 'mark' || !x.c[name] ? statePart(x, x.facts.states[name], part) : part === 'ink' ? inkOf(x, x.c[name]!) : mix(x.c[name]!, x.c.surface!, x.dark ? 0.2 : 0.11), part === 'mark' ? `the material shows no ${name} state; ${word.toLowerCase()}, clear of the brand's own hue` : `worked out from ${name}`],
 }));
 
-/** Avatars: hues nobody reads as a warning, one quiet chroma. The brand's own is among them unless it is a red. */
-const CALM = [250, 180, 300, 95, 215, 150];
+/** Avatars: one quiet tint for everybody. Initials tell people apart, and six tints beside a brand's own colour belong to nobody. */
 const avatar = (n: number): Rule => ({
   name: `avatar-${n}`,
-  rule: n === 1 ? "The brand's hue, quietened; a cool grey for a red brand and for a brand of greys" : 'One of five calm hues (teal, violet, sand, sky, sage), none near a red, at one lightness and one low chroma',
+  rule: "One quiet tint for all six: the brand's hue at a low chroma; a cool grey for a red brand and for a brand of greys",
   make: (x) => {
-    const hue = x.facts.hue && !isRed(lch(x.facts.hue).h) ? lch(x.facts.hue).h : 260, C = x.facts.restrained ? 0.045 : 0.075;
-    return [shift('#808080', { L: x.dark ? 0.72 : 0.6, C: n === 1 && (!x.facts.hue || isRed(lch(x.facts.hue).h)) ? 0.03 : C, h: n === 1 ? hue : CALM[n - 1]! }), n === 1 ? "the brand's own hue, quietened, or a cool grey" : 'a calm hue: a person is not an alarm'];
+    const calm = !x.facts.hue || x.facts.restrained || isRed(lch(x.facts.hue).h);
+    return [shift('#808080', { L: x.dark ? 0.72 : 0.6, C: calm ? 0.02 : 0.06, h: calm ? 260 : lch(x.facts.hue!).h }), calm ? 'a cool grey: a person is not an alarm' : "the brand's own hue, quietened"];
   },
 });
 
@@ -112,7 +115,7 @@ const COLOURS: Rule[] = [
 
   { name: 'button-line', rule: "The edge of a field, one step quieter: the line with a tenth more of the ink. In a theme the brand does not show, an edge with a hue keeps it", make: (x) => known(x, 'line-strong', 'surface') && (!x.shown && x.other['button-line'] && !isGrey(x.other['button-line']) ? [mix(x.other['button-line'], x.c.surface!, 0.6), `the brand's edge, from the ${from(x)} theme`] : [x.c['line-strong']!, 'no second button was seen: the edge of a control']) },
   { name: 'chosen', rule: "The chosen option of a switch: the card's paper on a light track, and on a dark one a paper that stands off it, with a seventh of the ink", make: (x) => known(x, 'surface', 'ink') && [x.dark ? mix(x.c.ink!, x.c.surface!, 0.14) : x.c.surface!, x.dark ? 'a paper lighter than the track' : "the card's paper"] },
-  { name: 'chosen-line', rule: 'Its edge, a fifth of the ink in it, so it is seen on white too', make: (x) => known(x, 'chosen', 'ink') && [mix(x.c.ink!, x.c.chosen!, 0.2), 'an edge that is seen on white'] },
+  { name: 'chosen-line', rule: 'Its edge, an eighth of the ink in it, so it is seen on white too', make: (x) => known(x, 'chosen', 'ink') && [mix(x.c.ink!, x.c.chosen!, 0.13), 'an edge that is seen on white'] },
   { name: 'on-button', rule: 'The ink. In a theme the brand does not show, words with a hue keep it', make: (x) => known(x, 'ink') && (!x.shown && x.other['on-button'] && !isGrey(x.other['on-button']) ? [x.dark ? shift(x.other['on-button'], { L: 0.8, C: Math.min(0.12, lch(x.other['on-button']).C * 0.7) }) : shift(x.other['on-button'], { L: 0.5 }), `the brand's words, from the ${from(x)} theme`] : [x.c.ink!, 'no second button was seen: the ink']) },
 
   { name: 'pigment', rule: "The main button, shown, is what the material shows. In a theme it does not show it keeps the brand's colour; a white, black or grey one becomes that theme's ink", make: (x) => {
@@ -148,14 +151,14 @@ const COLOURS: Rule[] = [
   { name: 'on-tile', rule: 'The ink on paper, else the words of the main button', make: (x) => known(x, 'tile', 'ink') && [apart(x.c.tile!, x.c.surface!) < 3 ? x.c.ink! : x.c.tile === x.c.pigment && x.c['on-pigment'] ? x.c['on-pigment'] : wordsOn(x.c.tile!, x.dark ? undefined : x.c.ink!), 'the words that read on the Tile'] },
   { name: 'tile-line', rule: "The card's line where the Tile is paper; else the Tile's own colour, which shows no edge", make: (x) => known(x, 'tile', 'line') && [apart(x.c.tile!, x.c.surface!) < 3 ? x.c.line! : x.c.tile!, apart(x.c.tile!, x.c.surface!) < 3 ? "a card's line" : 'no edge: the colour is one already'] },
   { name: 'spark', rule: "The light: the accent on a pale Tile, and a pale light of the Tile's own hue on a coloured one", make: (x) => known(x, 'tile', 'accent') && [apart(x.c.tile!, x.c.surface!) < 3 || lch(x.c.tile!).L > 0.7 ? shift(x.c.accent!, {}) : shift(x.c.tile!, { L: 0.88, C: Math.min(0.08, lch(x.c.tile!).C) }), "the light, in the brand's own hue"] },
-  { name: 'tile-mark', rule: "The strokes of the Tile's scale: the accent on paper, the ink for a brand whose main button has no hue, and the Tile's own words on a coloured one", make: (x) => known(x, 'tile', 'accent', 'on-tile', 'surface') && (apart(x.c.tile!, x.c.surface!) >= 3 ? [x.c['on-tile']!, "the Tile's words"] : x.facts.restrained ? [x.c.ink!, 'the ink: the brand marks little'] : [x.c.accent!, 'the brand draws its data in its colour']) },
+  { name: 'tile-mark', rule: "The strokes of the Tile's scale: on paper the colour of a comparison line, so that today alone is in the brand's colour; the Tile's own words on a coloured one", make: (x) => known(x, 'tile', 'accent', 'on-tile', 'surface') && (apart(x.c.tile!, x.c.surface!) >= 3 ? [x.c['on-tile']!, "the Tile's words"] : [x.c['chart-neutral-strong'] ?? strokes(x), 'days that are past stand back, so the present one is seen']) },
 
   { name: 'head', rule: "The card's paper: a band across a table's head is a choice, and is drawn only where the material shows one", make: (x) => known(x, 'surface') && [!x.shown && x.other.head && x.other.surface && apart(x.other.head, x.other.surface) > 0.8 ? x.c['surface-sunk']! : x.c.surface!, "no band is shown, so the head is the card's paper"] },
   { name: 'on-head', rule: 'The second ink', make: (x) => known(x, 'ink-2') && [!x.shown && x.other['on-head'] === x.other.ink ? x.c.ink! : x.c['ink-2']!, 'a column is named quietly'] },
   { name: 'place', rule: "The page a person is on, in the rail: a wash of the accent; of the ink where the main button has no hue", make: (x) => {
     if (!known(x, 'frame', 'ink', 'accent')) return null;
     const calm = x.facts.restrained;
-    return [calm ? mix(x.c.ink!, x.c.frame!, x.dark ? 0.09 : 0.055) : mix(x.c.accent!, x.c.frame!, x.dark ? 0.18 : 0.09), calm ? 'a wash of the ink' : 'a wash of the accent'];
+    return [calm ? mix(x.c.ink!, x.c.frame!, x.dark ? 0.12 : 0.055) : mix(x.c.accent!, x.c.frame!, x.dark ? 0.18 : 0.09), calm ? 'a wash of the ink' : 'a wash of the accent'];
   } },
   { name: 'on-place', rule: "The accent's words on its own wash, the ink on a wash of ink", make: (x) => known(x, 'accent-ink', 'ink') && (x.facts.restrained ? [x.c.ink!, 'the ink'] : [x.c['accent-ink']!, "the accent's words"]) },
   { name: 'place-line', rule: 'The colour of the place itself, which shows no edge', make: (x) => known(x, 'place') && [x.c.place!, 'no edge: the wash is enough'] },
@@ -166,7 +169,7 @@ const COLOURS: Rule[] = [
   ...state('positive', 'A green'), ...state('warning', 'An amber'), ...state('critical', 'A red (beside a red brand a deeper crimson, or a paler one on a dark paper)'),
 
   { name: 'chart-neutral', rule: "A bar that is there to compare: a fifth of the accent in the card's paper, so a chart is the brand's; a sixth of the ink for a brand of greys, one whose button has no hue, and a red one", make: (x) => known(x, 'surface', 'ink', 'accent') && (tinted(x) ? [mix(x.c.accent!, x.c.surface!, x.dark ? 0.32 : 0.22), "a little of the accent in the card's paper"] : [mix(x.c.ink!, x.c.surface!, x.dark ? 0.18 : 0.15), "a sixth of the ink in the card's paper"]) },
-  { name: 'chart-neutral-strong', rule: "A line that is there to compare, at 3.4 to 1 on the card: in the accent's hue, or the ink's by the same rule", make: (x) => known(x, 'surface', 'ink', 'accent') && [reading(3.4, x.c.surface!, tinted(x) ? { h: lch(x.c.accent!).h, C: Math.min(0.13, lch(x.c.accent!).C * 0.6) } : { h: lch(x.c.ink!).h, C: Math.min(0.03, lch(x.c.ink!).C) }), tinted(x) ? "the accent's hue at 3.4 to 1" : "the ink's hue at 3.4 to 1"] },
+  { name: 'chart-neutral-strong', rule: "A line that is there to compare, at 3.4 to 1 on the card: in the accent's hue, or the ink's by the same rule", make: (x) => known(x, 'surface', 'ink', 'accent') && [strokes(x), tinted(x) ? "the accent's hue at 3.4 to 1" : "the ink's hue at 3.4 to 1"] },
   ...[1, 2, 3, 4, 5, 6].map((n): Rule => ({
     name: `series-${n}`,
     rule: n === 1 ? "The accent, moved only as far as a chart needs" : "Together with the other five: hues around the wheel from the brand's own, at one chroma and near one lightness, a red last, neighbours apart in ordinary and in colour-blind sight",
@@ -187,10 +190,11 @@ const BOTH: Record<string, { rule: string; make: (form: (name: string) => string
   'weight-action': { rule: "The label's weight", make: (f) => [Number(f('weight-label')), "the label's"] },
   'weight-head': { rule: "The label's weight", make: (f) => [Number(f('weight-label')), "the label's"] },
   'track-title': { rule: 'None added', make: () => [0, "Meridian's own spacing"] },
+  'track-text': { rule: 'None added', make: () => [0, "the typeface's own spacing"] },
   'track-figure': { rule: "Half the title's: digits close up sooner than letters", make: (f) => [Math.round(Number(f('track-title')) * 500) / 1000, "half the title's"] },
   shade: { rule: 'None: a line parts a card from the ground', make: () => ['none', 'no card was seen to cast a shade'] },
   glow: { rule: 'Flat: a light on now and a bar of glass are Meridian\'s own, and a brand has them only where it shows them', make: () => ['flat', 'no light and no glass were seen'] },
-  tag: { rule: 'Quiet where the main button has no hue, since such a brand marks little; else filled, the commonest form', make: (_, facts) => (facts.restrained ? ['quiet', 'no tag was seen, and the brand marks little'] : ['filled', 'no tag was seen: a pale fill is the commonest form']) },
+  tag: { rule: 'A dot and a word where the main button has no hue, since such a brand marks little; else filled, the commonest form', make: (_, facts) => (facts.restrained ? ['marked', 'no tag was seen, and the brand marks little: a dot in its hue, and a word'] : ['filled', 'no tag was seen: a pale fill is the commonest form']) },
   rules: { rule: 'Lines', make: () => ['lines', 'no table was seen: a line is the safer way to hold a row'] },
   density: { rule: 'Comfortable', make: () => ['comfortable', 'no table was seen'] },
 };

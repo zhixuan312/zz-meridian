@@ -82,7 +82,7 @@ export const requestColumns: Column<LoggedRequest>[] = [
     // A customer the customers hold opens its own page; the link is followed as itself and does not also open the row.
     cell: (r) => <CustomerCell row={r} />,
   },
-  { key: 'region', header: 'Region', muted: true, hideBelow: 'lg', cell: (r) => <span className="font-mono text-xs whitespace-nowrap">{r.region}</span> },
+  { key: 'region', header: 'Region', muted: true, hideBelow: 'lg', cell: (r) => <span className="whitespace-nowrap">{r.region}</span> },
   { key: 'size', header: 'Size', numeric: true, muted: true, hideBelow: 'xl', cell: (r) => formatBytes(r.bytes), sortValue: (r) => r.bytes },
   {
     key: 'at', header: 'Received', numeric: true, muted: true, mobile: 'fact', sortValue: (r) => r.at,

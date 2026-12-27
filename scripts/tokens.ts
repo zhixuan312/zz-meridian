@@ -119,14 +119,15 @@ const block = (sel: string, body: string[], scheme?: string) => [`${sel}{`, ...(
  * What each word of the look's `form` group stands for: the values the parts read. A word is a choice between ways of
  * drawing the engine already has, so a look picks one and adds none.
  *
- * Two are switches (1 or 0): with `tag-quiet` a normal state under a pointer is a dot and a word and not a tag, and with
+ * Three are switches (1 or 0): with `tag-marked` a state that wants a look is a dot and a word too, and with `tag-quiet` a normal state under a pointer is a dot and a word and not a tag, and with
  * `tag-edge` a code in a chip has its edge and no fill. A length of 0 draws nothing: no edge on a tag, no line between rows.
  */
 const FORMS: Record<string, Record<string, Record<string, string>>> = {
   tag: {
-    quiet: { 'tag-quiet': '1', 'tag-edge': '0', 'tag-line': '0px', 'tag-dot': 'inline-block' },
-    outlined: { 'tag-quiet': '0', 'tag-edge': '1', 'tag-line': '1px', 'tag-dot': 'none' },
-    filled: { 'tag-quiet': '0', 'tag-edge': '0', 'tag-line': '0px', 'tag-dot': 'none' },
+    quiet: { 'tag-quiet': '1', 'tag-edge': '0', 'tag-line': '0px', 'tag-dot': 'inline-block', 'tag-marked': '0' },
+    marked: { 'tag-quiet': '1', 'tag-edge': '0', 'tag-line': '0px', 'tag-dot': 'inline-block', 'tag-marked': '1' },
+    outlined: { 'tag-quiet': '0', 'tag-edge': '1', 'tag-line': '1px', 'tag-dot': 'none', 'tag-marked': '0' },
+    filled: { 'tag-quiet': '0', 'tag-edge': '0', 'tag-line': '0px', 'tag-dot': 'none', 'tag-marked': '0' },
   },
   glow: { lit: { glow: '1' }, flat: { glow: '0' } },
   rules: { lines: { 'row-line': '1px' }, room: { 'row-line': '0px' } },

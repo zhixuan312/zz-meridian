@@ -1,6 +1,7 @@
 /**
  * How wide a typeface runs: the mean advance of a letter in one sentence, in em, read from the font file itself. A chart
- * fits its words before a page is drawn, so the width has to be a number and not something a browser is asked.
+ * fits its words before a page is drawn, so the width has to be a number and not something a browser is asked. And the
+ * weights a variable face holds, from the same file.
  *
  * Reads WOFF2, WOFF, TrueType and OpenType. A variable face is read at its default weight.
  */
@@ -8,6 +9,8 @@ import zlib from 'node:zlib';
 
 const SENTENCE = 'The quick brown fox jumps over 13 lazy dogs';
 type Tables = Map<string, Buffer>;
+/** No font unpacks to more. */
+const LARGEST = 64 * 1024 * 1024;
 
 /** The lengths in a WOFF2 directory are written seven bits to a byte. */
 function base128(b: Buffer, at: number): [value: number, next: number] {
@@ -30,7 +33,7 @@ function woff2(b: Buffer): Tables {
     if (tag === 'glyf' || tag === 'loca' ? version !== 3 : version !== 0) [length, at] = base128(b, at);
     entries.push([tag === 'hmtx' && version !== 0 ? 'hmtx*' : tag, length]);
   }
-  const data = zlib.brotliDecompressSync(b.subarray(at, at + b.readUInt32BE(20)));
+  const data = zlib.brotliDecompressSync(b.subarray(at, at + b.readUInt32BE(20)), { maxOutputLength: LARGEST });
   let from = 0;
   for (const [tag, length] of entries) { out.set(tag, data.subarray(from, from + length)); from += length; }
   return out;
@@ -40,7 +43,7 @@ function sfnt(b: Buffer, packed: boolean): Tables {
   for (let i = 0, n = b.readUInt16BE(packed ? 12 : 4); i < n; i++) {
     const at = start + i * step, tag = b.toString('latin1', at, at + 4), offset = b.readUInt32BE(at + (packed ? 4 : 8)), length = b.readUInt32BE(at + (packed ? 8 : 12));
     const raw = b.subarray(offset, offset + length);
-    out.set(tag, packed && length < b.readUInt32BE(at + 12) ? zlib.inflateSync(raw) : raw);
+    out.set(tag, packed && length < b.readUInt32BE(at + 12) ? zlib.inflateSync(raw, { maxOutputLength: LARGEST }) : raw);
   }
   return out;
 }
@@ -68,9 +71,27 @@ function glyphs(cmap: Buffer): (code: number) => number {
   };
 }
 
+function tablesOf(bytes: Buffer): Tables {
+  const kind = bytes.toString('latin1', 0, 4);
+  return kind === 'wOF2' ? woff2(bytes) : sfnt(bytes, kind === 'wOFF');
+}
+
+/** The lightest and the heaviest weight of a variable face; null where its weight does not vary. */
+export function fontWeights(bytes: Buffer): [number, number] | null {
+  const fvar = tablesOf(bytes).get('fvar');
+  if (!fvar) return null;
+  const start = fvar.readUInt16BE(4), step = fvar.readUInt16BE(10);
+  for (let i = 0, n = fvar.readUInt16BE(8); i < n; i++) {
+    const at = start + i * step;
+    // An axis is written in 65536ths.
+    if (fvar.toString('latin1', at, at + 4) === 'wght') return [Math.ceil(fvar.readInt32BE(at + 4) / 65536), Math.floor(fvar.readInt32BE(at + 12) / 65536)];
+  }
+  return null;
+}
+
 /** The mean advance of a letter, in em. Throws, with the reason, where the bytes are not a font this reads. */
 export function fontWidth(bytes: Buffer): number {
-  const kind = bytes.toString('latin1', 0, 4), t = kind === 'wOF2' ? woff2(bytes) : sfnt(bytes, kind === 'wOFF');
+  const t = tablesOf(bytes);
   const [head, hhea, cmap, changed] = [t.get('head'), t.get('hhea'), t.get('cmap'), t.get('hmtx*')], hmtx = t.get('hmtx');
   if (!head || !hhea || !cmap || !(hmtx || changed)) throw new Error('it holds no widths this reads');
   const count = hhea.readUInt16BE(34), glyph = glyphs(cmap);

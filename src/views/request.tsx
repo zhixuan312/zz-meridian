@@ -167,7 +167,7 @@ export function RequestView({ request: r, trace, payloads, routeP95, now, replay
                     { label: 'Latency', value: <span className={r.latency > 1000 ? 'font-medium text-warning-ink' : undefined}>{formatDuration(r.latency)}</span> },
                     { label: 'Response size', value: formatBytes(r.bytes) },
                     { label: 'Customer', value: customerHref ? <Link href={customerHref} className="link">{r.customer}</Link> : r.customer, title: r.customer },
-                    { label: 'Region', value: r.region, mono: true },
+                    { label: 'Region', value: r.region },
                     ...(r.replayOf ? [{ label: 'Replay of', value: <Link href={requestAddress(r.replayOf)} className="link font-mono text-xs">{r.replayOf}</Link>, title: r.replayOf }] : []),
                     ...(r.model
                       ? [

@@ -35,6 +35,7 @@
     color: var(--ink);
     font-family: var(--font-sans);
     font-size: var(--text-base);
+    letter-spacing: var(--track-text);
     line-height: var(--leading-normal);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -271,11 +272,12 @@
     --tag-ground: var(--fill-track); --tag-ink: var(--ink-2); --calm: 0;
     display: inline-flex; flex-shrink: 0; align-items: center; gap: var(--space-1-5); height: 22px;
     padding-inline: calc((var(--space-2) - var(--tag-line)) * (1 - var(--calm)));
-    border: var(--tag-line) solid color-mix(in srgb, var(--tag-ink) 24%, transparent); border-radius: var(--radius-tag);
+    border: var(--tag-line) solid color-mix(in srgb, var(--tag-ink) var(--tag-edge-share, 20%), transparent); border-radius: var(--radius-tag);
     background: color-mix(in srgb, transparent calc(100% * var(--calm)), var(--tag-ground));
     color: color-mix(in srgb, var(--ink-2) calc(100% * var(--calm)), var(--tag-ink));
     font-weight: calc(var(--weight-label) * (1 - var(--calm)) + var(--weight-regular) * var(--calm)); white-space: nowrap;
   }
+  .tag[data-tone='neutral'] { --tag-edge-share: 12%; }
   .tag[data-tone='accent'] { --tag-ground: var(--info-tint); --tag-ink: var(--info-ink); }
   .tag[data-tone='positive'] { --tag-ground: var(--positive-tint); --tag-ink: var(--positive-ink); }
   .tag[data-tone='well'] {
@@ -284,7 +286,7 @@
   }
   .tag[data-tone='warning'] { --tag-ground: var(--warning-tint); --tag-ink: var(--warning-ink); }
   .tag[data-tone='critical'] { --tag-ground: var(--critical-tint); --tag-ink: var(--critical-ink); }
-  @media (pointer: fine) and (min-width: 1024px) { .tag:is([data-tone='neutral'], [data-tone='well'], [data-tone='positive']) { --calm: var(--tag-quiet); } }
+  @media (pointer: fine) and (min-width: 1024px) { .tag:is([data-tone='neutral'], [data-tone='well'], [data-tone='positive']) { --calm: var(--tag-quiet); } .tag:is([data-tone='accent'], [data-tone='warning'], [data-tone='critical']) { --calm: var(--tag-marked); } }
   /* A state told by its word in a list of states: the word alone in the quiet form, in its own ink in any window, and a
      tag like the others in the other two. */
   .tag-word {
@@ -316,8 +318,8 @@
   .row-link:hover { color: var(--link-hover); }
   /* A row that is a whole sentence is read, not scanned: it stays ink, and its place in the list says it opens something. */
   [data-sentence-rows] .row-link:not(:hover) { color: inherit; }
-  /* Its two lines hold the same words in a roomy look, so it takes half that look's step. */
-  [data-sentence-rows] > li { --text-sm: calc(13px + 1px * var(--room)); }
+  /* Its two lines hold the same words in a roomy look, so its words keep their size there. */
+  [data-sentence-rows] > li { --text-sm: 13px; }
 
   /* A scrolling strip fades out at an edge with more behind it, so a cut-off item reads as "more this way", never as
      broken. The fade follows the strip's own scroll: none at rest when everything fits, none at the end it has reached.
@@ -336,6 +338,8 @@
 
 /* A dot beside the word of the same state is drawn where the look's word `tag` keeps one, whatever display it states. */
 .tag-dot { display: var(--tag-dot); }
+/* What is as it should be is grey where the look keeps it quiet, and green where every state has its mark. */
+.dot-well { background: color-mix(in srgb, var(--positive) calc(100% * var(--tag-marked)), var(--ink-3)); }
 
 /* A card's head and the table under it are parted by one line. The head draws it, so the table's own top line, which
    closes a table that stands alone, gives its place to the column heads' paper: two lines that touch read as one of 2px
@@ -368,7 +372,7 @@
   }
   /* No heavier than one selector, so a look that starts compact (src/styles/tokens.css) stays so until a person asks. */
   :root:where(:not([data-density="compact"])) {
-    --control-sm: calc(28px + 8px * var(--room)); --control-md: calc(32px + 8px * var(--room)); --control-lg: calc(36px + 12px * var(--room)); --row-height: calc(44px + 12px * var(--room)); --card-pad: 20px; --stack-gap: 16px;
+    --control-sm: calc(28px + 12px * var(--room)); --control-md: calc(32px + 12px * var(--room)); --control-lg: calc(36px + 12px * var(--room)); --row-height: calc(44px + 20px * var(--room)); --card-pad: calc(20px + 4px * var(--room)); --stack-gap: calc(16px + 4px * var(--room));
   }
 }
 
@@ -547,6 +551,7 @@ code, kbd, pre, samp { font-size: 1em; }
 /* Where the look gives off no light (its word `glow`), now is a dot. */
 .light-lit { opacity: var(--glow); }
 .light-dot { fill: var(--spark); opacity: calc(1 - var(--glow)); }
+[data-tile] [data-stroke='now'] { background: color-mix(in srgb, var(--tile-mark) calc(100% * var(--glow)), var(--spark)); }
 
 /* A wrapped line ends on more than one word. */
 [data-split='tiles'] > .card [data-tile-line] > :last-child { text-wrap: balance; }

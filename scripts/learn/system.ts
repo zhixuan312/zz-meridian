@@ -28,8 +28,11 @@ export type BrandSystem = {
   light: Record<string, Value>;
   dark: Record<string, Value>;
   both: Record<string, Value>;
-  /** Exactly one of `standIn` and `file` says what is drawn. `name` is the brand's own typeface. */
-  face: { name: string; from: From; why?: string; standIn?: StandIn; file?: string; weights: [number, number]; licence?: string };
+  /**
+   * Exactly one of `standIn` and `files` says what is drawn. `name` is the brand's own typeface. `files` are in `fonts/`:
+   * one that holds a range of weights, or one for each weight. `licence` is a file beside them, or a few words.
+   */
+  face: { name: string; from: From; why?: string; standIn?: StandIn; files?: { file: string; weights: [number, number] }[]; kind?: 'sans' | 'serif'; licence?: string };
   assets: { logo?: string; logoDark?: string; icon?: string; iconGround?: string };
 };
 
@@ -57,6 +60,8 @@ export const escapeHtml = (raw: string): string => raw.replace(/[&<>"']/g, (c) =
 // ---- reading and writing ------------------------------------------------------------------------------------------
 
 export const FILE = 'brand.json';
+/** What the outline of `BRAND.md` leaves for somebody who looks at the brand (`outline.ts`). */
+export const TO_WRITE = 'TO WRITE:';
 const LARGEST = { json: 1024 * 1024, svg: 512 * 1024, font: 4 * 1024 * 1024 };
 export type Fault = { theme: 'light' | 'dark' | 'both' | null; name: string; fault: string };
 const line = (f: Fault) => `${f.theme && f.theme !== 'both' ? `${f.theme} ` : ''}${f.name}: ${f.fault}`;
@@ -112,7 +117,7 @@ const FROM: From[] = ['given', 'read', 'measured', 'chosen', 'derived', 'ours'];
 const PICTURE = /^(?:evidence\/)?[a-z0-9][a-z0-9-]*\.(?:png|jpg|webp)$/;
 
 /** Why a value is not one for its name, or null. */
-function notOne(n: Name, value: string | number): string | null {
+export function notOne(n: Name, value: string | number): string | null {
   if (n.type === 'color') {
     if (!isColour(value)) return 'is not a colour: write it as #RRGGBB or oklch(L C H)';
     // The Tile's light is lit channel by channel (`declare` in scripts/tokens.ts).
@@ -169,11 +174,14 @@ export function faultsIn(system: BrandSystem, list = readList()): { faults: Faul
   const from = !FROM.includes(face.from) ? 'has no source' : (face.from === 'chosen' || face.from === 'derived') && !face.why ? `is ${face.from} and gives no reason ("why")` : null;
   if (typeof face.name !== 'string' || !plain(face.name)) add(null, 'face', 'names no typeface');
   else if (from) add(null, 'face', from);
-  if (Boolean(face.standIn) === Boolean(face.file)) add(null, 'face', face.file ? 'has a file and a stand-in: one of them is drawn' : 'has no file and no stand-in: nothing would be drawn');
+  if (Boolean(face.standIn) === Boolean(face.files)) add(null, 'face', face.files ? 'has files and a stand-in: one of them is drawn' : 'has no file and no stand-in: nothing would be drawn');
+  if (face.kind !== undefined && face.kind !== 'sans' && face.kind !== 'serif') add(null, 'face', 'is of a kind that is not sans or serif');
   if (face.standIn && !Object.hasOwn(STAND_INS, face.standIn)) add(null, 'face', `stands in with a face that is not one of ${Object.keys(STAND_INS).join(', ')}`);
-  const [low, high] = Array.isArray(face.weights) ? face.weights : [NaN, NaN];
-  if (!(low >= 1 && high <= 1000 && low <= high)) add(null, 'face', 'does not say the weights it holds, such as [100, 900]');
-  else for (const n of both) { const w = system.both[n.name]?.value; if (n.type === 'fontWeight' && typeof w === 'number' && (w < low || w > high)) add('both', n.name, `is ${w}, and the typeface holds ${low} to ${high}`); }
+  const holds: unknown[] = face.files ? (Array.isArray(face.files) ? face.files.map((f) => (isRecord(f) ? f.weights : null)) : []) : face.standIn && Object.hasOwn(STAND_INS, face.standIn) ? [STAND_INS[face.standIn].weights] : [];
+  const ranges = holds.filter((w): w is [number, number] => Array.isArray(w) && w.length === 2 && w[0] >= 1 && w[1] <= 1000 && w[0] <= w[1]).sort((a, b) => a[0] - b[0]), low = ranges[0]?.[0] ?? 0, high = Math.max(...ranges.map((w) => w[1]));
+  if (face.files && (!ranges.length || ranges.length < holds.length || ranges.length > 18)) add(null, 'face', 'does not say the weights each of its files holds, such as [{ "file": "fonts/Name.woff2", "weights": [100, 900] }]');
+  else if (ranges.some((w, i) => i > 0 && w[0] <= ranges[i - 1]![1])) add(null, 'face', 'has two files for one weight');
+  else if (ranges.length) for (const n of both) { const w = system.both[n.name]?.value; if (n.type === 'fontWeight' && typeof w === 'number' && (w < low || w > high)) add('both', n.name, `is ${w}, and the typeface holds ${low} to ${high}`); }
   return { faults, filled: [...filled] };
 }
 
@@ -205,6 +213,8 @@ export function svgFault(text: string): string | null {
   }
   return null;
 }
+/** A licence that is a file, beside the font it is for. */
+export const LICENCE = /^fonts\/[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const FONT = new Set(['wOF2', 'wOFF', 'OTTO', 'true', '\0\u0001\0\0']);
 
 function fileFaults(folder: string, system: BrandSystem): Fault[] {
@@ -220,17 +230,22 @@ function fileFaults(folder: string, system: BrandSystem): Fault[] {
   }
   if (assets.logoDark && !assets.logo) add('logoDark', 'is given and the logo for a light ground is not');
   if (assets.icon && !isColour(assets.iconGround)) add('iconGround', 'is not a colour, and an icon stands on one');
-  if (face.file !== undefined) {
-    const bytes = /^fonts\/[A-Za-z0-9][A-Za-z0-9._-]*\.(?:woff2|woff|ttf|otf)$/.test(String(face.file)) ? fileIn(folder, face.file, LARGEST.font) : null;
-    if (!bytes) add('face', 'names a font file that is not in fonts/ here (or is a link, or over 4 MB)');
-    else if (!FONT.has(bytes.toString('latin1', 0, 4))) add('face', `${plain(face.file, 60)} is not a font`);
-    else if (face.licence !== undefined && !plain(String(face.licence))) add('face', 'has an empty licence');
+  if (Array.isArray(face.files)) {
+    for (const f of face.files) {
+      const name = String(f?.file), bytes = /^fonts\/[A-Za-z0-9][A-Za-z0-9._-]*\.(?:woff2|woff|ttf|otf)$/.test(name) ? fileIn(folder, name, LARGEST.font) : null;
+      if (!bytes) add('face', 'names a font file that is not in fonts/ here (or is a link, or over 4 MB)');
+      else if (!FONT.has(bytes.toString('latin1', 0, 4))) add('face', `${plain(name, 60)} is not a font`);
+    }
+    if (face.licence !== undefined && !plain(String(face.licence))) add('face', 'has an empty licence');
+    else if (/^fonts\//.test(String(face.licence)) && !(LICENCE.test(String(face.licence)) && fileIn(folder, String(face.licence), LARGEST.svg))) add('face', 'names a licence that is not in fonts/ here');
   }
   if (fs.existsSync(path.join(folder, 'evidence'))) {
     const asked = new Set((['light', 'dark', 'both'] as const).flatMap((t) => Object.values(system[t]).map((v) => v.seen?.file)).filter((f): f is string => typeof f === 'string' && PICTURE.test(f)));
     for (const f of asked) if (!fileIn(folder, f.startsWith('evidence/') ? f : `evidence/${f}`, 64 * 1024 * 1024)) add(f, 'is named as a picture of what was seen, and is not in evidence/');
   }
-  if (!fileIn(folder, 'BRAND.md', LARGEST.json)) add('BRAND.md', 'is missing: it says how the brand is used');
+  const words = fileIn(folder, 'BRAND.md', LARGEST.json), left = words?.toString('utf8').split(TO_WRITE).length ?? 0;
+  if (!words) add('BRAND.md', 'is missing: it says how the brand is used');
+  else if (left > 1) add('BRAND.md', `has ${left - 1} ${left === 2 ? 'place' : 'places'} still to write, each marked "${TO_WRITE}"`);
   return faults;
 }
 

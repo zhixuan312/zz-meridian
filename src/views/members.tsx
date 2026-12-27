@@ -60,7 +60,8 @@ type Draft = { id: string; name: string; role: MainRole; addOns: AddOn[]; roles:
 /** An address that may break before its @ when its column has no room, and is whole on one line when it has. */
 function EmailText({ email }: { email: string }) {
   const at = email.indexOf('@');
-  return at > 0 ? <span>{email.slice(0, at)}<wbr />{email.slice(at)}</span> : <span>{email}</span>;
+  // An address of a usual length is one line; a column that can fold (a role with its add-ons) gives it the room.
+  return at > 0 ? <span className={email.length <= 36 ? '@min-[1024px]:whitespace-nowrap' : undefined}>{email.slice(0, at)}<wbr />{email.slice(at)}</span> : <span>{email}</span>;
 }
 
 export function MembersView({ rows, now, revisions, actions, access, roles, workspace }: { rows: Member[]; now: string; /** The revisions the page's server read the members at: the live stream's first open asks what moved since. */ revisions?: Revisions; actions: MemberActions; /** What the boundary says of every row, read once by the page: the actions it offers this caller and why not. */ access: Record<string, MemberRowAccess>; /** The roles the page may put on an invitation, from the boundary's `invitableRoles`. */ roles: readonly MainRole[]; /** The workspace's name as its record holds it, where the page could read it: the invitation names it. */ workspace?: string }) {

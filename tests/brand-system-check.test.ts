@@ -9,6 +9,8 @@ import { designSystem } from '../scripts/learn/values.ts';
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'brand-check-'));
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 const list = readList(), finished = designSystem([], { brand: 'Halyard', light: { ground: '#F6F7F9', pigment: '#0B5FFF' } }).system;
+/** The brand's own typeface, in one file for each range of weights. */
+const own = (s: BrandSystem, ...weights: [number, number][]) => { delete s.face.standIn; s.face.files = weights.map((w, i) => ({ file: `fonts/Halyard-${i + 1}.woff2`, weights: w })); };
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>';
 
 let n = 0;
@@ -63,9 +65,14 @@ describe('each fault is named, with its theme', () => {
     ['a colour that is not one', (s) => { s.light.accent = { value: 'rebeccapurple', from: 'given' }; }, /^light accent: is not a colour/],
     ['a colour that would run', (s) => { s.light.accent = { value: '#fff;} body{display:none', from: 'given' }; }, /^light accent: is not a colour/],
     ['a light the Tile cannot draw', (s) => { s.light.spark = { value: 'oklch(0.8 0.1 90)', from: 'given' }; }, /^light spark: must be six hex digits/],
-    ['a form that is not one', (s) => { s.both.tag = { value: 'round', from: 'given' }; }, /^tag: is not one of quiet, outlined, filled$/],
+    ['a form that is not one', (s) => { s.both.tag = { value: 'round', from: 'given' }; }, /^tag: is not one of quiet, marked, outlined, filled$/],
     ['a corner that is not a length', (s) => { s.both['radius-card'] = { value: '12px', from: 'given' }; }, /^radius-card: is not a length/],
-    ['a weight the typeface does not hold', (s) => { s.face.weights = [300, 500]; }, /^weight-title: is 600, and the typeface holds 300 to 500$/],
+    ['a weight the typeface does not hold', (s) => { own(s, [300, 300], [400, 500]); }, /^weight-title: is 600, and the typeface holds 300 to 500$/],
+    ['a font with no weights', (s) => { own(s); s.face.files = [{ file: 'fonts/Halyard-1.woff2' } as never]; }, /^face: does not say the weights each of its files holds/],
+    ['two fonts for one weight', (s) => { own(s, [400, 700], [600, 600]); }, /^face: has two files for one weight$/],
+    ['files that are not a list', (s) => { own(s); s.face.files = 'fonts/Halyard-1.woff2' as never; }, /^face: does not say the weights each of its files holds/],
+    ['files and a stand-in', (s) => { own(s, [400, 700]); s.face.standIn = 'Inter'; }, /^face: has files and a stand-in/],
+    ['a licence with no file', (s) => { own(s, [100, 900]); s.face.licence = 'fonts/OFL.txt'; }, /^face: names a licence that is not in fonts\/ here$/],
     ['a pair that fails', (s) => { s.light['ink-3'] = { value: '#C9CDD3', from: 'given' }; }, /^light ink-3: reads 1\.\d\d to 1 on ground and needs 4\.5: captions on the page$/],
     ['a chart colour that is a grey', (s) => { s.light['series-3'] = { value: '#7A7F87', from: 'given' }; }, /^light series-3: chroma 0\.0\d+ is under 0\.10/],
     ['two chart colours that look alike', (s) => { s.dark['series-4'] = { ...s.dark['series-3']! }; }, /^dark series-4: it is 0\.0 from series-3 beside it/],
@@ -73,9 +80,9 @@ describe('each fault is named, with its theme', () => {
     ['nothing that was read', (s) => { s.source = []; }, /^source: names nothing/],
     ['no typeface to draw', (s) => { delete s.face.standIn; }, /^face: has no file and no stand-in/],
     ['a stand-in we do not hold', (s) => { (s.face as { standIn: string }).standIn = 'Papyrus'; }, /^face: stands in with a face that is not one of Sora/],
-    ['a font with no file', (s) => { delete s.face.standIn; s.face.file = 'fonts/Halyard.woff2'; }, /^face: names a font file that is not in fonts\/ here/],
-    ['a font from outside the folder', (s) => { delete s.face.standIn; s.face.file = '../fonts/Halyard.woff2'; }, /^face: names a font file that is not in fonts\/ here/],
-    ['a font that is not one', (s, at) => { delete s.face.standIn; s.face.file = 'fonts/Halyard.woff2'; fs.mkdirSync(path.join(at, 'fonts')); fs.writeFileSync(path.join(at, 'fonts/Halyard.woff2'), '<html>'); }, /^face: fonts\/Halyard\.woff2 is not a font$/],
+    ['a font with no file', (s) => { own(s, [100, 900]); }, /^face: names a font file that is not in fonts\/ here/],
+    ['a font from outside the folder', (s) => { own(s); s.face.files = [{ file: '../fonts/Halyard.woff2', weights: [100, 900] }]; }, /^face: names a font file that is not in fonts\/ here/],
+    ['a font that is not one', (s, at) => { own(s, [100, 900]); fs.mkdirSync(path.join(at, 'fonts')); fs.writeFileSync(path.join(at, 'fonts/Halyard-1.woff2'), '<html>'); }, /^face: fonts\/Halyard-1\.woff2 is not a font$/],
     ['a logo with no file', (s) => { s.assets.logo = 'logo.svg'; }, /^logo\.svg: is named, and there is no such file/],
     ['a logo that is a link', (s, at) => { s.assets.logo = 'logo.svg'; fs.writeFileSync(path.join(root, 'elsewhere.svg'), SVG); fs.symlinkSync(path.join(root, 'elsewhere.svg'), path.join(at, 'logo.svg')); }, /^logo\.svg: is named, and there is no such file/],
     ['a logo by a path of its own', (s) => { s.assets.logo = '../logo.svg'; }, /^logo: is a file of the folder called logo\.svg$/],

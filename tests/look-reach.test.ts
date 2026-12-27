@@ -162,7 +162,7 @@ describe('every name of the look reaches a part', () => {
         expect(drawnWith(generate((tokens) => setIn(tokens, 'look.tokens.json', { [form.name]: { value: word } }))) === now, `${form.name}: ${word}`).toBe(false);
       }
     }
-    expect(() => generate((tokens) => setIn(tokens, 'look.tokens.json', { tag: { value: 'dotted' } }))).toThrow(/tag is "dotted", and is one of quiet, outlined, filled/);
+    expect(() => generate((tokens) => setIn(tokens, 'look.tokens.json', { tag: { value: 'dotted' } }))).toThrow(/tag is "dotted", and is one of quiet, marked, outlined, filled/);
   });
 
   it('every name the engine works out is read by a part, by another name or by a chart', () => {

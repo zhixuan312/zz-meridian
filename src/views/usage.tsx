@@ -128,7 +128,7 @@ function WhereFrom({ figures }: { figures: UsageFigures }) {
     <Card>
       <CardHeader title={`${P.where}, last 30 days`} description="Requests by region, with median latency, over the last 30 complete days" />
       <CardBody>
-        <BarList label="Requests by region" format={formatCompact} items={figures.regions.map((r) => ({ key: r.label, label: <span className="font-mono text-xs">{r.label}</span>, value: r.value, meta: `p50 ${formatDuration(r.p50)}` }))} />
+        <BarList label="Requests by region" format={formatCompact} items={figures.regions.map((r) => ({ key: r.label, label: r.label, value: r.value, meta: `p50 ${formatDuration(r.p50)}` }))} />
       </CardBody>
     </Card>
   );

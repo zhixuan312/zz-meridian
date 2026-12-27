@@ -7,7 +7,7 @@ export type Tone = 'neutral' | 'accent' | 'positive' | 'warning' | 'critical';
 export type BadgeTone = Tone | 'well';
 
 /** Each tone as a solid fill, for the dot beside a state's word. `accent` is a state that is only news, so it is `info`. */
-export const TONE_FILL: Record<BadgeTone, string> = { neutral: 'bg-ink-3', well: 'bg-ink-3', accent: 'bg-info', positive: 'bg-positive', warning: 'bg-warning', critical: 'bg-critical' };
+export const TONE_FILL: Record<BadgeTone, string> = { neutral: 'bg-ink-3', well: 'dot-well', accent: 'bg-info', positive: 'bg-positive', warning: 'bg-warning', critical: 'bg-critical' };
 
 /**
  * A short label for a state or a category. A status badge always says its state in words; the colour only repeats it. How

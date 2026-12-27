@@ -2,7 +2,7 @@
  * The typeface that stands in for a brand's own, and its weight for each role. A declared weight is a number the type's
  * maker chose: at "300" one face can be as dark as another at 400. So a weight is chosen by how dark the words look, with
  * the measure the readers use (`lib/ink.ts`), and a face by its class, then by whether it can be that dark, then by how
- * wide it runs.
+ * wide it runs. A brand's own typeface needs none of this: it is worn, where it is open, at the weights the brand declares.
  *
  *   node scripts/learn/faces.ts    measures the five on this computer, and prints the table below
  */
@@ -11,6 +11,7 @@ import path from 'node:path';
 import type { Face, Role } from './evidence.ts';
 import type { Browser } from './lib/browse.ts';
 import type { SampleRow } from './lib/ink.ts';
+import type { OpenFace } from './open-face.ts';
 
 export type StandIn = 'Sora' | 'Inter' | 'Figtree' | 'Source Sans 3' | 'Source Serif 4';
 const FONTS = path.join(import.meta.dirname, 'fonts');
@@ -23,6 +24,19 @@ export const STAND_INS: Record<StandIn, { file: string; licence: string; kind: '
   'Source Serif 4': { file: path.join(FONTS, 'SourceSerif4.woff2'), licence: path.join(FONTS, 'SourceSerif4-OFL.txt'), kind: 'serif', weights: [200, 900] },
 };
 const NAMES = Object.keys(STAND_INS) as StandIn[];
+/** The weights each file of a face holds. */
+export type Held = { weights: [number, number] }[];
+
+/**
+ * Well-known typefaces nobody may simply take, or that a computer brings with it, and what kind each is: a grotesque drawn
+ * as a geometric face is another brand, however near its width. By the start of the name, without its spaces and marks.
+ */
+const KNOWN: { what: string; stands: StandIn[]; names: string }[] = [
+  { what: 'a neutral grotesque', stands: ['Inter'], names: 'sohne helvetica neuehaas haasgrot akkurat graphik suisse aktiv unica neueunica univers sfpro sfui sfcompact sanfrancisco applesystem blinkmacsystemfont systemui segoe roboto arial nimbussans theinhardt untitledsans neuemontreal maisonneue foundersgrotesk' },
+  { what: 'a geometric face', stands: ['Figtree', 'Sora'], names: 'circular linetocircular gotham avenir futura gilroy cera productsans googlesans proxima centurygothic sofiapro airbnbcereal' },
+  { what: 'a humanist face', stands: ['Source Sans 3'], names: 'myriad frutiger calibri lucidagrande lucidasans tahoma verdana trebuchet gillsans candara corbel freightsans whitney' },
+  { what: 'a book face with serifs', stands: ['Source Serif 4'], names: 'times georgia garamond adobegaramond baskerville caslon adobecaslon minion tiempos cambria palatino bodoni didot publico canela freighttext' },
+];
 
 const SIZES = [14, 24, 48] as const;
 /** For each size, the darkness at each hundred of the face's own weights, and the mean width of a letter there, in em. */
@@ -50,22 +64,39 @@ export function weightFor(name: StandIn, darkness: number, size: number, table =
   return best;
 }
 
+/** The weight a browser draws where a face is asked for one: the same where a file holds it, else the nearest in CSS's own order. */
+export function drawnAs(holds: Held, weight: number): number {
+  if (holds.some(({ weights: [a, b] }) => weight >= a && weight <= b)) return weight;
+  const above = holds.map((h) => h.weights[0]).filter((w) => w > weight).sort((a, b) => a - b), below = holds.map((h) => h.weights[1]).filter((w) => w < weight).sort((a, b) => b - a);
+  const order = weight > 500 ? [...above, ...below] : weight < 400 ? [...below, ...above] : [...above.filter((w) => w <= 500), ...below, ...above];
+  return order[0] ?? weight;
+}
+/** The same for a part that carries no more than `most`: the heaviest there is under it. */
+export function drawnUnder(holds: Held, weight: number, most: number): number {
+  const drawn = drawnAs(holds, Math.min(weight, most)), under = holds.filter((h) => h.weights[0] <= most).map((h) => Math.min(most, h.weights[1]));
+  return drawn <= most || !under.length ? drawn : Math.max(...under);
+}
+
 /** What a brand's words are like in one role. `darkness` is null where only a declared weight is known. */
 export type Setting = { role: Role; darkness: number | null; declared: number | null; size: number; track: number; seen: Face['seen'] };
 export type Chosen = {
-  name: string; standIn: StandIn; own: boolean; why: string; weights: [number, number]; settings: Setting[];
-  /** The stand-in's weight for the first of these parts the material shows, with what it was matched to: the words set most, or those nearest a size. */
+  /** How much wider the stand-in runs than the brand's own typeface, in em a letter; 0 where nothing stands in. */
+  wider: number;
+  /** `own`: what is drawn is the brand's own typeface, one of the five or the open one that was found. */
+  name: string; standIn: StandIn | null; open: OpenFace | null; own: boolean; kind: 'sans' | 'serif'; why: string; holds: Held; settings: Setting[];
+  /** The drawn face's weight for the first of these parts the material shows, with what it was matched to: the words set most, or those nearest a size. */
   weigh: (roles: Role[], near?: number) => { weight: number; why: string; setting: Setting } | null;
 };
-const squash = (s: string) => s.toLowerCase().replace(/variable|var$|[^a-z0-9]/g, '');
+const squash = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/variable|var$|[^a-z0-9]/g, '');
 /** A stand-in that is the brand's own typeface, by either of its names. */
 const same = (f: Face): StandIn | undefined => NAMES.find((n) => squash(f.name) === squash(n) || (f.loaded && f.drawn !== null && squash(f.drawn) === squash(n)));
 
 /**
- * The typeface that sets most of the material's words, and what stands in for it: itself where it is one of the five,
- * else the one of its class that can be as dark as its words and comes nearest in width.
+ * The typeface that sets most of the material's words, and what is drawn for it: itself where it is one of the five or was
+ * found open, else the one we hold of its kind, and where its kind is not known or two are held, the one that can be as
+ * dark as its words and comes nearest in width.
  */
-export function chooseFace(all: Face[], table = DRAWN): Chosen | null {
+export function chooseFace(all: Face[], found: OpenFace | null = null, table = DRAWN): Chosen | null {
   const words = all.filter((f) => f.kind !== 'mono' && f.name && f.role !== 'picture' && f.role !== 'other');
   // A headline counts for more than its letters: a brand is seen in it. A dashboard is set in one face.
   const weight = (f: Face) => f.letters * (f.role === 'title' || f.role === 'heading' ? 3 : 1);
@@ -76,31 +107,41 @@ export function chooseFace(all: Face[], table = DRAWN): Chosen | null {
   if (!own[0]) return null;
   // The darkness of a face that did not arrive is another face's.
   const settings = own.map((f): Setting => ({ role: f.role, darkness: f.loaded ? f.darkness : null, declared: f.declared, size: f.size, track: f.track, seen: f.seen }));
-  const kind = own[0].kind === 'serif' ? 'serif' : 'sans', it = own.map(same).find(Boolean);
+  const it = own.map(same).find(Boolean) ?? null, open = !it && found && squash(found.name) === main ? found : null;
+  // A slab or a serif cut of a sans family is not of that family's kind.
+  const known = KNOWN.find((k) => (k.stands[0] === 'Source Serif 4' || (own[0]!.kind !== 'serif' && !/slab|serif/.test(main!))) && k.names.split(' ').some((n) => main!.startsWith(n)));
+  const kind = own[0].kind === 'serif' || (known && STAND_INS[known.stands[0]!].kind === 'serif') ? 'serif' : 'sans';
   const measured = own.filter((f) => f.loaded && f.widthPerEm !== null), wide = measured.length ? measured.reduce((n, f) => n + f.widthPerEm! * f.letters, 0) / measured.reduce((n, f) => n + f.letters, 0) : null;
   const named = own[0].name;
-  let standIn: StandIn, why: string;
-  if (it) { standIn = it; why = `${it} is the brand's own typeface`; }
+  let standIn: StandIn | null = null, why: string;
+  if (open) why = `${named} is the brand's own typeface, and an open one (${open.licence.id}): its own files, from ${open.source}`;
+  else if (it) { standIn = it; why = `${it} is the brand's own typeface`; }
   else {
     const dark = settings.filter((s) => s.darkness !== null);
     const miss = (n: StandIn) => Math.max(0, ...dark.map((s) => Math.abs(darknessAt(n, weightFor(n, s.darkness!, s.size, table), s.size, table) - s.darkness!)));
     const off = (n: StandIn) => (wide === null ? 0 : Math.abs(between(table[n].wide, (400 - STAND_INS[n].weights[0]) / 100) - wide));
-    const fit = NAMES.filter((n) => STAND_INS[n].kind === kind).map((n) => ({ n, miss: miss(n) > 0.015 ? miss(n) : 0, off: off(n) })).sort((a, b) => a.miss - b.miss || a.off - b.off);
-    standIn = wide === null && !dark.length && kind === 'sans' ? 'Inter' : fit[0]!.n;
-    why = wide === null ? `${named} could not be measured; ${standIn} is the plainest ${kind === 'serif' ? 'serif' : 'sans'} we hold` : `of the ${kind} faces we hold, ${standIn} can be as dark as ${named} and runs nearest to its width (${wide.toFixed(3)} em a letter)`;
+    const of = known?.stands ?? NAMES.filter((n) => STAND_INS[n].kind === kind), fit = of.map((n) => ({ n, miss: miss(n) > 0.015 ? miss(n) : 0, off: off(n) })).sort((a, b) => a.miss - b.miss || a.off - b.off);
+    standIn = !known && wide === null && !dark.length && kind === 'sans' ? 'Inter' : fit[0]!.n;
+    why = known ? `${named} is ${known.what}, and ${standIn} is ${of.length > 1 ? 'the nearer to it of the two' : 'the one'} we hold` : wide === null ? `${named} could not be measured; ${standIn} is the plainest ${kind === 'serif' ? 'serif' : 'sans'} we hold` : `of the ${kind} faces we hold, ${standIn} can be as dark as ${named} and runs nearest to its width (${wide.toFixed(3)} em a letter)`;
   }
+  const holds: Held = open ? open.files : [{ weights: STAND_INS[standIn!].weights }];
   const weigh: Chosen['weigh'] = (roles, near) => {
     for (const role of roles) {
-      const known = settings.filter((x) => x.role === role && (x.darkness !== null || x.declared !== null));
-      const s = near ? known.sort((a, b) => Math.abs(a.size - near) - Math.abs(b.size - near))[0] : known[0];
+      // How dark a face we have never measured is at a weight is not known, so there only a declared weight says anything.
+      const told = settings.filter((x) => x.role === role && ((x.darkness !== null && !open) || x.declared !== null));
+      const s = near ? told.sort((a, b) => Math.abs(a.size - near) - Math.abs(b.size - near))[0] : told[0];
       if (!s) continue;
+      if (s.declared !== null && (it || open)) { const w = drawnAs(holds, s.declared); return { weight: w, setting: s, why: `the brand's own weight for its ${role}${w === s.declared ? '' : ` is ${s.declared}, and the nearest its files hold is ${w}`}` }; }
+      if (standIn === null) continue;
       if (s.darkness === null) return { weight: held(standIn, s.declared!), setting: s, why: `the weight ${named} declares for its ${role}; how dark it looks was not measured` };
       const w = weightFor(standIn, s.darkness, s.size, table);
       return { weight: w, setting: s, why: `${standIn} at ${w} is as dark as the brand's ${role} (${s.darkness.toFixed(3)} at ${Math.round(s.size)}px${s.declared ? `, declared ${s.declared}` : ''})` };
     }
     return null;
   };
-  return { name: named, standIn, own: Boolean(it), why, weights: STAND_INS[standIn].weights, settings, weigh };
+  // How much wider the stand-in runs than the brand's own, in em a letter; 0 where they are one, or nobody measured.
+  const wider = standIn !== null && !it && !open && wide !== null ? between(table[standIn].wide, (400 - STAND_INS[standIn].weights[0]) / 100) - wide : 0;
+  return { name: named, standIn, wider, open, own: Boolean(it ?? open), kind, why, holds, settings, weigh };
 }
 
 const hundreds = (name: StandIn) => { const [a, b] = STAND_INS[name].weights; return Array.from({ length: (b - a) / 100 + 1 }, (_, i) => a + i * 100); };

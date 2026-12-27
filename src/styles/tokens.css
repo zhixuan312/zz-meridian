@@ -105,6 +105,7 @@
   --weight-head:500;
   --track-title:0em;
   --track-figure:0em;
+  --track-text:0em;
   /* radius */
   --radius-control:10px;
   --radius-card:16px;
@@ -115,7 +116,7 @@
   --radius-md:var(--radius-control);
   --radius-lg:var(--radius-card);
   --radius-xl:min(calc(var(--radius-card) * (1.5 - 0.5 * var(--pointer))), 32px);
-  --radius-place:min(var(--radius-control), 10px);
+  --radius-place:min(var(--radius-control), calc(var(--radius-card) * 0.75));
   --radius-pill:calc(var(--radius-control) * 4);
   /* form */
   --shade:soft;
@@ -135,6 +136,7 @@
   --tag-edge:0;
   --tag-line:0px;
   --tag-dot:inline-block;
+  --tag-marked:0;
   --glow:1;
   --row-line:1px;
   --room:0;

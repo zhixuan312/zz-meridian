@@ -8,7 +8,8 @@
  */
 import type { Density, Colour, Evidence, Role, Theme } from './evidence.ts';
 import { cleanName } from './evidence.ts';
-import { chooseFace } from './faces.ts';
+import { STAND_INS, chooseFace, drawnAs, drawnUnder, type Chosen } from './faces.ts';
+import type { OpenFace } from './open-face.ts';
 import { fill, isGrey, isRed } from './rules.ts';
 import { apart, contrast, lch, solve, turn, type Solved } from './solve.ts';
 import { plain, readList, setNames, type BrandSystem, type NameList, type Seen, type Value } from './system.ts';
@@ -19,9 +20,14 @@ export type Weighed = { evidence: Evidence; as: Kind };
 export type Said = {
   brand?: string; default?: Theme;
   light?: Record<string, string>; dark?: Record<string, string>; both?: Record<string, string | number>;
-  face?: { name: string; file: string; weights: [number, number]; licence?: string };
+  face?: Pick<BrandSystem['face'], 'name' | 'kind' | 'licence'> & { files: NonNullable<BrandSystem['face']['files']> };
+  /** The brand's own typeface, where `openFaceFor` found it open. */
+  found?: OpenFace | null;
   assets?: BrandSystem['assets'];
+  /** What an earlier run of this folder was told or had chosen for it: each value as it stands there, with its own source. */
+  kept?: { light?: Record<string, Value>; dark?: Record<string, Value>; both?: Record<string, Value>; face?: BrandSystem['face'] };
 };
+/** `value` is a colour, or for a name of form one of its words. */
 export type Candidate = { value: string; note: string; seen?: Seen };
 /** `unset` is a name the check refuses until somebody chooses; without it the value stands and is worth a look. */
 export type Open = { theme: Theme | 'both'; name: string; unset: boolean; why: string; candidates: Candidate[] };
@@ -44,7 +50,9 @@ function valueOf(c: Colour, why?: string): Value {
   const seen = seenOf(c, c.area, c.on);
   return { value: c.value, from: seen ? 'measured' : 'read', ...(why ? { why: plain(why) } : {}), ...(seen ? { seen } : {}) };
 }
-const noteOf = (c: Colour): Candidate => ({ value: c.value, note: plain(`${c.role ?? 'in a picture'}, ${c.paint}${c.area ? `, ${(c.area * 100).toFixed(c.area < 0.01 ? 2 : 1)}% of the page` : ''}${c.on ? `, on ${c.on}` : ''}`), ...(seenOf(c) ? { seen: seenOf(c, c.area, c.on)! } : {}) });
+const PART: Partial<Record<Role, string>> = { ground: 'the page', section: 'a section', frame: 'the navigation', place: 'the current page', card: 'a card', 'main-button': 'the main button', 'second-button': 'a second button', input: 'a field', tag: 'a tag', 'table-head': "a table's head", link: 'a link', title: 'a title', heading: 'a heading', text: 'text', small: 'small text', line: 'a line', chart: 'a chart' };
+const PAINT: Partial<Record<Colour['paint'], string>> = { fill: 'the fill of ', gradient: 'a stop in the gradient of ', line: 'the edge of ', words: 'the words of ' };
+const noteOf = (c: Colour): Candidate => ({ value: c.value, note: plain(`${c.role === null ? 'in the picture' : `${PAINT[c.paint] ?? ''}${PART[c.role] ?? 'another part'}`}${c.area ? `, ${(c.area * 100).toFixed(c.area < 0.01 ? 2 : 1)}% of ${c.role === null ? 'it' : 'the page'}` : ''}${c.on ? `, on ${c.on === 'picture' ? 'a photograph' : c.on}` : ''}`), ...(seenOf(c) ? { seen: seenOf(c, c.area, c.on)! } : {}) });
 
 type Group = { best: Colour; weight: number };
 /** Near colours as one, the heaviest first. */
@@ -58,32 +66,45 @@ function groups(list: Colour[], weigh: (c: Colour) => number, near = 2.5): Group
 }
 const area = (c: Colour) => c.area ?? 0.0001 * c.count, count = (c: Colour) => c.count;
 
+/** The sources, the highest first. */
+const ranked = (given: (Evidence | Weighed)[]) => given.map((g, at): Source => ('evidence' in g ? { e: g.evidence, as: g.as, at } : { e: g, as: kindOf(g), at })).sort((a, b) => RANK[b.as] - RANK[a.as] || a.at - b.at);
+/** The typeface of the highest source that shows one. A file names its typeface and cannot say how dark it looks; a page that sets the same one can. */
+function leading(sources: Source[], found: OpenFace | null): Chosen | null {
+  const lead = sources.map((s) => ({ s, face: chooseFace(s.e.faces, found) })).find((x) => x.face), face = lead?.face;
+  if (!lead || !face?.settings.every((x) => x.darkness === null)) return face ?? null;
+  const alike = sources.find((s) => s !== lead.s && chooseFace(s.e.faces, found)?.name.toLowerCase() === face.name.toLowerCase());
+  return (alike && chooseFace(alike.e.faces.filter((f) => f.darkness !== null), found)) ?? face;
+}
+/** The brand's typeface, for whoever looks for its files (`open-face.ts`). */
+export const brandFace = (given: (Evidence | Weighed)[]): Chosen | null => leading(ranked(given), null);
+
 export function valuesFrom(given: (Evidence | Weighed)[], said: Said = {}, list: NameList = readList()): { system: BrandSystem; open: Open[] } {
-  const sources = given.map((g, at): Source => ('evidence' in g ? { e: g.evidence, as: g.as, at } : { e: g, as: kindOf(g), at })).sort((a, b) => RANK[b.as] - RANK[a.as] || a.at - b.at);
+  const sources = ranked(given);
   const open: Open[] = [], themes = ['light', 'dark'] as const;
   // A picture has no theme of its own to answer with: it is the one its largest colour is of.
   const seen = themes.filter((t) => sources.some(({ e }) => e.themes[t])), pictured = themes.filter((t) => sources.some(({ e }) => e.colours[0]?.seen.theme === t)), shown = seen.length ? seen : pictured.length ? pictured : themes.filter((t) => said[t]?.ground);
   const system: BrandSystem = {
     version: 1, names: list.version, brand: plain(said.brand ?? '', 80),
-    source: [...(Object.keys(said).some((k) => k !== 'brand') ? [{ kind: 'words' as const, ref: 'what the person said', read: sources[0]?.e.source.read ?? new Date().toISOString().slice(0, 10) }] : []), ...given.map((g) => ('evidence' in g ? g.evidence : g).source).map((s) => ({ kind: s.kind, ref: plain(s.ref, 200), read: s.read }))],
+    source: [...(Object.keys(said).some((k) => !['brand', 'default', 'kept', 'found'].includes(k)) ? [{ kind: 'words' as const, ref: 'what the person said', read: sources[0]?.e.source.read ?? new Date().toISOString().slice(0, 10) }] : []), ...given.map((g) => ('evidence' in g ? g.evidence : g).source).map((s) => ({ kind: s.kind, ref: plain(s.ref, 200), read: s.read }))],
     themes: { default: said.default ?? (shown.length === 1 ? shown[0]! : 'light'), shown: shown.length ? [...shown] : ['light'] },
-    light: {}, dark: {}, both: {}, face: { name: 'Inter', from: 'derived', why: 'no typeface was seen: Inter is the plainest sans we hold', standIn: 'Inter', weights: [100, 900] }, assets: said.assets ?? {},
+    light: {}, dark: {}, both: {}, face: { name: 'Inter', from: 'derived', why: 'no typeface was seen: Inter is the plainest sans we hold', standIn: 'Inter' }, assets: said.assets ?? {},
   };
   if (system.themes.shown.length === 1) system.themes.why = `The material shows the ${system.themes.shown[0]} theme only. The ${system.themes.shown[0] === 'light' ? 'dark' : 'light'} one is made from it: its papers take the brand's hue at a low chroma, and its colours keep their hue and move only as far as reading needs.`;
   for (const theme of system.themes.shown) coloursFrom(sources, theme, system[theme], open);
   oneBrand(sources, system);
-  formsFrom(sources, system, open);
+  formsFrom(sources, system, open, said.found ?? null, said.face?.files ?? said.kept?.face?.files);
 
-  for (const part of ['light', 'dark', 'both'] as const) for (const [name, value] of Object.entries(said[part] ?? {})) {
-    system[part][name] = { value, from: 'given' };
+  for (const part of ['light', 'dark', 'both'] as const) for (const [name, value] of Object.entries({ ...said.kept?.[part], ...said[part] })) {
+    system[part][name] = typeof value === 'object' ? value : { value, from: 'given' };
     // What was seen beside another value of this name does not belong to the one that was said.
-    if (part !== 'both') for (const next of BESIDE[name] ?? []) if (said[part]?.[next] === undefined) delete system[part][next];
+    if (part !== 'both') for (const next of BESIDE[name] ?? []) if (said[part]?.[next] === undefined && said.kept?.[part]?.[next] === undefined) delete system[part][next];
   }
   for (const theme of ['light', 'dark'] as const) if (said[theme]?.ground && !system.themes.shown.includes(theme)) { system.themes.shown.push(theme); if (system.themes.shown.length === 2) delete system.themes.why; }
   if (said.face) system.face = { ...said.face, name: cleanName(said.face.name), from: 'given' };
+  else if (said.kept?.face) system.face = said.kept.face;
   const { colours, both } = setNames(list), known = new Set([...colours, ...both].map((n) => n.name));
   for (const part of ['light', 'dark', 'both'] as const) for (const name of Object.keys(system[part])) if (!known.has(name) && system[part][name]!.from !== 'given') delete system[part][name];
-  return { system, open: open.filter((o) => said[o.theme]?.[o.name] === undefined && known.has(o.name)) };
+  return { system, open: open.filter((o) => said[o.theme]?.[o.name] === undefined && said.kept?.[o.theme]?.[o.name] === undefined && known.has(o.name)) };
 }
 
 /**
@@ -183,7 +204,7 @@ function coloursFrom(sources: Source[], theme: Theme, out: Record<string, Value>
     const big = first((s) => (s.as === 'marketing' ? null : groups(of(s, ['card', 'section'], ['fill']).filter((c) => turn(lch(c.value).h, lch(main).h) < 20 && lch(c.value).C > 0.028), area)[0]));
     if (big && big.weight > 0.01) set('tile', big.best, 'the brand paints a large part of its page in it');
   }
-  statesFrom(sources, of, out);
+  statesFrom(sources, of, out, dark);
   chartFrom(sources, of, out);
 }
 
@@ -223,25 +244,30 @@ function linksFrom(sources: Source[], of: Of, here: (c: Colour) => boolean, out:
     const coloured = groups(links.filter((c) => lch(c.value).C >= 0.09), count, 8), n = coloured.reduce((x, g) => x + g.weight, 0);
     if (n >= all * 0.25) {
       const best = coloured[0]!.best;
+      // A coloured link in a campaign's prose is the brand; a column of coloured names in a table is a stripe, and in red a list of errors.
+      if (s.as === 'marketing' && out.ink) {
+        open.push({ theme, name: 'link', unset: false, why: "A page of the brand's paints its links in a colour. No table of its own was seen, so the name of a row is written in the ink and takes the colour under the pointer: look at a list in the brand's product.", candidates: groups(links, count).map((g) => noteOf(g.best)).slice(0, 5) });
+        out.link = { value: out.ink.value, from: 'derived', why: `the name of a row is ink, told by its place; the brand's own link, ${best.value}, is for a link in a sentence` };
+        if (!out['link-hover']) out['link-hover'] = valueOf(best);
+        return;
+      }
       out.link = valueOf(best);
       // Two shades of the main colour on two of a site's pages are the main colour.
       if (main && apart(best.value, main) < 8 && best.value !== main) out.link = { ...out.accent!, why: `links are painted in a near shade, ${best.value}, of the main colour` };
       if (isRed(lch(best.value).h)) {
         const seen = groups(links, count).map((g) => noteOf(g.best)).slice(0, 5);
-        // One red link in a campaign's prose is the brand; a column of red names in a table is a list of errors.
-        if (s.as === 'marketing' && out.ink) { delete out.link; open.push({ theme, name: 'link', unset: false, why: "A page of the brand's paints its links red. No table of its own was seen, and a column of red names reads as errors, so a link is written in the ink and turns red under the pointer.", candidates: seen }); }
-        else open.push({ theme, name: 'link', unset: false, why: 'The brand paints its links red. In a table a column of red names can read as errors: look at one.', candidates: seen });
+        open.push({ theme, name: 'link', unset: false, why: 'The brand paints its links red. In a table a column of red names can read as errors: look at one.', candidates: seen });
       }
     } else if (out.ink) out.link = { ...valueOf(groups(links, count)[0]!.best, 'most links are written in the ink'), value: out.ink.value };
     return;
   }
 }
 
-/** A state's words and paper, by the hue of the tags that carry it. An orange between a red and an amber says neither. A tag filled with the main colour is not a state. */
-function statesFrom(sources: Source[], of: Of, out: Record<string, Value>): void {
+/** A state's words and paper, by the hue of the tags that carry it. An orange between a red and an amber says neither. A tag filled with the main colour is not a state. A pale tag left as it is on a dark page says nothing of that theme: its words are for its own paper, and read on no card there. */
+function statesFrom(sources: Source[], of: Of, out: Record<string, Value>, dark: boolean): void {
   const main = out.pigment?.value as string | null | undefined, stateOf = (h: number) => (isRed(h) ? 'critical' : h > 50 && h < 108 ? 'warning' : h > 118 && h < 182 ? 'positive' : h > 215 && h < 315 ? 'info' : null);
   for (const s of sources) {
-    for (const c of groups(of(s, ['tag'], ['words']).filter((x) => lch(x.value).C > 0.06 && x.on && contrast(x.value, x.on) > 2.4), count).map((g) => g.best)) {
+    for (const c of groups(of(s, ['tag'], ['words']).filter((x) => lch(x.value).C > 0.06 && x.on && contrast(x.value, x.on) > 2.4 && lch(x.on).L > 0.6 === !dark), count).map((g) => g.best)) {
       const name = stateOf(lch(c.value).h);
       if (!name || out[`${name}-ink`] || (main && c.on && apart(c.on, main) < 4)) continue;
       out[`${name}-ink`] = valueOf(c, 'the words of a tag');
@@ -268,7 +294,7 @@ function chartFrom(sources: Source[], of: Of, out: Record<string, Value>): void 
 
 /** Round, for a control of any height the engine draws. */
 export const ROUND = 999;
-function formsFrom(sources: Source[], system: BrandSystem, open: Open[]): void {
+function formsFrom(sources: Source[], system: BrandSystem, open: Open[], found: OpenFace | null, own?: BrandSystem['face']['files']): void {
   const out = system.both;
   const first = <T>(ask: (s: Source) => T | null | undefined): T | null => { for (const s of sources) { const a = ask(s); if (a) return a; } return null; };
   type Found = { value: string | number; seen: Colour['seen']; why: string };
@@ -282,14 +308,19 @@ function formsFrom(sources: Source[], system: BrandSystem, open: Open[]): void {
   });
   put('radius-control', corner('main-button', 40) ?? corner('input', 40)); put('radius-card', corner('card', 16)); put('radius-tag', corner('tag', 40));
 
-  const lead = sources.map((s) => ({ s, face: chooseFace(s.e.faces) })).find((x) => x.face);
-  // A file names its typeface and cannot say how dark it looks; a page that sets the same one can.
-  const alike = lead && sources.filter((s) => s !== lead.s && chooseFace(s.e.faces)?.name.toLowerCase() === lead.face!.name.toLowerCase());
-  const face = lead?.face?.settings.every((x) => x.darkness === null) && alike?.length ? chooseFace(alike[0]!.e.faces.filter((f) => f.darkness !== null)) ?? lead.face : lead?.face;
+  const face = leading(sources, found);
   if (face) {
-    system.face = { name: cleanName(face.name), from: 'read', why: plain(face.why), standIn: face.standIn, weights: face.weights };
+    system.face = { name: cleanName(face.name), from: 'read', why: plain(face.why), ...(face.open ? { files: face.open.files.map((f) => ({ file: `fonts/${f.name}`, weights: f.weights })), kind: face.kind, licence: `fonts/${face.open.licence.name}` } : { standIn: face.standIn! }) };
     // A campaign shouts in weights that a page of small words cannot carry, so each part has a most.
-    const weight = (name: string, roles: Role[], near: number, most: number) => { const w = face.weigh(roles, near); if (w) { const seen = seenOf(w.setting); out[name] = { value: Math.min(most, w.weight), from: seen && w.setting.darkness !== null ? 'measured' : 'read', why: plain(w.weight > most ? `${w.why}; ${most} is the most this part carries` : w.why), ...(seen ? { seen } : {}) }; } return w; };
+    // The brand's own file is drawn at the weight the brand declares; a stand-in at the weight that looks as dark.
+    const weight = (name: string, roles: Role[], near: number, most: number) => {
+      const w = face.weigh(roles, near);
+      if (!w) return w;
+      const seen = seenOf(w.setting), { declared, role } = w.setting;
+      const [heavy, why] = own && declared !== null ? [drawnAs(own, declared), `the weight the brand declares for its ${role}`] : [w.weight, w.why];
+      out[name] = { value: drawnUnder(own ?? face.holds, heavy, most), from: seen && w.setting.darkness !== null ? 'measured' : 'read', why: plain(heavy > most ? `${why}; ${most} is the most this part carries` : why), ...(seen ? { seen } : {}) };
+      return w;
+    };
     const title = weight('weight-title', ['title', 'heading'], 40, 700);
     // Nothing on the page is heavier than its title by more than a step: a brand that whispers its titles does not shout its rows.
     const most = Math.min(660, Math.max(500, Number(out['weight-title']?.value ?? 640) + 20));
@@ -297,6 +328,8 @@ function formsFrom(sources: Source[], system: BrandSystem, open: Open[]): void {
     if (title) {
       // Meridian's own title is set at -0.02 em; what is added is the difference.
       const add = Math.min(0.03, Math.max(-0.03, Math.round((title.setting.track + 0.02) * 1000) / 1000)), seen = seenOf(title.setting);
+      // A stand-in that runs wider than the brand's own is set a little tighter, by less than half the difference: closer, words would touch.
+      if (face.wider) out['track-text'] = { value: Math.max(-0.014, Math.min(0.008, Math.round(face.wider * -400) / 1000)), from: 'derived', why: `${face.standIn} runs ${Math.abs(face.wider).toFixed(3)} em a letter ${face.wider > 0 ? 'wider' : 'narrower'} than ${cleanName(face.name)}` };
       out['track-title'] = { value: add, from: seen ? 'measured' : 'read', why: `the brand sets its titles at ${title.setting.track} em, and Meridian's stand at -0.02`, ...(seen ? { seen } : {}) };
     }
   }
@@ -313,7 +346,7 @@ function formsFrom(sources: Source[], system: BrandSystem, open: Open[]): void {
     const some = tags.lines[0] ?? pale[0], hues = new Set(tags.s.e.colours.filter((c) => c.role === 'tag' && c.paint === 'words' && lch(c.value).C > 0.09).map((c) => Math.round(lch(c.value).h / 45)));
     // On a campaign's page one coloured label is a label; tags of two hues are states.
     if (some && (tags.s.as !== 'marketing' || hues.size > 1)) put('tag', n(tags.lines) >= n(tags.fills) * 0.6 && tags.lines.length ? { value: 'outlined', seen: tags.lines[0]!.seen, why: `${n(tags.lines)} tags have an edge and ${n(tags.fills)} a fill` } : { value: 'filled', seen: some.seen, why: `${n(tags.fills)} tags have a fill and ${n(tags.lines)} an edge` });
-    else if (some) open.push({ theme: 'both', name: 'tag', unset: false, why: "The page shows a label or two and no states: look at the brand's product for how a state is drawn.", candidates: [...tags.fills, ...tags.lines].map(noteOf).slice(0, 5) });
+    else if (some) open.push({ theme: 'both', name: 'tag', unset: false, why: "The page shows a label or two and no states: look at the brand's product for how a state is drawn.", candidates: [['filled', 'a word on a pale fill'], ['outlined', 'a word with an edge in its own hue'], ['quiet', 'a dot and a word, and a tag only where one is needed']].map(([value, note]) => ({ value: value!, note: note!, ...(seenOf(some) ? { seen: { file: some.seen.file! } } : {}) })) });
   }
   // How large things are: by the height of its controls, which every page shows, and of its rows, where a table is seen.
   const part = (ask: (d: Density) => boolean) => first((s) => { const d = s.e.density.find((x) => x.width >= 1000 && ask(x)); return d ? { s, d } : null; });
@@ -332,5 +365,11 @@ function formsFrom(sources: Source[], system: BrandSystem, open: Open[]): void {
 /** The whole way from evidence to a brand's values: read, filled by the rules, and moved until it reads. */
 export function designSystem(given: (Evidence | Weighed)[], said: Said = {}, list: NameList = readList()): Solved & { open: Open[] } {
   const { system, open } = valuesFrom(given, said, list);
-  return { ...solve(fill(system, list)), open };
+  return { ...solve(heldWeights(fill(system, list), list)), open };
+}
+/** A rule may give a weight between two of a face's files: what stands in the system is the one that is drawn. */
+export function heldWeights(system: BrandSystem, list: NameList = readList()): BrandSystem {
+  const holds = system.face.files ?? [{ weights: STAND_INS[system.face.standIn!].weights }];
+  for (const { name, type } of setNames(list).both) { const v = system.both[name]; if (type === 'fontWeight' && v?.from === 'derived' && typeof v.value === 'number') v.value = drawnAs(holds, v.value); }
+  return system;
 }

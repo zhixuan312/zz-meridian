@@ -234,7 +234,7 @@ function Columns({
             a pointed value and its 4px off the column, and 8px under the zero tick, the half line its label hangs. So the
             focus ring, 4px outside the box, crosses nothing the plot draws, and nothing moves when the width arrives. */}
         <div className={cn('absolute inset-x-0 top-7', signed ? 'bottom-7' : 'bottom-2')}>
-          <Ticks ticks={ticks} at100={at100} af={af} left={left} />
+          <Ticks ticks={ticks} at100={at100} af={af} left={left} said={rest} />
           <div ref={row} className={cn('absolute inset-y-0 right-0 flex', dense && 'grow-y')} style={{ left, columnGap: gapOf(n) }}>
             {denseSVG ? (
               <svg
@@ -284,7 +284,7 @@ function Columns({
                                 : 'font-medium whitespace-nowrap text-ink',
                           )}
                         >
-                          <span data-value className={tip ? undefined : 'bg-surface'}>{text}</span>
+                          <span data-value>{text}</span>
                           {tip && unfinished && !b.none ? ' · so far' : null}
                           {tip && b.est ? ' · estimate' : null}
                         </span>

@@ -101,11 +101,14 @@ describe('four real brands', () => {
 
   it('Stripe: one violet, navy words, small corners, and a title as dark as its own', () => {
     const { system: s } = made.stripe;
-    expect(v(s, 'light', 'ground', 'surface', 'ink', 'pigment', 'pigment-hover', 'accent', 'link', 'line', 'head')).toEqual(['#FFFFFF', '#FFFFFF', '#061B31', '#533AFD', '#4032C8', '#533AFD', '#533AFD', '#E5EDF5', '#F8FAFD']);
+    expect(v(s, 'light', 'ground', 'surface', 'ink', 'pigment', 'pigment-hover', 'accent', 'link', 'line', 'head')).toEqual(['#FFFFFF', '#FFFFFF', '#061B31', '#533AFD', '#4032C8', '#533AFD', '#061B31', '#E5EDF5', '#F8FAFD']);
+    // Its violet link was seen on a campaign alone, so a list's names are ink and take it under the pointer.
+    expect(v(s, 'light', 'link-hover')).toEqual(['#533AFD']);
+    expect(Number(s.both['track-text']!.value)).toBeLessThan(0);
     expect(v(s, 'both', 'radius-control', 'radius-card', 'radius-tag', 'shade', 'tag', 'rules', 'density')).toEqual([4, 6, 4, 'none', 'outlined', 'lines', 'comfortable']);
     // Declared 300; at 300 the stand-in would be a third too pale.
-    expect(s.face.standIn).toBe('Figtree');
-    expect(Math.abs(darknessAt('Figtree', Number(s.both['weight-title']!.value), 48) - 0.21)).toBeLessThan(0.006);
+    expect(s.face.standIn).toBe('Inter');
+    expect(Math.abs(darknessAt('Inter', Number(s.both['weight-title']!.value), 48) - 0.21)).toBeLessThan(0.006);
     expect(Number(s.both['weight-title']!.value)).toBeGreaterThan(450);
     expect(s.light.pigment).toMatchObject({ from: 'measured', seen: { file: 'page.png', on: '#FFFFFF' } });
     expect(v(s, 'light', 'positive-ink', 'positive-tint', 'info-tint')).toEqual(['#396E1F', '#EDFBE0', '#EDEEFE']);
@@ -117,7 +120,7 @@ describe('four real brands', () => {
     expect(v(s, 'dark', 'ground', 'surface', 'pigment', 'on-pigment', 'accent', 'accent-ink', 'ink', 'ink-2', 'ink-3')).toEqual(['#08090A', '#0F1011', '#E5E5E6', '#08090A', '#5E6AD2', '#828FFF', '#F7F8F8', '#D0D6E0', '#8A8F98']);
     // The Tile is a card with its line; links and the current place are not coloured.
     expect(v(s, 'dark', 'tile', 'tile-line', 'on-tile', 'link', 'on-place')).toEqual(['#0F1011', '#202122', '#F7F8F8', '#F7F8F8', '#F7F8F8']);
-    expect(v(s, 'both', 'radius-control', 'tag')).toEqual([ROUND, 'quiet']);
+    expect(v(s, 'both', 'radius-control', 'tag')).toEqual([ROUND, 'marked']);
     expect(s.face).toMatchObject({ name: 'Inter Variable', standIn: 'Inter' });
     expect(Math.abs(Number(s.both['weight-title']!.value) - 590)).toBeLessThanOrEqual(20);
     // Its button turns over with the theme, and its hue does not.
@@ -129,9 +132,9 @@ describe('four real brands', () => {
     const { system: s, open } = made.singpass, hue = (name: string) => lch(String(s.light[name]!.value)).h;
     expect(v(s, 'light', 'ground', 'surface', 'frame', 'pigment', 'on-pigment', 'pigment-hover', 'tile', 'ink')).toEqual(['#FFFBF8', '#FFFFFF', '#FFFFFF', '#D93841', '#FFFFFF', '#B0262D', '#FFFFFF', '#141414']);
     expect(hue('info')).toBeGreaterThan(220); expect(hue('info')).toBeLessThan(275);
-    // Wrong is still a red, and not the brand's: another hue, and well apart to the eye.
-    expect(isRed(hue('critical')) && turn(hue('critical'), lch('#D93841').h) > 10).toBe(true);
-    for (const theme of ['light', 'dark'] as const) expect(apart(String(s[theme].critical!.value), '#D93841')).toBeGreaterThan(12);
+    // Wrong is the brand's own red: its links, its data and its people carry none, so on a figure it says one thing.
+    expect(turn(hue('critical'), lch('#D93841').h)).toBeLessThan(3);
+    expect(isRed(hue('tile-mark')) && lch(String(s.light['tile-mark']!.value)).C > 0.05).toBe(false);
     expect(v(s, 'light', 'link')).toEqual(['#141414']);
     expect(open.find((o) => o.name === 'link')).toMatchObject({ unset: false, candidates: [{ value: '#D93841' }] });
     for (const theme of ['light', 'dark'] as const) for (let i = 1; i <= 6; i++) { const a = lch(String(s[theme][`avatar-${i}`]!.value)); expect(isRed(a.h) && a.C > 0.035, `avatar-${i}`).toBe(false); }
@@ -250,9 +253,9 @@ describe('the rules', () => {
     for (const n of [...colours, ...both]) expect(table).toContain(`| \`${n.name}\` |`);
     expect(table).not.toContain('No rule');
   });
-  it('give a Tile the card\'s paper, and spend the brand\'s colour on its strokes: the ink for a brand of greys', () => {
-    const tile = (pigment: string) => { const c = fill(valuesFrom([], { light: { ground: '#FFFFFF', pigment } }).system).light; expect(c.tile!.value).toBe(c.surface!.value); return c['tile-mark']!.value === c.accent!.value ? 'accent' : c['tile-mark']!.value === c.ink!.value ? 'ink' : 'other'; };
-    expect(['#0F62FE', '#BFD9F2', '#FFD400', '#39FF14', '#E60023', '#111111'].map(tile)).toEqual(['accent', 'accent', 'accent', 'accent', 'accent', 'ink']);
+  it('give a Tile the card\'s paper, and hold its past days back in the colour of a comparison', () => {
+    const tile = (pigment: string) => { const c = fill(valuesFrom([], { light: { ground: '#FFFFFF', pigment } }).system).light; expect(c.tile!.value).toBe(c.surface!.value); return apart(c['tile-mark']!.value as string, c['chart-neutral-strong']!.value as string) < 1; };
+    expect(['#0F62FE', '#BFD9F2', '#FFD400', '#39FF14', '#E60023', '#111111'].map(tile)).toEqual([true, true, true, true, true, true]);
   });
   it('fill what is unset and change nothing that is set', () => {
     const before = valuesFrom([sgds], { brand: 'SGDS' }).system, after = fill(before);

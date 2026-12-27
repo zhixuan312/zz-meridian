@@ -484,7 +484,7 @@ export function PageFrame({
   const stamped = Boolean(meta) || !online || updateReady;
   const beside = (
     <div data-head-tools className={cn('flex flex-wrap items-center gap-2.5 desk:h-9 desk:shrink-0 desk:flex-nowrap', actions ? 'max-lg:w-full max-lg:flex-nowrap max-lg:justify-between' : 'max-lg:contents')}>
-      {stamped ? <div data-head-stamp className="mr-1.5 text-xs text-ink-3 max-lg:hidden"><StatusLine meta={meta} /></div> : null}
+      {stamped ? <div data-head-stamp className="mr-1.5 last:mr-0 text-xs text-ink-3 max-lg:hidden"><StatusLine meta={meta} /></div> : null}
       {actions}
       {/* Over the phone's bar the main action stands in the head of the list it adds to (`usePagePrimary`); only a page
           with no such list keeps it afloat over the bar's end. Beside the rail it stands here, an ordinary button. */}

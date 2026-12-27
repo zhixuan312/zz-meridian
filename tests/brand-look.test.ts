@@ -27,7 +27,7 @@ function brand(change: (s: BrandSystem) => void = () => {}): string {
     themes: { default: 'light', shown: ['light'], why: 'worked out from the light one' },
     light: { ground: given('#FBF7EF'), pigment: given('#0B6B4F'), accent: given('#0B6B4F') }, dark: {},
     both: { 'radius-control': given(2), 'radius-card': given(4), 'weight-title': given(700), tag: given('outlined') },
-    face: { name: 'Gadget Serif', from: 'given', standIn: 'Source Serif 4', weights: [200, 900] },
+    face: { name: 'Gadget Serif', from: 'given', standIn: 'Source Serif 4' },
     assets: { logo: 'logo.svg', logoDark: 'logo-dark.svg', icon: 'icon.svg', iconGround: '#0B6B4F' },
   }));
   change(system);
@@ -53,7 +53,7 @@ const json = (at: string, file: string) => JSON.parse(fs.readFileSync(path.join(
 const read = (at: string, file: string) => fs.readFileSync(path.join(at, file), 'utf8');
 
 type Worn = { at: string; run: { failed: boolean; out: string } };
-let worn: Worn & { first: Record<string, string>; second: Record<string, string> }, flagged: Worn, coloured: Worn, filed: Worn, older: Worn, faulty: Worn & { before: Record<string, string>; after: Record<string, string> };
+let worn: Worn & { first: Record<string, string>; second: Record<string, string> }, flagged: Worn, coloured: Worn, filed: Worn, several: Worn & { fonts: string[]; face: string }, older: Worn, faulty: Worn & { before: Record<string, string>; after: Record<string, string> };
 beforeAll(async () => {
   const go = async (dir: string, ...args: string[]) => { const at = project(); return { at, run: await wear(at, '--look', dir, ...args) }; };
   const logo = path.join(folder('flag'), 'mine.svg'); fs.writeFileSync(logo, SQUARE);
@@ -61,10 +61,17 @@ beforeAll(async () => {
     (async () => { const dir = brand(), w = await go(dir), first = bytes(w.at); await wear(w.at, '--look', dir); worn = { ...w, first, second: bytes(w.at) }; })(),
     (async () => { flagged = await go(brand(), '--accent', 'azurite', '--logo', logo, '--theme', 'dark'); })(),
     (async () => {
-      const dir = brand((s) => { s.face = { name: "Gadget's Own", from: 'given', file: 'fonts/own.woff2', weights: [100, 900], licence: 'fonts/own.txt' }; });
+      const dir = brand((s) => { s.face = { name: "Gadget's Own", from: 'given', files: [{ file: 'fonts/own.woff2', weights: [100, 900] }], licence: 'fonts/own.txt' }; });
       fs.mkdirSync(path.join(dir, 'fonts'));
       for (const [from, to] of [['Inter.woff2', 'own.woff2'], ['Inter-OFL.txt', 'own.txt']] as const) fs.copyFileSync(path.join(ROOT, 'scripts/learn/fonts', from), path.join(dir, 'fonts', to));
       filed = await go(dir);
+    })(),
+    (async () => {
+      const dir = brand((s) => { s.face = { name: 'Gadget Four', from: 'read', kind: 'serif', files: [400, 500, 600, 700].map((w) => ({ file: `fonts/four-${w}.woff2`, weights: [w, w] })), licence: 'fonts/four.txt' }; });
+      fs.mkdirSync(path.join(dir, 'fonts'));
+      for (const [from, to] of [...[400, 500, 600, 700].map((w) => ['Inter.woff2', `four-${w}.woff2`]), ['Inter-OFL.txt', 'four.txt']]) fs.copyFileSync(path.join(ROOT, 'scripts/learn/fonts', from!), path.join(dir, 'fonts', to!));
+      const w = await go(dir), fonts = fs.readdirSync(path.join(w.at, 'src/styles/fonts')).sort(), face = read(w.at, 'src/styles/face.ts');
+      several = { at: w.at, fonts, face, run: w.run.failed ? w.run : await wear(w.at, '--look', brand()) };
     })(),
     (async () => { coloured = await go(brand(), '--hex', '#8A2BE2'); })(),
     (async () => {
@@ -118,6 +125,13 @@ describe('a brand folder is worn', () => {
     expect(type['font-sans'].$value[0]).toBe('Gadgets Own');
     // Inter beside Sora, as Chrome measures the two at 400: 0.495 of an em to 0.516.
     expect(type['face-width'].$value).toBeCloseTo(0.96, 2);
+  });
+
+  it('loads a typeface of four files, and leaves none of them behind when the next look is worn', () => {
+    expect(several.run.failed, several.run.out).toBe(false);
+    expect(several.fonts).toEqual(['four-400.woff2', 'four-500.woff2', 'four-600.woff2', 'four-700.woff2', 'four.txt']);
+    expect(several.face.match(/\{ path: '\.\/fonts\/four-(\d00)\.woff2', weight: '\1', style: 'normal' \}/g)).toHaveLength(4);
+    expect(fs.readdirSync(path.join(several.at, 'src/styles/fonts')).sort()).toEqual(['SourceSerif4-OFL.txt', 'SourceSerif4.woff2']);
   });
 
   it('brings its drawings and starts in its theme', () => {
@@ -176,7 +190,7 @@ describe('a folder that is not the list\'s', () => {
 
 describe('Meridian\'s own', () => {
   it('has the face module the command writes', () => {
-    expect(read(ROOT, 'src/styles/face.ts')).toBe(faceModule({ name: 'Sora', file: 'Sora-Variable.woff2', weights: [100, 800], licence: 'fonts/LICENSE.txt' }));
+    expect(read(ROOT, 'src/styles/face.ts')).toBe(faceModule({ name: 'Sora', files: [{ name: 'Sora-Variable.woff2', weights: [100, 800] }], licence: 'fonts/LICENSE.txt' }));
   });
   it('is what `ours` leaves as it is', async () => {
     const at = project(), before = bytes(at), run = await wear(at, '--look', 'ours');

@@ -133,7 +133,7 @@ export function computeOnce(set: { 'radius-control': number; 'radius-card': numb
     'radius-md': corner(control, 'var(--radius-control)'),
     'radius-lg': corner(card, 'var(--radius-card)'),
     'radius-xl': corner(Math.min(card * 1.5, 32), 'min(calc(var(--radius-card) * (1.5 - 0.5 * var(--pointer))), 32px)'),
-    'radius-place': corner(Math.min(control, 10), 'min(var(--radius-control), 10px)'),
+    'radius-place': corner(Math.min(control, card * 0.75), 'min(var(--radius-control), calc(var(--radius-card) * 0.75))'),
     'radius-pill': corner(control * 4, 'calc(var(--radius-control) * 4)'),
     'dur-press': time(100), 'dur-enter': time(240), 'dur-grow': time(960),
     'ease-out': curve, 'ease-in-out': curve, 'ease-spring': curve,

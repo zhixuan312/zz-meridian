@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { compute } from '../scripts/learn/compute.ts';
 import { CHART, apart, chartFaults, computedColour, contrast, lch, misses, needs, paint, solve, type Colours } from '../scripts/learn/solve.ts';
-import { fill } from '../scripts/learn/rules.ts';
+import { fill, isRed } from '../scripts/learn/rules.ts';
 import { faultsIn, type BrandSystem } from '../scripts/learn/system.ts';
 import { designSystem, type Said } from '../scripts/learn/values.ts';
 import { AVATARS, MIXES, PAIRS } from '../src/lib/contrast-pairs.ts';
@@ -64,7 +64,8 @@ describe('ten brands, solved', () => {
       const c = of(r.system, theme), states = ['positive', 'warning', 'critical'];
       for (const [i, a] of states.entries()) {
         for (const b of states.slice(i + 1)) expect(apart(c[a]!, c[b]!), `${name}, ${theme}: ${a} and ${b}`).toBeGreaterThan(12);
-        expect(apart(c[a]!, c.accent!), `${name}, ${theme}: ${a} and the accent`).toBeGreaterThan(8);
+        // A red brand's own red is its word for wrong.
+        if (a !== 'critical' || !isRed(lch(c.accent!).h)) expect(apart(c[a]!, c.accent!), `${name}, ${theme}: ${a} and the accent`).toBeGreaterThan(8);
       }
       expect(apart(c['warning-ink']!, c['critical-ink']!), `${name}, ${theme}: the words`).toBeGreaterThan(9);
     }

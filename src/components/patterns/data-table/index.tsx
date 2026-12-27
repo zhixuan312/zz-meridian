@@ -455,7 +455,7 @@ export function DataTable<R>({
           both. A number that stood after the controls read as the last control's value, so here the count keeps to what
           it counts; the bar's own copy of it is not drawn. */}
       {title && toolbar ? (
-        <div data-card-head data-lined="md" className={cn('flex gap-x-6 gap-y-3 px-(--card-pad) py-3.5 md:border-b md:border-line desk:h-13 desk:items-center desk:py-0', actions ? 'flex-wrap items-center desk:flex-nowrap' : 'flex-col desk:flex-row')}>
+        <div data-card-head data-lined="md" className={cn('flex gap-x-6 gap-y-3 px-(--card-pad) py-3.5 md:border-b md:border-line desk:h-[calc(52px+12px*var(--room))] desk:items-center desk:py-0', actions ? 'flex-wrap items-center desk:flex-nowrap' : 'flex-col desk:flex-row')}>
           <div className={cn('flex items-center gap-2', actions ? 'min-w-24 flex-1 desk:min-w-0 desk:flex-none' : 'shrink-0')}>
             <div className="flex items-baseline gap-2">
               {description ? <DescribedHeading title={title} description={description} className="t-card" /> : <h2 className="t-card">{title}</h2>}

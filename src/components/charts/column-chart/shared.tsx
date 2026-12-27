@@ -137,12 +137,15 @@ export function useCursor(n: number, dates: string[] | undefined, previewIndex: 
   return { active, set, keys, local, timed };
 }
 
-/** The axis: a gridline and a label at each tick, the one at zero `chart-axis`. */
-export function Ticks({ ticks, at100, af, left }: { ticks: number[]; at100: (v: number) => number; af: (n: number) => string; left: number }) {
+/**
+ * The axis: a gridline and a label at each tick, the one at zero `chart-axis`. Where every column says its own value
+ * (`said`) no line is needed to read it by, so none runs through a value: the levels stand, and the ground line.
+ */
+export function Ticks({ ticks, at100, af, left, said }: { ticks: number[]; at100: (v: number) => number; af: (n: number) => string; left: number; said?: boolean }) {
   return ticks.map((t) => (
     <div key={t} aria-hidden className="absolute right-0 flex items-center" style={{ left: 0, bottom: `${at100(t)}%`, transform: 'translateY(50%)' }}>
       <span data-tick className="t-num w-(--w) pr-2.5 text-right text-2xs leading-4 text-ink-3" style={{ ['--w' as string]: `${left}px` }}>{af(t)}</span>
-      <span className={cn('h-px flex-1', t === 0 ? 'bg-chart-axis' : 'bg-chart-grid')} />
+      <span className={cn('h-px flex-1', t === 0 ? 'bg-chart-axis' : !said && 'bg-chart-grid')} />
     </div>
   ));
 }

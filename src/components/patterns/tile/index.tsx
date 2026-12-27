@@ -75,7 +75,7 @@ export function Tile({ kicker, conclusion, sentence, facts = [], scale, classNam
         <div className="flex min-w-0 flex-col">
           <p id={kickerId} className="text-xs leading-4 font-medium">{kicker}</p>
           <p data-conclusion className="t-hero t-num mt-2 text-on-tile desk:mt-1.5">{conclusion}</p>
-          {sentence ? <p className="mt-2 text-base leading-6 font-medium text-pretty desk:mt-1.5">{sentence}</p> : null}
+          {sentence ? <p className="mt-2 text-base leading-6 font-medium text-balance desk:mt-1.5">{sentence}</p> : null}
           {facts.length ? (
             <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm leading-5 @3xl:mt-auto @3xl:pt-4">
               {facts.slice(0, 2).map((f, i) => (

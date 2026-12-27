@@ -329,7 +329,7 @@ export function Rail({
                         // padding after it puts their labels where the parent's label starts, 40px from the row's edge. Their
                         // rows are 32px on a fine pointer, 44px on a coarse one. In the compact rail they are places like any
                         // other, on the column's line and as high.
-                        <ul id={branch} data-unplaced={unplaced ? '' : undefined} className={cn(unplaced ? 'hidden compact:flex' : 'flex', 'ml-5 flex-col gap-0.5 border-l border-line pl-1.75 [&_li>a]:h-8 pointer-coarse:[&_li>a]:h-11 compact:mt-0.5 compact:ml-0 compact:border-0 compact:pl-0 compact:[&_li>a]:h-9 compact:desk:[&_li>a]:h-8 compact:pointer-coarse:[&_li>a]:h-11')}>
+                        <ul id={branch} data-unplaced={unplaced ? '' : undefined} className={cn(unplaced ? 'hidden compact:flex' : 'flex', 'ml-5 flex-col gap-0.5 border-l border-line pl-1.25 [&_li>a]:h-8 pointer-coarse:[&_li>a]:h-11 compact:mt-0.5 compact:ml-0 compact:border-0 compact:pl-0 compact:[&_li>a]:h-9 compact:desk:[&_li>a]:h-8 compact:pointer-coarse:[&_li>a]:h-11')}>
                           {subs.map((sub) => <li key={sub.href}>{row(sub, true)}</li>)}
                         </ul>
                       ) : null}

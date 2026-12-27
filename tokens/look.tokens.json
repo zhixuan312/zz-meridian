@@ -97,6 +97,19 @@
           "css": "0em"
         }
       }
+    },
+    "track-text": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0,
+        "unit": "em"
+      },
+      "$description": "Letter spacing of every other word. A face that stands in for a narrower one is set a little tighter.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "0em"
+        }
+      }
     }
   },
   "radius": {
@@ -204,10 +217,10 @@
         "value": 10,
         "unit": "px"
       },
-      "$description": "The current place in the rail: a control's corner, and never a pill, since a place is a row.",
+      "$description": "The current place in the rail: a control's corner, and never rounder than three quarters of a card's, since a place is a row.",
       "$extensions": {
         "dev.zz.meridian": {
-          "css": "min(var(--radius-control), 10px)"
+          "css": "min(var(--radius-control), calc(var(--radius-card) * 0.75))"
         }
       }
     },
@@ -240,7 +253,7 @@
     "tag": {
       "$type": "string",
       "$value": "quiet",
-      "$description": "How a state is drawn: quiet (under a pointer a normal state is a dot and a word, and only one that wants a look is a tag), outlined (every state is a tag with an edge in its own hue) or filled (every state is a tag with no edge)."
+      "$description": "How a state is drawn: quiet (under a pointer a normal state is a grey dot and a word, and one that wants a look is a tag), marked (under a pointer every state is a dot in its own hue and a word), outlined (every state is a tag with an edge in its own hue) or filled (every state is a tag with no edge)."
     },
     "rules": {
       "$type": "string",
@@ -250,7 +263,7 @@
     "density": {
       "$type": "string",
       "$value": "comfortable",
-      "$description": "How large and how close things are for a person who has not chosen: compact, comfortable, or roomy (under a pointer: words one step larger, controls 36 to 48px, rows 56px). A person's own choice stays theirs."
+      "$description": "How large and how close things are for a person who has not chosen: compact, comfortable, or roomy (under a pointer: words one step larger, controls 40 to 48px, rows 64px). A person's own choice stays theirs."
     }
   },
   "motion": {
