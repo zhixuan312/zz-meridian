@@ -129,7 +129,7 @@ To count, group and compare, the assistant asks the page's prepared query. A vie
 
 ## Costs
 
-Each question can cost up to 8 model calls, and every call carries the system prompt, up to 24,000 characters of page text, the tool descriptions (the page's prepared query adds up to 6,000 characters of schema) and the thread (its last 100 messages). Long threads and large pages cost more on every turn. A page that shares a view context sends it beside the page text, not instead of it: on the sample's pages the two together are 3,000 to 7,000 characters, and the text still carries what a context leaves out, such as each day's value in a chart's screen-reader table. Clear the conversation to start cheap again. Your provider's price list does the arithmetic; Meridian adds nothing on top.
+Each question can cost up to 8 model calls, and every call carries the system prompt, up to 24,000 characters of page text, the tool descriptions (the page's prepared query adds up to 6,000 characters of schema) and the thread (its last 100 messages). Long threads and large pages cost more on every turn. A page that shares a view context sends it beside the page text, not instead of it: a context on the sample's pages is at most 2,800 characters, and the text still carries what a context leaves out, such as each day's value in a chart's screen-reader table. Clear the conversation to start cheap again. Your provider's price list does the arithmetic; Meridian adds nothing on top.
 
 ## Adding an MCP server later
 

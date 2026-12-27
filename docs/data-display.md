@@ -56,7 +56,7 @@ Text never wears a series colour; values and labels stay in ink.
 ## Marks
 
 - Lines 2px with round joins (a Sparkline's 1.5px); a dashed line 1.5px. The featured series carries a soft glow of its own colour, stronger on the dark ground.
-- Columns with 2px gaps and 4px rounded data ends, anchored to the baseline; a Bar list's bar is a rounded track. A chart is never wider than its card: a Column chart with more columns than room closes the gap, to 1px and then to none, before it would outgrow it.
+- Columns with 2px gaps, at most 16px wide and fully round at the data end, anchored to the baseline; a grouped column, and a plain one in a chart of more than thirty, fills its slot and is rounded 4px there; a Bar list's bar is a rounded track. A chart is never wider than its card: a Column chart with more columns than room closes the gap, to 1px and then to none, before it would outgrow it.
 - A label inside a plot stands where no series is drawn. A Trend chart sets its baseline's label beside the dashed line at whichever end is clear, and draws no label when neither is.
 - Gridlines recessive (`chart-grid`), one baseline (`chart-axis`), axis labels at `text-2xs` in `ink-3`. Axis labels are a scale: `$12`, `1.2M`; the exact value is in the tooltip and the table.
 - A legend is always present for two or more series or parts; a single series is named by its title.

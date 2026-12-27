@@ -68,7 +68,7 @@ Then, in this order:
 1. Copies the Route A set: `tokens/`, `src/styles/` (with the one face the look has, `src/styles/fonts/Sora-Variable.woff2`), `src/components/` (with each card's `README.md`, without `preview.tsx`),
    `src/app.config.ts` (written with the project's own pages as its navigation), `src/views/console-chrome.tsx`, the `src/lib` modules the components import, the three `src/logic/` helpers they import
    (`after-start.ts`, `derivations.ts`, `summarise.ts`), `src/lib/assistant/prompt.ts`,
-   `app/icon.ts`, `scripts/`, `tests/setup.ts` and the config files. The list is in `cli/src/ownership.ts` (`adoptSetOf`); the
+   `public/sw.js`, `app/icon.ts`, `scripts/`, `tests/setup.ts` and the config files. The list is in `cli/src/ownership.ts` (`adoptSetOf`); the
    fixture test (below) is what keeps it complete. A file of the same name that differs is never overwritten: `adopt`
    lists the conflicts and stops before writing anything.
 2. Merges dependencies and scripts into their `package.json`, keeping their versions where newer and compatible; adds
@@ -93,7 +93,7 @@ Three things make the copy safe in someone else's project. Meridian's own files 
 pinned to the exact module (`…/button/index`), so a team's `components/ui/button.tsx` can never be resolved in place
 of Meridian's whatever their `@/` alias says; the team imports Meridian as `@meridian/…`, which `adopt` adds to
 `tsconfig.json`. Meridian's scripts carry their own lint exceptions, so they pass the team's eslint config — and a
-project that has none is given Meridian's `eslint.config.ts`, since every test command runs the lint over the project's
+project that has none is given Meridian's `eslint.config.ts`, since `pnpm test:t1` and `pnpm test:release` lint the project's
 files and one with no config would otherwise be handed findings it cannot act on; a project whose configuration is a
 legacy `.eslintrc`, which ESLint 9 no longer loads, keeps it and is told. And
 `scripts/package.json` declares the scripts ES modules when the project's own `package.json` does not, without
@@ -143,7 +143,7 @@ three edits named below. It needs a project that adopted or created Meridian 0.3
    was pending), `2` applied with work pending, `1` a refusal, failure or interruption.
 4. **Resolutions.** The team (or its agent) makes each decision in the project's own file, then records it in
    `resolutions.json`: one object per item, with the item id, `resolved` (or `not-applicable` for a migration), a
-   reason, and the SHA-256 each named file has now. While the session is open, `node scripts/check.ts` (and so every test command)
+   reason, and the SHA-256 each named file has now. While the session is open, `node scripts/check.ts` (and so `pnpm test:t1` and `pnpm test:release`)
    fails and names it.
    A `package.json` migration records the two values it compared, the project's and the release's, in its journal. When
    the update completes, that entry and its resolution stay in `.meridian/history/`. A later update leaves the item out
@@ -195,7 +195,7 @@ module the update replaces already reads as the new release's bytes, and an item
 left for a person to do. A project already on the new shape gets no line. Every entry names the command that proves it — `test:release` where the change reaches the build, `test:t1` where a test run is enough — and its
 instructions name the section of a reference (`cache.md`, `live.md`, `validation.md`, `agents.md`, `customize.md`), of the Start guide or of `docs/assistant.md` to follow.
 
-Forty-three arrived after 0.5.0 and are resolved as the skill's `references/update.md` says: `share-view-context` and `agent-reads-section` (0.9.0), `assistant-view-tools` (0.10.0), `nav-needs` (0.13.0), `agent-reads-own-group` (0.15.0), `refusal-declared`, `managed-exports-removed`, `view-tool-page-explore`, `agent-does-here-section` and `sample-pages-renamed` (0.16.0), `marker-measured-on-observe` (0.16.2), `view-page-matched-as-next`, `journey-moved` and `today-in-timezone` (0.16.3), `no-data-mark` (0.19.0), `table-grid` (0.26.0), `four-layers` (0.28.0), which moves thirty-eight modules into `src/logic/`, `env-reset-before-each` (0.29.0), `direct-query-escape` and `app-description` (0.30.0), `live-stream-shutdown` (0.31.1), `missing-routes` and `computed-series-slot` (0.32.0), `use-size-callback-ref` (0.33.0), `self-hosted-fonts` (0.34.0), and `nav-item-fields` and `workspace-homes-moved` (0.36.0), and `proposal-approve-required` and `open-command-moved` (0.37.0), `kept-file-lacks-export` and `explore-filter-type` (0.39.2), `reported-not-blocking` (0.39.5), `test-t2-gate` and `stage-perf-removed` (0.41.0), `offline-install` (0.42.0), `launch-picture` and `tab-icon-logo` (0.43.0), and the six of 1.0.0 below. The ten of 0.5.0 are:
+Forty-four arrived after 0.5.0 and are resolved as the skill's `references/update.md` says: `share-view-context` and `agent-reads-section` (0.9.0), `assistant-view-tools` (0.10.0), `nav-needs` (0.13.0), `agent-reads-own-group` (0.15.0), `refusal-declared`, `managed-exports-removed`, `view-tool-page-explore`, `agent-does-here-section` and `sample-pages-renamed` (0.16.0), `marker-measured-on-observe` (0.16.2), `view-page-matched-as-next`, `journey-moved` and `today-in-timezone` (0.16.3), `no-data-mark` (0.19.0), `table-grid` (0.26.0), `four-layers` (0.28.0), which moves thirty-eight modules into `src/logic/`, `env-reset-before-each` (0.29.0), `direct-query-escape` and `app-description` (0.30.0), `live-stream-shutdown` (0.31.1), `missing-routes` and `computed-series-slot` (0.32.0), `use-size-callback-ref` (0.33.0), `self-hosted-fonts` (0.34.0), and `nav-item-fields` and `workspace-homes-moved` (0.36.0), and `proposal-approve-required` and `open-command-moved` (0.37.0), `kept-file-lacks-export` and `explore-filter-type` (0.39.2), `reported-not-blocking` (0.39.5), `test-t2-gate` and `stage-perf-removed` (0.41.0), `offline-install` (0.42.0), `launch-picture` and `tab-icon-logo` (0.43.0), and the seven of 1.0.0 below. The ten of 0.5.0 are:
 
 | Id | Reported when a team-owned file still has | Completion step |
 |----|-------------------------------------------|-----------------|
@@ -344,7 +344,7 @@ version carries provenance. The placeholder can be deprecated.
 
 The design system and the package share one version, under the rule at the top of `CHANGELOG.md`: a fix is a patch; a
 feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very
-large feature release, is a major. The current `[Unreleased]` section becomes the next release.
+large feature release, is a major. Between releases, changes are written under `[Unreleased]`, which becomes the next release's section.
 
 ## Phases
 

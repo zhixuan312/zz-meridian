@@ -7,8 +7,8 @@ It is advice, not a gate. Nothing here runs by itself. One part is held by a mac
 the project owns, which no update overwrites. Every other rule is a recommended default with a cost attached, and a team
 may disagree with any line in writing, on the line, rather than obey it silently.
 
-The standard ships twice. An adopter's agent reads it with the skill; this repository serves the same text. Both carry
-the same words, so a rule you read here is the rule your project's copy carries.
+The standard ships twice. An adopter's agent reads it with the skill; this repository serves it here. Both carry the
+same words, so a rule you read here is the rule your project's copy carries.
 
 ## The four layers
 

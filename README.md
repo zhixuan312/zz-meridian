@@ -18,7 +18,7 @@ These govern every layer. When two choices both fit the specs, pick the one that
 
 **Numbers are exact and honest.** A missing value reads as a dash, never as zero. Every figure says its period and its unit; every chart has a table behind it; a stale feed says it is stale. A figure's currency mark, fraction and unit are part of it, at its own size and in its own ink. What a figure counts waits behind a press on its name.
 
-**Calm, then precise.** The ground is quiet and flat; motion explains a change and stops: another place, another period and the assistant opening each move over 240 ms. Data arrives once, in reading order; nothing loops but a spinner, a skeleton and a live dot; reduced motion shows the final state.
+**Calm, then precise.** The ground is quiet and flat; motion explains a change and stops: another place, another period and the assistant opening each move over 240 ms. Data arrives once, in reading order; nothing loops but a spinner and a live dot; reduced motion shows the final state.
 
 **Every surface, every operator.** A view holds on the console, on a phone and as an MCP App in a host. It is addressable, legible to a model, and safe to share with an agent: the agent reads anything, changes nothing without a person, and leaves its name on what it did.
 
@@ -57,7 +57,7 @@ The console has its own assistant: one panel, opened by Ask at the top right of 
 
 ## The signature
 
-**The Meridian** is one time cursor shared by every chart and tile on a page. Point at a day in any chart, or move through it with the arrow keys, and every chart draws the same line and every figure reads that day. In an MCP host the same day is told to the model, so "why did this happen?" has a referent.
+**The Meridian** is one time cursor a page shares among its charts and tiles. Point at a day in a chart, or move through it with the arrow keys, and every chart of the same days marks that day and the figures with a value for each of them read it. A chart on a page that shares none, as on Now and Services, keeps a cursor of its own. In an MCP host the same day is told to the model, so "why did this happen?" has a referent.
 
 ## Themes, accents and density
 
