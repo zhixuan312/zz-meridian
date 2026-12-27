@@ -21,7 +21,7 @@ export function StatusBadge({ status }: { status: number }) {
   const tone = statusTone(status);
   return (
     <Badge tone={tone === 'neutral' ? 'well' : tone} dot className="t-num">
-      {status} <span className="max-xl:hidden">{STATUS_TEXT[status]}</span>
+      <span>{status}<span className="max-xl:hidden"> {STATUS_TEXT[status]}</span></span>
     </Badge>
   );
 }

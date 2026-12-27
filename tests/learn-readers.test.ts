@@ -39,8 +39,8 @@ describe('a website, a picture and a PDF, read in Chrome', () => {
       [site, [paged, scan, shown], exported] = await Promise.all([
         // What is read is asked here and not how fast: the reading's own 36 s would cut it short on a busy machine.
         readSite(served.url, { out, local: true, limit: 100_000 }),
-        (async () => [await readPdf(write('guide.pdf', pdf()), { out, name: 'guide' }), await readPdf(write('scan.pdf', pdf({ scan: true })), { out, name: 'scan' }), await readPicture(write('shot.png', picture()), { out, name: 'shot' })] as const)(),
-        (async () => readPdf(write('export.pdf', await printed()), { out, name: 'export' }))(),
+        (async () => [await readPdf(write('guide.pdf', pdf()), { out, name: 'guide', limit: 100_000 }), await readPdf(write('scan.pdf', pdf({ scan: true })), { out, name: 'scan', limit: 100_000 }), await readPicture(write('shot.png', picture()), { out, name: 'shot' })] as const)(),
+        (async () => readPdf(write('export.pdf', await printed()), { out, name: 'export', limit: 100_000 }))(),
       ]);
     } catch (e) { if (!noSandbox(e)) throw e; refused = `not run: ${(e as Error).message}`; } finally { served.close(); }
   }, 120_000);

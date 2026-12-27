@@ -87,7 +87,8 @@ export type Evidence = {
 };
 
 /** `out` is the folder pictures are written to and `name` starts their names; both are ours, never the material's. */
-export type ReadOptions = { out: string; name?: string; binary?: string };
+/** `limit` is the whole reading's time in ms, where the reader's own does not do. */
+export type ReadOptions = { out: string; name?: string; binary?: string; limit?: number };
 
 /** The reader will not go on: a refused address, a browser with no sandbox. Everything less is a note. */
 export class ReadStop extends Error {}

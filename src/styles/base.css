@@ -378,7 +378,7 @@
 
 /* Text roles under a pointer. */
 @media (pointer: fine) and (min-width: 1024px) {
-  .t-page { line-height: 36px; letter-spacing: calc(-0.02em + var(--track-title)); }
+  .t-page { line-height: calc(36px + 8px * var(--room)); letter-spacing: calc(-0.02em + var(--track-title)); }
   .t-section { line-height: 1.3; letter-spacing: calc(-0.012em + var(--track-title)); }
   .t-hero { line-height: 52px; letter-spacing: calc(-0.03em + var(--track-figure)); }
   .t-figure { line-height: 28px; letter-spacing: calc(-0.015em + var(--track-figure)); }

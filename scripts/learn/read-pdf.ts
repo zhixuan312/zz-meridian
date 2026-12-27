@@ -22,7 +22,7 @@ const LARGEST = 100 * 1024 * 1024, MOST_PAGES = 60, MOST_PICTURES = 6, TIME = 35
 const LEFT = 5, TOP = 3, ROOM = { width: 10, height: 60 };
 
 export async function readPdf(file: string, options: ReadOptions): Promise<Evidence> {
-  const e = emptyEvidence('pdf', path.basename(file)), until = Date.now() + TIME;
+  const e = emptyEvidence('pdf', path.basename(file)), until = Date.now() + (options.limit ?? TIME);
   const sheets: (Sheet & { hidden: number; pictured: number; turned: boolean })[] = [];
   try {
     if (fs.statSync(file).size > LARGEST) throw new PdfRefusal('the file is larger than 100 MB');

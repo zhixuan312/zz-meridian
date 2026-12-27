@@ -4,8 +4,8 @@ import { ToggleGroup } from 'radix-ui';
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 
-/** The track\'s own padding, in px (`p-0.5`): the thumb is inset by it at each end. */
-const PAD = 2;
+/** The track's inset, the same on every side of the chosen option: 3px, and 4 in a roomy look. */
+const INSET = '[--inset:calc(3px+1px*var(--room))]';
 
 export type SegmentedOption<V extends string> = { value: V; label: React.ReactNode; title?: string };
 
@@ -73,16 +73,16 @@ export function Segmented<V extends string>({
       onValueChange={(v) => v && onChange(v as V)}
       aria-label={label}
       className={cn(
-        // The thumb's own inset is this padding: `PAD` below says the same 2px, so a change to one must change both.
-        'scroll-fade-x relative inline-flex w-fit min-w-0 max-w-full items-center overflow-x-auto rounded-md bg-surface-sunk p-0.5 ring-1 ring-line ring-inset [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        INSET,
+        'scroll-fade-x relative inline-flex w-fit min-w-0 max-w-full items-center overflow-x-auto rounded-md bg-surface-sunk p-(--inset) ring-1 ring-line ring-inset [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
         className,
       )}
     >
       {spot ? (
         <span
           aria-hidden
-          className="absolute top-0.5 bottom-0.5 rounded-[max(0px,calc(var(--radius-control)-2px))] bg-chosen shadow-control ring-1 ring-chosen-line transition-[transform,width] duration-(--dur-enter) ease-out"
-          style={{ transform: `translateX(${spot.left - PAD}px)`, width: spot.width, left: PAD }}
+          className="absolute inset-y-(--inset) left-0 rounded-[max(0px,calc(var(--radius-control)-var(--inset)))] bg-chosen shadow-control ring-1 ring-chosen-line transition-[transform,width] duration-(--dur-enter) ease-out"
+          style={{ transform: `translateX(${spot.left}px)`, width: spot.width }}
         />
       ) : null}
       {options.map((o) => (
@@ -91,9 +91,9 @@ export function Segmented<V extends string>({
           value={o.value}
           title={o.title}
           className={cn(
-            'hit relative z-10 inline-flex items-center justify-center gap-1.5 rounded-[max(0px,calc(var(--radius-control)-2px))] px-2.5 font-medium whitespace-nowrap pointer-coarse:min-w-[44px] text-ink-2 transition-colors duration-(--dur-hover)',
+            'hit relative z-10 inline-flex items-center justify-center gap-1.5 rounded-[max(0px,calc(var(--radius-control)-var(--inset)))] px-2.5 font-medium whitespace-nowrap pointer-coarse:min-w-[44px] text-ink-2 transition-colors duration-(--dur-hover)',
             'hover:text-ink data-[state=on]:text-ink focus-visible:outline-offset-0',
-            size === 'sm' ? 'h-[calc(var(--control-sm)-4px)] text-xs' : 'h-[calc(var(--control-md)-4px)] text-sm',
+            size === 'sm' ? 'h-[calc(var(--control-sm)-2*var(--inset))] text-xs' : 'h-[calc(var(--control-md)-2*var(--inset))] text-sm',
           )}
         >
           {o.label}
