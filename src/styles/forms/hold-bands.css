@@ -21,9 +21,11 @@
   [data-figure-rows] [data-value] { margin-block: 14px 8px; }
   /* The pair: the brand's colour and the words on it, changed about. */
   [data-split] > .card:has([data-figure-rows]) + .card:has([data-figure-rows]) {
-    --surface-sunk: var(--on-tile); --paper: color-mix(in oklab, var(--tile) 9%, var(--on-tile)); --ink: var(--tile); --ink-2: var(--tile); --ink-3: var(--tile);
+    --surface-sunk: var(--on-tile); --paper: var(--on-tile); --line: color-mix(in srgb, var(--tile) 26%, transparent); --ink: var(--tile); --ink-2: var(--tile); --ink-3: var(--tile);
     --warning-ink: var(--tile); --positive-ink: var(--tile); --critical-ink: var(--tile); color: var(--tile);
   }
+  /* Its cells are its own paper with an edge, so their words read exactly as the pair does. */
+  [data-page-width] [data-split] > .card:has([data-figure-rows]) + .card:has([data-figure-rows]) [data-figure-rows] > .card { box-shadow: inset 0 0 0 1px var(--line); }
   [data-page-width] [data-sentence-rows] { display: grid; gap: 8px; }
   @media (min-width: 1024px) { [data-page-width] [data-sentence-rows] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   [data-page-width] [data-sentence-rows] > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
