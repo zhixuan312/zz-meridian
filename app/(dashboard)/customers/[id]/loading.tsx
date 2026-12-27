@@ -6,12 +6,12 @@ import { CustomerTrail } from '@/views/customer-trail';
 /**
  * A customer on its way: the masthead as the page will have it (its trail and the room of its sentence), then its parts
  * as still cards at the heights a customer's have: its three figures, where it stands, and what it asks for beside its
- * latest requests. Its name is not known yet, so the heading says what the page is.
+ * latest requests. Its name is not known yet, so a bone stands for it, as for a request's.
  */
 export default function CustomerLoading() {
   return (
     <LoadingPage
-      {...gatedLoading({ name: 'customer', title: 'Customer', kicker: <CustomerTrail />, back: { href: '/customers', label: 'Customers' } })}
+      {...gatedLoading({ name: 'customer', kicker: <CustomerTrail />, back: { href: '/customers', label: 'Customers' } })}
       sentence
       sentenceRoom={{ h: 24, hp: 48 }}
     >

@@ -395,9 +395,9 @@ export function PageTitle({ name, title, speaksName, sentenceRoom, ref }: { name
 
 /**
  * A page: one scroll region holding the top bar, the masthead and the rows. The masthead (title, one line, actions, and
- * under a finger the kicker) scrolls away with the content; once the title leaves view, a compact title fades into the
- * top bar, which turns to glass and under a finger also carries the global tools. Every band shares the gutter and the
- * width, so the title starts exactly where the first card does. A page headed by a sentence passes its `name` too
+ * under a finger the kicker) scrolls away with the content; the top bar, which under a finger also carries the global
+ * tools, turns to glass once the page has scrolled under it, and a compact title fades into it once the title has left
+ * view. Every band shares the gutter and the width, so the title starts exactly where the first card does. A page headed by a sentence passes its `name` too
  * (`PageTitle`), and the top bar shows the name. Under a pointer the meta and the actions stand on the name's row in both
  * kinds of page, and the one line has the row under it to itself; under a finger a sentence has a row to itself and they
  * wrap under it.
@@ -456,23 +456,29 @@ export function PageFrame({
   const head = useRef<HTMLHeadingElement>(null);
   const area = useRef<HTMLDivElement>(null);
   const onUpdate = useStillMove(area);
+  const top = useRef<HTMLDivElement>(null);
+  // Two things: the page has scrolled under the bar, so the bar has its ground, and the title has left view, so the bar names the page.
   const [stuck, setStuck] = useState(false);
+  const [passed, setPassed] = useState(false);
   useEffect(() => {
-    const el = head.current;
-    if (!el) return;
+    const region = area.current;
+    if (!region || !head.current || !top.current) return;
     // Under a pointer the page's name stands where the bar comes in, on the sign's line, so the bar is not read from
     // whether the name is under it. It comes in once the page has scrolled the name out: 44 down, when the name's last
     // 6 are left and the first card is still 4 short of Ask.
-    const region = el.closest('[data-scroll-region]');
-    if (region && matchMedia('(pointer: fine) and (min-width: 1024px)').matches) {
-      const look = () => setStuck(region.scrollTop > 44);
+    if (matchMedia('(pointer: fine) and (min-width: 1024px)').matches) {
+      const look = () => { setStuck(region.scrollTop > 44); setPassed(region.scrollTop > 44); };
       look();
       region.addEventListener('scroll', look, { passive: true });
       return () => region.removeEventListener('scroll', look);
     }
-    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting), { rootMargin: '-56px 0px 0px 0px' });
-    io.observe(el);
-    return () => io.disconnect();
+    // Under a finger the ground follows the page's first pixel, never the title: below 1024 a page headed by its name keeps
+    // the title out of the flow (`sr-only`), where it does not scroll. A fast scroll may deliver several entries: the last holds.
+    const ground = new IntersectionObserver((seen) => setStuck(!seen.at(-1)!.isIntersecting), { root: region });
+    ground.observe(top.current);
+    const title = new IntersectionObserver((seen) => setPassed(!seen.at(-1)!.isIntersecting), { rootMargin: '-56px 0px 0px 0px' });
+    title.observe(head.current);
+    return () => { ground.disconnect(); title.disconnect(); };
   }, []);
   // The freshness stamp and the page's controls are one cluster. Under 1024 the stamp moves to the top bar's status
   // line, so what remains of the cluster is the actions, kept together on one row. Over the phone's bar the primary
@@ -502,6 +508,7 @@ export function PageFrame({
     >
       {/* `scroll-pt` keeps a control focused far down the page from landing under the 56px stuck masthead (and the notch);
           the bottom padding keeps a field focused above the bar and the floating primary, even with the keyboard open. */}
+      <div ref={top} aria-hidden data-scroll-top className="-mb-px h-px" />
       <div
         data-stuck={stuck || undefined}
         // Under a pointer the bar takes no room and is clear until the page has scrolled: then it is the ground under the
@@ -520,7 +527,7 @@ export function PageFrame({
             <p aria-hidden className="truncate text-md leading-tight font-semibold tracking-[-0.01em]">{short ?? name ?? title}</p>
             <div className="mt-0.5 flex h-4 items-center text-xs text-ink-3"><StatusLine meta={meta} status={status} where={named} /></div>
           </div>
-          <p aria-hidden className={cn('min-w-0 truncate text-sm font-semibold transition-[opacity,transform] duration-(--dur-enter) ease-out max-lg:hidden', stuck ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0')}>
+          <p aria-hidden className={cn('min-w-0 truncate text-sm font-semibold transition-[opacity,transform] duration-(--dur-enter) ease-out max-lg:hidden', passed ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0')}>
             {name ?? title}
           </p>
           {/* A phone's bar holds two controls and no more: Ask and the bell. Every place Search lists is in More. A wide

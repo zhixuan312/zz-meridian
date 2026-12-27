@@ -7,7 +7,7 @@ import { Freshness } from '@/components/patterns/freshness';
 import { gate, gatedMetadata } from '@/data/access';
 import { RefusalScreen } from '@/views/refusal';
 import { readRequests, REQUEST_PAGE } from '@/data/requests';
-import { DEMO_UPDATED_AT } from '@/data/sample';
+import { DEMO_NOW, DEMO_UPDATED_AT } from '@/data/sample';
 import { RequestsView } from '@/views/requests';
 import { Busy } from '@/components/patterns/page-loading';
 import { RequestsSkeleton } from './loading';
@@ -32,7 +32,8 @@ export default async function RequestsPage({ searchParams }: { searchParams: Sea
       // The order is the table's own, in the address (`?sort=`), and it changes: a page that said "newest first" was false the
       // moment someone sorted by latency.
       description="Every call that reached the gateway. Open one to see where its time went."
-      meta={<Suspense fallback={<span className="inline-block h-4 w-28" />}><RequestsFreshness searchParams={searchParams} /></Suspense>}
+      // The stamp the loading state holds, so the head's right side is not blank while the time of the read is on its way.
+      meta={<Suspense fallback={<Freshness updatedAt={DEMO_UPDATED_AT} now={DEMO_NOW} />}><RequestsFreshness searchParams={searchParams} /></Suspense>}
     >
       <Suspense
         fallback={

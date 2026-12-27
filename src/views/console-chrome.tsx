@@ -50,6 +50,10 @@ type RailProps = Omit<ComponentProps<typeof Rail>, 'nav' | 'user' | 'viewAs'> & 
  * no destination is offered that this person may not have. It is deliberately a skeleton rather than the frame itself —
  * a fallback that drew the real rail would put a second copy of it in every page's HTML, which is what the HTML budget
  * in the test run refuses.
+ *
+ * Its blocks stand where the rail's first things will, at the Rail's own heights and gaps: Search under a pointer, then
+ * three rows, as many as the sample's shortest rail has (Business, its branch closed), so none goes when the rail comes.
+ * A group's name is not known here, so in a rail that opens with one a block stands where the name will.
  */
 export function RailPending() {
   return (
@@ -60,8 +64,9 @@ export function RailPending() {
           <span className="flex min-w-0 flex-1 flex-col gap-1.5 compact:hidden"><Skeleton className="h-3 w-24" /><Skeleton className="h-2.5 w-16" /></span>
         </span>
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 px-3 pt-3 compact:px-2.75">
-        {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-7 w-full rounded-md" />)}
+      <div className="hidden px-3 pt-1 pb-2 desk:block compact:px-2.75"><Skeleton className="h-8 w-full rounded-md" /></div>
+      <div className="flex flex-1 flex-col gap-0.5 px-3 pt-3 compact:px-2.75">
+        {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-9 w-full rounded-md desk:h-8 pointer-coarse:h-11" />)}
       </div>
       <div className="m-3 flex items-center gap-3 p-2.5 compact:mx-2.75 compact:mb-2.5 compact:justify-center compact:px-0 compact:py-1.5">
         <Skeleton className="size-8 rounded-full" />

@@ -52,4 +52,14 @@ describe('the rail\'s marker', () => {
     await act(async () => { for (const notify of observers) notify(); });
     expect(marker(c)).toBe('translateY(96px)');
   });
+
+  // An ordinary update could wait until a page's fade had ended, and the marker slid after it. No `act` here, so nothing
+  // but the callback itself can have drawn it.
+  it('is drawn in the observer\'s own callback, not in a later render', async () => {
+    let c!: HTMLElement;
+    await act(async () => { c = render(<Rail nav={nav as never} user={{ name: 'Maya Chen', role: 'Owner' }} />).container; });
+    at.top = 96;
+    for (const notify of observers) notify();
+    expect(marker(c)).toBe('translateY(96px)');
+  });
 });

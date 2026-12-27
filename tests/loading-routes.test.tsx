@@ -21,7 +21,7 @@ const ROUTES = { Home, Usage, Revenue, Customer, Now, Customers, Services, Keys,
 
 describe('a page headed by a sentence', () => {
   it('holds the sentence\'s block while it loads, under its name, so nothing moves when the page arrives', () => {
-    for (const [name, Loading] of Object.entries({ Home, Usage, Revenue, Customer, Now, Services })) {
+    for (const [name, Loading] of Object.entries({ Home, Usage, Revenue, Now, Services })) {
       render(<Loading />);
       const heading = screen.getByRole('heading', { level: 1 });
       expect(heading.textContent, name).toBe(`${name}: `);
@@ -43,6 +43,34 @@ describe('a page headed by a sentence', () => {
     render(<Customers />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Customers');
     expect(screen.getByRole('heading', { level: 1 }).querySelector('[data-title-pending]')).toBeNull();
+  });
+});
+
+describe('a record on its way', () => {
+  it('draws a bone where its name will stand and no word for it, the request and the customer alike', () => {
+    for (const [name, Loading] of Object.entries({ RequestDetail, Customer })) {
+      render(<Loading />);
+      const heading = screen.getByRole('heading', { level: 1 });
+      expect(heading.textContent, name).toBe('');
+      expect(heading.querySelectorAll('.bone'), name).toHaveLength(1);
+      cleanup();
+    }
+  });
+});
+
+describe('a page with a main action', () => {
+  it('holds the action\'s place in its head, out of reach and unnamed, and floats none over a phone\'s bar', () => {
+    for (const [name, Loading] of Object.entries({ Members, Tickets, Keys })) {
+      const { container } = render(<Loading />);
+      const place = container.querySelector('[data-head-tools] [data-primary-float]')!;
+      expect(place.querySelectorAll('.bone'), name).toHaveLength(1);
+      expect(place.textContent, name).toBe('');
+      // The mark `src/styles/base.css` reads to draw no floating copy on a phone.
+      expect(place.querySelector('[data-primary-slot][aria-hidden="true"][inert]'), name).not.toBeNull();
+      cleanup();
+    }
+    const { container } = render(<Customers />);
+    expect(container.querySelector('[data-primary-float]')).toBeNull();
   });
 });
 

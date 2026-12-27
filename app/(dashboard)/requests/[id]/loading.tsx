@@ -14,7 +14,7 @@ export default function RequestLoading() {
       description={<LinesPending h={24} hp={52} />}
       actions={
         <>
-          <Skeleton className="h-(--control-md) w-32 rounded-md" />
+          <Skeleton className="h-(--control-md) w-36 rounded-md" />
           <Skeleton className="size-(--control-md) rounded-md" />
         </>
       }

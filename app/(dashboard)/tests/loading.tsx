@@ -4,7 +4,7 @@ import { RecordsSkeleton } from '@/components/templates/records';
 
 /** Tests' first screen, not yet there: the tiles, then the table at the height its first page of rows has. The page's own fallback is the same. */
 export function TestsSkeleton() {
-  return <RecordsSkeleton tiles={3} h={914} hp={1364} />;
+  return <RecordsSkeleton tiles={3} h={918} hp={1476} />;
 }
 
 /** Tests on its way: the masthead by its name, then the first screen's parts. */

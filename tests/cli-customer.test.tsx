@@ -122,11 +122,12 @@ describe("one customer's page", () => {
 });
 
 describe("one customer's states", () => {
-  it('loading: the heading held under the feature\'s name, and the page announced as busy', () => {
+  it('loading: a bone in the heading, since the name is the record\'s, and the page announced as busy under the feature\'s name', () => {
     const doc = new DOMParser().parseFromString(renderToStaticMarkup(<Tooltip.Provider><CustomerLoading /></Tooltip.Provider>), 'text/html');
     expect(doc.querySelectorAll('h1')).toHaveLength(1);
-    expect(doc.querySelector('h1')!.textContent).toMatch(/^Customer/);
-    expect(doc.querySelector('[aria-busy="true"]')).toBeTruthy();
+    expect(doc.querySelector('h1')!.textContent).toBe('');
+    expect(doc.querySelector('h1 .bone')).toBeTruthy();
+    expect(doc.querySelector('[aria-busy="true"]')!.getAttribute('aria-label')).toBe('Loading customer');
   });
 
   it('partial: when the sampled log cannot be read, that part says so and the rest stands', async () => {

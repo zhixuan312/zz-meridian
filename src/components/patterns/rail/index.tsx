@@ -2,6 +2,7 @@
 
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { flushSync } from 'react-dom';
 import { useLeave, useRailAlerts } from '@/components/base/shell';
 import { useEffect, useId, useRef, useState, type ComponentProps } from 'react';
 import { Check, ChevronDown, ChevronsUpDown, LogOut, Settings } from 'lucide-react';
@@ -193,18 +194,20 @@ export function Rail({
   // makes it safe for the marker to arrive a frame late.
   // The link also moves without a navigation (the rail is resized, a font arrives late, a group above it changes
   // height), so the list is observed and the marker measured again whenever its size changes.
+  // What the observer measures is drawn at once (`flushSync`), so the marker moves with the change of place: an ordinary
+  // update could wait until the page's fade had ended, and the marker then slid only after it.
   useEffect(() => {
     const nav = list.current;
     if (!nav) return;
     const measure = () => {
       const el = nav.querySelector<HTMLElement>('[aria-current]');
-      setMarker((was) => {
+      flushSync(() => setMarker((was) => {
         // A sub page's list sits inside its group's list: beside it the guide carries the lit line, so the marker draws none.
         // Only lists inside this nav count, so a rail drawn inside a host's own list is not taken for a branch.
         const outer = el?.closest('ul')?.parentElement?.closest('ul');
         const now = el ? { y: el.offsetTop, h: el.offsetHeight, x: el.offsetLeft, w: el.offsetWidth, sub: !compact && !!outer && nav.contains(outer) } : null;
         return was?.y === now?.y && was?.h === now?.h && was?.x === now?.x && was?.w === now?.w && was?.sub === now?.sub ? was : now;
-      });
+      }));
     };
     const ro = new ResizeObserver(measure);
     ro.observe(nav);

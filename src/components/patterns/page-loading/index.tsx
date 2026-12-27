@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { PageFrame, Row, Stack, type LineRoom, type PageWidth } from '@/components/base/shell';
+import { LinesPending, PageFrame, Row, Stack, type LineRoom, type PageWidth } from '@/components/base/shell';
 import { cn } from '@/lib/cn';
 import { Card } from '@/components/ui/card/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,12 +16,15 @@ import { WhileOffline } from './while-offline';
  *
  * The rest of the masthead is held the same way, for a page that knows it: `kicker` is the page's own (it needs no
  * data), `description` is the room of the line under the name, which the frame draws only for a page headed by its name,
- * `meta` is the page's freshness and `actions` stands where the page's controls will, as wide as they are. A masthead
- * that keeps every one of them is as tall here as on the page, so the body starts where it will stay. `sentenceRoom` is
- * the room the page's sentence takes at each width, and `back` is a record's way back, which also has the frame draw the
- * line of the record's facts on a phone.
+ * `meta` is the page's freshness, `actions` stands where the page's controls will, and `primary` where its one main
+ * action will, each as wide as what it stands for. A masthead that keeps every one of them is as tall here as on the
+ * page, so the body starts where it will stay. `sentenceRoom` is the room the page's sentence takes at each width, and
+ * `back` is a record's way back, which also has the frame draw the line of the record's facts on a phone.
+ *
+ * A record headed by a sentence passes `sentence`, its room and `back`, and no `title`: a bone stands for the record's
+ * name, the one thing not known here, over the sentence's room.
  */
-export function LoadingPage({ name, title, sentence, sentenceRoom, back, width, kicker, description, meta, actions, children }: {
+export function LoadingPage({ name, title, sentence, sentenceRoom, back, width, kicker, description, meta, actions, primary, children }: {
   name: string;
   title?: string;
   sentence?: boolean;
@@ -38,6 +41,8 @@ export function LoadingPage({ name, title, sentence, sentenceRoom, back, width, 
   meta?: ReactNode;
   /** What stands where the page's actions will: the same width, so the masthead's last row wraps as the page's does. */
   actions?: ReactNode;
+  /** What stands where the page's one main action will, at its width: in the masthead beside the rail, and nothing over a phone's bar, where the action is not in the masthead. */
+  primary?: ReactNode;
   children: ReactNode;
 }) {
   // A page headed by a sentence gives the frame its name and no title, which is how the frame is asked for the placeholder.
@@ -49,9 +54,14 @@ export function LoadingPage({ name, title, sentence, sentenceRoom, back, width, 
       {...heading}
       sentenceRoom={sentenceRoom}
       back={back}
-      description={description ?? <Skeleton className="my-1.5 h-3 w-96 max-w-full" />}
+      description={description ?? (sentence && !title && sentenceRoom
+        // Under a finger the frame keeps 12 under a sentence, where a page's controls wrap, and none under a line of facts.
+        ? <LinesPending data-title-pending {...sentenceRoom} className="touch:mb-3" />
+        : <Skeleton className="my-1.5 h-3 w-96 max-w-full" />)}
       meta={meta}
       actions={actions}
+      // Marked as standing in a list's head, so the frame floats no copy of it over a phone's bar.
+      primary={primary ? <div aria-hidden inert data-primary-slot>{primary}</div> : undefined}
     >
       <Busy name={name}>{children}</Busy>
     </PageFrame>

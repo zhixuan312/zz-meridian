@@ -48,9 +48,13 @@ describe('a page on its way', () => {
     render(<LoadingPage name="customers" title="Customers"><p>The body</p></LoadingPage>);
     expect(screen.getByRole('heading', { level: 1 }).querySelector('[data-title-pending]')).toBeNull();
     cleanup();
-    // `sentence` with no title has no name to keep in the heading, so the frame is as a page with no title draws it.
-    render(<LoadingPage name="request" sentence><p>The body</p></LoadingPage>);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('');
+    // `sentence` with no title is a record headed by a sentence: a bone stands for its name, over the sentence's room.
+    const { container } = render(<LoadingPage name="customer" sentence sentenceRoom={{ h: 24, hp: 48 }} back={{ href: '/customers', label: 'Customers' }}><p>The body</p></LoadingPage>);
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading.textContent).toBe('');
+    expect(heading.querySelectorAll('.bone')).toHaveLength(1);
+    const pending = container.querySelector<HTMLElement>('[data-head-line] [data-title-pending]')!;
+    expect([pending.style.getPropertyValue('--h'), pending.style.getPropertyValue('--hp')]).toEqual(['24px', '48px']);
   });
 
   it('holds the masthead its page will have: the kicker, the freshness and where the actions stand, and no room for a line its two-row head does not draw', () => {

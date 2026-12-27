@@ -87,4 +87,12 @@ describe('the console rail, given who is signed in as a value', () => {
     expect(container.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
     expect(container.querySelectorAll('a').length).toBe(0);
   });
+
+  it('holds no more rows than the shortest rail of any workspace has, so none goes when the rail comes', () => {
+    const { container } = render(<RailPending />);
+    const rows = container.querySelectorAll('[class*="gap-0.5"] > .bone').length;
+    expect(rows).toBeGreaterThan(0);
+    // The side bar's own count: a page under another (`under`) stands in a branch, which may be closed.
+    for (const id of Object.keys(workspaces) as (keyof typeof workspaces)[]) expect(rows, id).toBeLessThanOrEqual(navOf(id).flatMap((g) => g.items).filter((i) => !('under' in i && i.under)).length);
+  });
 });
