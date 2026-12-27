@@ -120,13 +120,13 @@ export function ShellTools({ alerts = [], now, rail }: { alerts?: Alert[]; /** T
         'press hit relative grid place-items-center',
         rail
           ? 'size-8 shrink-0 rounded-md text-ink-3 hover:bg-fill-hover hover:text-ink aria-expanded:bg-fill-active aria-expanded:text-ink compact:w-full'
-          : 'size-9 rounded-full border border-line-strong bg-surface/60 text-ink-2 shadow-control backdrop-blur-md hover:text-ink data-[state=open]:text-ink',
+          : 'size-9 rounded-pill border border-line-strong bg-surface/60 text-ink-2 shadow-control backdrop-blur-md hover:text-ink data-[state=open]:text-ink',
       )}
     >
       <Bell className="size-4" strokeWidth={1.75} />
       {/* The bell's count is the one badge: white on the pigment with a ring of the ground's colour, and 99+ past 99
           (the family's rule 138). No alert unread draws no number. */}
-      {unread ? <span aria-hidden className={cn('t-num absolute grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-2xs leading-none font-semibold text-on-accent ring-2', rail ? '-top-0.5 -right-0.5 ring-frame compact:right-auto compact:left-1/2 compact:ml-0.5' : '-top-1 -right-1 ring-ground')}>{unread > 99 ? '99+' : unread}</span> : null}
+      {unread ? <span aria-hidden className={cn('t-num absolute grid h-4 min-w-4 place-items-center rounded-tag bg-accent px-1 text-2xs leading-none font-semibold text-on-accent ring-2', rail ? '-top-0.5 -right-0.5 ring-frame compact:right-auto compact:left-1/2 compact:ml-0.5' : '-top-1 -right-1 ring-ground')}>{unread > 99 ? '99+' : unread}</span> : null}
     </button>
   );
   const onOpen = (id: string) => { keep(new Set(read).add(id)); setOpen(false); };
@@ -136,7 +136,7 @@ export function ShellTools({ alerts = [], now, rail }: { alerts?: Alert[]; /** T
         <button
           type="button"
           onClick={openCommand}
-          className="press hit flex h-9 items-center gap-2.5 rounded-full border border-line-strong bg-surface/60 pr-1.5 pl-3 text-sm text-ink-3 shadow-control backdrop-blur-md transition-[color,background-color,border-color,transform] hover:border-line-control/40 hover:text-ink-2 phone:hidden @max-[40rem]:w-9 @max-[40rem]:justify-center @max-[40rem]:px-0"
+          className="press hit flex h-9 items-center gap-2.5 rounded-pill border border-line-strong bg-surface/60 pr-1.5 pl-3 text-sm text-ink-3 shadow-control backdrop-blur-md transition-[color,background-color,border-color,transform] hover:border-line-control/40 hover:text-ink-2 phone:hidden @max-[40rem]:w-9 @max-[40rem]:justify-center @max-[40rem]:px-0"
         >
           <Search className="size-4" strokeWidth={1.75} />
           {/* Below 40rem the word is only its own name: `sr-only`, never `hidden`, so the icon-only button is still announced (#83). */}
@@ -206,7 +206,7 @@ export function AlertsPanel({ alerts, now, read = new Set(), onOpen, onMarkAll, 
     <>
       {/* The head wraps: in a narrow card the count and "Mark all read" drop under the title instead of running past it. */}
       <div className={cn('flex flex-wrap items-center gap-3 border-b border-line px-4 py-3', bare && 'hidden')}>
-        <p className="text-sm font-semibold">Alerts</p>
+        <p className="text-sm font-card">Alerts</p>
         {unread ? <span className="t-caption">{unread} new</span> : null}
         {unread && onMarkAll ? (
           <button type="button" onClick={onMarkAll} className="hit ml-auto rounded-xs text-xs font-medium text-accent-ink hover:text-ink">

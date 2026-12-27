@@ -8,7 +8,7 @@ Status: beta
 
 1. **Row**: the label in a column on the left (`text-sm`, `ink-2`; the highlighted row `ink` at `weight-medium`), the plot on the right. The label column takes a third of the width and the plot two thirds, 16px apart.
 2. **Zero line**: one 1px line through every row at the middle of the plot, in `chart-axis`.
-3. **Bar**: a rise extends right of the zero line, a fall left, each its value's share of its half of the plot. 12px tall, its data end rounded 4px. The neutral population in `chart-neutral`; the one highlighted row in `accent`. A row with no data, or a value of zero, draws no bar.
+3. **Bar**: a rise extends right of the zero line, a fall left, each its value's share of its half of the plot. 12px tall, its data end rounded by `radius-mark`, 4px at most. The neutral population in `chart-neutral`; the one highlighted row in `accent`. A row with no data, or a value of zero, draws no bar.
 4. **Figure**: the value at `text-2xs` (12px), tabular, `ink-2` (the highlighted row's `ink`, medium), standing 4px beyond its bar's end, away from zero. No data reads `—` beside the zero line.
 5. **Gutter**: each end of the plot keeps room for the widest figure, its characters times 7.5px plus 4px, so the longest bar's figure stands inside the chart.
 6. **Axis**: the levels under the plot at `text-2xs` (12px) in `ink-3`, each in the chart's format, with a 1px gridline in `chart-grid` through the rows at each; zero's is the zero line. A level whose words would touch a neighbour's at the drawn width keeps its gridline and hides its words, the ends and zero last.

@@ -21,7 +21,7 @@ import type { ViewAs } from '@/components/patterns/rail';
 import { entryFor } from '@/components/patterns/rail/trail';
 import { barSlots, readLast, writeLast, type BarWorkspace } from './slots';
 
-const PLACE = 'glass-place flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full text-2xs font-medium [&_svg]:size-5.5 [-webkit-tap-highlight-color:transparent]';
+const PLACE = 'glass-place flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-pill text-2xs font-medium [&_svg]:size-5.5 [-webkit-tap-highlight-color:transparent]';
 
 /** The capsule's dock: 16px from either side and the bottom, lifting with the home indicator when there is one. */
 const DOCK = 'relative mx-auto flex max-w-120 items-center gap-2 px-[max(16px,var(--safe-left,0px))] pr-[max(16px,var(--safe-right,0px))] pb-[max(16px,calc(var(--safe-bottom,0px)-8px))]';
@@ -277,7 +277,7 @@ export function MorePanel({
               scroll={false}
               aria-current={w.active ? 'true' : undefined}
               onClick={(e) => { if (w.active) e.preventDefault(); onClose?.(); }}
-              className={cn('flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-medium text-ink-2', w.active && 'bg-fill-hover text-ink')}
+              className={cn('flex h-11 shrink-0 items-center gap-1.5 rounded-pill px-4 text-sm font-medium text-ink-2', w.active && 'bg-fill-hover text-ink')}
             >
               {w.label}
               {w.active ? <Check className="size-4 text-accent" strokeWidth={2.25} /> : <ChevronRight className="size-4 text-ink-3" strokeWidth={1.75} />}

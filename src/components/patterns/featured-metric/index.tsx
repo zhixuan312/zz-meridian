@@ -113,7 +113,7 @@ function Figure({
   // crash the figure — and the symbol may be any currency's, not a list of three.
   const parts = shown === null ? null : splitFigure(fitFigure(format(shown), shown));
   // The words after the change are the caller's and a point's name may be long: a pill grows a line rather than cutting one.
-  const pill = 'inline-flex min-h-7 max-w-full items-center rounded-full px-3 py-1 text-xs';
+  const pill = 'inline-flex min-h-7 max-w-full items-center rounded-tag px-3 py-1 text-xs';
   return (
     <div data-figure className={cn('flex min-w-0 flex-col px-(--card-pad)', half ? HALF : 'min-h-0 flex-1')}>
       <div className={cn('flex items-start gap-4', tight ? 'pt-3' : 'pt-(--card-pad)', half && '@2xl:row-start-1')}>
@@ -132,7 +132,7 @@ function Figure({
               {parts.unit ? <span className="unit">{parts.unit}</span> : null}
             </>
           ) : (
-            <span data-missing className="text-2xl font-semibold tracking-[-0.02em] text-ink-2">{missing}</span>
+            <span data-missing className="text-2xl font-figure tracking-[calc(-0.02em+var(--track-figure))] text-ink-2">{missing}</span>
           )}
         </p>
         {/* A figure that can read a point keeps the pill's row whether or not one is pointed at, so pointing changes what

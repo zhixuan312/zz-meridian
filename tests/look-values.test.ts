@@ -59,7 +59,8 @@ describe('the look is in the token files', () => {
       const fill = norm(scope.get('accent-fill'));
       expect(fill.split('var(--pigment)').length - 1, 'accent-fill stops').toBe(2);
       expect(fill).not.toContain('oklch(');
-      expect(norm(scope.get('shadow-tile'))).toContain('var(--pigment)');
+      expect(norm(scope.get('tile'))).toBe('var(--pigment)');
+      expect(norm(scope.get('shadow-tile'))).toContain('var(--tile)');
     }
   });
 
@@ -84,8 +85,8 @@ describe('the look is in the token files', () => {
     expect(['var(--font-sans)', norm(root.get('font-sans'))]).toContain(norm(root.get('font-mono')));
   });
 
-  it('the eight names live in look.tokens.json, which the resolver lists, and not in core', () => {
-    expect(names('look.tokens.json').sort()).toEqual([...LOOK].sort());
+  it('the face, the tempo and the curves live in look.tokens.json, which the resolver lists, and not in core', () => {
+    expect(names('look.tokens.json')).toEqual(expect.arrayContaining(LOOK));
     const core = new Set(names('core.tokens.json'));
     expect(LOOK.filter((n) => core.has(n))).toEqual([]);
     expect(JSON.stringify(json('zz-meridian.resolver.json').sets)).toContain('look.tokens.json');
@@ -98,6 +99,13 @@ describe('the look is in the token files', () => {
   it('theme.css still exposes the faces and the three curves to Tailwind', () => {
     const theme = fs.readFileSync(path.join(ROOT, 'src/styles/theme.css'), 'utf8');
     for (const n of ['font-sans', 'font-mono', 'ease-out', 'ease-in-out', 'ease-spring']) expect(theme, n).toContain(`--${n}: var(--${n});`);
+  });
+
+  it('the weights and the letter spacing are the family\'s: names and figures 600, labels, buttons and column heads 500', () => {
+    for (const k of ['weight-title', 'weight-card', 'weight-figure']) expect(root.get(k), k).toBe('600');
+    for (const k of ['weight-label', 'weight-action', 'weight-head']) expect(root.get(k), k).toBe('500');
+    // With their unit: a bare 0 in the sum of a role's own spacing is no length, and the whole sum would be dropped.
+    for (const k of ['track-title', 'track-figure']) expect(root.get(k), k).toBe('0em');
   });
 
   it('a solid accent-fill override comes out as a gradient the button can draw', () => {

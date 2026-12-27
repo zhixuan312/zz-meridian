@@ -9,7 +9,7 @@ export type BannerTone = 'neutral' | 'accent' | 'positive' | 'warning' | 'critic
 
 const TONE: Record<BannerTone, { box: string; icon: string; title: string; Icon: LucideIcon }> = {
   neutral: { box: 'bg-surface-sunk border-line', icon: 'text-ink-3', title: 'text-ink', Icon: Info },
-  accent: { box: 'bg-accent-tint border-accent-line', icon: 'text-accent-ink', title: 'text-accent-ink', Icon: Sparkles },
+  accent: { box: 'bg-info-tint border-info-line', icon: 'text-info-ink', title: 'text-info-ink', Icon: Sparkles },
   positive: { box: 'bg-positive-tint border-positive/25', icon: 'text-positive-ink', title: 'text-positive-ink', Icon: CheckCircle2 },
   warning: { box: 'bg-warning-tint border-warning/30', icon: 'text-warning-ink', title: 'text-warning-ink', Icon: AlertTriangle },
   critical: { box: 'bg-critical-tint border-critical/25', icon: 'text-critical-ink', title: 'text-critical-ink', Icon: XCircle },

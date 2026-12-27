@@ -10,6 +10,7 @@ import { useSize } from '@/components/charts/use-size';
 import { columnFold } from '@/logic/derivations';
 import { FORMATTERS } from '@/lib/format';
 import { CH, gapOf, Labels, opens, placed, REST, scaleOf, Swatch, Ticks, useCursor, type Column, type ColumnPart, type GroupedPart, type Shared, type StackedColumn } from './shared';
+import { FACE_WIDTH, RADIUS_MARK } from '@/styles/look';
 
 export type { Column, ColumnPart, GroupedPart, StackedColumn };
 
@@ -139,7 +140,7 @@ function Columns({
   // Each column's figure, formatted when the bars or the format change: the cursor's re-renders only read them.
   const totals = useMemo(() => bars.map((b, i) => value(b.none ? null : b.total, i === soFar)), [bars, value, soFar]);
   // A value at rest is shown only where every one of them fits its column whole; a figure is never cut to "$1.5…".
-  const rest = column >= Math.max(REST, ...totals.filter((_, i) => !bars[i].none).map((t) => t.length * 8.6 + 4));
+  const rest = column >= Math.max(REST, ...totals.filter((_, i) => !bars[i].none).map((t) => t.length * 8.6 * FACE_WIDTH + 4));
   const dense = n > DENSE && !signed;
   // Past 30 columns a plain chart draws its bars as one path per fill inside an inline SVG, not a div a column: a chart
   // of fifty columns committed about three hundred layout objects in the frame a period switch lands in, and the browser
@@ -153,7 +154,7 @@ function Columns({
     const W = Math.max(1, width - left);
     const slot = Math.max(0, (W - gap * (n - 1)) / n);
     const zero = H * (1 - at100(0) / 100);
-    const RADIUS = 4, FLOOR = 2;
+    const RADIUS = Math.min(4, RADIUS_MARK), FLOOR = 2;
     const f = (v: number) => Math.round(v * 100) / 100;
     const bar = (i: number, share: number) => {
       const x = i * (slot + gap);
@@ -212,7 +213,7 @@ function Columns({
           reader can see, rather than a title only a pointer finds and a caption only a screen reader hears. */}
       {highlight && highlightLabel ? (
         <p data-key className="mb-2 flex items-center gap-1.5 text-xs text-ink-2">
-          <span className={cn('size-2.5 shrink-0 rounded-[3px]', drawn ? 'ring-2 ring-ink' : 'bg-accent')} />
+          <span className={cn('size-2.5 shrink-0 rounded-[min(3px,var(--radius-mark))]', drawn ? 'ring-2 ring-ink' : 'bg-accent')} />
           {drawn ? 'Ringed: ' : null}{highlightLabel}
         </p>
       ) : null}
@@ -306,10 +307,10 @@ function Columns({
                     key={b.key}
                     data-column={b.key}
                     data-active={pointed ? '' : undefined}
-                    title={[rest && text.length * 7 > column ? text : null, b.key === highlight ? highlightLabel : null].filter(Boolean).join(' · ') || undefined}
+                    title={[rest && text.length * 7 * FACE_WIDTH > column ? text : null, b.key === highlight ? highlightLabel : null].filter(Boolean).join(' · ') || undefined}
                     className={cn(
                       // A column is a pen stroke: never wider than 16, round at its end, centred in its slot (the family's rule 38).
-                      'group/col relative h-full min-w-0 flex-1 before:absolute before:inset-x-[max(0px,calc(50%-8px))] before:bottom-(--bar-at) before:h-(--bar-h) before:rounded-t-full before:transition-colors before:duration-(--dur-hover)',
+                      'group/col relative h-full min-w-0 flex-1 before:absolute before:inset-x-[max(0px,calc(50%-8px))] before:bottom-(--bar-at) before:h-(--bar-h) before:rounded-t-mark before:transition-colors before:duration-(--dur-hover)',
                       b.total !== 0 && 'before:min-h-[2px]',
                       hot ? 'before:bg-accent' : 'before:bg-chart-neutral hover:before:bg-chart-neutral-strong',
                     )}
@@ -331,7 +332,7 @@ function Columns({
                   style={denseSVG ? { position: 'absolute', top: 0, bottom: 0, left: i * (denseSVG.slot + gap), width: denseSVG.slot } : undefined}
                   // A figure wider than its column is cut at rest, and keeps the whole of itself where the pointer finds it.
                   // The accented column says what makes it the one the card is about, beside its figure.
-                  title={[rest && text.length * 7 > column ? text : null, b.key === highlight ? highlightLabel : null].filter(Boolean).join(' · ') || undefined}
+                  title={[rest && text.length * 7 * FACE_WIDTH > column ? text : null, b.key === highlight ? highlightLabel : null].filter(Boolean).join(' · ') || undefined}
                   className={denseSVG ? 'group/col' : 'group/col relative h-full min-w-0 flex-1'}
                   onPointerEnter={() => set(i)}
                   onPointerDown={() => set(i)}
@@ -361,7 +362,7 @@ function Columns({
                         // A column is a pen stroke: never wider than 16, round at its end, centred in its slot. A wide slot
                         // (twelve months across a page) keeps its room for the figure over the stroke, not for a block.
                         'mx-auto w-full max-w-4',
-                        fall ? 'rounded-b-full' : 'rounded-t-full',
+                        fall ? 'rounded-b-mark' : 'rounded-t-mark',
                         // A finished plain column is its own fill: one element fewer a column, in a chart of 52 of them.
                         plainFill && cn('w-full transition-colors duration-(--dur-hover)', hot ? 'bg-accent' : 'bg-chart-neutral group-hover/col:bg-chart-neutral-strong'),
                         drawn && 'transition-[box-shadow] duration-(--dur-hover)',
@@ -386,14 +387,14 @@ function Columns({
                               data-tone={p.tone}
                               data-top={k === shown.length - 1 ? '' : undefined}
                               data-estimate={b.est ? '' : undefined}
-                              className={cn('w-full basis-0', k === shown.length - 1 && 'rounded-t-full')}
+                              className={cn('w-full basis-0', k === shown.length - 1 && 'rounded-t-mark')}
                               // Shares of the column, so a column of fractions fills its box as a column of millions does.
                               style={{ flexGrow: (v / b.total) * 100, minHeight: 3, backgroundColor: p.color }}
                             />
                           ))}
                         </div>
                       ) : plainFill ? null : (
-                        <div data-estimate={b.est ? '' : undefined} className={cn('h-full w-full transition-colors duration-(--dur-hover)', fall ? 'rounded-b-full' : 'rounded-t-full', hot ? 'bg-accent' : 'bg-chart-neutral group-hover/col:bg-chart-neutral-strong', 'opacity-50')} />
+                        <div data-estimate={b.est ? '' : undefined} className={cn('h-full w-full transition-colors duration-(--dur-hover)', fall ? 'rounded-b-mark' : 'rounded-t-mark', hot ? 'bg-accent' : 'bg-chart-neutral group-hover/col:bg-chart-neutral-strong', 'opacity-50')} />
                       )}
                     </div>
                     {valueLabel}
@@ -416,7 +417,7 @@ function Columns({
             ))}
             <p className="mt-1 flex items-center gap-2 border-t border-line pt-1 text-xs leading-6">
               <span className="text-ink-2">Total</span>
-              <span className="t-num ml-auto pl-4 font-semibold text-ink">{totals[at]}</span>
+              <span className="t-num ml-auto pl-4 font-figure text-ink">{totals[at]}</span>
             </p>
           </Readout>
         ) : null}

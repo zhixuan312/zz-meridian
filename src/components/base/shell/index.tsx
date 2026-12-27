@@ -490,7 +490,7 @@ export function PageFrame({
           with no such list keeps it afloat over the bar's end. Beside the rail it stands here, an ordinary button. */}
       {primary ? (
         <div data-primary-float className="phone:pointer-events-none phone:fixed phone:inset-x-0 phone:bottom-[calc(5.75rem+max(0px,var(--safe-bottom,0px)-24px))] phone:z-(--layer-sticky) phone:flex phone:justify-end phone:px-(--gutter)">
-          <div className="pointer-events-auto phone:rounded-full phone:shadow-overlay phone:[&_button]:h-13 phone:[&_button]:rounded-full phone:[&_button]:px-5">{primary}</div>
+          <div className="pointer-events-auto phone:rounded-pill phone:shadow-overlay phone:[&_button]:h-13 phone:[&_button]:rounded-pill phone:[&_button]:px-5">{primary}</div>
         </div>
       ) : null}
     </div>
@@ -520,10 +520,10 @@ export function PageFrame({
             </Link>
           ) : null}
           <div className="min-w-0 flex-1 lg:hidden">
-            <p aria-hidden className="truncate text-md leading-tight font-semibold tracking-[-0.01em]">{short ?? name ?? title}</p>
+            <p aria-hidden className="truncate text-md leading-tight font-title tracking-[calc(-0.01em+var(--track-title))]">{short ?? name ?? title}</p>
             <div className="mt-0.5 flex h-4 items-center text-xs text-ink-3"><StatusLine meta={meta} status={status} where={named} /></div>
           </div>
-          <p aria-hidden className={cn('min-w-0 truncate text-sm font-semibold transition-[opacity,transform] duration-(--dur-enter) ease-out max-lg:hidden', passed ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0')}>
+          <p aria-hidden className={cn('min-w-0 truncate text-sm font-title transition-[opacity,transform] duration-(--dur-enter) ease-out max-lg:hidden', passed ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0')}>
             {name ?? title}
           </p>
           {/* A phone's bar holds two controls and no more: Ask and the bell. Every place Search lists is in More. A wide

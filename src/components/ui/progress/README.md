@@ -8,11 +8,11 @@ Status: beta
 
 Progress:
 1. **Label row** (optional): what is measured on the left (`text-sm`, `ink-2`), the figure on the right (`weight-medium`, tabular).
-2. **Track**: `fill-track`, `radius-full`.
-3. **Fill**: the tone's fill colour, `radius-full`, its width the share.
+2. **Track**: `fill-track`, `radius-mark`.
+3. **Fill**: the tone's fill colour, `radius-mark`, its width the share.
 
 Meter:
-1. **Segments**: equal segments (10 by default) 2px apart, `radius-xs`-like 2px corners, 8px tall.
+1. **Segments**: equal segments (10 by default) 2px apart, 8px tall; the corner is `radius-mark`, 2px at most.
 2. **Lit segments**: the share of segments rounded to the nearest, in the band's tone.
 
 ## Variants

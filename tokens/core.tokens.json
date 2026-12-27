@@ -129,12 +129,22 @@
     "weight-medium": {
       "$type": "fontWeight",
       "$value": 500,
-      "$description": "Labels, controls, navigation and emphasis inside a sentence."
+      "$description": "The weight one step over the running text: a label, a name in a row, emphasis inside a sentence. The look's label weight.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--weight-label)"
+        }
+      }
     },
     "weight-semibold": {
       "$type": "fontWeight",
       "$value": 600,
-      "$description": "Titles and figures. The heaviest weight in the system."
+      "$description": "The strongest emphasis inside running text and small counts: the look's title weight, and never lighter than a label.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "max(var(--weight-title), var(--weight-label))"
+        }
+      }
     },
     "leading-tight": {
       "$type": "number",
@@ -286,54 +296,14 @@
     }
   },
   "radius": {
-    "$description": "Radius: five steps and the pill. Nested corners step down one so the inner edge stays concentric.",
-    "radius-xs": {
-      "$type": "dimension",
-      "$value": {
-        "value": 5,
-        "unit": "px"
-      },
-      "$description": "Marks inside a control: a checkbox, a bar end, a kbd."
-    },
-    "radius-sm": {
-      "$type": "dimension",
-      "$value": {
-        "value": 8,
-        "unit": "px"
-      },
-      "$description": "Badges, menu items, small controls."
-    },
-    "radius-md": {
-      "$type": "dimension",
-      "$value": {
-        "value": 10,
-        "unit": "px"
-      },
-      "$description": "Buttons, inputs, selects, segmented tracks."
-    },
-    "radius-lg": {
-      "$type": "dimension",
-      "$value": {
-        "value": 16,
-        "unit": "px"
-      },
-      "$description": "Cards, popovers, menus."
-    },
-    "radius-xl": {
-      "$type": "dimension",
-      "$value": {
-        "value": 24,
-        "unit": "px"
-      },
-      "$description": "Dialogs, sheets, the featured card and the sign-in panel."
-    },
+    "$description": "Radius: what is round for its meaning. The corners are the look's (tokens/look.tokens.json).",
     "radius-full": {
       "$type": "dimension",
       "$value": {
         "value": 9999,
         "unit": "px"
       },
-      "$description": "Pills, avatars, switches, status dots: roundness that means something."
+      "$description": "A radio, a switch, a status dot, an avatar, a spinner: roundness that means something, in every look."
     }
   },
   "blur": {
@@ -353,6 +323,14 @@
         "unit": "px"
       },
       "$description": "Large glass: the rail and the stuck top bar, where whole cards pass beneath."
+    }
+  },
+  "input": {
+    "$description": "Input: how the reader points.",
+    "pointer": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "1 where a mouse or trackpad points at a console-wide window (src/styles/base.css sets it), 0 under a finger. A value that differs between the two is written with it."
     }
   },
   "control": {
@@ -387,7 +365,12 @@
         "value": 52,
         "unit": "px"
       },
-      "$description": "A table row."
+      "$description": "A table row, with the room the look's density adds.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "calc(52px + var(--row-room))"
+        }
+      }
     },
     "card-pad": {
       "$type": "dimension",

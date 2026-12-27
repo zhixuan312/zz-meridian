@@ -43,17 +43,17 @@ export type ViewAs = {
  */
 const LINKS = [
   '[&_a]:relative [&_a]:flex [&_a]:h-9 desk:[&_a]:h-8 pointer-coarse:[&_a]:h-11 [&_a]:items-center [&_a]:gap-3 desk:[&_a]:gap-2.5 [&_a]:rounded-md [&_a]:px-3 desk:[&_a]:px-2.5 [&_a]:text-sm [&_a]:text-ink-2 [&_a]:transition-colors [&_a]:duration-(--dur-hover)',
-  '[&_a:not([aria-current]):hover]:bg-fill-hover [&_a:not([aria-current]):hover]:text-ink [&_a[aria-current]]:font-medium [&_a[aria-current]]:text-ink [&_a[data-holds]]:text-ink',
-  '[&_a_svg]:size-4 [&_a_svg]:shrink-0 [&_a_svg]:text-ink-3 [&_a_svg]:transition-colors [&_a:not([aria-current]):not([data-holds]):hover_svg]:text-ink-2 [&_a[aria-current]_svg]:text-accent-ink desk:[&_a[aria-current]_svg]:text-ink [&_a[data-holds]_svg]:text-accent-ink desk:[&_a[data-holds]_svg]:text-ink',
+  '[&_a:not([aria-current]):hover]:bg-fill-hover [&_a:not([aria-current]):hover]:text-ink [&_a[aria-current]]:font-medium [&_a[aria-current]]:text-on-place [&_a[data-holds]]:text-ink',
+  '[&_a_svg]:size-4 [&_a_svg]:shrink-0 [&_a_svg]:text-ink-3 [&_a_svg]:transition-colors [&_a:not([aria-current]):not([data-holds]):hover_svg]:text-ink-2 [&_a[aria-current]_svg]:text-accent-ink desk:[&_a[aria-current]_svg]:text-on-place [&_a[data-holds]_svg]:text-accent-ink desk:[&_a[data-holds]_svg]:text-ink',
   'compact:[&_a]:justify-center compact:[&_a]:gap-0 compact:[&_a]:px-0',
 ].join(' ');
 
 /** The current link's own pill, drawn until the marker has measured where it goes; the marker brings the lit edge a frame later. */
-const UNMEASURED = '[&_a[aria-current]]:bg-accent-tint desk:[&_a[aria-current]]:bg-surface [&_a[aria-current]]:ring-1 [&_a[aria-current]]:ring-accent-line desk:[&_a[aria-current]]:ring-line [&_a[aria-current]]:ring-inset';
+const UNMEASURED = '[&_a[aria-current]]:bg-place [&_a[aria-current]]:ring-1 [&_a[aria-current]]:ring-place-line [&_a[aria-current]]:ring-inset';
 
 /**
  * The navigation rail, on the page's own flat ground. The current page is marked by one pill that slides to the item you
- * choose: the card's paper under a pointer, accent-tinted with an accent edge under a finger. A group's name is written as
+ * choose, in the look's `place`: the card's paper under a pointer, accent-tinted with an accent edge under a finger. A group's name is written as
  * it is given; a count is a quiet badge.
  *
  * It has two forms, and the window's width chooses (`compact`, src/styles/base.css): the side bar, and from 744 to 1123
@@ -165,7 +165,7 @@ export function Rail({
             role="img"
             aria-label={nameOf(it)}
             title={nameOf(it)}
-            className="t-num grid h-5 min-w-5 place-items-center rounded-full bg-warning-tint px-1.5 text-2xs font-semibold text-warning-ink compact:hidden"
+            className="t-num grid h-5 min-w-5 place-items-center rounded-tag bg-warning-tint px-1.5 text-2xs font-semibold text-warning-ink compact:hidden"
           >{it.badge}</span>
         ) : null}
         {/* The compact rail's count is a dot on the mark's top right corner, the dot More carries in the phone's bar. */}
@@ -282,10 +282,10 @@ export function Rail({
         {marker ? (
           <span
             aria-hidden
-            className="absolute overflow-hidden rounded-md bg-accent-tint ring-1 ring-accent-line ring-inset transition-[transform,height,left,width] duration-(--dur-enter) ease-spring desk:bg-surface desk:ring-line"
+            className="absolute overflow-hidden rounded-md bg-place ring-1 ring-place-line ring-inset transition-[transform,height,left,width] duration-(--dur-enter) ease-spring"
             style={{ transform: `translateY(${marker.y}px)`, height: marker.h, top: 0, left: marker.x, width: marker.w }}
           >
-            {marker.sub ? null : <span className="absolute top-2 bottom-2 left-0 w-0.5 rounded-r-full bg-accent shadow-[0_0_12px_var(--accent)] desk:hidden" />}
+            {marker.sub ? null : <span className="absolute top-2 bottom-2 left-0 w-0.5 rounded-r-mark bg-accent shadow-marker desk:hidden" />}
           </span>
         ) : null}
         <div ref={content}>

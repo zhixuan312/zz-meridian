@@ -14,7 +14,7 @@ Status: beta
 | Tone | Colour | Use |
 |---|---|---|
 | Neutral | `ink-3` | Paused, unknown, never run |
-| Accent | `accent` | Syncing, in progress |
+| Accent | `info` | Syncing, in progress |
 | Positive | `positive`, the grey of `ink-3` | Operational, fresh: what is normal draws no colour |
 | Warning | `warning` | Degraded, stale |
 | Critical | `critical` | Outage, failing |

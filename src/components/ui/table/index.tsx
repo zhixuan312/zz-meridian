@@ -72,8 +72,8 @@ export function Table({ className, caption, children, style, ...rest }: HTMLAttr
           'grid w-full justify-between text-sm',
           'grid-cols-(--cols) @max-[1152px]:grid-cols-(--cols-xl) @max-[896px]:grid-cols-(--cols-lg) @max-[672px]:grid-cols-(--cols-md) @max-[512px]:grid-cols-(--cols-sm)',
           '[&>thead]:contents [&>tbody]:contents [&_tr]:col-span-full [&_tr]:grid [&_tr]:grid-cols-subgrid [&_tr]:items-center',
-          '[&_thead_tr]:min-h-9 [&_thead_tr]:border-y [&_thead_tr]:border-line [&_thead_tr]:bg-surface-sunk',
-          '[&_tbody_tr]:min-h-(--row-height) [&_tbody_tr]:border-b [&_tbody_tr]:border-line [&_tbody_tr:last-child]:border-b-0',
+          '[&_thead_tr]:min-h-9 [&_thead_tr]:border-y [&_thead_tr]:border-line [&_thead_tr]:bg-head',
+          '[&_tbody_tr]:min-h-(--row-height) [&_tbody_tr]:border-b-(length:--row-line) [&_tbody_tr]:border-line [&_tbody_tr:last-child]:border-b-0',
           '[&_tr>*:first-child]:pl-(--card-pad) [&_tr>*:last-child]:pr-(--card-pad)',
           /* The column drawn last takes the card's padding, whichever columns the table's width hides after it (#70). */
           '@max-[1152px]:[&_tr>:nth-last-child(1_of_:not([data-hide-below=xl]))]:pr-(--card-pad)',
@@ -150,7 +150,7 @@ export function TableHeader({
       data-hide-below={hideBelow}
       aria-sort={sortable ? (sort === 'asc' ? 'ascending' : sort === 'desc' ? 'descending' : 'none') : undefined}
       className={cn(
-        'px-4 text-xs font-medium whitespace-nowrap text-ink-3',
+        'px-4 text-xs font-head whitespace-nowrap text-on-head',
         ALIGN[align],
         hideBelow && HIDE[hideBelow],
         /* No head claims the spare: every column is as wide as its content, a cut column's asked for through its cells

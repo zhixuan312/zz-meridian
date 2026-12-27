@@ -25,9 +25,9 @@ export function StatusBadge({ status }: { status: number }) {
   );
 }
 
-/** An HTTP method as a quiet chip of fixed width, so the routes beside it line up in one column. */
+/** An HTTP method as a quiet chip of fixed width (`.tag-code`), so the routes beside it line up in one column. */
 export function MethodChip({ method }: { method: string }) {
-  return <span className="inline-flex h-5 w-13 shrink-0 items-center justify-center rounded-xs bg-fill-track font-mono text-2xs tracking-[0.04em] text-ink-2">{method}</span>;
+  return <span className="inline-flex h-5 w-13 shrink-0 items-center justify-center tag-code font-mono text-2xs tracking-[0.04em] text-ink-2">{method}</span>;
 }
 
 /**

@@ -22,7 +22,7 @@ Status: beta
 
 ## Sizes
 
-Tab height 40px, padding 10px, gap 4px; the first tab's text aligns with the content edge (its padding hangs outside). Count: `text-2xs` semibold, 6px padding, full radius.
+Tab height 40px, padding 10px, gap 4px; the first tab's text aligns with the content edge (its padding hangs outside). Count: `text-2xs` semibold, 6px padding, `radius-tag`.
 
 ## States
 

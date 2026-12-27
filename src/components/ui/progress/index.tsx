@@ -52,9 +52,9 @@ export function Progress({
         aria-valuenow={now}
         aria-label={typeof label === 'string' ? label : ariaLabel}
         aria-labelledby={typeof label === 'string' || label === undefined ? undefined : name}
-        className={cn('overflow-hidden rounded-full bg-fill-track', size === 'sm' ? 'h-1' : 'h-1.5')}
+        className={cn('overflow-hidden rounded-mark bg-fill-track', size === 'sm' ? 'h-1' : 'h-1.5')}
       >
-        <div className={cn('grow-x h-full rounded-full transition-[width] duration-(--dur-enter) ease-(--ease-out)', TONE_FILL[tone])} style={{ width: `${pct}%` }} />
+        <div className={cn('grow-x h-full rounded-mark transition-[width] duration-(--dur-enter) ease-(--ease-out)', tone === 'accent' ? 'bg-accent' : TONE_FILL[tone])} style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
@@ -86,7 +86,7 @@ export function Meter({
   return (
     <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={1} aria-valuenow={Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : undefined} className={cn('flex gap-0.5', className)}>
       {Array.from({ length: segments }, (_, i) => (
-        <span key={i} className={cn('h-2 min-w-1 flex-1 rounded-[2px]', i < lit ? tone : 'bg-fill-track')} />
+        <span key={i} className={cn('h-2 min-w-1 flex-1 rounded-[min(2px,var(--radius-mark))]', i < lit ? tone : 'bg-fill-track')} />
       ))}
     </div>
   );

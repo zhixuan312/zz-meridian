@@ -17,8 +17,8 @@ function AvatarImage({ src, fallback }: { src: string; fallback: string }) {
 }
 
 /**
- * A person or an organisation: their picture, or their initials on a soft tint of one chart hue derived from the
- * name, so the same person always gets the same colour. Soft ground, strong glyph: the initials are the hue mixed
+ * A person or an organisation: their picture, or their initials on a soft tint of one of the look's six, chosen by the
+ * name, so the same person always gets the same colour. Soft ground, strong glyph: the initials are the tint mixed
  * toward ink, so they hold contrast in both themes.
  */
 export function Avatar({ name, src, size = 'md', className }: { name: string; src?: string; size?: keyof typeof SIZE; className?: string }) {
@@ -29,7 +29,7 @@ export function Avatar({ name, src, size = 'md', className }: { name: string; sr
     <span
       aria-hidden
       className={cn('relative inline-grid shrink-0 place-items-center overflow-hidden rounded-full font-semibold ring-2 ring-surface', SIZE[size], className)}
-      style={{ background: `color-mix(in oklab, var(--series-${slot}) 22%, var(--surface))`, color: `color-mix(in oklab, var(--series-${slot}) 52%, var(--ink))` }}
+      style={{ background: `color-mix(in oklab, var(--avatar-${slot}) 22%, var(--surface))`, color: `color-mix(in oklab, var(--avatar-${slot}) 52%, var(--ink))` }}
     >
       {src ? <AvatarImage key={src} src={src} fallback={initials} /> : initials}
     </span>

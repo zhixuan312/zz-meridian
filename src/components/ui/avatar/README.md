@@ -1,6 +1,6 @@
 # Avatar
 
-An avatar stands for a person or an organisation: their picture, or their initials on a soft tint of a chart hue derived from the name, so the same person always has the same colour. Avatar group shows several at a glance.
+An avatar stands for a person or an organisation: their picture, or their initials on one of the look's six soft tints, derived from the name, so the same person always has the same colour. Avatar group shows several at a glance.
 
 Status: beta
 
@@ -8,7 +8,7 @@ Status: beta
 
 1. **Disc**: a circle (`radius-full`) with a 2px `surface` ring, so overlapping discs stay separate.
 2. **Picture** (optional): the person's image, cropped to cover.
-3. **Initials**: the first character of the first two words, `weight-semibold`, when there is no picture or the picture does not load.
+3. **Initials**: the first character of the first two words, semibold, when there is no picture or the picture does not load.
 4. **Overflow chip** (group only): "+N" on `fill-active`, `ink-2`.
 
 ## Variants
@@ -18,7 +18,7 @@ Status: beta
 | Avatar | One person beside their name, in a list, in the rail's account row |
 | Avatar group | Who is involved: reviewers, members of a team. Up to `max` (4) discs tucked under each other by 2, 4 or 6px (sm, md, lg), so the ring draws the seam and never cuts an initial, then "+N" |
 
-The tint is derived, never chosen: the name's character codes pick one of the six chart slots. Ground: the slot at 22% over `surface`; initials: the slot at 52% toward `ink`. Soft ground, strong glyph, so it reads in both themes without a contrast exception.
+The tint is derived, never chosen: the name's character codes pick one of the six, `avatar-1` to `avatar-6`, which are the chart's six series colours in this look. Ground: the tint at 22% over `surface`; initials: the tint at 52% toward `ink`. Soft ground, strong glyph, so it reads in both themes without a contrast exception.
 
 ## Sizes
 

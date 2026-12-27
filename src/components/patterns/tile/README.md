@@ -1,12 +1,12 @@
 # Tile
 
-The Tile is what the product's overview opens on: one conclusion in the product's largest size, on the brand's pigment, with the scale it comes from. A product has one; every other page leads with a card on paper.
+The Tile is what the product's overview opens on: one conclusion in the product's largest size, on the look's `tile`, the brand's pigment here, with the scale it comes from. A product has one; every other page leads with a card on paper.
 
 Status: beta
 
 ## Anatomy
 
-1. **Ground**: the `pigment` colour, `radius-xl` 24px (16px under a pointer), with the shade `shadow-tile`; all words on it are `on-pigment`.
+1. **Ground**: `tile`, `radius-xl` 24px (16px under a pointer), with the edge `tile-line` (none in this look) and the shade `shadow-tile`; all words on it are `on-tile`. In this look `tile` is `pigment` and `on-tile` is `on-pigment`.
 2. **Kicker**: what is stated and over what time, `text-xs`.
 3. **Conclusion**: one figure or short phrase in the hero role (`text-hero`), one line high.
 4. **Sentence** (optional): one sentence, `text-base`.
@@ -17,7 +17,7 @@ Status: beta
 
 ## Composition
 
-The Tile is one component of its own and composes no card. The light is drawn in four layers from `src/components/patterns/tile/light.json`, 48px across. It is the default brand's one gold, keeps its own colours in every theme and accent, and marks the current value of a scale and nothing else.
+The Tile is one component of its own and composes no card. The light is drawn in four layers from `src/components/patterns/tile/light.json`, 48px across. It is the look's `spark`, one gold here, lit toward white at its heart, the same in every theme and accent, and marks the current value of a scale and nothing else.
 
 ## Data
 
@@ -77,7 +77,7 @@ An agent reads the figures from the view's shared context and the scale from its
 - The facts are a list of terms: each label is the term and comes before its figure in the markup, though the figure is drawn first.
 - The strokes are one image named by `scale.description`; the light and the legend's stroke are decorative.
 - The kicker, conclusion, sentence, facts, labels and legend are text. The Tile holds no heading.
-- Contrast: `on-pigment` on `pigment` 4.72:1 (dark, meridian) and 5.70:1 (light, meridian). Every word on the Tile is drawn at full strength.
+- Contrast: `on-tile` on `tile` 4.72:1 (dark, meridian) and 5.70:1 (light, meridian). Every word on the Tile is drawn at full strength. The light's heart holds 3:1 on it: on a pale Tile the heart is the Tile's own hue, dark.
 
 ## Content
 

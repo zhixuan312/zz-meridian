@@ -61,7 +61,8 @@
      stand-in in either theme and every accent. It has no fill of its own: the mark keeps the one it states. */
   [data-estimate] { background-image: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in oklab, var(--surface) 60%, transparent) 3px 4.5px); }
 
-  h1, h2, h3, h4, h5, h6 { margin: 0; font-weight: var(--weight-semibold); text-wrap: balance; }
+  h1, h2, h3, h4, h5, h6 { margin: 0; font-weight: var(--weight-card); text-wrap: balance; }
+  h1 { font-weight: var(--weight-title); }
   p { margin: 0; text-wrap: pretty; }
   ul, ol { margin: 0; padding: 0; list-style: none; }
   a { color: inherit; text-decoration: none; }
@@ -124,37 +125,37 @@
   /* ── Text roles ─────────────────────────────────────────────────────────────────────────────────────
      One role per job, all in the face's own width. Every size and weight is a token, and that is all. */
   .t-display {
-    font-size: var(--text-display); font-weight: var(--weight-semibold);
-    line-height: 0.96; letter-spacing: var(--tracking-display);
+    font-size: var(--text-display); font-weight: var(--weight-title);
+    line-height: 0.96; letter-spacing: calc(var(--tracking-display) + var(--track-title));
   }
   .t-page {
-    font-size: var(--text-page); font-weight: var(--weight-semibold);
-    line-height: 1.02; letter-spacing: var(--tracking-display);
+    font-size: var(--text-page); font-weight: var(--weight-title);
+    line-height: 1.02; letter-spacing: calc(var(--tracking-display) + var(--track-title));
   }
   .t-section {
-    font-size: var(--text-xl); font-weight: var(--weight-semibold);
-    line-height: var(--leading-tight); letter-spacing: var(--tracking-title);
+    font-size: var(--text-xl); font-weight: var(--weight-title);
+    line-height: var(--leading-tight); letter-spacing: calc(var(--tracking-title) + var(--track-title));
   }
   .t-card {
-    font-size: var(--text-md); font-weight: var(--weight-semibold);
-    line-height: var(--leading-snug); letter-spacing: -0.012em;
+    font-size: var(--text-md); font-weight: var(--weight-card);
+    line-height: var(--leading-snug); letter-spacing: calc(-0.012em + var(--track-title));
   }
   .t-hero {
-    font-size: var(--text-hero); font-weight: var(--weight-semibold);
-    line-height: 0.95; letter-spacing: var(--tracking-display); font-variant-numeric: lining-nums;
+    font-size: var(--text-hero); font-weight: var(--weight-figure);
+    line-height: 0.95; letter-spacing: calc(var(--tracking-display) + var(--track-figure)); font-variant-numeric: lining-nums;
   }
   .t-figure {
-    font-size: var(--text-2xl); font-weight: var(--weight-semibold);
-    line-height: 1; letter-spacing: -0.03em; font-variant-numeric: lining-nums;
+    font-size: var(--text-2xl); font-weight: var(--weight-figure);
+    line-height: 1; letter-spacing: calc(-0.03em + var(--track-figure)); font-variant-numeric: lining-nums;
   }
   /* A tile's figure fits its tile. Sized for the viewport, "$1,234,567.89" ran past the edge of a tile in a row of four:
-     it keeps the figure size until its characters (--figure-chars, set by the tile; a Sora digit takes about 0.65em) would
-     not fit the tile's width, then steps down with it. */
-  .t-figure[data-fit] { font-size: min(var(--text-2xl), 100cqi * 1.6 / var(--figure-chars)); }
+     it keeps the figure size until its characters (--figure-chars, set by the tile; a Sora digit takes about 0.65em, and
+     --face-width says how wide the look's face runs beside Sora) would not fit the tile's width, then steps down with it. */
+  .t-figure[data-fit] { font-size: min(var(--text-2xl), 100cqi * 1.6 / (var(--figure-chars) * var(--face-width))); }
   /* The column it measures. Size containment makes its width the tile's and not the figure's, and would leave a tile
      sized by its content with no width at all (a tile in a flex row drew as an empty box), so where nothing sets a width
      the column claims the one the figure needs at full size. */
-  [data-figure-box] { container-type: inline-size; contain-intrinsic-inline-size: calc(var(--figure-chars) * var(--text-2xl) * 0.62); }
+  [data-figure-box] { container-type: inline-size; contain-intrinsic-inline-size: calc(var(--figure-chars) * var(--face-width) * var(--text-2xl) * 0.62); }
   .t-lead { font-size: var(--text-md); line-height: 1.6; color: var(--ink-2); }
   .t-body { font-size: var(--text-base); line-height: var(--leading-normal); }
   .t-small { font-size: var(--text-sm); line-height: 1.5; }
@@ -163,9 +164,9 @@
      mono caps: that is every award site's label, and a label is words, not code. */
   .t-kicker {
     display: inline-flex; align-items: center; gap: var(--space-2);
-    font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1.2; color: var(--ink-3);
+    font-size: var(--text-xs); font-weight: var(--weight-label); line-height: 1.2; color: var(--ink-3);
   }
-  .t-eyebrow { font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1.2; color: var(--ink-3); }
+  .t-eyebrow { font-size: var(--text-xs); font-weight: var(--weight-label); line-height: 1.2; color: var(--ink-3); }
   .t-mono { font-family: var(--font-mono); letter-spacing: 0; }
   .t-num { font-variant-numeric: tabular-nums lining-nums; }
   /* The inline code chip. It is one class because a reading page renders hundreds of them: spelled as ten utilities
@@ -247,30 +248,67 @@
      A caller's utilities still win because this layer precedes utilities; disabled styling stays on the button. */
   .btn {
     display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center;
-    font-weight: var(--weight-medium); white-space: nowrap; user-select: none;
+    font-weight: var(--weight-action); white-space: nowrap; user-select: none;
     transition-property: background-color, border-color, color, box-shadow, filter, transform;
     transition-timing-function: var(--tw-ease, var(--default-transition-timing-function, ease));
     transition-duration: var(--dur-hover);
   }
   .btn:disabled { pointer-events: none; }
   .btn[aria-busy="true"] { cursor: progress; }
-  .btn-primary { @apply bg-accent bg-(image:--accent-fill) text-on-fill shadow-accent hover:brightness-[0.94]; }
+  .btn-primary { @apply bg-pigment bg-(image:--accent-fill) text-on-fill shadow-accent; }
+  /* `pigment-hover` counts from the words' own colour; a browser that cannot keeps the button as it is at rest. */
+  @supports (color: rgb(from red r g b)) { .btn-primary:hover { background: var(--pigment-hover); } }
   .btn-secondary { @apply bg-surface text-ink border border-line-strong shadow-control hover:bg-surface-sunk hover:border-line-control/40; }
   .btn-ghost { @apply text-ink-2 hover:bg-fill-hover hover:text-ink; }
   .btn-sm { @apply h-(--control-sm) gap-1.5 rounded-md px-2.5 text-sm [&_svg]:size-3.5; }
   .btn-md { @apply h-(--control-md) gap-2 rounded-md px-3.5 text-sm [&_svg]:size-4; }
   .btn-lg { @apply h-(--control-lg) gap-2 rounded-lg px-5 text-base [&_svg]:size-[18px]; }
 
-  /* Links are never underlined: hover is a colour change, and focus is the focus ring every control has.
-     A link inside a sentence is accent ink, and turns ink on hover. */
-  .link { color: var(--accent-ink); text-decoration: none; transition: color var(--dur-hover) var(--ease-out); }
-  .link:hover { color: var(--ink); }
+  /* A state's tag. The look's word `tag` says how a state is drawn (scripts/tokens.ts turns it into the values read here):
+     `--tag-quiet` 1 draws a normal state under a pointer as a dot and a word on no ground, 0 as a tag like the others;
+     `--tag-line` is the width of an edge in the tag's own hue; `--tag-dot` is whether a dot stands before the word. */
+  .tag {
+    --tag-ground: var(--fill-track); --tag-ink: var(--ink-2); --calm: 0;
+    display: inline-flex; flex-shrink: 0; align-items: center; gap: var(--space-1-5); height: 22px;
+    padding-inline: calc((var(--space-2) - var(--tag-line)) * (1 - var(--calm)));
+    border: var(--tag-line) solid color-mix(in srgb, var(--tag-ink) 32%, transparent); border-radius: var(--radius-tag);
+    background: color-mix(in srgb, transparent calc(100% * var(--calm)), var(--tag-ground));
+    color: color-mix(in srgb, var(--ink-2) calc(100% * var(--calm)), var(--tag-ink));
+    font-weight: calc(var(--weight-label) * (1 - var(--calm)) + var(--weight-regular) * var(--calm)); white-space: nowrap;
+  }
+  .tag[data-tone='accent'] { --tag-ground: var(--info-tint); --tag-ink: var(--info-ink); }
+  .tag[data-tone='positive'] { --tag-ground: var(--positive-tint); --tag-ink: var(--positive-ink); }
+  .tag[data-tone='warning'] { --tag-ground: var(--warning-tint); --tag-ink: var(--warning-ink); }
+  .tag[data-tone='critical'] { --tag-ground: var(--critical-tint); --tag-ink: var(--critical-ink); }
+  @media (pointer: fine) and (min-width: 1024px) { .tag:is([data-tone='neutral'], [data-tone='positive']) { --calm: var(--tag-quiet); } }
+  /* A state told by its word in a list of states: the word alone in the quiet form, in its own ink in any window, and a
+     tag like the others in the other two. */
+  .tag-word {
+    display: inline-flex; align-items: center; min-height: calc(22px * (1 - var(--tag-quiet)));
+    padding-inline: calc((var(--space-2) - var(--tag-line)) * (1 - var(--tag-quiet)));
+    border: var(--tag-line) solid color-mix(in srgb, currentColor 32%, transparent); border-radius: calc(var(--radius-tag) * (1 - var(--tag-quiet)));
+    background: color-mix(in srgb, transparent calc(100% * var(--tag-quiet)), var(--fill-track));
+  }
+  .tag-word[data-tone='positive'] { background: color-mix(in srgb, transparent calc(100% * var(--tag-quiet)), var(--positive-tint)); }
+  .tag-word[data-tone='warning'] { background: color-mix(in srgb, transparent calc(100% * var(--tag-quiet)), var(--warning-tint)); }
+  .tag-word[data-tone='critical'] { background: color-mix(in srgb, transparent calc(100% * var(--tag-quiet)), var(--critical-tint)); }
 
-  /* A destination in a list stays ink, and takes the accent on hover. A colour utility on the link (`text-ink`) sits in a
-     later layer and wins over this hover, so such a link also carries `hover:text-accent-ink`. A table row's title is
-     neither: the whole row is the target and takes the hover fill, and its title keeps its colour. */
-  .row-link { transition: color var(--dur-hover) var(--ease-out); }
-  .row-link:hover { color: var(--accent-ink); }
+  /* A code in a chip (a request's method): a fill, or in the outlined form an edge around none. */
+  .tag-code {
+    border: var(--tag-line) solid var(--line-strong); border-radius: min(var(--radius-xs), var(--radius-tag));
+    background: color-mix(in srgb, transparent calc(100% * var(--tag-edge)), var(--fill-track));
+  }
+
+  /* Links are never underlined: hover is a colour change, and focus is the focus ring every control has.
+     A link inside a sentence is told from its words by `link-inline` alone. */
+  .link { color: var(--link-inline); text-decoration: none; transition: color var(--dur-hover) var(--ease-out); }
+  .link:hover { color: var(--link-inline-hover); }
+
+  /* A destination in a list: `link` where it states ink (outside the layers, below), `link-quiet` in a quieter line, and
+     `link-hover` under the pointer. A list that tells its lines apart by their ink (a bar list's names) states its own
+     colour on the link, which wins. */
+  .row-link { color: var(--link-quiet); transition: color var(--dur-hover) var(--ease-out); }
+  .row-link:hover { color: var(--link-hover); }
 
   /* A scrolling strip fades out at an edge with more behind it, so a cut-off item reads as "more this way", never as
      broken. The fade follows the strip's own scroll: none at rest when everything fits, none at the end it has reached.
@@ -287,6 +325,13 @@
    Every rule from here to the forced-palette rules is outside every layer on purpose: each outranks a utility on the same
    element. Within one specificity, the later rule wins. */
 
+/* A dot beside the word of the same state is drawn where the look's word `tag` keeps one, whatever display it states. */
+.tag-dot { display: var(--tag-dot); }
+
+/* A list's link that states ink as its own colour, as a product's pages write it, is still that list's link. */
+.row-link.text-ink { color: var(--link); }
+.row-link.text-ink:hover { color: var(--link-hover); }
+
 /* Flat paper: the leading card draws no lit edge; a card that answers the pointer still draws its own. */
 .edge-lit:not(.edge-hover)::after { opacity: 0; }
 
@@ -298,21 +343,22 @@
        largest step, for the one figure a page is about, on the Tile and on a page's leading card alike. A page that
        stands alone as a poster (sign-in, the Atlas) keeps 56 for its one line. */
     --text-lg: 16px; --text-xl: 20px; --text-2xl: 20px; --text-page: 28px; --text-hero: 46px; --text-display: 56px;
-    --gutter: 32px; --radius-xl: 16px;
+    --gutter: 32px; --pointer: 1;
   }
-  :root:not([data-density="compact"]) {
-    --control-sm: 28px; --control-md: 32px; --control-lg: 36px; --row-height: 44px; --card-pad: 20px; --stack-gap: 16px;
+  /* No heavier than one selector, so a look that starts compact (src/styles/tokens.css) stays so until a person asks. */
+  :root:where(:not([data-density="compact"])) {
+    --control-sm: 28px; --control-md: 32px; --control-lg: 36px; --row-height: calc(44px + var(--row-room)); --card-pad: 20px; --stack-gap: 16px;
   }
 }
 
 /* Text roles under a pointer. */
 @media (pointer: fine) and (min-width: 1024px) {
-  .t-page { line-height: 36px; letter-spacing: -0.02em; }
-  .t-section { line-height: 1.3; letter-spacing: -0.012em; }
-  .t-hero { line-height: 52px; letter-spacing: -0.03em; }
-  .t-figure { line-height: 28px; letter-spacing: -0.015em; }
+  .t-page { line-height: 36px; letter-spacing: calc(-0.02em + var(--track-title)); }
+  .t-section { line-height: 1.3; letter-spacing: calc(-0.012em + var(--track-title)); }
+  .t-hero { line-height: 52px; letter-spacing: calc(-0.03em + var(--track-figure)); }
+  .t-figure { line-height: 28px; letter-spacing: calc(-0.015em + var(--track-figure)); }
   .t-lead { font-size: var(--text-base); line-height: 24px; }
-  .t-kicker { font-weight: var(--weight-medium); }
+  .t-kicker { font-weight: var(--weight-label); }
 }
 
 /* A band's cell draws neither the shape nor the foot that close a tile on its own, so the cell keeps the room under its
@@ -440,8 +486,8 @@ code, kbd, pre, samp { font-size: 1em; }
 
 /* Not yet: a still card at its slot's height with bones at its top. When a bone comes in is in motion.css. */
 .bone { background: var(--fill-track); }
-/* On the Tile's pigment a bone is the colour of the words there, thinned: the track's grey is darker than a light pigment. */
-[data-not-yet][data-pigment] .bone { background: color-mix(in oklab, var(--on-pigment) 20%, transparent); }
+/* On the Tile a bone is the colour of the words there, thinned: the track's grey is darker than a light pigment. */
+[data-not-yet][data-pigment] .bone { background: color-mix(in oklab, var(--on-tile) 20%, transparent); }
 
 /* A phone's main action is drawn once: where a list on the page holds it in its head, the frame's floating copy is not
    drawn, and a page whose bar has no floating action over it needs no extra room at its foot. */
@@ -466,10 +512,16 @@ code, kbd, pre, samp { font-size: 1em; }
   }
 }
 
-/* The Tile is lifted, as the family's is: the one part on the pigment casts the pigment's own soft shade, and every
-   card on paper stays flat. A dark ground shows no shade, so there it is only the pigment. */
-[data-tile] { box-shadow: var(--shadow-tile); }
+/* The Tile is lifted, as the family's is: it casts its own paper's soft shade, and every card on paper stays flat. A dark
+   ground shows no shade, so there it is only its paper. Its edge is drawn inside it, so a look that gives it none and one
+   that does have it at one size. */
+[data-tile] { box-shadow: var(--shadow-tile); outline: 1px solid var(--tile-line); outline-offset: -1px; }
 [data-surface='embed'] [data-tile] { box-shadow: none; }
+/* The light on the Tile is lit toward white at its heart. On a pale Tile (over 0.64 of OKLCH lightness) that would not be
+   seen, so the heart is the Tile's own hue, dark; on any other this draws nothing (src/lib/contrast-pairs.ts measures both). */
+@supports (color: oklch(from red l c h)) {
+  .light-heart { fill: oklch(from var(--tile) 0.3 c h / clamp(0, (l - 0.64) * 1000, 1)); }
+}
 
 /* A wrapped line ends on more than one word. */
 [data-split='tiles'] > .card [data-tile-line] > :last-child { text-wrap: balance; }
@@ -524,14 +576,14 @@ code, kbd, pre, samp { font-size: 1em; }
 /* The phone bar: one body of glass that floats over the page, and a lens that travels over its places. The tokens are
    Layer 0 (tokens/theme.*.tokens.json, group glass); the lens carries its own place count (--bar-h) and position
    (--bar-at) so it moves without measuring the bar. */
-.glass { position: relative; border-radius: 9999px; isolation: isolate; box-shadow: var(--glass-cast); }
+.glass { position: relative; border-radius: var(--radius-pill); isolation: isolate; box-shadow: var(--glass-cast); }
 .glass::before, .glass::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
 .glass::before { z-index: -1; background: linear-gradient(180deg, var(--glass-face), var(--glass-face-bottom)); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shade); }
 .glass::after { z-index: -2; padding: 5px; -webkit-backdrop-filter: var(--glass-edge); backdrop-filter: var(--glass-edge); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 .glass-place { color: var(--glass-in2); }
 .glass-lens .glass-place { color: var(--glass-in); }
 .glass-lens .glass-place svg { color: var(--glass-ac); }
-.glass-lens { --bar-h: 1; --bar-at: 0; position: absolute; inset-block: 4px; left: 4px; width: calc((100% - 8px) / var(--bar-h)); border-radius: 9999px; overflow: hidden; pointer-events: none; translate: calc(var(--bar-at) * 100%); background: var(--glass-lens); box-shadow: var(--glass-lens-shade); transition: translate var(--dur-enter) var(--ease-spring), scale var(--dur-hover) var(--ease-out); }
+.glass-lens { --bar-h: 1; --bar-at: 0; position: absolute; inset-block: 4px; left: 4px; width: calc((100% - 8px) / var(--bar-h)); border-radius: max(0px, calc(var(--radius-pill) - 4px)); overflow: hidden; pointer-events: none; translate: calc(var(--bar-at) * 100%); background: var(--glass-lens); box-shadow: var(--glass-lens-shade); transition: translate var(--dur-enter) var(--ease-spring), scale var(--dur-hover) var(--ease-out); }
 .glass-lens > div { position: absolute; inset: 0; transition: scale var(--dur-hover) var(--ease-out); }
 .glass-lens > div > div { position: absolute; inset-block: 0; left: 0; display: flex; width: calc(var(--bar-h) * 100%); transform: translateX(calc(var(--bar-at) * -100% / var(--bar-h))); transition: transform var(--dur-enter) var(--ease-spring); }
 .glass-lens[data-held] { scale: 1.1 1.2; background: var(--glass-held); transition: scale var(--dur-hover) var(--ease-out); }

@@ -4,6 +4,7 @@ import { useState, type KeyboardEvent } from 'react';
 import { cn } from '@/lib/cn';
 import { useMeridian } from '@/components/charts/meridian';
 import { heldTicks, niceTicks, ticksBetween, type SeriesSlot } from '@/components/charts/scale';
+import { FACE_WIDTH } from '@/styles/look';
 
 // What every form of the Column chart shares: its data, its measures, its cursor, its axis and its labels. The grouped
 // form loads on demand (`./grouped`), so what it shares with the others lives here and neither imports the other.
@@ -66,11 +67,11 @@ export const GAP = 2, THIN = 1, REST = 36;
  * a value at rest and a category label are set small and tight, an axis tick a little wider, and a tick's gutter carries
  * its own padding. One number for all three would be wrong for two of them.
  */
-export const CH = 7.5;
+export const CH = 7.5 * FACE_WIDTH;
 /** One character of an axis tick, which the plot's left gutter is measured in. */
-const TICK_CH = 7.8;
+const TICK_CH = 7.8 * FACE_WIDTH;
 /** One character of a category label under the columns, which decides how many of them fit. */
-const LABEL_CH = 7.3;
+const LABEL_CH = 7.3 * FACE_WIDTH;
 /**
  * The plot widths past which `n` columns stand another pixel apart, up to `GAP`: each is the width at which every
  * column still has `THIN` of its own. A chart with more columns than room closes its gaps before it outgrows its box,
@@ -191,5 +192,5 @@ export function Labels({ bars, active, width, left, timed, every, settled, estim
  * flattening the order of the tones, as the line behind a stacked Trend chart's swatch does.
  */
 export function Swatch({ color, className }: { color: string; className?: string }) {
-  return <span className={cn('size-2.5 shrink-0 rounded-[3px] ring-1 ring-ink-3', className)} style={{ background: color }} />;
+  return <span className={cn('size-2.5 shrink-0 rounded-[min(3px,var(--radius-mark))] ring-1 ring-ink-3', className)} style={{ background: color }} />;
 }

@@ -6,7 +6,7 @@ Status: beta
 
 ## Anatomy
 
-1. **Bar**: 10px tall, `radius-full` at its ends, a 2px gap between parts; every part at least 3px wide so a sliver stays visible.
+1. **Bar**: 10px tall, `radius-mark` at its ends, a 2px gap between parts; every part at least 3px wide so a sliver stays visible.
 2. **Legend**: one line of words that wraps, 12px under the bar: for each part a swatch and its name in `ink-2`, then its share (`text-sm`, `weight-medium`, `ink`) and its count (`text-xs`, `ink-3`).
 
 ## Variants

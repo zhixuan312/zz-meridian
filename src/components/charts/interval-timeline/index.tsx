@@ -141,7 +141,7 @@ export function IntervalTimeline({
                         onPointerEnter={() => setActive(ordered.findIndex((o) => o.r === rows.indexOf(row) && o.k === k))}
                         onPointerLeave={() => setActive(null)}
                         className={cn(
-                          'absolute top-1/2 rounded-full',
+                          'absolute top-1/2 rounded-mark',
                           TONES[run.tone],
                           run.to === null && 'opacity-70',
                           short ? 'h-3 w-3 -translate-y-1/2' : 'h-2 -translate-y-1/2',

@@ -1,8 +1,8 @@
 {
   "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
-  "$description": "Meridian look: the face, the tempo and the curve. The same in every theme and accent.",
+  "$description": "Meridian look: the face and its weights, the corners, the forms, the tempo and the curve. The same in every theme and accent.",
   "type": {
-    "$description": "Face: one sans for every word, number, identifier and line of code; no monospace face.",
+    "$description": "Face: one sans for every word, number, identifier and line of code; no monospace face. The weights and the letter spacing it is set in are the look's; the sizes are the engine's.",
     "font-sans": {
       "$type": "fontFamily",
       "$value": [
@@ -36,6 +36,203 @@
           "css": "var(--font-sans)"
         }
       }
+    },
+    "face-width": {
+      "$type": "number",
+      "$value": 1,
+      "$description": "How wide the face's words run beside Sora's: 1.05 is five per cent wider. What fits a tile or a column is worked out from it."
+    },
+    "weight-title": {
+      "$type": "fontWeight",
+      "$value": 600,
+      "$description": "The name of a page and of a section, and every line set to be read first."
+    },
+    "weight-card": {
+      "$type": "fontWeight",
+      "$value": 600,
+      "$description": "The name of a card, and of a part inside one."
+    },
+    "weight-figure": {
+      "$type": "fontWeight",
+      "$value": 600,
+      "$description": "The figure a tile exists to show, and the page's one conclusion."
+    },
+    "weight-label": {
+      "$type": "fontWeight",
+      "$value": 500,
+      "$description": "A label, a name in a row, the current place, a tag."
+    },
+    "weight-action": {
+      "$type": "fontWeight",
+      "$value": 500,
+      "$description": "The words of a button."
+    },
+    "weight-head": {
+      "$type": "fontWeight",
+      "$value": 500,
+      "$description": "The words of a table's column heads."
+    },
+    "track-title": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0,
+        "unit": "em"
+      },
+      "$description": "Letter spacing added to every title's own. A face drawn tight needs less of it.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "0em"
+        }
+      }
+    },
+    "track-figure": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0,
+        "unit": "em"
+      },
+      "$description": "Letter spacing added to every figure's own.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "0em"
+        }
+      }
+    }
+  },
+  "radius": {
+    "$description": "Radius: a look sets four corners and the engine works out the rest, so a corner inside another always fits it and a checkbox never becomes a circle.",
+    "radius-control": {
+      "$type": "dimension",
+      "$value": {
+        "value": 10,
+        "unit": "px"
+      },
+      "$description": "Buttons, inputs, selects, a place in the navigation."
+    },
+    "radius-card": {
+      "$type": "dimension",
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      },
+      "$description": "Cards, popovers, menus."
+    },
+    "radius-tag": {
+      "$type": "dimension",
+      "$value": {
+        "value": 9999,
+        "unit": "px"
+      },
+      "$description": "A state's tag and a count beside a name."
+    },
+    "radius-mark": {
+      "$type": "dimension",
+      "$value": {
+        "value": 9999,
+        "unit": "px"
+      },
+      "$description": "The end of a bar, a column, a track and a heat cell. A small mark caps it at the 2, 3 or 4px it can carry."
+    },
+    "radius-xs": {
+      "$type": "dimension",
+      "$value": {
+        "value": 5,
+        "unit": "px"
+      },
+      "$description": "Marks inside a control: a checkbox, a kbd. Half the control's corner, 6px at most.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "min(calc(var(--radius-control) / 2), 6px)"
+        }
+      }
+    },
+    "radius-sm": {
+      "$type": "dimension",
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      },
+      "$description": "What stands inside a control or a menu: a segment, a menu item. The control's corner less the 2px around it, and never more than a card's corner less the 4px around it.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "max(0px, min(calc(var(--radius-control) - 2px), calc(var(--radius-card) - 4px)))"
+        }
+      }
+    },
+    "radius-md": {
+      "$type": "dimension",
+      "$value": {
+        "value": 10,
+        "unit": "px"
+      },
+      "$description": "The control's corner.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--radius-control)"
+        }
+      }
+    },
+    "radius-lg": {
+      "$type": "dimension",
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      },
+      "$description": "The card's corner.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--radius-card)"
+        }
+      }
+    },
+    "radius-xl": {
+      "$type": "dimension",
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      },
+      "$description": "Dialogs, sheets, the leading card, the Tile and the sign-in panel. One and a half times the card's corner under a finger, the card's own under a pointer, 32px at most.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "min(calc(var(--radius-card) * (1.5 - 0.5 * var(--pointer))), 32px)"
+        }
+      }
+    },
+    "radius-pill": {
+      "$type": "dimension",
+      "$value": {
+        "value": 40,
+        "unit": "px"
+      },
+      "$description": "The controls that float over a phone's page: its bar, its main action, Ask. Four times the control's corner, so they are round in a round look and square in a square one.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "calc(var(--radius-control) * 4)"
+        }
+      }
+    }
+  },
+  "form": {
+    "$description": "Forms: how a part is drawn, chosen from a short list of words. The generator (scripts/tokens.ts) turns each word into values the parts read.",
+    "shade": {
+      "$type": "string",
+      "$value": "soft",
+      "$description": "How things are lifted: none (flat, a menu keeps a hairline), soft (menus, dialogs and the Tile cast a shade, a card none) or lifted (cards and controls cast one too)."
+    },
+    "tag": {
+      "$type": "string",
+      "$value": "quiet",
+      "$description": "How a state is drawn: quiet (under a pointer a normal state is a dot and a word, and only one that wants a look is a tag), outlined (every state is a tag with an edge in its own hue) or filled (every state is a tag with no edge)."
+    },
+    "rules": {
+      "$type": "string",
+      "$value": "lines",
+      "$description": "How the rows of a table are parted: lines (a hairline) or room (nothing drawn)."
+    },
+    "density": {
+      "$type": "string",
+      "$value": "comfortable",
+      "$description": "How close the rows stand for a person who has not chosen: compact, comfortable, or roomy (comfortable with rows 12px higher). A person's own choice stays theirs."
     }
   },
   "motion": {

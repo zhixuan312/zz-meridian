@@ -11,7 +11,7 @@ Status: beta
 3. **Groups**: an optional eyebrow (`t-eyebrow`, `ink-3`) over a list of items; groups sit `space-6` 24px apart.
 4. **Item**: a 16px icon at a 1.75 stroke, the label, and an optional count badge.
 5. **Branch**: an item that other items name with `under` is a parent. Its row holds two controls: the item's link, to the parent's own page, and a button at the row's right end named `<label> pages`, whose one `ChevronDown` points down while the branch is open and is turned a quarter to point right while it is closed. Its sub pages are a nested list under the row, on a 1px `line` guide line hung under the parent's icon; a sub page has no icon and its label lines up with the parent's label. A navigation has three levels at most: group, item, sub page.
-6. **Marker**: one pill behind the current item. Under a pointer it is the card's paper, `surface` with an inset `line` ring. Under a finger it is `accent-tint` with an inset `accent-line` ring and a 2px `accent` edge on the left that carries a soft glow.
+6. **Marker**: one shape behind the current item, `place` with an inset `place-line` ring, its label in `on-place`. In this look, under a pointer it is the card's paper, `surface` with an inset `line` ring. Under a finger it is `accent-tint` with an inset `accent-line` ring and a 2px `accent` edge on the left that carries a soft glow (`shadow-marker`).
 7. **Account**: the person's avatar, name and role, in a hairline card at the foot, and under a pointer the alerts beside them (Shell tools). How the console looks is set in Settings, so the foot holds no control for it.
 
 ## The compact rail
@@ -41,7 +41,7 @@ Lockup, Search row, Avatar and the alerts that `AppShell` was given (`useRailAle
 | Search | 32px tall, as wide as a place |
 | Item | 32px tall under a pointer, 36px under a mouse in a window under 1024px, 44px on a touch screen; `radius-md` 10px; 10px side padding and icon to label under a pointer, 12px of both elsewhere |
 | List padding | `space-3` 12px sides, items 2px apart |
-| Count badge | 20px, `radius-full`, `warning-tint` and `warning-ink`, `text-2xs` 600 |
+| Count badge | 20px, `radius-tag`, `warning-tint` and `warning-ink`, `text-2xs` 600 |
 | Account card | `radius-lg` 16px, `line` border, `surface` at 50%, 10px padding, `space-3` 12px margin |
 
 ## States
@@ -50,7 +50,7 @@ Lockup, Search row, Avatar and the alerts that `AppShell` was given (`useRailAle
 |---|---|---|
 | Rest | label `ink-2` | `ink-3` |
 | Hover | `fill-hover` behind, label `ink` | `ink-2` |
-| Current | the marker behind, label `ink` 500 | `ink` under a pointer, `accent-ink` under a finger |
+| Current | the marker behind, label `on-place` 500 | `on-place` under a pointer, `accent-ink` under a finger |
 | Focus (keyboard) | 2px `accent` outline | as rest |
 | Branch open, a sub page current | the sub page takes the marker, and the guide line beside it lights in `accent`; the parent's label is `ink` and its icon as a current item's, with no pill | |
 | Branch closed, a sub page current | the parent's link takes the marker, with `aria-current="true"` | as current |
@@ -95,7 +95,7 @@ Not applicable: navigation is how a person moves. An agent opens a view by its a
 - Every place's link is named by its label, with its count when it has one, in both forms. In the compact rail the sign, Search, the alerts and the person are named too, and the keyboard meets them in the order they are drawn.
 - `nav` with the name "Main"; the current item carries `aria-current="page"`.
 - A parent's button has the accessible name `<label> pages` ("Usage pages") and `aria-expanded` set to `true` or `false`. While open, `aria-controls` names the branch's mounted list; while closed, it is omitted because that list is unmounted. It is a separate control from the parent's link, so the parent's page stays reachable from the rail. The parent of a closed branch that holds the current page carries `aria-current="true"`.
-- Contrast (dark, meridian): inactive label `ink-2` on the rail 8.45:1, group label `ink-3` 6.78:1; current label `ink` on the marker 16.72:1 under a pointer and 15.53:1 under a finger, where the current icon `accent-ink` holds 8.92:1. Light: 6.33, 4.74, 18.54, 13.99 and 4.62:1.
+- Contrast (dark, meridian): inactive label `ink-2` on the rail 8.45:1, group label `ink-3` 6.78:1; current label `on-place` on the marker 16.72:1 under a pointer and 15.53:1 under a finger, where the current icon `accent-ink` holds 8.92:1. Light: 6.33, 4.74, 18.54, 13.99 and 4.62:1.
 - The count badge repeats a number the page states in words; it is never the only signal. Its own name says what it counts — "API keys: 3 new" — so a clipped or isolated count still reads.
 
 ## Content

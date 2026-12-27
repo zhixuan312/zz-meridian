@@ -4,10 +4,11 @@ import { createContext, startTransition, useCallback, useContext, useEffect, use
 import { Tooltip } from 'radix-ui';
 import { app } from '@/app.config';
 import { ACCENTS, STORAGE_KEY, type Preferences } from '@/lib/preferences';
+import { START_DENSITY } from '@/styles/look';
 import { Toaster } from '@/components/ui/toast';
 
 const cfg: { name: string; theme?: 'dark' | 'light' } = app;
-const DEFAULTS: Preferences = { theme: cfg.theme ?? 'system', accent: app.accent, density: 'comfortable', assistant: true };
+const DEFAULTS: Preferences = { theme: cfg.theme ?? 'system', accent: app.accent, density: START_DENSITY, assistant: true };
 const Ctx = createContext<{ prefs: Preferences; set: (p: Partial<Preferences>) => void }>({ prefs: DEFAULTS, set: () => {} });
 
 /** The person's appearance choices. Read with usePreferences(); the pre-paint script applies them before hydration. */

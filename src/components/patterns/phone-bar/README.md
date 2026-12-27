@@ -6,7 +6,7 @@ Status: beta
 
 ## Anatomy
 
-1. **Capsule**: one glass pill, 64px high, fully round, 16px from the left, right and bottom edges (lifted by the home indicator when one is reported), floating above the page content. The page scrolls underneath it.
+1. **Capsule**: one glass pill, 64px high, `radius-pill` (round in this look), 16px from the left, right and bottom edges (lifted by the home indicator when one is reported), floating above the page content. The page scrolls underneath it.
 2. **Places**: up to four page places, each an icon and its name. Names cut with an ellipsis when they do not fit.
 3. **More**: always the last place, with an ellipsis icon and the name "More". A small dot sits on it while a page with a count is hidden inside More.
 4. **Lens**: an accent-tinted pill behind the places that leaves at the press, swells slightly and settles under the destination; it can be held and dragged across the capsule.

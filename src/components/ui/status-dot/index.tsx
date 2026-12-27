@@ -1,7 +1,7 @@
 import { cn } from '@/lib/cn';
 import type { Tone } from '@/components/ui/badge';
 
-const TONE: Record<Tone, string> = { neutral: 'bg-ink-3 text-ink-3', accent: 'bg-accent text-accent', positive: 'bg-positive text-positive', warning: 'bg-warning text-warning', critical: 'bg-critical text-critical' };
+const TONE: Record<Tone, string> = { neutral: 'bg-ink-3 text-ink-3', accent: 'bg-info text-info', positive: 'bg-positive text-positive', warning: 'bg-warning text-warning', critical: 'bg-critical text-critical' };
 
 /**
  * What each tone means in a word, for a dot that carries a state on its own — a list row, a finding, an alert. One map,

@@ -47,7 +47,7 @@ Not applicable.
 ## Accessibility
 
 - Contrast (dark): `ink` 17:1 on surface, `ink-2` 7.9:1, `ink-3` 6.3:1; light `ink-3` at least 4.7:1. Every role clears 4.5:1 on every plane in both themes.
-- Three weights only (400, 500, 600); never a weight below 400 on a dark ground.
+- The weights are the look's, in `tokens/look.tokens.json`: `weight-title` and `weight-card` 600 for names, `weight-figure` 600 for figures, `weight-label` 500, and running text 400. `track-title` and `track-figure` are added to each role's own letter spacing. No others; never a weight below 400 on a dark ground.
 
 ## Content
 

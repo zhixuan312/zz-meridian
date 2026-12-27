@@ -48,7 +48,7 @@ export function IncidentCard({ incident, now, variant = 'card', newest, classNam
           {incident.service} · <time dateTime={incident.started}>{formatDate(incident.started)}</time>
           {lasted !== null ? <> · lasted {formatDuration(lasted)}</> : null}
         </p>
-        <p className={cn('text-right text-xs', st.ink)}>{st.word}</p>
+        <p className={cn('text-right text-xs', st.ink)}><span data-tone={st.tone} className="tag-word">{st.word}</span></p>
       </div>
     );
   }
@@ -69,7 +69,7 @@ export function IncidentCard({ incident, now, variant = 'card', newest, classNam
           <Badge tone={sev.tone}>{sev.word}</Badge>
           <span className="t-caption ml-auto">{incident.id}</span>
         </div>
-        <Name className={cn('text-pretty', bare ? 'mt-3 text-sm font-semibold' : 't-card mt-4')}>{keepHyphenated(incident.title)}</Name>
+        <Name className={cn('text-pretty', bare ? 'mt-3 text-sm font-card' : 't-card mt-4')}>{keepHyphenated(incident.title)}</Name>
         <p className="t-caption mt-1.5">
           {incident.service} · started <time dateTime={incident.started} title={formatDateTime(incident.started)}>{formatRelative(incident.started, now)}</time>
           {lasted !== null ? <> · lasted {formatDuration(lasted)}</> : null}

@@ -11,7 +11,7 @@ export function WhileOffline({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-[46dvh] flex-col items-center justify-center gap-2 text-center">
       <CloudOff aria-hidden className="size-5 text-ink-3" strokeWidth={1.75} />
-      <p className="mt-1 text-md font-semibold">This page needs a connection</p>
+      <p className="mt-1 text-md font-card">This page needs a connection</p>
       <p className="t-small max-w-72 text-ink-2">It opens here by itself when you are back online.</p>
     </div>
   );

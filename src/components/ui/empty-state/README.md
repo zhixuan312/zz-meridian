@@ -6,7 +6,7 @@ Status: beta
 
 ## Anatomy
 
-1. **Disc**: the icon (20px) on a soft circle (48px), with two faint rings around it in the centred layout. The error kind's mark is a triangle and the no-access kind's a lock.
+1. **Disc**: the icon (20px) on a soft disc (48px, `radius-pill`), with two faint rings around it in the centred layout: circles in this look, square in a look whose controls are. The error kind's mark is a triangle and the no-access kind's a lock.
 2. **Title**: what is empty, said plainly (`t-card`; inline, `text-sm` medium).
 3. **Sentence** (optional): what to do or what happens next (`t-small`, `ink-2`; inline, `t-caption`, `ink-3`).
 4. **Action** (optional): one button.

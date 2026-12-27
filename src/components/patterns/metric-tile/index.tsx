@@ -173,7 +173,7 @@ export function MetricTile({
           {/* The figure fits its own column: base.css `[data-figure-box]`, which data-fit on the figure reads. The box holds
               the figure alone, so the note beside it still counts toward the width of a tile sized by its content. */}
           <div data-figure-box={word && reading === null ? undefined : ''} style={{ '--figure-chars': text.length } as CSSProperties}>
-          <p data-value data-fit={word && reading === null ? undefined : ''} className={cn(word && reading === null ? 'mt-3 text-2xl leading-[1.15] font-semibold tracking-[-0.02em] text-balance [overflow-wrap:anywhere]' : 't-figure t-num mt-3 max-sm:mt-2', emphasis ? 'text-accent-ink' : 'text-ink')} aria-live="off">
+          <p data-value data-fit={word && reading === null ? undefined : ''} className={cn(word && reading === null ? 'mt-3 text-2xl leading-[1.15] font-figure tracking-[calc(-0.02em+var(--track-figure))] text-balance [overflow-wrap:anywhere]' : 't-figure t-num mt-3 max-sm:mt-2', emphasis ? 'text-accent-ink' : 'text-ink')} aria-live="off">
             {parts.pre ? <span className="unit pre">{parts.pre}</span> : null}
             {parts.int}
             {parts.frac ? <span className="frac">{parts.frac}</span> : null}

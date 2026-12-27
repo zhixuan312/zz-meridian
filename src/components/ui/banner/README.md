@@ -18,7 +18,7 @@ Status: beta
 | Tone | Ground | Border | Icon and title | Use |
 |---|---|---|---|---|
 | Neutral | `surface-sunk` | `line` | `ink-3` / `ink` | A fact to know: reporting is in UTC |
-| Accent | `accent-tint` | `accent-line` | `accent-ink` | Something new the product offers |
+| Accent | `info-tint` | `info-line` | `info-ink` | Something new the product offers |
 | Positive | `positive-tint`, transparent | `positive` at 25% | `positive-ink` | Resolved, restored |
 | Warning | `warning-tint` | `warning` at 30% | `warning-ink` | Degraded, expiring, near a limit |
 | Critical | `critical-tint` | `critical` at 25% | `critical-ink` | Failing, blocked, expired |

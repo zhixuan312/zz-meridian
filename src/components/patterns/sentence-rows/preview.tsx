@@ -11,7 +11,7 @@ const FACTS: SentenceRow[] = [
 const PLAIN: SentenceRow[] = FACTS.map(({ key, text }) => ({ key, text }));
 const LONG: SentenceRow[] = [
   { key: 'renewal', text: 'Northwind Labs renews on 2 Oct, and its requests this week are a third lower than the week before, after the incident of 21 and 22 Sept' },
-  { key: 'release', text: <a href="/releases" title="Release 4.2 reached every region on 24 Sept" className="row-link hover:text-accent-ink">Release 4.2 reached every region on 24 Sept</a> },
+  { key: 'release', text: <a href="/releases" title="Release 4.2 reached every region on 24 Sept" className="row-link">Release 4.2 reached every region on 24 Sept</a> },
 ];
 
 export default function SentenceRowsPreview() {

@@ -108,7 +108,7 @@
    carries no backdrop, so the bar's glass is given it again. */
 :root:active-view-transition-type(page, period, panel) [data-phone-bar]:not([data-bar-form]) .glass { view-transition-name: phone-bar; }
 :root:active-view-transition-type(page, period, panel) [data-toasts] { view-transition-name: toasts; }
-::view-transition-group(phone-bar) { z-index: var(--layer-rail); animation: none; border-radius: var(--radius-full); backdrop-filter: var(--glass-blur); }
+::view-transition-group(phone-bar) { z-index: var(--layer-rail); animation: none; border-radius: var(--radius-pill); backdrop-filter: var(--glass-blur); }
 ::view-transition-group(toasts) { z-index: var(--layer-toast); animation: none; }
 ::view-transition-old(phone-bar), ::view-transition-old(toasts) { display: none; }
 ::view-transition-new(phone-bar), ::view-transition-new(toasts) { animation: none; }

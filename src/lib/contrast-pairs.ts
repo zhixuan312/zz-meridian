@@ -15,19 +15,32 @@ export const PAIRS: Pair[] = [
   ['ink-2', 'surface-sunk', TEXT, 'a segmented option at rest'],
   ['ink-2', ['frame'], TEXT, 'inactive navigation in the rail'],
   ['ink-3', ['frame'], TEXT, 'a group label in the rail'],
-  ['accent-ink', ['frame', 'accent-tint'], TEXT, 'the active navigation label in the rail'],
+  ['on-place', ['frame', 'place'], TEXT, 'the current place in the rail'],
+  ['accent-ink', ['frame', 'accent-tint'], TEXT, 'the mark of the current place in the rail, under a finger'],
   ['ink-3', 'ground', TEXT, 'captions on the page'],
   ['ink-3', 'surface', TEXT, 'axis ticks, captions and placeholders in a card'],
-  ['ink-3', 'surface-sunk', TEXT, 'a table head'],
+  ['ink-3', 'surface-sunk', TEXT, 'captions in a recessed area'],
+  ['on-head', 'head', TEXT, 'a table head'],
   ['ink-3', 'surface-raised', TEXT, 'a shortcut hint in a menu'],
   ['ink', ['surface', 'fill-hover'], TEXT, 'a row under the pointer'],
   ['ink-inverse', 'surface-inverse', TEXT, 'tooltip text'],
   ['on-accent', 'accent', TEXT, 'primary button label'],
-  ['on-pigment', 'pigment', TEXT, 'words on the Tile and the main button'],
-  ['on-accent', 'accent-hover', TEXT, 'primary button label on hover'],
-  ['accent-ink', 'surface', TEXT, 'an inline link in a card'],
-  ['accent-ink', 'ground', TEXT, 'an inline link on the page'],
-  ['accent-ink', ['surface', 'accent-tint'], TEXT, 'the active navigation label'],
+  ['on-pigment', 'pigment', TEXT, 'words on the main button'],
+  ['on-pigment', 'pigment-hover', TEXT, 'words on the main button under the pointer'],
+  ['on-tile', 'tile', TEXT, 'words on the Tile'],
+  ['on-accent', 'accent-hover', TEXT, 'a mark on a control that is on, under the pointer'],
+  ['link', 'surface', TEXT, 'a record\'s link in a card'],
+  ['link', 'ground', TEXT, 'a record\'s link on the page'],
+  ['link-hover', 'surface', TEXT, 'a record\'s link in a card, under the pointer'],
+  ['link-hover', 'ground', TEXT, 'a record\'s link on the page, under the pointer'],
+  ['link-inline', 'surface', TEXT, 'a link in a sentence in a card'],
+  ['link-inline', 'ground', TEXT, 'a link in a sentence on the page'],
+  ['link-inline-hover', 'surface', TEXT, 'a link in a sentence in a card, under the pointer'],
+  ['link-inline-hover', 'ground', TEXT, 'a link in a sentence on the page, under the pointer'],
+  ['accent-ink', 'surface', TEXT, 'the mark of a sorted column'],
+  ['accent-ink', ['surface', 'accent-tint'], TEXT, 'a count on the active tab'],
+  ['info-ink', 'surface', TEXT, 'news in a card'],
+  ['info-ink', ['surface', 'info-tint'], TEXT, 'a badge that is only news'],
   ['ink', ['surface', 'accent-tint'], TEXT, 'a selected row'],
   ['ink-2', ['surface', 'accent-tint'], TEXT, 'muted text in a selected row or on an accent wash (ink-3 is not enough there)'],
   ['ink-2', ['surface', 'fill-track'], TEXT, 'a count on an inactive tab'],
@@ -42,6 +55,7 @@ export const PAIRS: Pair[] = [
   ['accent', 'ground', UI, 'focus ring on the page'],
   ['line-control', 'surface', UI, 'a checkbox or radio at rest'],
   ['line-control', 'surface', UI, 'the track of a switch that is off, at rest'],
+  ['info', 'surface', UI, 'the dot of a state that is only news'],
   ['positive', 'surface', UI, 'a positive status dot'],
   ['warning', 'surface', UI, 'a warning status dot'],
   ['critical', 'surface', UI, 'a critical status dot'],
@@ -66,3 +80,13 @@ export type Mix = [fg: string, share: string, bg: string, min: number, what: str
 export const MIXES: Mix[] = [
   ['accent', 'chart-stack-hi', 'surface', UI, 'the deepest part of a stack'],
 ];
+
+/** An avatar's initials as the part draws them: its tint mixed toward the ink, on the same tint thinned into the paper, both in OKLab. */
+export const AVATARS = { tints: ['avatar-1', 'avatar-2', 'avatar-3', 'avatar-4', 'avatar-5', 'avatar-6'], ground: 0.22, letters: 0.52, min: TEXT } as const;
+
+/**
+ * The heart of the light on the Tile's scale as the part draws it: `spark` with each channel lit by this many of 255. On a
+ * Tile paler than `pale` (its OKLCH lightness) a lit heart would not be seen, and it is the Tile's own hue at `dark`
+ * (`.light-heart` in src/styles/base.css).
+ */
+export const SPARK = { lift: [28, 66, 121], ground: 'tile', pale: 0.64, dark: 0.3, min: UI } as const;

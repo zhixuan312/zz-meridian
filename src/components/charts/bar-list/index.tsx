@@ -104,7 +104,7 @@ export function BarList({
               {it.href ? (
                 // The row's look at rest, the accent under the pointer and the focus ring on the keyboard. The hit area is
                 // drawn outside the link, so the link does not clip: the label inside it truncates.
-                <Link href={it.href} className={cn('hit row-link flex min-w-0 flex-1 hover:text-accent-ink', hot ? 'font-medium text-ink' : 'text-ink-2')}>
+                <Link href={it.href} className={cn('hit row-link flex min-w-0 flex-1 hover:text-link-hover', hot ? 'font-medium text-ink' : 'text-ink-2')}>
                   <span className="truncate">{it.label}</span>
                 </Link>
               ) : (
@@ -116,15 +116,15 @@ export function BarList({
                 {pair ? <span className="text-ink-3"> · {it.compare == null ? '—' : format(it.compare)}</span> : null}
               </span>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-fill-track">
+            <div className="h-1.5 overflow-hidden rounded-mark bg-fill-track">
               <div
                 data-bar
                 data-estimate={it.estimate || undefined}
-                className={cn('grow-x relative h-full rounded-full transition-colors duration-(--dur-hover)', hot ? 'bg-accent' : 'bg-chart-neutral group-hover/bar:bg-chart-neutral-strong')}
+                className={cn('grow-x relative h-full rounded-mark transition-colors duration-(--dur-hover)', hot ? 'bg-accent' : 'bg-chart-neutral group-hover/bar:bg-chart-neutral-strong')}
                 style={{ width: `${(Math.max(0, it.value) / top) * 100}%`, ['--i' as string]: n }}
               />
             </div>
-            {pair && it.compare != null ? <div data-compare className="mt-0.5 h-1.5 rounded-full border border-chart-neutral-strong" style={{ width: `${(Math.max(0, it.compare) / top) * 100}%` }} /> : null}
+            {pair && it.compare != null ? <div data-compare className="mt-0.5 h-1.5 rounded-mark border border-chart-neutral-strong" style={{ width: `${(Math.max(0, it.compare) / top) * 100}%` }} /> : null}
           </li>
         );
       })}
@@ -135,8 +135,8 @@ export function BarList({
     <div className={className}>
       {pair ? (
         <ul data-legend className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2">
-          <li className="flex items-center gap-1.5"><span aria-hidden className="h-1.5 w-3 rounded-full bg-chart-neutral" />{pair.label}</li>
-          <li className="flex items-center gap-1.5"><span aria-hidden className="h-1.5 w-3 rounded-full border border-chart-neutral-strong" />{pair.compareLabel}</li>
+          <li className="flex items-center gap-1.5"><span aria-hidden className="h-1.5 w-3 rounded-mark bg-chart-neutral" />{pair.label}</li>
+          <li className="flex items-center gap-1.5"><span aria-hidden className="h-1.5 w-3 rounded-mark border border-chart-neutral-strong" />{pair.compareLabel}</li>
         </ul>
       ) : null}
       {levels ? (

@@ -36,10 +36,10 @@ The grid takes its container's width. The colour ramp has six steps: an empty `f
 
 | Part | By hour and grouped | Calendar |
 |---|---|---|
-| Cell | The column's width by 24px (28px from 640px), `radius-xs` | Sharing the width, never under 12px wide; 12px tall, 18px under a pointer, whatever its width. 3px radius, as the legend's swatches |
+| Cell | The column's width by 24px (28px from 640px), `radius-xs` | Sharing the width, never under 12px wide; 12px tall, 18px under a pointer, whatever its width. `radius-mark`, at most 3px, as the legend's swatches |
 | Column labels | One line, 8px above the cells | 16px tall, 8px above the cells. The first column shown is named too, for the month of its first day, unless the next name is fewer than three columns on. The last column's name ends with its column |
 | Weekday names | All seven | All seven where a cell is 14px wide or more; Monday, Wednesday and Friday where it is narrower |
-| Legend | 12px swatches, 3px radius, 2px apart | The same |
+| Legend | 12px swatches, `radius-mark` (at most 3px), 2px apart | The same |
 
 A calendar shows `floor((width - 40 - 8 + 2) / 14)` of the latest weeks, the width being the figure's own: 52 weeks from 774px, 19 on a 320px figure. While every week fits, the cells share the width.
 

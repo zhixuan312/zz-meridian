@@ -48,11 +48,11 @@ export function EmptyState({
   const k = KIND[kind];
   const art = useContext(Art)[kind];
   const disc = (
-    <span aria-hidden className={cn('relative grid shrink-0 place-items-center rounded-full', layout === 'centered' ? 'size-12 [&_svg]:size-5' : 'size-9 [&_svg]:size-4', k.disc)}>
+    <span aria-hidden className={cn('relative grid shrink-0 place-items-center rounded-pill', layout === 'centered' ? 'size-12 [&_svg]:size-5' : 'size-9 [&_svg]:size-4', k.disc)}>
       {layout === 'centered' ? (
         <>
-          <span className="absolute -inset-3 rounded-full border border-line" />
-          <span className="absolute -inset-6 rounded-full border border-line opacity-50" />
+          <span className="absolute -inset-3 rounded-[calc(var(--radius-pill)*1.25)] border border-line" />
+          <span className="absolute -inset-6 rounded-[calc(var(--radius-pill)*1.5)] border border-line opacity-50" />
         </>
       ) : null}
       {icon ?? <k.Icon strokeWidth={1.75} />}

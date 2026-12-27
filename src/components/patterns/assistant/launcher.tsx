@@ -40,7 +40,7 @@ export function AssistantLauncher({ open, onClick, onIntent, words }: { open: bo
       onFocus={onIntent}
       aria-expanded={open}
       data-assistant-launcher
-      className="press hit flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-surface/60 pr-3 pl-2 text-sm font-medium text-ink shadow-control backdrop-blur-md max-[379px]:pl-3 hover:border-line-control/40 data-[open=true]:bg-surface-sunk"
+      className="press hit flex h-9 items-center gap-1.5 rounded-pill border border-line-strong bg-surface/60 pr-3 pl-2 text-sm font-medium text-ink shadow-control backdrop-blur-md max-[379px]:pl-3 hover:border-line-control/40 data-[open=true]:bg-surface-sunk"
       data-open={open}
     >
       {/* On the narrowest phone the word stands alone, so the line under the page's name keeps its stamp whole. */}

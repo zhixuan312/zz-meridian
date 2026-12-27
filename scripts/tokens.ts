@@ -2,13 +2,14 @@
 /**
  * Generate the CSS of Layer 0 from the DTCG 2025.10 token files in tokens/.
  *
- *   node scripts/tokens.ts           write src/styles/tokens.css and src/styles/theme.css
- *   node scripts/tokens.ts --check   exit 1 if either file is out of date
+ *   node scripts/tokens.ts           write src/styles/tokens.css, src/styles/theme.css and src/styles/look.ts
+ *   node scripts/tokens.ts --check   exit 1 if any of them is out of date
  *
  * tokens.css holds the custom properties: core and the default theme (dark) on :root, the other theme under its
  * prefers-color-scheme query and under its [data-theme], each accent preset under [data-accent], and the
  * compact density under [data-density="compact"]. theme.css maps them into Tailwind v4 (`@theme inline`), after
- * resetting Tailwind's own scales, so a utility can only ever name a Meridian value.
+ * resetting Tailwind's own scales, so a utility can only ever name a Meridian value. look.ts holds the few values of the
+ * look that code reads.
  * Values DTCG cannot type (clamp(), oklch() built from variables, em tracking) keep their nearest typed value in
  * $value and the exact CSS in $extensions["dev.zz.meridian"].css.
  */
@@ -76,6 +77,7 @@ export function cssValue(t: Token): string {
     case 'color': return color(v);
     case 'dimension': return dim(v);
     case 'duration': return num(v.value) + v.unit;
+    case 'string': return v;
     case 'cubicBezier': return `cubic-bezier(${v.map(num).join(',')})`;
     case 'fontFamily': return v.map((f: string) => (/\s/.test(f) ? `"${f}"` : f)).join(',');
     case 'fontWeight': case 'number': return num(v);
@@ -85,16 +87,70 @@ export function cssValue(t: Token): string {
   throw new Error(`cannot write a ${t.type} token (${t.name})`);
 }
 
+/**
+ * A name and its value as CSS declares them. The Tile's light is lit channel by channel, and CSS cannot take a colour
+ * apart in every browser, so `spark` is written with its three channels beside it.
+ */
+function declare(name: string, value: string): string[] {
+  if (name !== 'spark') return [`--${name}:${value};`];
+  const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(value);
+  if (!hex) throw new Error(`--spark is "${value}": write it as six hex digits, such as #E3B56D`);
+  const [red, green, blue] = hex.slice(1).map((x) => parseInt(x, 16));
+  return [`--spark:${value};`, `--spark-r:${red};`, `--spark-g:${green};`, `--spark-b:${blue};`];
+}
+
 const decls = (ts: Token[], indent: string) => {
   const out: string[] = [];
   let group = '';
   for (const t of ts) {
     if (t.group !== group) { group = t.group; out.push(`${indent}/* ${group} */`); }
-    out.push(`${indent}--${t.name}:${cssValue(t)};`);
+    out.push(...declare(t.name, cssValue(t)).map((d) => indent + d));
   }
   return out;
 };
 const block = (sel: string, body: string[], scheme?: string) => [`${sel}{`, ...(scheme ? [`  color-scheme:${scheme};`] : []), ...body, '}'];
+/**
+ * What each word of the look's `form` group stands for: the values the parts read. A word is a choice between ways of
+ * drawing the engine already has, so a look picks one and adds none.
+ *
+ * Two are switches (1 or 0): with `tag-quiet` a normal state under a pointer is a dot and a word and not a tag, and with
+ * `tag-edge` a code in a chip has its edge and no fill. A length of 0 draws nothing: no edge on a tag, no line between rows.
+ */
+const FORMS: Record<string, Record<string, Record<string, string>>> = {
+  tag: {
+    quiet: { 'tag-quiet': '1', 'tag-edge': '0', 'tag-line': '0px', 'tag-dot': 'inline-block' },
+    outlined: { 'tag-quiet': '0', 'tag-edge': '1', 'tag-line': '1px', 'tag-dot': 'none' },
+    filled: { 'tag-quiet': '0', 'tag-edge': '0', 'tag-line': '0px', 'tag-dot': 'none' },
+  },
+  rules: { lines: { 'row-line': '1px' }, room: { 'row-line': '0px' } },
+  density: { compact: { 'row-room': '0px' }, comfortable: { 'row-room': '0px' }, roomy: { 'row-room': '12px' } },
+};
+/**
+ * What `shade` puts in place of the theme files' own shades, which are `soft`. The scrim is dark in both themes, so a
+ * shade is the scrim, thinned; a menu with no shade keeps the hairline that tells it from the card under it.
+ */
+const scrim = (share: number) => `color-mix(in srgb, var(--scrim) ${share}%, transparent)`;
+const SHADES: Record<string, Record<string, string>> = {
+  none: {
+    'edge-lit': 'none', 'shadow-halo': 'none', 'glow-ground': 'none', 'glow-feature': 'none', 'shadow-card': 'none', 'shadow-raise': 'none',
+    'shadow-overlay': '0 0 0 1px var(--line-strong)', 'shadow-control': 'none', 'shadow-accent': 'none', 'shadow-tile': 'none', 'shadow-marker': 'none',
+  },
+  soft: {},
+  lifted: {
+    'shadow-card': `0 1px 2px ${scrim(12)}, 0 10px 24px -14px ${scrim(36)}`,
+    'shadow-control': `0 1px 2px ${scrim(14)}`,
+    'shadow-accent': `0 1px 2px ${scrim(24)}`,
+  },
+};
+/** The word a form is set to; a word the list does not hold stops the run, by name. */
+function wordOf(core: Token[], form: string, words: object): string {
+  const word = String(core.find((t) => t.name === form)?.value);
+  if (!Object.hasOwn(words, word)) throw new Error(`tokens/look.tokens.json: ${form} is "${word}", and is one of ${Object.keys(words).join(', ')}`);
+  return word;
+}
+/** The names every page may use from the engine and the look, in the resolver's order. */
+const always = () => resolver().sets.flatMap((f) => (f.startsWith('palette') ? [] : tokensOf(load(f))));
+
 /**
  * The embed bridge: on the MCP Apps surface, Meridian's neutral roles take the host's standard style variables, with
  * Meridian's own value for the theme as the fallback. Accent, status and chart colours never bridge: they carry meaning.
@@ -108,15 +164,29 @@ const BRIDGE: Record<string, string> = {
   'ink-3': '--color-text-tertiary',
   line: '--color-border-primary',
   'line-strong': '--color-border-secondary',
-  'radius-lg': '--border-radius-lg',
-  'radius-md': '--border-radius-md',
+  'radius-card': '--border-radius-lg',
+  'radius-control': '--border-radius-md',
 };
 
 /**
  * A value that reads the accent or the pigment resolves against the scope that declares it, so it is repeated in every
- * scope that can change either. accent-fill reads the pigment too, and is declared per accent with the accent values.
+ * scope that can change either, and so is a value that reads one of those. accent-fill, on-fill and on-pigment read them
+ * too, and are declared per accent with the accent values.
  */
-const isRole = (t: Token) => t.name !== 'accent-fill' && /var\(--(?:accent-[hc]|pigment)\)/.test(t.css ?? '');
+function rolesOf(themes: Token[][]): Set<string> {
+  const reads = (t: Token) => [...(t.css ?? '').matchAll(/var\(--([a-z0-9-]+)/g)].map((m) => m[1]!);
+  const roles = new Set<string>();
+  for (const ts of themes) for (const t of ts) if (t.name !== 'accent-fill' && reads(t).some((n) => /^(?:accent-[hc]|pigment)$/.test(n))) roles.add(t.name);
+  const moves = new Set([...roles, ...themes.flatMap((ts) => ts.filter((t) => t.group === 'accent').map((t) => t.name))]);
+  for (let size = -1; size !== roles.size;) {
+    size = roles.size;
+    for (const ts of themes) for (const t of ts) if (t.group !== 'accent' && reads(t).some((n) => moves.has(n))) { roles.add(t.name); moves.add(t.name); }
+  }
+  // They are repeated once, for either theme.
+  const [a, b] = themes.map((ts) => new Map(ts.map((t) => [t.name, t.css])));
+  for (const n of roles) if (a!.get(n) !== b!.get(n)) throw new Error(`--${n} follows the accent in one theme file and not in the other: give both the same value, or both a colour of their own`);
+  return roles;
+}
 
 /**
  * The generated file's header. It is written into a project's own `src/styles/tokens.css`, so it names only what holds in
@@ -152,13 +222,16 @@ function header(mods: ReturnType<typeof resolver>['mods']): string {
 }
 
 export function buildCss(): string {
-  const { sets, mods } = resolver();
-  const core = sets.flatMap((f) => (f.startsWith('palette') ? [] : tokensOf(load(f))));
-  const theme = (n: string) => tokensOf(load(mods.theme.contexts[n]!));
+  const { mods } = resolver();
+  const core = always();
+  const shades = SHADES[wordOf(core, 'shade', SHADES)]!;
+  const theme = (n: string) => tokensOf(load(mods.theme.contexts[n]!)).map((t) => (t.name in shades ? { ...t, css: shades[t.name] } : t));
   const first = mods.theme.default;
   const second = Object.keys(mods.theme.contexts).find((n) => n !== first)!;
   const themes: Record<string, Token[]> = { [first]: theme(first), [second]: theme(second) };
   const main = themes[first]!, other = themes[second]!;
+  const named = rolesOf([main, other]);
+  const isRole = (t: Token) => named.has(t.name);
   const roles = main.filter(isRole);
   const hasOwn = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
   const accents = Object.entries(mods.accent.contexts).map(([n, f]) => {
@@ -201,7 +274,7 @@ export function buildCss(): string {
     const id = `${a.n}\0${t}`;
     const cached = valueCache.get(id);
     if (cached) return cached;
-    const fromTheme = new Map(accentValues(themes[t]!).map((x) => [x.name, cssValue(x)]));
+    const fromTheme = new Map(themes[t]!.map((x) => [x.name, cssValue(x)]));
     const fromPreset = new Map(a.tokens.map((x) => [x.name, cssValue(x)]));
     const ov = a.overrides[t] ?? {};
     const out: Record<string, string> = {};
@@ -220,7 +293,7 @@ export function buildCss(): string {
     const vals = values(def, t);
     const seen = new Set<string>();
     const out = themes[t]!.map((tok) => {
-      if (tok.group === 'accent' && !isRole(tok) && hasOwn(vals, tok.name)) {
+      if (!isRole(tok) && hasOwn(vals, tok.name)) {
         seen.add(tok.name);
         return { ...tok, css: vals[tok.name] };
       }
@@ -238,7 +311,8 @@ export function buildCss(): string {
 
   const L: string[] = [header(mods)];
 
-  L.push(...block(':root', [...decls(core, '  '), ...decls(themeWithDefault(first), '  ')], first), '');
+  const forms = Object.entries(FORMS).flatMap(([form, words]) => Object.entries(words[wordOf(core, form, words)]!)).map(([k, v]) => `  --${k}:${v};`);
+  L.push(...block(':root', [...decls(core, '  '), '  /* what the words of form stand for */', ...forms, ...decls(themeWithDefault(first), '  ')], first), '');
   L.push(`/* The ${second} theme, when the operating system asks for it and the page has not chosen. */`);
   L.push(`@media (prefers-color-scheme:${second}){`, ...block(`:root:not([data-theme="${first}"])`, decls(themeWithDefault(second), '    '), second).map((l) => '  ' + l), '}');
   L.push('/* A theme chosen explicitly, on the root or on any subtree. */');
@@ -248,7 +322,7 @@ export function buildCss(): string {
   L.push('/* Accent presets. Each scope declares every accent value and repeats the roles, because a custom property');
   L.push('   resolves its var() where it is declared, not where it is used. */');
   for (const a of accents) {
-    const body = (t: string) => Object.entries(values(a, t)).map(([k, v]) => `  --${k}:${v};`);
+    const body = (t: string) => Object.entries(values(a, t)).flatMap(([k, v]) => declare(k, v).map((d) => `  ${d}`));
     const s = `[data-accent="${a.n}"]`, sys = `:root:not([data-theme="${first}"])`;
     const at = (sel: string, t: string) => block(sel, body(t)).map((l) => '  ' + l);
     // A preset's values differ by theme, and both are set on any subtree, so the nearest theme scope must decide.
@@ -279,13 +353,15 @@ export function buildCss(): string {
 
   L.push('/* Density. */');
   for (const [n, f] of Object.entries(mods.density.contexts)) if (f) L.push(...block(`[data-density="${n}"]`, decls(tokensOf(load(f)), '  ')));
+  // A look that starts compact is compact before a script runs, until the person asks for the other one.
+  if (wordOf(core, 'density', FORMS.density!) === 'compact') L.push(...block(':root:not([data-density="comfortable"])', decls(tokensOf(load(mods.density.contexts.compact!)), '  ')));
   return L.join('\n') + '\n';
 }
 
 /** Tailwind v4 bridge: reset Tailwind's scales, then expose only Meridian's names as utilities. */
 export function buildTheme(): string {
-  const { sets, mods } = resolver();
-  const core = sets.flatMap((f) => (f.startsWith('palette') ? [] : tokensOf(load(f))));
+  const { mods } = resolver();
+  const core = always();
   const light = tokensOf(load(mods.theme.contexts.light!));
   const colors = light.filter((t) => t.type === 'color').map((t) => t.name);
   const by = (g: string) => core.filter((t) => t.group === g);
@@ -319,8 +395,25 @@ export function buildTheme(): string {
   return L.join('\n') + '\n';
 }
 
+/** The values of the look that code reads: a chart fits its words and draws its paths itself, and a person starts at a density. */
+export function buildLook(): string {
+  const core = always();
+  const of = (name: string) => core.find((t) => t.name === name)!.value;
+  return [
+    '/** GENERATED by scripts/tokens.ts from tokens/look.tokens.json. Edit that file, not this one. */',
+    '',
+    "/** How wide the face's words run beside Sora's, which every width counted in characters was measured on. */",
+    `export const FACE_WIDTH = ${num(of('face-width'))};`,
+    '/** The corner of a mark, in pixels, for a chart that draws its columns as one path. */',
+    `export const RADIUS_MARK = ${num(of('radius-mark').value)};`,
+    '/** The density a person who has not chosen one starts from. */',
+    `export const START_DENSITY: 'comfortable' | 'compact' = '${wordOf(core, 'density', FORMS.density!) === 'compact' ? 'compact' : 'comfortable'}';`,
+    '',
+  ].join('\n');
+}
+
 function main() {
-  const out = { 'src/styles/tokens.css': buildCss(), 'src/styles/theme.css': buildTheme() };
+  const out = { 'src/styles/tokens.css': buildCss(), 'src/styles/theme.css': buildTheme(), 'src/styles/look.ts': buildLook() };
   let stale = 0;
   for (const [file, css] of Object.entries(out)) {
     const p = path.join(ROOT, file);

@@ -6,6 +6,7 @@ import { FORMATTERS } from '@/lib/format';
 import { Readout } from '@/components/charts/readout';
 import { linearPath, niceTicks, SERIES_VAR, stepPath, ticksBetween, type SeriesSlot } from '@/components/charts/scale';
 import { useSize } from '@/components/charts/use-size';
+import { FACE_WIDTH } from '@/styles/look';
 
 export type XYPoint = { x: number; y: number | null };
 export type XYSeries = { key: string; label: string; points: XYPoint[] };
@@ -76,7 +77,7 @@ export function XYLineChart({
   const yLow = held && !widened ? held[0] : Math.min(...ys, levels[0]);
   const yTop = levels[levels.length - 1];
   const ySpan = yTop - yLow || 1;
-  const left = Math.max(...levels.map((t) => format(t).length)) * 6.5 + 12;
+  const left = Math.max(...levels.map((t) => format(t).length)) * 6.5 * FACE_WIDTH + 12;
   const W = Math.max(0, width - left - PAD.r), H = Math.max(0, height - PAD.t - PAD.b);
   const x = (v: number) => left + ((v - xLow) / xSpan) * W;
   const y = (v: number) => PAD.t + H - ((v - yLow) / ySpan) * H;

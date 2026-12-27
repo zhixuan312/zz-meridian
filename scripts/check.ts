@@ -150,10 +150,9 @@ for (const f of SPECS) {
 // ── A specification that annotates a token with its value gets the value right ───────────────────────
 // The specs write sizes as `` `radius-lg` 16px `` and `` `control-md` 38px ``, which is a claim about the token. When
 // the radius scale was retuned (4/6/8/12/16 to 5/8/10/16/24) and the control heights with it (30/36/44 to 32/38/46),
-// nineteen of those annotations were left behind — so a product sizing a control, a corner or a row from the specs was
-// a few pixels out, and nothing said so. A token whose FIRST definition is not a plain px (a clamp, a var, a calc) has
-// no single number to compare and is skipped; where a later definition is a plain px it joins the accepted set, so a
-// density variant may be written as either.
+// nineteen of those annotations were left behind, and nothing said so. A token whose FIRST definition is no plain px
+// (a clamp, a var, a calc) has no single number and is skipped, but for a corner the engine works out, whose token
+// states it; a later definition that is a plain px joins the accepted set, so a density variant may be written.
 const LITERAL = new Map<string, Set<number>>();
 {
   const first = new Map<string, string>();
@@ -165,6 +164,7 @@ const LITERAL = new Map<string, Set<number>>();
     }
   }
   for (const [name, def] of first) if (!/^[0-9.]+px$/.test(def)) LITERAL.delete(name);
+  if (fs.existsSync(path.join(ROOT, 'tokens/look.tokens.json'))) for (const [name, t] of Object.entries<{ $value: { value: number }; $extensions?: object }>(JSON.parse(read('tokens/look.tokens.json')).radius ?? {})) if (t.$extensions) LITERAL.set(name, new Set([t.$value.value]));
 }
 for (const f of SPECS) {
   for (const m of read(f).matchAll(/`([a-z][a-z0-9-]*)`[  ]*\(?[  ]*([0-9.]+)px/g)) {

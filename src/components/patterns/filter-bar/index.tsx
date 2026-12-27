@@ -108,7 +108,7 @@ export function FilterBar({
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button size="sm" icon={<SlidersHorizontal />} className="max-sm:size-11 max-sm:px-0 @max-[24rem]:size-11 @max-[24rem]:px-0 @min-[52rem]:hidden">
-                <span className="max-sm:sr-only @max-[24rem]:sr-only">Filters</span>{set ? <>{' '}<span className="t-num -mr-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-accent px-1 text-2xs font-semibold text-on-accent">{set}</span></> : null}
+                <span className="max-sm:sr-only @max-[24rem]:sr-only">Filters</span>{set ? <>{' '}<span className="t-num -mr-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-tag bg-accent px-1 text-2xs font-semibold text-on-accent">{set}</span></> : null}
               </Button>
             </SheetTrigger>
             <SheetContent

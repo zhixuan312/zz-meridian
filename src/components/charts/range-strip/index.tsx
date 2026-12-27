@@ -5,13 +5,14 @@ import { cn } from '@/lib/cn';
 import { FORMATTERS } from '@/lib/format';
 import { heldTicks } from '@/components/charts/scale';
 import { useSize } from '@/components/charts/use-size';
+import { FACE_WIDTH } from '@/styles/look';
 
 export type RangeItem = { key: string; label: React.ReactNode; from: number | null; to: number | null; href?: string };
 
 /** About the width of one character of a row's figure (`text-2xs`), in px, and the space between a word and its neighbour. */
-const CH = 7.5, GAP = 4;
+const CH = 7.5 * FACE_WIDTH, GAP = 4;
 /** One character of a word under the plot: "350ms" has no narrow letters or spaces to even it out, as a row's figure has. */
-const WORD_CH = 8;
+const WORD_CH = 8 * FACE_WIDTH;
 /** How far an end mark reaches past the value it stands at: half its 8px and its 1px ring. */
 const MARK = 5;
 /** The plot's width in px taken until it is measured: a phone's, so a word drawn at first is never taken away at a wider one. */
@@ -138,7 +139,7 @@ export function RangeStrip({
             return (
               <li key={r.key} data-row={r.key} className="group/row col-span-2 grid grid-cols-subgrid items-center" title={[named(r), ends(r), hot ? highlightLabel : null].filter(Boolean).join(' · ')}>
                 {r.href ? (
-                  <Link href={r.href} className={cn('hit row-link flex min-w-0 text-sm hover:text-accent-ink', hot ? 'font-medium text-ink' : 'text-ink-2')}>
+                  <Link href={r.href} className={cn('hit row-link flex min-w-0 text-sm hover:text-link-hover', hot ? 'font-medium text-ink' : 'text-ink-2')}>
                     <span className="truncate">{r.label}</span>
                   </Link>
                 ) : (
@@ -150,7 +151,7 @@ export function RangeStrip({
                       {!missing ? (
                         <div
                           data-strip
-                          className={cn('grow-x absolute top-1/2 -translate-y-1/2 rounded-full', hot ? 'bg-accent' : 'bg-chart-neutral group-hover/row:bg-chart-neutral-strong')}
+                          className={cn('grow-x absolute top-1/2 -translate-y-1/2 rounded-mark', hot ? 'bg-accent' : 'bg-chart-neutral group-hover/row:bg-chart-neutral-strong')}
                           style={{ left: `${left}%`, width: `${Math.max(0.5, right - left)}%`, height: SEGMENT, ['--i' as string]: n }}
                         />
                       ) : null}

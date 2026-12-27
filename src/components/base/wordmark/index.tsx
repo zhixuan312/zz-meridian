@@ -27,7 +27,7 @@ export function Wordmark({ name, size = 16, label, tight, className }: { name: s
     // Said as the drawing is: by its label, which plain text needs only where it is not the name itself, or not at all.
     const said = label === undefined ? { 'aria-hidden': true } : label === name ? {} : { role: 'img', 'aria-label': label };
     return (
-      <span title={name} {...said} className={cn('-mb-1 block truncate pb-1 text-md font-semibold tracking-[-0.015em] [text-box:trim-both_cap_alphabetic]', className)}>{name}</span>
+      <span title={name} {...said} className={cn('-mb-1 block truncate pb-1 text-md font-title tracking-[calc(-0.015em+var(--track-title))] [text-box:trim-both_cap_alphabetic]', className)}>{name}</span>
     );
   }
   let x = 0;

@@ -21,7 +21,7 @@ export function Lockup({ name = app.name, line, size = 32 }: { name?: string; /*
             <span className="sr-only">{name}</span>
           </span>
         ) : (
-          <span title={name} className="-mb-1 block truncate pb-1 text-md font-semibold tracking-[-0.015em] [text-box:trim-both_cap_alphabetic]">{name}</span>
+          <span title={name} className="-mb-1 block truncate pb-1 text-md font-title tracking-[calc(-0.015em+var(--track-title))] [text-box:trim-both_cap_alphabetic]">{name}</span>
         )}
         {/* The space is for a reader of the text: the two are blocks, so nothing is drawn for it. */}
         {line ? <>{' '}<span title={line} data-lockup-line className="t-eyebrow -mb-1 block truncate pb-1 [text-box:trim-both_cap_alphabetic]">{line}</span></> : null}

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const read = (file: string) => fs.readFileSync(path.join(ROOT, file), 'utf8');
-type Token = { $type?: string };
+type Token = { $type?: string; $value?: unknown };
 type TokenFile = Record<string, Record<string, Token>> & { $extensions?: Record<string, { overrides?: Record<string, Record<string, unknown>> }> };
 const load = (file: string) => JSON.parse(read(`tokens/${file}`)) as TokenFile;
 /** Every token of a file, by name, whatever its group. */
@@ -18,18 +18,34 @@ function tokens(file: string): Map<string, Token> {
 }
 const sorted = (names: Iterable<string>) => [...names].sort();
 
-type Entry = { name: string; group: 'theme' | 'accent' | 'look'; type: string };
+type Entry = { name: string; group: 'theme' | 'accent' | 'look'; type: string; by: 'set' | 'computed'; words?: string[] };
 const schema = JSON.parse(read('tokens/look.schema.json')) as { version: number; names: Entry[] };
 const of = (group: Entry['group']) => schema.names.filter((n) => n.group === group).map((n) => n.name);
 const accentFiles = fs.readdirSync(path.join(ROOT, 'tokens')).filter((f) => /^accent\..+\.tokens\.json$/.test(f));
 const THEMES = ['theme.dark.tokens.json', 'theme.light.tokens.json'];
 
 describe('the names a look may set are one frozen list', () => {
-  it('is version 1, and names nothing twice', () => {
-    expect(schema.version).toBe(1);
+  it('is version 2, and names nothing twice', () => {
+    expect(schema.version).toBe(2);
     const names = schema.names.map((n) => n.name);
     expect(new Set(names).size).toBe(names.length);
     for (const n of schema.names) expect(['theme', 'accent', 'look'], n.name).toContain(n.group);
+  });
+
+  it('says of each name whether a brand sets it or the engine works it out', () => {
+    for (const n of schema.names) expect(['set', 'computed'], n.name).toContain(n.by);
+    const set = schema.names.filter((n) => n.by === 'set');
+    // Colours are given for each theme and everything else once.
+    for (const n of set) expect(n.group, n.name).toBe(n.type === 'color' ? 'theme' : 'look');
+    expect(set.length).toBe(74);
+  });
+
+  it('holds each form to its words', () => {
+    const look = tokens('look.tokens.json');
+    const forms = schema.names.filter((n) => n.words);
+    expect(forms.map((n) => n.name)).toEqual(['shade', 'tag', 'rules', 'density']);
+    expect(forms.map((n) => look.get(n.name)!.$value)).toEqual(['soft', 'quiet', 'lines', 'comfortable']);
+    for (const n of forms) expect(n.words, n.name).toContain(look.get(n.name)!.$value);
   });
 
   it('holds exactly the names the theme files define, the same in both', () => {

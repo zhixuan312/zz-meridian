@@ -10,6 +10,7 @@ import { monotonePath, linearPath, stepPath, heldTicks, ticksBetween, type Curve
 import { useSettled } from '@/components/charts/use-settled';
 import { useSize } from '@/components/charts/use-size';
 import { trendTotals } from '@/logic/derivations';
+import { FACE_WIDTH } from '@/styles/look';
 
 export type TrendSeries = {
   key: string;
@@ -38,7 +39,7 @@ type TrendScale = { floor?: number; domain?: undefined } | { domain: [number, nu
  * width is not known before it is drawn, so this errs wide), how far its ink rises over its text baseline and drops
  * under it, and the air kept between that ink and anything drawn.
  */
-const CHAR = 7, RISE = 9, DROP = 3, AIR = 4;
+const CHAR = 7 * FACE_WIDTH, RISE = 9, DROP = 3, AIR = 4;
 /** Beside the dashed line: the label's text 6px over it, or its ink 5px under it. */
 const OVER = 6, UNDER = RISE + 5;
 
@@ -612,7 +613,7 @@ export function TrendChart({
           {/* Stacked, the readout lists the bands top to bottom, as they sit on the chart, then the total. */}
           {(stacked ? series.map((s, k) => ({ s, k })).reverse() : series.map((s, k) => ({ s, k }))).map(({ s, k }) => (
             <p key={s.key} className="flex flex-wrap items-start gap-x-2 text-xs leading-6">
-              <span className={cn('mt-3 w-2.5 shrink-0 rounded-full', stacked ? 'h-1' : 'h-0.5')} style={{ background: colorOf(s, k) }} />
+              <span className={cn('mt-3 w-2.5 shrink-0 rounded-mark', stacked ? 'h-1' : 'h-0.5')} style={{ background: colorOf(s, k) }} />
               <span className="min-w-0 flex-1 break-words text-ink-2">{s.label}</span>
               <span className="t-num ml-auto min-w-0 break-words font-medium text-ink">{fmt(s.values[active])}</span>
             </p>
@@ -620,7 +621,7 @@ export function TrendChart({
           {totals ? (
             <p className="mt-1 flex items-center gap-2 border-t border-line pt-1 text-xs leading-6">
               <span className="text-ink-2">Total</span>
-              <span className="t-num ml-auto pl-4 font-semibold text-ink">{fmt(totals[active])}</span>
+              <span className="t-num ml-auto pl-4 font-figure text-ink">{fmt(totals[active])}</span>
             </p>
           ) : null}
         </Readout>

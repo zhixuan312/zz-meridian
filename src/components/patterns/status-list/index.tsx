@@ -27,7 +27,7 @@ export type Service = { name: string; description: string; status: ServiceStatus
  * name, the bars, the state) on a wide card and on a narrow one. Literal strings, so Tailwind finds them.
  */
 const ROWS = [
-  '[&>li]:grid [&>li]:grid-cols-[minmax(0,1fr)_auto] [&>li]:gap-x-6 [&>li]:gap-y-3 [&>li]:border-b [&>li]:border-line [&>li]:px-(--card-pad) [&>li]:py-4 [&>li:last-child]:border-0 @2xl:[&>li]:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)_5.5rem]',
+  '[&>li]:grid [&>li]:grid-cols-[minmax(0,1fr)_auto] [&>li]:gap-x-6 [&>li]:gap-y-3 [&>li]:border-b [&>li]:border-line [&>li]:px-(--card-pad) [&>li]:py-4 [&>li:last-child]:border-0 @2xl:[&>li]:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)_calc(5.5rem+16px*(1-var(--tag-quiet)))]',
   '[&>li>div:nth-child(2)]:col-span-2 [&>li>div:nth-child(2)]:row-start-2 [&>li>div:nth-child(2)]:min-w-0 @2xl:[&>li>div:nth-child(2)]:col-span-1 @2xl:[&>li>div:nth-child(2)]:row-start-auto',
   '[&>li>div:nth-child(3)]:col-start-2 [&>li>div:nth-child(3)]:row-start-1 [&>li>div:nth-child(3)]:text-right @2xl:[&>li>div:nth-child(3)]:col-start-auto @2xl:[&>li>div:nth-child(3)]:row-start-auto',
 ].join(' ');
@@ -102,7 +102,7 @@ export function StatusList({
       {summary ? (
         <div role="status" className="flex items-center gap-3 border-b border-line px-(--card-pad) py-4">
           <StatusDot tone={head.tone} live={s.status !== 'operational'} className="size-2.5" />
-          <p className={cn('text-md font-semibold tracking-[-0.012em]', s.status === 'operational' ? 'text-ink' : head.ink)}>{s.text}</p>
+          <p className={cn('text-md font-card tracking-[calc(-0.012em+var(--track-title))]', s.status === 'operational' ? 'text-ink' : head.ink)}>{s.text}</p>
           <p className="t-caption ml-auto hidden @md:block">{services.length} {plural(services.length, noun.one, noun.other)}</p>
         </div>
       ) : null}
@@ -116,17 +116,17 @@ export function StatusList({
               <div className="min-w-0">
                 <p className="flex items-center gap-2.5">
                   {/* Colour marks only what is not normal, so an operational service's dot is the neutral one. */}
-                  <StatusDot tone={svc.status === 'operational' ? 'neutral' : st.tone} live={svc.status !== 'operational'} />
+                  <StatusDot tone={svc.status === 'operational' ? 'neutral' : st.tone} live={svc.status !== 'operational'} className="tag-dot" />
                   <span title={svc.name} className="truncate text-sm font-medium">{svc.name}</span>
                 </p>
-                {descriptions && !compact ? <p className="t-caption mt-1 pl-[18px] text-pretty">{svc.description}</p> : null}
+                {descriptions && !compact ? <p className="t-caption mt-1 pl-[calc(18px*var(--tag-quiet))] text-pretty">{svc.description}</p> : null}
               </div>
               <div>
                 <UptimeBars days={svc.days} uptime={svc.uptime} end={end} bare={compact} label={`${svc.name}, last ${svc.days.length === 1 ? 'day' : `${svc.days.length} days`}`} measure={measure} />
                 {run && !compact ? <Run days={svc.days} /> : null}
               </div>
               <div>
-                <p className={cn('text-xs font-medium', svc.status === 'operational' ? 'font-regular text-ink-2' : st.ink)}>{st.word}</p>
+                <p className={cn('text-xs font-medium', svc.status === 'operational' ? 'font-regular text-ink-2' : st.ink)}><span data-tone={st.tone} className="tag-word">{st.word}</span></p>
                 <p className={cn('t-num t-caption mt-0.5', compact && 'whitespace-nowrap')}>{compact ? `${(svc.uptime * 100).toFixed(svc.uptime >= 0.9999 ? 3 : 2)}% · ${metric(svc)}` : metric(svc)}</p>
               </div>
             </li>

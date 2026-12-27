@@ -32,6 +32,25 @@
       "$value": "{palette.neutral.97-6}",
       "$description": "Recessed areas inside a surface: table heads, wells, code, the segmented track."
     },
+    "head": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9647,
+          0.9686,
+          0.9765
+        ],
+        "alpha": 1,
+        "hex": "#F6F7F9"
+      },
+      "$description": "A table's column heads: the band they stand on. The recessed paper in this look.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--surface-sunk)"
+        }
+      }
+    },
     "surface-raised": {
       "$type": "color",
       "$value": "{palette.neutral.100}",
@@ -173,6 +192,25 @@
         "hex": "#10121C"
       },
       "$description": "Tracks."
+    },
+    "pigment-hover": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.3843,
+          0.3882,
+          0.6275
+        ],
+        "alpha": 1,
+        "hex": "#6263A0"
+      },
+      "$description": "The main button under the pointer: the pigment, a step away from its own words, so it is a little darker under white ones and a little lighter under dark ones.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "color-mix(in srgb, var(--pigment) 94%, rgb(from var(--on-pigment) calc(255 - r) calc(255 - g) calc(255 - b)))"
+        }
+      }
     }
   },
   "ink": {
@@ -201,6 +239,120 @@
       "$type": "color",
       "$value": "{palette.neutral.97}",
       "$description": "Text on the inverse surface."
+    },
+    "on-head": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.4118,
+          0.4196,
+          0.4549
+        ],
+        "alpha": 1,
+        "hex": "#696B74"
+      },
+      "$description": "The words of a table's column heads.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--ink-3)"
+        }
+      }
+    },
+    "link": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0706,
+          0.0745,
+          0.098
+        ],
+        "alpha": 1,
+        "hex": "#121319"
+      },
+      "$description": "A record's name that opens the record, and every link that stands on its own in a list or a card. Ink in this look: the place it stands in says it is a link.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--ink)"
+        }
+      }
+    },
+    "link-hover": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.3608,
+          0.3725,
+          0.6588
+        ],
+        "alpha": 1,
+        "hex": "#5C5FA8"
+      },
+      "$description": "The same link under the pointer.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--accent-ink)"
+        }
+      }
+    },
+    "link-quiet": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.3373,
+          0.3451,
+          0.3765
+        ],
+        "alpha": 1,
+        "hex": "#565860"
+      },
+      "$description": "A record's link inside a quieter line, as in a table's muted column: it keeps the line's own ink in this look. A brand's own is `link`.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "currentColor"
+        }
+      }
+    },
+    "link-inline": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.3608,
+          0.3725,
+          0.6588
+        ],
+        "alpha": 1,
+        "hex": "#5C5FA8"
+      },
+      "$description": "A link inside a sentence, which only its colour tells from the words. A brand's own is `link`; the accent's ink in this look, whose `link` is ink.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--accent-ink)"
+        }
+      }
+    },
+    "link-inline-hover": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0706,
+          0.0745,
+          0.098
+        ],
+        "alpha": 1,
+        "hex": "#121319"
+      },
+      "$description": "The same link under the pointer. A brand's own is `link-hover`.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--ink)"
+        }
+      }
     }
   },
   "accent": {
@@ -501,8 +653,213 @@
       }
     }
   },
+  "tile": {
+    "$description": "Tile: the one part of an overview drawn on a colour, and the light on its scale.",
+    "tile": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.4118,
+          0.4157,
+          0.6667
+        ],
+        "alpha": 1,
+        "hex": "#696AAA"
+      },
+      "$description": "The Tile's paper. The pigment in this look; a card's paper in a look that carries almost no colour.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--pigment)"
+        }
+      }
+    },
+    "on-tile": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1,
+          1,
+          1
+        ],
+        "alpha": 1,
+        "hex": "#FFFFFF"
+      },
+      "$description": "The Tile's words and strokes.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--on-pigment)"
+        }
+      }
+    },
+    "tile-line": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1,
+          1,
+          1
+        ],
+        "alpha": 0,
+        "hex": "#FFFFFF"
+      },
+      "$description": "The Tile's edge: none in this look. A Tile on a card's paper needs one."
+    },
+    "spark": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.8902,
+          0.7098,
+          0.4275
+        ],
+        "alpha": 1,
+        "hex": "#E3B56D"
+      },
+      "$description": "The light on the Tile's scale, at now: the one gold, lit toward white at its heart, or dark at its heart on a pale Tile. Written as hex: the light is counted from its channels."
+    }
+  },
+  "place": {
+    "$description": "Place: where the reader is, in the navigation. Under a finger this look tints it with the accent; under a pointer it is a card's paper with a hairline.",
+    "place": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1,
+          1,
+          1
+        ],
+        "alpha": 1,
+        "hex": "#FFFFFF"
+      },
+      "$description": "The current place's fill.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "color-mix(in srgb, var(--surface) calc(100% * var(--pointer)), var(--accent-tint))"
+        }
+      }
+    },
+    "on-place": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0706,
+          0.0745,
+          0.098
+        ],
+        "alpha": 1,
+        "hex": "#121319"
+      },
+      "$description": "The current place's name and mark.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--ink)"
+        }
+      }
+    },
+    "place-line": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0627,
+          0.0706,
+          0.1098
+        ],
+        "alpha": 0.08,
+        "hex": "#10121C"
+      },
+      "$description": "The current place's edge.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "color-mix(in srgb, var(--line) calc(100% * var(--pointer)), var(--accent-line))"
+        }
+      }
+    }
+  },
   "status": {
     "$description": "Status, stepped for the light ground.",
+    "info": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.4118,
+          0.4157,
+          0.6667
+        ],
+        "alpha": 1,
+        "hex": "#696AAA"
+      },
+      "$description": "A state that is only news: in progress, invited, beta. The accent in this look; a brand whose colour reads as an alarm sets another.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--accent)"
+        }
+      }
+    },
+    "info-ink": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.3608,
+          0.3725,
+          0.6588
+        ],
+        "alpha": 1,
+        "hex": "#5C5FA8"
+      },
+      "$description": "The same, as text.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--accent-ink)"
+        }
+      }
+    },
+    "info-tint": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.4118,
+          0.4157,
+          0.6667
+        ],
+        "alpha": 0.13,
+        "hex": "#696AAA"
+      },
+      "$description": "The same, as a wash.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--accent-tint)"
+        }
+      }
+    },
+    "info-line": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.3608,
+          0.3725,
+          0.6588
+        ],
+        "alpha": 0.38,
+        "hex": "#5C5FA8"
+      },
+      "$description": "The edge of a message in it. A brand's own is `info-ink`, thinned.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--accent-line)"
+        }
+      }
+    },
     "positive": {
       "$type": "color",
       "$value": "{palette.neutral.53}",
@@ -681,6 +1038,123 @@
       "$type": "number",
       "$value": 0.45,
       "$description": "The stack's opacity at the baseline (1 at the total): a fade toward zero, as the single-series area has."
+    }
+  },
+  "avatar": {
+    "$description": "Avatar: the six tints a person's initials stand on. A person keeps one, by name.",
+    "avatar-1": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.3529,
+          0.3608,
+          0.8863
+        ],
+        "alpha": 1,
+        "hex": "#5A5CE2"
+      },
+      "$description": "Tint 1, thinned into the paper and mixed toward the ink for the letters.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--series-1)"
+        }
+      }
+    },
+    "avatar-2": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.902,
+          0.4235,
+          0.2235
+        ],
+        "alpha": 1,
+        "hex": "#E66C39"
+      },
+      "$description": "Tint 2, thinned into the paper and mixed toward the ink for the letters.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--series-2)"
+        }
+      }
+    },
+    "avatar-3": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0,
+          0.6157,
+          0.5255
+        ],
+        "alpha": 1,
+        "hex": "#009D86"
+      },
+      "$description": "Tint 3, thinned into the paper and mixed toward the ink for the letters.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--series-3)"
+        }
+      }
+    },
+    "avatar-4": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.651,
+          0.2902,
+          0.7098
+        ],
+        "alpha": 1,
+        "hex": "#A64AB5"
+      },
+      "$description": "Tint 4, thinned into the paper and mixed toward the ink for the letters.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--series-4)"
+        }
+      }
+    },
+    "avatar-5": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.8353,
+          0.5961,
+          0
+        ],
+        "alpha": 1,
+        "hex": "#D59800"
+      },
+      "$description": "Tint 5, thinned into the paper and mixed toward the ink for the letters.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--series-5)"
+        }
+      }
+    },
+    "avatar-6": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0,
+          0.4902,
+          0.6902
+        ],
+        "alpha": 1,
+        "hex": "#007DB0"
+      },
+      "$description": "Tint 6, thinned into the paper and mixed toward the ink for the letters.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--series-6)"
+        }
+      }
     }
   },
   "elevation": {
@@ -1014,10 +1488,49 @@
           }
         }
       ],
-      "$description": "The Tile's shade: the one part on the pigment is lifted by the pigment's own soft shadow. A dark ground shows none.",
+      "$description": "The Tile's shade: it is lifted by its own paper's soft shadow. A dark ground shows none.",
       "$extensions": {
         "dev.zz.meridian": {
-          "css": "0 2px 6px color-mix(in srgb, var(--pigment) 10%, transparent), 0 22px 44px -18px color-mix(in srgb, var(--pigment) 42%, transparent)"
+          "css": "0 2px 6px color-mix(in srgb, var(--tile) 10%, transparent), 0 22px 44px -18px color-mix(in srgb, var(--tile) 42%, transparent)"
+        }
+      }
+    },
+    "shadow-marker": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [
+              0.4118,
+              0.4157,
+              0.6667
+            ],
+            "alpha": 1,
+            "hex": "#696AAA"
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 0,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 12,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          }
+        }
+      ],
+      "$description": "The light around the bar beside the current place, under a finger.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "0 0 12px var(--accent)"
         }
       }
     },

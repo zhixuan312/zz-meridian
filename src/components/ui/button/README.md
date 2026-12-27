@@ -27,14 +27,14 @@ Status: beta
 | md (default) | `control-md` 38px (32 under a pointer and compact) | 14px | `text-sm` 13px | 16px | `radius-md` 10px |
 | lg | `control-lg` 46px (36 under a pointer, 38 compact) | 20px | `text-base` 14px | 18px | `radius-lg` 16px |
 
-Label weight `weight-medium` 500 at every size; icon to label `space-1-5` 6px (sm) or `space-2` 8px. Labels never wrap and never truncate; a label that does not fit is shortened in the copy.
+Label weight `weight-action` 500 at every size; icon to label `space-1-5` 6px (sm) or `space-2` 8px. Labels never wrap and never truncate; a label that does not fit is shortened in the copy.
 
 ## States
 
 | State | Primary | Secondary | Ghost |
 |---|---|---|---|
 | Rest | as above | as above | as above |
-| Hover | 6% darker (`brightness-[0.94]`) over `dur-hover`; the fill is a gradient image, so a colour change would not show through it | fill `surface-sunk`, border `line-control` at 40% | fill `fill-hover`, label `ink` |
+| Hover | `pigment-hover`: the pigment moved 6% away from its own words, darker under white ones | fill `surface-sunk`, border `line-control` at 40% | fill `fill-hover`, label `ink` |
 | Pressed | 1px down, over `dur-press` | same | same |
 | Focus (keyboard) | 2px `accent` outline, 2px offset | same | same |
 | Busy | a Spinner takes the icon's place, at this button's own step (14, 16 or 18px); the colour stays, because the control is working and not unavailable; `aria-busy` is the announcement, the pointer is `progress`, and it stays focusable (`aria-disabled`, not `disabled`) | same | same |
@@ -62,7 +62,7 @@ Not applicable: a button is how a person acts. When an agent proposes an action,
 
 ## Accessibility
 
-- Contrast (light, meridian): `on-fill` on `accent-fill` 5.70:1 at both ends; `on-accent` on `accent-hover` 7.38:1; secondary label 18.54:1. All five accents hold 4.5:1 in both themes (`pnpm contrast`).
+- Contrast (light, meridian): `on-fill` on `accent-fill` 5.70:1 at both ends; `on-pigment` on `pigment-hover` 6.25:1; secondary label 18.54:1. All five accents hold 4.5:1 in both themes (`pnpm contrast`).
 - Every size meets the 24px minimum target. On a touch screen each answers in 44px around itself (`hit`), whatever its height.
 - An icon-only action uses an Icon button with an `aria-label`, not Button.
 

@@ -36,7 +36,7 @@ export function Grabber({ onClose, disabled }: { onClose: () => void; disabled?:
       }}
       onPointerCancel={(e) => { from.current = null; pull(e.currentTarget, 0); }}
     >
-      <span className="h-1 w-9 rounded-full bg-line-strong" />
+      <span className="h-1 w-9 rounded-mark bg-line-strong" />
     </div>
   );
 }

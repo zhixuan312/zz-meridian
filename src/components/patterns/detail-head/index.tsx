@@ -34,7 +34,7 @@ function Name({ name, mono, status }: Pick<DetailHeadProps, 'name' | 'mono' | 's
   return (
     <span className="inline-flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 align-middle desk:flex">
       <span className={cn('min-w-0', mono ? 'break-all' : 'text-balance break-words', mono && 'font-mono font-medium tracking-[-0.02em] [h1_&]:text-[0.6em] desk:[h1_&]:text-page desk:[h1_&]:leading-9')}>{name}</span>
-      {status ? <Badge tone={status.tone} dot className="translate-y-0.5 text-xs font-medium tracking-[0]">{status.label}</Badge> : null}
+      {status ? <Badge tone={status.tone} dot className="translate-y-0.5 tracking-[0]">{status.label}</Badge> : null}
     </span>
   );
 }
@@ -84,8 +84,8 @@ export function detailHead(p: DetailHeadProps) {
     short: p.mono ? <span className="font-mono text-sm">{p.name}</span> : p.name,
     status: p.status ? (
       <span className="flex min-w-0 items-center gap-1.5">
-        <span aria-hidden className={cn('size-2 shrink-0 rounded-full', TONE_FILL[p.status.tone])} />
-        <span title={p.status.label} className="truncate">{p.status.label}</span>
+        <span aria-hidden className={cn('tag-dot size-2 shrink-0 rounded-full', TONE_FILL[p.status.tone])} />
+        <span data-tone={p.status.tone} className="tag-word min-w-0"><span title={p.status.label} className="truncate">{p.status.label}</span></span>
       </span>
     ) : undefined,
     kicker: (

@@ -12,7 +12,7 @@ export { Card } from './card';
  */
 export function CardLink({ href, label }: { href: string; label: string }) {
   return (
-    <Link href={href} aria-label={label} className="row-link inline-flex h-7 items-center gap-1 text-sm font-medium text-ink hover:text-accent-ink">
+    <Link href={href} aria-label={label} className="row-link inline-flex h-7 items-center gap-1 text-sm font-medium text-ink">
       All <ArrowRight aria-hidden className="size-3.5" />
     </Link>
   );

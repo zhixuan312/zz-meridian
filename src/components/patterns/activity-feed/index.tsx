@@ -31,7 +31,7 @@ export function ActivityFeed({ events, now, className }: { events: ActivityEvent
           <div className="min-w-0 flex-1 pt-0.5">
             {/* An actor named by an email address is one word to the line breaker: it breaks where it must, not past the line. */}
             <p className="text-sm text-ink-2 [overflow-wrap:anywhere]">
-              <span className="font-medium text-ink">{e.via ? e.via : e.actor}</span> {e.verb} {e.href ? <Link href={e.href} className="row-link font-medium text-ink hover:text-accent-ink">{e.object}<ArrowRight aria-hidden className="ml-1 inline size-3.5 align-middle" /></Link> : <span className="text-ink">{e.object}</span>}
+              <span className="font-medium text-ink">{e.via ? e.via : e.actor}</span> {e.verb} {e.href ? <Link href={e.href} className="row-link font-medium text-ink">{e.object}<ArrowRight aria-hidden className="ml-1 inline size-3.5 align-middle" /></Link> : <span className="text-ink">{e.object}</span>}
               {e.via ? <span className="text-ink-3"> · for {e.actor}</span> : null}
             </p>
           </div>

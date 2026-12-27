@@ -8,6 +8,7 @@ import { useSettled } from '@/components/charts/use-settled';
 import { useSize } from '@/components/charts/use-size';
 import { FORMATTERS } from '@/lib/format';
 import { CH, gapOf, Labels, opens, REST, scaleOf, Swatch, Ticks, useCursor, type GroupedPart, type Shared, type StackedColumn } from './shared';
+import { FACE_WIDTH } from '@/styles/look';
 
 export type GroupedColumnsProps = Shared & { columns: StackedColumn[]; parts: GroupedPart[]; grouped: true };
 
@@ -122,7 +123,7 @@ export function GroupedColumns({
                   data-active={pointed ? '' : undefined}
                   data-running={unfinished ? '' : undefined}
                   data-no-data={b.none ? '' : undefined}
-                  title={[b.none && column >= REST && full.length * 7 > column ? full : null, b.key === highlight ? highlightLabel : null].filter(Boolean).join(' · ') || undefined}
+                  title={[b.none && column >= REST && full.length * 7 * FACE_WIDTH > column ? full : null, b.key === highlight ? highlightLabel : null].filter(Boolean).join(' · ') || undefined}
                   className="relative h-full min-w-0 flex-1"
                   onPointerEnter={() => set(i)}
                   onPointerDown={() => set(i)}
@@ -151,7 +152,7 @@ export function GroupedColumns({
                           const edge = fall ? { top: `${100 - zero}%` } : { bottom: `${zero}%` };
                           return (
                             // A figure wider than its bar is cut at rest, and keeps the whole of itself where the pointer finds it.
-                            <div key={parts[k].key} title={rest && value(v, unfinished).length * 7 > bar ? value(v, unfinished) : undefined} className="relative h-full min-w-0 flex-1">
+                            <div key={parts[k].key} title={rest && value(v, unfinished).length * 7 * FACE_WIDTH > bar ? value(v, unfinished) : undefined} className="relative h-full min-w-0 flex-1">
                               {v === null ? (
                                 <>
                                   <div data-no-data-mark aria-hidden className="absolute inset-x-0 mb-0.5 border-t border-dashed border-line-strong" style={{ bottom: `${zero}%` }} />
@@ -169,7 +170,7 @@ export function GroupedColumns({
                                     data-part={parts[k].key}
                                     data-fall={fall ? '' : undefined}
                                     data-estimate={b.est ? '' : undefined}
-                                    className={cn('grow-y absolute inset-x-0', fall ? 'rounded-b-[4px]' : 'rounded-t-[4px]', v !== 0 && 'min-h-[2px]', unfinished && 'opacity-50')}
+                                    className={cn('grow-y absolute inset-x-0', fall ? 'rounded-b-[min(4px,var(--radius-mark))]' : 'rounded-t-[min(4px,var(--radius-mark))]', v !== 0 && 'min-h-[2px]', unfinished && 'opacity-50')}
                                     style={{ ...edge, height: `${share}%`, backgroundColor: colors[k], ['--i' as string]: i, ...(fall ? { transformOrigin: 'center top' } : null) }}
                                   />
                                   {rest ? (

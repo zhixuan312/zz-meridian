@@ -3,24 +3,21 @@ import { cn } from '@/lib/cn';
 
 export type Tone = 'neutral' | 'accent' | 'positive' | 'warning' | 'critical';
 
-const TONE: Record<Tone, string> = {
-  neutral: 'bg-fill-track text-ink-2 desk:bg-transparent desk:px-0 desk:font-regular',
-  accent: 'bg-accent-tint text-accent-ink',
-  positive: 'bg-positive-tint text-positive-ink desk:bg-transparent desk:px-0 desk:font-regular desk:text-ink-2',
-  warning: 'bg-warning-tint text-warning-ink',
-  critical: 'bg-critical-tint text-critical-ink',
-};
-/** Each tone as a solid fill: a badge's dot, a progress bar's fill. */
-export const TONE_FILL: Record<Tone, string> = { neutral: 'bg-ink-3', accent: 'bg-accent', positive: 'bg-positive', warning: 'bg-warning', critical: 'bg-critical' };
+/** Each tone as a solid fill, for the dot beside a state's word. `accent` is a state that is only news, so it is `info`. */
+export const TONE_FILL: Record<Tone, string> = { neutral: 'bg-ink-3', accent: 'bg-info', positive: 'bg-positive', warning: 'bg-warning', critical: 'bg-critical' };
 
-/** A short label for a state or a category. A status badge always says its state in words; the colour only repeats it. */
+/**
+ * A short label for a state or a category. A status badge always says its state in words; the colour only repeats it. How
+ * it is drawn is the look's word `tag`, read by `.tag` in src/styles/base.css.
+ */
 export function Badge({ tone = 'neutral', dot, className, children, ...rest }: HTMLAttributes<HTMLSpanElement> & { tone?: Tone; dot?: boolean }) {
   return (
     <span
-      className={cn('inline-flex h-5.5 shrink-0 items-center gap-1.5 rounded-full px-2 text-xs font-medium whitespace-nowrap', TONE[tone], className)}
+      data-tone={tone}
+      className={cn('tag text-xs', className)}
       {...rest}
     >
-      {dot ? <span aria-hidden className={cn('size-1.5 rounded-full', TONE_FILL[tone])} /> : null}
+      {dot ? <span aria-hidden className={cn('tag-dot size-1.5 rounded-full', TONE_FILL[tone])} /> : null}
       {children}
     </span>
   );

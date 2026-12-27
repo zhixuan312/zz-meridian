@@ -5,11 +5,12 @@ import { cn } from '@/lib/cn';
 import { FORMATTERS } from '@/lib/format';
 import { heldTicks, niceTicks } from '@/components/charts/scale';
 import { useSize } from '@/components/charts/use-size';
+import { FACE_WIDTH } from '@/styles/look';
 
 export type DivergingItem = { key: string; label: React.ReactNode; value: number | null; href?: string; estimate?: boolean };
 
 /** About the width of one character of a figure or a level (`text-2xs`), in px, and the space between it and its neighbour. */
-const CH = 7.5, GAP = 4;
+const CH = 7.5 * FACE_WIDTH, GAP = 4;
 
 /** A rise with its plus, a fall with the true minus, zero as it is. */
 const signed = (n: number) => (n > 0 ? `+${FORMATTERS.count(n)}` : n < 0 ? `−${FORMATTERS.count(-n)}` : '0');
@@ -98,7 +99,7 @@ export function DivergingBars({
               <li key={r.key} data-row={r.key} className="group/row col-span-2 grid grid-cols-subgrid items-center" title={[named(r), figure(v), hot ? highlightLabel : null, estimate(r) ? 'estimate' : null].filter(Boolean).join(' · ')}>
                 {r.href ? (
                   // The row's look at rest, the accent under the pointer and the focus ring on the keyboard.
-                  <Link href={r.href} className={cn('hit row-link flex min-w-0 text-sm hover:text-accent-ink', hot ? 'font-medium text-ink' : 'text-ink-2')}>
+                  <Link href={r.href} className={cn('hit row-link flex min-w-0 text-sm hover:text-link-hover', hot ? 'font-medium text-ink' : 'text-ink-2')}>
                     <span className="truncate">{r.label}</span>
                   </Link>
                 ) : (
@@ -114,7 +115,7 @@ export function DivergingBars({
                           data-estimate={estimate(r) ? '' : undefined}
                           className={cn(
                             'grow-x absolute inset-y-1 transition-colors duration-(--dur-hover)',
-                            rise ? 'left-0 rounded-r-[4px]' : 'right-0 origin-right rounded-l-[4px]',
+                            rise ? 'left-0 rounded-r-[min(4px,var(--radius-mark))]' : 'right-0 origin-right rounded-l-[min(4px,var(--radius-mark))]',
                             hot ? 'bg-accent' : 'bg-chart-neutral group-hover/row:bg-chart-neutral-strong',
                           )}
                           style={{ width: `${share}%`, ['--i' as string]: n }}

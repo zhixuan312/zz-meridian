@@ -133,13 +133,13 @@ function Legend({ unit, more, children }: { unit: string; more: string; children
       {children}
       <span className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
         <span className="flex items-center gap-1.5">
-          <span aria-hidden className="size-3 rounded-[3px]" style={{ background: STEPS[0] }} />
+          <span aria-hidden className="size-3 rounded-[min(3px,var(--radius-mark))]" style={{ background: STEPS[0] }} />
           No {unit}
         </span>
         <span className="flex items-center gap-2">
           <span>Less</span>
           <span aria-hidden className="flex gap-0.5">
-            {STEPS.slice(1).map((s) => <span key={s} className="size-3 rounded-[3px]" style={{ background: s }} />)}
+            {STEPS.slice(1).map((s) => <span key={s} className="size-3 rounded-[min(3px,var(--radius-mark))]" style={{ background: s }} />)}
           </span>
           <span>{more}</span>
         </span>
@@ -369,7 +369,7 @@ function Calendar({ days, running = false, meridian = false, scale, format, unit
                   data-running={d.running ? '' : undefined}
                   onPointerEnter={() => point(d.date)}
                   className={cn(
-                    'h-3 w-full desk:h-4.5 rounded-[3px] transition-[box-shadow] duration-(--dur-hover)',
+                    'h-3 w-full desk:h-4.5 rounded-[min(3px,var(--radius-mark))] transition-[box-shadow] duration-(--dur-hover)',
                     // A day in progress: a dashed frame on the card, where it holds its contrast whatever the step, around a smaller fill.
                     d.running && 'relative bg-clip-content p-0.5',
                     on?.date === d.date && 'relative z-1 ring-2 ring-ink ring-offset-1 ring-offset-surface',

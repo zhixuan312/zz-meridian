@@ -56,9 +56,9 @@ export function CompositionBar({
   const stack = stacked ? parts.length : null;
   return (
     <figure aria-label={label} className={cn('@container min-w-0', rows && 'flex flex-col', className)}>
-      <div className="reveal-x flex h-2.5 gap-0.5 overflow-hidden rounded-full">
+      <div className="reveal-x flex h-2.5 gap-0.5 overflow-hidden rounded-mark">
         {parts.map((p, i) => (
-          <div key={i} className="h-full first:rounded-l-full last:rounded-r-full" style={{ width: `${(Math.max(0, p.value) / total) * 100}%`, minWidth: 3, background: fill(p.color, i, stack) }} title={`${p.label}: ${format(p.value)}`} />
+          <div key={i} className="h-full first:rounded-l-mark last:rounded-r-mark" style={{ width: `${(Math.max(0, p.value) / total) * 100}%`, minWidth: 3, background: fill(p.color, i, stack) }} title={`${p.label}: ${format(p.value)}`} />
         ))}
       </div>
       {rows ? (

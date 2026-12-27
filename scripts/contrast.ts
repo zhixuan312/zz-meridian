@@ -10,7 +10,7 @@
  */
 import { load, resolver, tokensOf, cssValue, NS } from './tokens.ts';
 import { parse, over, ratio, simulate, deltaE, oklchOf, hex, rgbToOklab, oklchToRgb } from '../src/lib/color.ts';
-import { PAIRS, MIXES, TEXT } from '../src/lib/contrast-pairs.ts';
+import { AVATARS, PAIRS, MIXES, SPARK, TEXT } from '../src/lib/contrast-pairs.ts';
 
 /**
  * A token file, parsed once. Every theme x accent reads the same sets, so parsing them again for each of the eight was
@@ -22,8 +22,8 @@ const parsed = (f: string) => {
   return files.get(f)!;
 };
 
-/** Every custom property of one context, as raw CSS strings. */
-function context(theme: string, accent: string): Record<string, string> {
+/** Every custom property of one context, as raw CSS strings. `pointer` is 1 under a mouse or trackpad and 0 under a finger. */
+function context(theme: string, accent: string, pointer = 0): Record<string, string> {
   const { sets, mods } = resolver();
   const env: Record<string, string> = {};
   for (const f of sets) if (!f.startsWith('palette')) for (const t of tokensOf(parsed(f))) env[t.name] = cssValue(t);
@@ -31,6 +31,7 @@ function context(theme: string, accent: string): Record<string, string> {
   const a = parsed(mods.accent.contexts[accent]!);
   for (const t of tokensOf(a)) env[t.name] = cssValue(t);
   Object.assign(env, Object.fromEntries(Object.entries(a.$extensions?.[NS]?.overrides?.[theme] ?? {}).map(([k, v]) => [k, String(v)])));
+  env.pointer = String(pointer);
   return env;
 }
 
@@ -76,7 +77,8 @@ function resolveCalc(v: string): string {
   let prev = '';
   for (let n = 0; n < 16 && v !== prev; n++) {
     prev = v;
-    v = v.replace(/calc\(([^()]*)\)/g, (_, e: string) => String(evalCalc(e)));
+    // A sum over a colour's own channels (`255 - r`) is `colour`'s to read.
+    v = v.replace(/calc\(([^()]*)\)/g, (whole, e: string) => /\b[rgb]\b/.test(e) ? whole : evalCalc(e.replaceAll('%', '')) + (e.includes('%') ? '%' : ''));
   }
   return v;
 }
@@ -89,7 +91,32 @@ function resolve(env: Record<string, string>, name: string, depth = 0): string {
   return resolveCalc(v);
 }
 
-const colorOf = (env: Record<string, string>, name: string) => parse(resolve(env, name));
+type Colour = [number, number, number, number];
+/** Two colours mixed as `color-mix(in oklab, ...)` mixes opaque ones, `share` of the first. */
+function inOklab(a: Colour, b: Colour, share: number): Colour {
+  const [from, to] = [rgbToOklab(a), rgbToOklab(b)];
+  const [L, x, y] = from.map((v, i) => v * share + to[i] * (1 - share));
+  return [...oklchToRgb(L, Math.hypot(x, y), (Math.atan2(y, x) * 180) / Math.PI), 1];
+}
+/**
+ * A colour as CSS writes it, with the two forms the look's own rules use: the inverse of another colour, and a
+ * `color-mix(in srgb, ...)` of two, which counts each by its own opacity.
+ */
+function colour(css: string): Colour {
+  const v = css.trim();
+  if (v === 'transparent') return [0, 0, 0, 0];
+  if (v === 'black') return [0, 0, 0, 1];
+  const inverse = /^rgb\(from (.+) calc\(255 - r\) calc\(255 - g\) calc\(255 - b\)\)$/.exec(v);
+  if (inverse) { const [r, g, b, a] = colour(inverse[1]!); return [1 - r, 1 - g, 1 - b, a]; }
+  const mix = /^color-mix\(in srgb,(.*)\)$/.exec(v);
+  const [first, second] = mix ? splitTop(mix[1]!, ',').map((x) => x.trim()) : [];
+  const share = /^(.*\S)\s+([\d.]+)%$/.exec(first ?? '');
+  if (!share || !second) return parse(v) as Colour;
+  const p = Number(share[2]) / 100, a = colour(share[1]!), b = colour(second), alpha = a[3] * p + b[3] * (1 - p);
+  const channel = (i: 0 | 1 | 2) => (alpha ? (a[i] * a[3] * p + b[i] * b[3] * (1 - p)) / alpha : 0);
+  return [channel(0), channel(1), channel(2), alpha];
+}
+const colorOf = (env: Record<string, string>, name: string) => colour(resolve(env, name));
 
 /** Split a CSS value at top-level separators, leaving commas inside functions alone. */
 function splitTop(s: string, sep: string): string[] {
@@ -149,9 +176,21 @@ function measure(env: Record<string, string>, fg: string, bg: string | string[])
 function measureMix(env: Record<string, string>, fg: string, share: string, bg: string) {
   const back = over(colorOf(env, bg), colorOf(env, 'ground'));
   const p = Number(resolve(env, share));
-  const [from, to] = [rgbToOklab(over(colorOf(env, fg), back)), rgbToOklab(back)];
-  const [L, a, b] = from.map((x, i) => x * p + to[i] * (1 - p));
-  return ratio([...oklchToRgb(L, Math.hypot(a, b), (Math.atan2(b, a) * 180) / Math.PI), 1], back);
+  return ratio(inOklab(over(colorOf(env, fg), back) as Colour, back as Colour, p), back);
+}
+
+/** The light's heart on the Tile. */
+function measureSpark(env: Record<string, string>) {
+  const spark = colorOf(env, 'spark'), back = over(colorOf(env, SPARK.ground), colorOf(env, 'ground')) as Colour, { L, C } = oklchOf(back);
+  const [, x, y] = rgbToOklab(back);
+  const heart = L > SPARK.pale ? oklchToRgb(SPARK.dark, C, (Math.atan2(y, x) * 180) / Math.PI) : SPARK.lift.map((n, i) => Math.min(1, spark[i]! + n / 255));
+  return ratio([...heart, 1] as Colour, back);
+}
+
+/** An avatar's initials on its own ground. */
+function measureAvatar(env: Record<string, string>, tint: string) {
+  const back = over(colorOf(env, 'surface'), colorOf(env, 'ground')) as Colour, hue = colorOf(env, tint);
+  return ratio(inOklab(hue, colorOf(env, 'ink'), AVATARS.letters), inOklab(hue, back, AVATARS.ground));
 }
 
 /** The dataviz checks on the categorical slots: lightness band, chroma floor, adjacent CVD and normal-vision separation. */
@@ -190,6 +229,11 @@ function main() {
         if (all || !ok) console.log(`${ok ? 'ok  ' : 'FAIL'} ${theme.padEnd(5)} ${accent.padEnd(8)} ${r.toFixed(2).padStart(5)}:1 (needs ${min})  ${what}`);
       };
       for (const [fg, bg, min, what] of PAIRS) report(measure(env, fg, bg), min, `${fg} on ${[bg].flat().join('+')}: ${what}`);
+      // What this look draws one way under a pointer and another under a finger is measured both ways.
+      const pointing = context(theme, accent, 1);
+      for (const [fg, bg, min, what] of PAIRS) if ([fg, bg].flat().some((n) => resolve(env, n) !== resolve(pointing, n))) report(measure(pointing, fg, bg), min, `${fg} on ${[bg].flat().join('+')} under a pointer: ${what}`);
+      report(measureSpark(env), SPARK.min, 'spark on tile: the light on the Tile\'s scale');
+      for (const tint of AVATARS.tints) report(measureAvatar(env, tint), AVATARS.min, `the initials on ${tint}`);
       for (const [fg, share, bg, min, what] of MIXES) report(measureMix(env, fg, share, bg), min, `${fg} at ${share} on ${bg}: ${what}`);
       // The label on the primary fill sits on a gradient: hold it to 4.5:1 at every stop, both ends included.
       // A preset marked legacy keeps its old values unchanged and is not held to this newer pair.

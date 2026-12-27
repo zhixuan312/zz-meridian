@@ -2,6 +2,7 @@
 
 import { cn } from '@/lib/cn';
 import { useSize } from '@/components/charts/use-size';
+import { FACE_WIDTH } from '@/styles/look';
 
 /**
  * The levels row under a Bar list's axis, each a word at its share of the row. Measured so no two words that show stand
@@ -11,10 +12,10 @@ import { useSize } from '@/components/charts/use-size';
 export function Levels({ levels }: { levels: [word: string, at: number][] }) {
   const [ref, { width }] = useSize<HTMLDivElement>();
   const last = levels.length - 1;
-  // A word is 7px a character: wider than the 6.5px Diverging bars counts for the same 11px words, so a pair it keeps
+  // A word is 7px a character in Sora: wider than the 6.5px Diverging bars counts for the same 11px words, so a pair it keeps
   // has room to spare. Anchored at its left edge when first, its right edge when the top and its centre otherwise.
   const box = (i: number) => {
-    const w = levels[i][0].length * 7, x = levels[i][1] * width - (i === 0 ? 0 : i === last ? w : w / 2);
+    const w = levels[i][0].length * 7 * FACE_WIDTH, x = levels[i][1] * width - (i === 0 ? 0 : i === last ? w : w / 2);
     return [x, x + w];
   };
   const hidden = new Set<number>();

@@ -58,7 +58,7 @@ export function TabList({ className, children, ...rest }: ComponentProps<typeof 
       {bar ? (
         <span
           aria-hidden
-          className="pointer-events-none absolute bottom-0 left-0 h-0.5 rounded-full bg-accent transition-[transform,width] duration-(--dur-enter) ease-out"
+          className="pointer-events-none absolute bottom-0 left-0 h-0.5 rounded-mark bg-accent transition-[transform,width] duration-(--dur-enter) ease-out"
           style={{ transform: `translateX(${bar.x}px)`, width: bar.w }}
         />
       ) : null}
@@ -79,7 +79,7 @@ export function Tab({ className, count, children, ...rest }: ComponentProps<type
     >
       {children}
       {count !== undefined ? (
-        <span className="t-num rounded-full bg-fill-track px-1.5 py-px text-2xs font-semibold text-ink-2 group-data-[state=active]/tab:bg-accent-tint group-data-[state=active]/tab:text-accent-ink">
+        <span className="t-num rounded-tag bg-fill-track px-1.5 py-px text-2xs font-semibold text-ink-2 group-data-[state=active]/tab:bg-accent-tint group-data-[state=active]/tab:text-accent-ink">
           {count}
         </span>
       ) : null}
@@ -115,8 +115,8 @@ export function LinkTabs({ tabs, active, label, className }: { tabs: readonly Li
             )}
           >
             {t.label}
-            {t.count !== undefined ? <span className={cn('t-num rounded-full px-1.5 py-px text-2xs font-semibold', on ? 'bg-accent-tint text-accent-ink' : 'bg-fill-track text-ink-2')}>{t.count}</span> : null}
-            {on ? <span aria-hidden className="absolute inset-x-2.5 bottom-0 h-0.5 rounded-full bg-accent" /> : null}
+            {t.count !== undefined ? <span className={cn('t-num rounded-tag px-1.5 py-px text-2xs font-semibold', on ? 'bg-accent-tint text-accent-ink' : 'bg-fill-track text-ink-2')}>{t.count}</span> : null}
+            {on ? <span aria-hidden className="absolute inset-x-2.5 bottom-0 h-0.5 rounded-mark bg-accent" /> : null}
           </Link>
         );
       })}

@@ -96,7 +96,7 @@ const CELLS = [
 const PHONE_ROWS = [
   '@max-[640px]:[&_tbody_tr]:flex @max-[640px]:[&_tbody_tr]:flex-wrap @max-[640px]:[&_tbody_tr]:items-center @max-[640px]:[&_tbody_tr]:gap-x-1.5 @max-[640px]:[&_tbody_tr]:gap-y-1',
   '@max-[640px]:[&_tbody_tr]:after:order-2 @max-[640px]:[&_tbody_tr]:after:basis-full',
-  '@max-[640px]:[&_tbody_tr]:px-(--card-pad) @max-[640px]:[&_tbody_tr]:py-3.5 @max-[640px]:[&_tbody_td]:border-0 @max-[640px]:[&_tbody_tr]:border-b @max-[640px]:[&_tbody_tr]:border-line @max-[640px]:[&_tbody_tr:last-child]:border-b-0',
+  '@max-[640px]:[&_tbody_tr]:px-(--card-pad) @max-[640px]:[&_tbody_tr]:py-3.5 @max-[640px]:[&_tbody_td]:border-0 @max-[640px]:[&_tbody_tr]:border-b-(length:--row-line) @max-[640px]:[&_tbody_tr]:border-line @max-[640px]:[&_tbody_tr:last-child]:border-b-0',
 ].join(' ');
 
 /** The resets a cell needs once the row is a card: not a padding box, free to shrink and to clip. */
@@ -378,7 +378,7 @@ export function DataTable<R>({
                       // truncates. A cut value is cut everywhere on the page — a slug's tail is the part that identifies
                       // it — and this card's own spec has said so since before the component did it.
                       const value = c.cell(r);
-                      const content = c === titleColumn && onRowOpen ? <button type="button" onClick={() => onRowOpen(r)}>{value}</button> : c === titleColumn && href ? <Link href={href}>{value}</Link> : value;
+                      const content = c === titleColumn && onRowOpen ? <button type="button" onClick={() => onRowOpen(r)} className="text-link">{value}</button> : c === titleColumn && href ? <Link href={href} className="text-link">{value}</Link> : value;
                       return (
                         <td key={c.key} role="cell" data-mobile={role} data-first-fact={role === 'fact' && c === facts[0] ? 'row' : undefined} data-num={c.numeric ? 'num' : c.align === 'right' ? 'true' : undefined} data-hide-below={c.hideBelow} title={c.title ? c.title(r) : c.truncate && (typeof value === 'string' || typeof value === 'number') ? String(value) : undefined} className={cn(cellClass(c), role === 'title' && ROW_TITLE) || undefined}>
                           {/* The dot that separates two facts, on a phone only — the table has a column for each of
