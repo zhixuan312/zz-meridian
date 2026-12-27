@@ -9,7 +9,8 @@
   },
   "files": [
     "dist",
-    "payload"
+    "payload",
+    "specimen"
   ],
   "engines": {
     "node": ">=22.18.0"

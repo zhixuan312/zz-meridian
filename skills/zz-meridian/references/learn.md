@@ -27,12 +27,12 @@ the layout, the parts or what a page says.
 
 ```sh
 npx zz-meridian@latest learn <address or file> [more addresses or files] --out <folder> --brand "<the brand's name>" \
-  [--product <the address or picture that shows its product>] \
-  [--logo logo.svg [--logo-dark logo-on-dark.svg]] [--icon icon.svg] [--font "<Face>=<file>@<weights>"]
+  [--product <the address or picture that shows its product>]... \
+  [--logo logo.svg [--logo-dark logo-on-dark.svg]] [--icon icon.svg [--icon-ground "<colour>"]] [--font "<Face>=<file>@<weights>"]...
 ```
 
 It takes under a minute for an address, needs Chrome for one, and writes `brand.json` (every value, its source and the
-reason), `evidence/` (pictures of what it read) and the outline of `BRAND.md`. It takes no logo and no font from a site.
+reason), `evidence/` (pictures of what it read, and `brand.html`, the page of step 5) and the outline of `BRAND.md`. It takes no logo and no font from a site.
 A typeface that is itself open is fetched from where it is published, with its licence; another gets the open face nearest to it.
 Give `--logo` and `--font` only for files the person may use.
 
@@ -40,7 +40,9 @@ Give `--logo` and `--font` only for files the person may use.
 
 Open every picture in `evidence/`. Then go through what the command listed as unset or doubtful, and through this list,
 which is what gives a brand away, the costliest first. Change a value in `brand.json` with `"from": "chosen"`, a `why` and
-the picture you saw it in (`"seen": {"file": …}`); what the person told you is `"from": "given"`.
+the picture you saw it in (`"seen": {"file": …}`); what the person told you is `"from": "given"`. Then run
+`learn --out <folder>` again with nothing else: it keeps what was given or chosen, works out the rest from it, and moves
+again what would not read.
 
 | Ask of the brand's own pages | Names |
 |---|---|
@@ -53,7 +55,8 @@ the picture you saw it in (`"seen": {"file": …}`); what the person told you is
 | Is the frame beside the page lighter, darker or the same? | `frame`, `ground`, `surface` |
 | How is the current page marked in its navigation? | `place`, `on-place`, `place-line` |
 | Are column heads ink and bold, or quiet? Is there a band behind them? | `on-head`, `head`, `weight-head` |
-| Which corners does a control have, and a card? A round button does not make a round table | `radius-control`, `radius-card` |
+| Which corners does a button have, a field, and a card? A round button does not make a round field, nor a round table | `radius-control`, `radius-field`, `radius-card` |
+| Does it lie on pale panels of its own? Then its Tile is one, and its charts and people take that hue | `tile`, `chart-neutral`, `avatar-*` |
 | Does anything glow, or cast a shade? | `glow`, `shade` |
 | In a red, amber or green brand, can "wrong" still be told from the brand? | `critical`, `warning`, `positive`, `info` |
 
@@ -63,13 +66,15 @@ A theme the brand does not have is made for it and marked `derived`: a dashboard
 
 It is the brand's register, read by whoever builds with it. Complete the outline so that it answers, in plain words: what
 the main colour is for and what it is never for; how much of it a page carries; its type; its corners, lines and states;
-what the material did not show and what was done about it. State what is so. No praise, and nothing the folder contradicts.
+what the material did not show and what was done about it. A line that begins `TO WRITE:` is yours to write, and the check
+refuses one that is left. When the command runs again it keeps the file as you wrote it and puts its new outline in
+`evidence/outline.md`. State what is so. No praise, and nothing the folder contradicts.
 
 ## 5. Check it, and look at it beside the real pages
 
 ```sh
 npx zz-meridian@latest learn check <folder>
-npx zz-meridian@latest learn show <folder>       # one HTML file that opens anywhere
+npx zz-meridian@latest learn show <folder>       # draws evidence/brand.html again: one file that opens anywhere
 ```
 
 The check refuses what is undecided, has no source or cannot be read. Then open the page `show` writes: the brand's own

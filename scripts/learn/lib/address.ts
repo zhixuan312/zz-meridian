@@ -52,14 +52,15 @@ export type Proxy = { address: string; refused: () => number; full: () => boolea
 /** The only way out the browser has. It carries at most `maxBytes` back, then closes every connection. */
 export async function openProxy({ local = false, maxBytes = 120 * 1024 * 1024 } = {}): Promise<Proxy> {
   const sockets = new Set<Socket>();
-  let carried = 0, refused = 0;
+  let carried = 0, refused = 0, closed = false;
   const known = new Map<string, Promise<string[]>>();
   const resolve = (host: string) => {
     let found = known.get(host);
     if (!found) { found = resolvePublic(host, local); known.set(host, found); found.catch(() => {}); }
     return found;
   };
-  const keep = (s: Socket) => { sockets.add(s); s.on('close', () => sockets.delete(s)); s.on('error', () => s.destroy()); };
+  // A connection that arrives as the proxy closes would hold the process for as long as its other end likes.
+  const keep = (s: Socket) => { sockets.add(s); s.on('close', () => sockets.delete(s)); s.on('error', () => s.destroy()); if (closed) s.destroy(); };
   const count = (n: number) => { carried += n; if (carried > maxBytes) for (const s of sockets) s.destroy(); };
   const refuse = () => { refused++; };
   const server = http.createServer((req, res) => {
@@ -70,11 +71,13 @@ export async function openProxy({ local = false, maxBytes = 120 * 1024 * 1024 } 
         const [ip] = await resolve(url.hostname);
         const headers: http.OutgoingHttpHeaders = { ...req.headers, host: url.host };
         delete headers['proxy-connection'];
-        const up = http.request({ host: ip, port: Number(url.port || 80), method: req.method, path: url.pathname + url.search, headers }, (answer) => {
+        if (closed || res.destroyed) return;
+        const up = http.request({ agent: false, host: ip, port: Number(url.port || 80), method: req.method, path: url.pathname + url.search, headers }, (answer) => {
           res.writeHead(answer.statusCode ?? 502, answer.headers);
           answer.on('data', (c: Buffer) => count(c.length));
           answer.pipe(res);
         });
+        up.on('socket', keep);
         up.on('error', () => res.destroy());
         req.pipe(up);
       } catch { refuse(); res.writeHead(403).end(); }
@@ -87,6 +90,8 @@ export async function openProxy({ local = false, maxBytes = 120 * 1024 * 1024 } 
         const at = /^(.*):(\d+)$/.exec(req.url ?? '');
         if (!at || carried > maxBytes) throw new Error('not carried');
         const [ip] = await resolve(at[1]!);
+        // While its name was looked up the browser may have gone: nobody would then end a connection opened for it.
+        if (closed || client.destroyed) return;
         const up = net.connect(Number(at[2]), ip);
         keep(up);
         up.on('connect', () => { client.write('HTTP/1.1 200 OK\r\n\r\n'); up.write(head); up.pipe(client); client.pipe(up); });
@@ -102,6 +107,6 @@ export async function openProxy({ local = false, maxBytes = 120 * 1024 * 1024 } 
   return {
     address: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     refused: () => refused, full: () => carried > maxBytes,
-    close: () => { for (const s of sockets) s.destroy(); server.close(); },
+    close: () => { closed = true; for (const s of sockets) s.destroy(); server.close(); server.closeAllConnections(); },
   };
 }

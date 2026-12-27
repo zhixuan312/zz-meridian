@@ -134,6 +134,8 @@ function reap(c: Launched, sync = false) {
   launched.delete(c);
   c.guard?.kill('SIGKILL');
   c.proc.kill('SIGKILL');
+  // A helper of Chrome's may outlive it for a while with this pipe in its hand, and an open pipe holds our process.
+  c.proc.stderr?.destroy();
   if (sync) return removeNow(c.dir);
   if (!isMainThread && process.platform !== 'win32') return removeDetached(c.dir);
   removing.add(c.dir);
