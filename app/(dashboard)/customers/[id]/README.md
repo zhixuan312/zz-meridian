@@ -75,7 +75,7 @@ Its insights lead with the sentence the page draws, word for word; where that se
 - Plan and status: Enterprise, active since 06 Apr 2024.
 - Owner on our side: Hannah Schmidt.
 - Requests, last 30 days: 68.9M.
-- Requests, last 7 days: 17.0M, +9.8% vs the week before. (Its requests over the last 7 complete days, against the 7 before, with its last 14 days as the shape.)
+- Requests, last 7 days: 17.0M, +9.8% vs the week before. (Its requests over the last 7 complete days, against the 7 before.)
 - Revenue, last 30 days: $409,206.80, 12.4% of the product's revenue over the same days. (What this customer was billed for metered usage, before credits.)
 - Busiest of its last 14 days: 01 Oct 2026, 2.9M requests.
 - Error rate, last 30 days: 0.40%, against the product's 0.44%. (Share of its requests answered with a 5xx or a 429.)
