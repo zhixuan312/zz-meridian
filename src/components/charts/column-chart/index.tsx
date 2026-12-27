@@ -343,7 +343,9 @@ function Columns({
                   <div
                     data-box
                     data-fall={fall ? '' : undefined}
-                    className="absolute inset-x-0"
+                    // A running column's outline needs 4px. Where its slot has less, the box starts as far left as it takes to end
+                    // with the slot, as the grouped form's does, so the outline never runs past the plot.
+                    className={cn('absolute inset-x-0', unfinished && 'left-[min(0px,calc(100%-4px))]')}
                     style={{
                       ...(fall ? { top: `${100 - at100(0)}%` } : { bottom: `${at100(0)}%` }),
                       height: b.none ? '0%' : share,

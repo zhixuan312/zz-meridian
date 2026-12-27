@@ -4,13 +4,56 @@ import Link from 'next/link';
 import { cn } from '@/lib/cn';
 import { FORMATTERS } from '@/lib/format';
 import { heldTicks } from '@/components/charts/scale';
+import { useSize } from '@/components/charts/use-size';
 
 export type RangeItem = { key: string; label: React.ReactNode; from: number | null; to: number | null; href?: string };
 
-/** About the width of one character of a figure or a level (`text-2xs`), in px, and the space between it and its neighbour. */
+/** About the width of one character of a row's figure (`text-2xs`), in px, and the space between a word and its neighbour. */
 const CH = 7.5, GAP = 4;
+/** One character of a word under the plot: "350ms" has no narrow letters or spaces to even it out, as a row's figure has. */
+const WORD_CH = 8;
+/** How far an end mark reaches past the value it stands at: half its 8px and its 1px ring. */
+const MARK = 5;
+/** The plot's width in px taken until it is measured: a phone's, so a word drawn at first is never taken away at a wider one. */
+const NARROW = 72;
 /** The strip's row height and the segment's own height inside it. */
 const ROW = 20, SEGMENT = 8;
+
+type Word = { key: string; text: string; at: number; reference: boolean };
+
+/**
+ * The words under a plot `width` px wide: which are drawn, and where each starts, as CSS that holds at any width. Every
+ * word is centred on its level and kept inside the plot. A reference is what the rows are read against, so it keeps its
+ * word: two that would touch stand side by side in their order, and only where the plot cannot hold both does the last
+ * one given go. A level is drawn when it is clear of every reference and of the levels drawn before it, the two ends
+ * first.
+ */
+function wordsUnder(levels: Word[], references: Word[], width: number) {
+  // A point or a comma takes about half a character, so "1.2s" is not left out of a phone's plot that has room for it.
+  const wide = (w: Word) => (w.text.length - (w.text.match(/[.,]/g)?.length ?? 0) / 2) * WORD_CH + GAP;
+  const room = (ws: Word[]) => ws.reduce((sum, w) => sum + wide(w) + GAP, -GAP);
+  let named = references;
+  while (named.length > 1 && room(named) > width) named = named.slice(0, -1);
+  named = [...named].sort((a, b) => a.at - b.at);
+  const drawn: (Word & { wide: number; from: number; left: string })[] = [];
+  // Starts no earlier than `from`, in px and as CSS, and leaves `keep` px for itself and the words that follow it.
+  const place = (w: Word, from: number, css: string, keep: number) => ({
+    ...w,
+    wide: wide(w),
+    from: Math.max(from, Math.min((w.at / 100) * width - wide(w) / 2, width - keep)),
+    left: `max(${css}, min(${w.at}% - ${wide(w) / 2}px, 100% - ${keep}px))`,
+  });
+  named.forEach((w, i) => {
+    const before = drawn.at(-1);
+    const step = before ? before.wide + GAP : 0;
+    drawn.push(place(w, before ? before.from + step : 0, before ? `${before.left} + ${step}px` : '0px', room(named.slice(i))));
+  });
+  for (const l of [levels[0], levels[levels.length - 1], ...levels.slice(1, -1)]) {
+    const w = place(l, 0, '0px', wide(l));
+    if (drawn.every((d) => w.from >= d.from + d.wide + GAP || w.from + w.wide + GAP <= d.from)) drawn.push(w);
+  }
+  return drawn;
+}
 
 /**
  * A range per row, on one shared scale: each row's own span from `from` to `to`, with both ends marked, against one or
@@ -45,6 +88,7 @@ export function RangeStrip({
   highlightLabel?: string;
   className?: string;
 }) {
+  const [ref, { width }] = useSize<HTMLDivElement>();
   const values = items.flatMap((r) => [r.from, r.to]).filter((v): v is number => v !== null);
   const held = domain && domain[1] > domain[0] ? domain : null;
   const lowest = Math.min(...values, ...references.map((r) => r.value), held ? held[0] : Infinity);
@@ -59,11 +103,16 @@ export function RangeStrip({
   const [low, top] = [levels[0], levels[levels.length - 1]];
   const span = top - low || 1;
   const at = (v: number) => ((v - low) / span) * 100;
-  // Each end of a row keeps room for the widest figure that stands beyond it, as Diverging bars does.
-  const figures = items.flatMap((r) => [r.from === null ? '—' : format(r.from), r.to === null ? '—' : format(r.to)]);
-  const gutter = Math.max(...figures.map((f) => f.length), 1) * CH + GAP;
   const named = (r: RangeItem) => (typeof r.label === 'string' || typeof r.label === 'number' ? String(r.label) : null);
   const ends = (r: RangeItem) => (r.from === null ? (r.to === null ? 'no value' : `up to ${format(r.to)}`) : r.to === null ? `from ${format(r.from)}` : `${format(r.from)} to ${format(r.to)}`);
+  // The figures stand in one column at the right, as wide as the widest of them, and the plot ends before it: every part
+  // drawn on the scale takes this one inset, with room at each end for a mark that stands at it.
+  const plot = { paddingLeft: MARK, paddingRight: Math.max(...items.map((r) => ends(r).length), 1) * CH + GAP + MARK };
+  const words = wordsUnder(
+    levels.map((t) => ({ key: `level ${t}`, text: format(t), at: at(t), reference: false })),
+    references.map((r) => ({ key: `reference ${r.label}`, text: format(r.value), at: at(r.value), reference: true })),
+    width || NARROW,
+  );
 
   return (
     <div className={cn('flex flex-col gap-3', className)}>
@@ -71,7 +120,7 @@ export function RangeStrip({
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-4 gap-y-2">
         {/* The reference lines cross every row, not the first one only: `row-span-full` reaches from the first row to the
             last, and the rows behind it are transparent, so one element per level covers the whole plot. */}
-        <div aria-hidden className="pointer-events-none col-start-2 row-span-full row-start-1" style={{ paddingInline: gutter }}>
+        <div aria-hidden className="pointer-events-none col-start-2 row-span-full row-start-1" style={plot}>
           <div className="relative h-full">
             {references.map((r) => (
               <span key={r.label} data-reference-line className="absolute inset-y-0 w-px bg-chart-axis" style={{ left: `${at(r.value)}%` }} />
@@ -96,8 +145,7 @@ export function RangeStrip({
                   <span className={cn('min-w-0 truncate text-sm', hot ? 'font-medium text-ink' : 'text-ink-2')}>{r.label}</span>
                 )}
                 <div className="relative" style={{ height: ROW }}>
-                  {/* The plot, inset by the gutter each end keeps for its figure, so a marker at 100% stands inside the chart. */}
-                  <div className="relative h-full" style={{ paddingInline: gutter }}>
+                  <div className="relative h-full" style={plot}>
                     <div className="relative h-full">
                       {!missing ? (
                         <div
@@ -117,13 +165,10 @@ export function RangeStrip({
             );
           })}
         </ul>
-        <div aria-hidden className="col-start-2" style={{ paddingInline: gutter }}>
-          <div className="relative h-4">
-            {levels.map((t) => (
-              <span key={t} data-level className="t-num absolute -translate-x-1/2 text-2xs leading-4 whitespace-nowrap text-ink-3" style={{ left: `${at(t)}%` }}>{format(t)}</span>
-            ))}
-            {references.map((r) => (
-              <span key={r.label} data-reference className="t-num absolute -translate-x-1/2 text-2xs leading-4 whitespace-nowrap text-ink-2" style={{ left: `${at(r.value)}%` }}>{format(r.value)}</span>
+        <div aria-hidden className="col-start-2" style={plot}>
+          <div ref={ref} className="relative h-4">
+            {words.map((w) => (
+              <span key={w.key} data-level={w.reference ? undefined : ''} data-reference={w.reference ? '' : undefined} className={cn('t-num absolute text-center text-2xs leading-4 whitespace-nowrap', w.reference ? 'text-ink-2' : 'text-ink-3')} style={{ left: w.left, width: w.wide }}>{w.text}</span>
             ))}
           </div>
         </div>
