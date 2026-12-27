@@ -131,6 +131,7 @@ describe('a drawing', () => {
     ['a picture named without url()', SVG.replace('<path', '<style>path{fill:image-set("https://example.com/a.png" 1x)}</style><path'), /loads or runs/],
     ['an address written in escapes', SVG.replace('<path', '<path style="fill:\\75rl(https://example.com/a.png)"'), /loads or runs/],
     ['an address with one letter escaped', SVG.replace('<path', '<path fill="\\url(https://example.com/a.png)"'), /loads or runs|outside itself/],
+    ['an address an animation brings', SVG.replace('<path', '<path><set attributeName="mask" to="image-set(&quot;https://example.com/a.png&quot; 1x)"/></path><path'), /loads or runs/],
     ['an entity declaration', `<!DOCTYPE svg [<!ENTITY a "b">]>${SVG}`, /not a readable SVG/],
     ['an address that changes', SVG.replace('<path', '<set attributeName="href" to="x"/><path'), /changes an address/],
   ])('%s', (_, text, want) => { const fault = svgFault(text); if (want) expect(fault).toMatch(want); else expect(fault).toBeNull(); });

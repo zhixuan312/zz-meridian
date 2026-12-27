@@ -202,6 +202,7 @@ export function svgFault(text: string): string | null {
     const tag = local(n.tag);
     if (/^(script|foreignobject|iframe|object|embed|audio|video|handler|listener)$/.test(tag)) return `holds a <${tag}>, which a drawing does not need`;
     if (/^(set|animate|animatetransform|animatemotion)$/.test(tag) && /href|^on/i.test(n.attrs.attributeName ?? '')) return 'changes an address while it is shown';
+    if (/^(set|animate)$/.test(tag) && ['to', 'from', 'by', 'values'].some((k) => hidden(n.attrs[k] ?? ''))) return 'holds a style that loads or runs something';
     const css = tag === 'style' ? [n.text] : [];
     for (const [name, value] of Object.entries(n.attrs)) {
       const at = local(name);

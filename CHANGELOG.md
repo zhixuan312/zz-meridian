@@ -2,6 +2,13 @@
 
 Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very large feature release, is a major. Whatever the number, an entry says under Breaking what breaks and what to do instead.
 
+## [Unreleased]
+
+### Fixed
+
+- A logo whose animation brings an outside address in `image-set()` or in escapes is refused.
+- A failed step of `navigate.ts` says why the link could not be pressed: it is not there, it has not hydrated, or something lies on it.
+
 ## [1.10.1] · 2026-12-28
 
 Corrects the faults a review found in 1.10.0's brand systems, three of them serious. If you have worn a brand folder that came from somebody else, look at the comment at the top of `src/styles/face.ts`: it holds words and no code.

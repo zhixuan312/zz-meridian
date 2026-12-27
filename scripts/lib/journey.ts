@@ -229,6 +229,18 @@ export async function prepare(page: Page): Promise<void> {
 }
 
 const DESKTOP = { width: 1440, height: 900 };
+/** Why nothing of `selector` could be pressed, for the failure line: what is there, whether it hydrated, and what lies on it. */
+async function whyNot(page: Page, selector: string): Promise<string> {
+  return page.eval<string>(`(() => {
+    const all = deepQueryAll(${JSON.stringify(selector)});
+    if (!all.length) return 'none is in the page, at ' + location.pathname + ' (' + document.readyState + ', ' + document.querySelectorAll('nav a').length + ' links in navigations)';
+    return all.slice(0, 3).map((el) => {
+      const r = el.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return Math.round(r.width) + 'x' + Math.round(r.height) + ' at ' + Math.round(r.left) + ',' + Math.round(r.top) + (Object.keys(el).some((k) => k.startsWith('__reactProps$')) ? '' : ', not hydrated') + ', under ' + (hit ? hit.tagName.toLowerCase() + '.' + String(hit.getAttribute('class') ?? '').split(/\\s+/).slice(0, 3).join('.') : 'nothing');
+    }).join('; ');
+  })()`).catch(() => 'the page did not answer');
+}
+
 const PHONE = { width: 390, height: 844 };
 
 async function throttle(page: Page, device: Device) {
@@ -399,7 +411,7 @@ export async function journey(page: Page, device: Device, start: string, route: 
       if (!(await poll(() => point(page, phoneLeave, menu), t + cap))) throw new Fail('never-ready', `the phone bar did not show a ${missing}`);
       moreMs = Date.now() - t;
     }
-  } else if (!(await poll(() => point(page, leave), Date.now() + cap))) throw new Fail('never-ready', `the rail has no pressable ${missing}`);
+  } else if (!(await poll(() => point(page, leave), Date.now() + cap))) throw new Fail('never-ready', `the rail has no pressable ${missing} (${await whyNot(page, leave)})`);
   // A link's destination is prefetched once it is shown; a menu's, once the menu opens (below).
   let prefetchCapped = menu === undefined && !(await awaitPrefetch(page, route));
   let at: { x: number; y: number } | null;
