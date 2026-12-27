@@ -2,9 +2,9 @@
 
 A question-and-answer partner with hands, in the dashboard shell: it reads the page you are on, answers about it and proposes changes you approve.
 
-A person opens it from the top bar, asks about what they are looking at, and it answers from the page and from the product's own data. When it wants to add, change or remove a record, it shows a Proposal and waits. Nothing changes until the person presses Approve.
+A person presses Ask at the top right of the page, asks about what they are looking at, and it answers from the page and from the product's own data. When it wants to add, change or remove a record, it shows a Proposal and waits. Nothing changes until the person presses Approve.
 
-It is off until you give it a model. With no model configured the console shows no launcher and no panel, and `POST /api/assistant` answers 404.
+It is off until you give it a model. With no model configured the console shows no Ask and no panel, and `POST /api/assistant` answers 404.
 
 ## Switch it on
 
@@ -60,17 +60,18 @@ The route works out what is true of the person asking and says it in the system 
 - **How to count and find.** On a page whose view hands its prepared query, the prompt tells the model to count, group, compare and find records with `explore_<view>`, to quote the figures it returns, and to take a change's ids from the rows it drills.
 - **Where a change is made.** The prompt says the write tools change only what this page shows, and that a change another page makes is answered with that page's address.
 
-`systemPrompt` takes this as data (its optional last argument), and `respond` passes what the route hands it as `audience`; `src/lib/assistant/prompt.ts` reads nothing of the data layer itself.
+`systemPrompt` takes this as data (its optional last argument), and `respond` passes on what the route hands it as the audience; `src/lib/assistant/prompt.ts` reads nothing of the data layer itself.
 
 ## What a person sees
 
-- **The panel.** A launcher in the top bar opens it: a third column from 1024px, a sheet over the page below that. The sheet is a modal dialog — the page behind it is hidden from assistive technology and Tab stays inside it; the column is a landmark beside a page that stays usable. Escape and Close assistant shut either; the conversation stays.
-- **Page labels.** Each question is sent with the page it was asked on and carries a quiet caption, "On Members". Ask on another page later and the earlier question keeps its label.
+- **The panel.** One button opens it, and it reads Ask: at the top right of the page, on the name's row, under a mouse or trackpad in a window at least 1024px wide, and in the top bar otherwise. The panel is a column beside the page from 1024px, 400px wide, and a sheet over the page below that. From 1024px the page narrows as the column comes in, over 240 ms. The sheet is a modal dialog — the page behind it is hidden from assistive technology and Tab stays inside it; the column is a landmark beside a page that stays usable. Escape and Close assistant shut either; the conversation stays.
+- **Questions to start with.** The panel opens on what the page can be asked, at most five questions: the ones its cards leave for it (`AskAbout`, which on the console draws no button on the card), then the ones its view shares. A press sends one as the person's. Once there is a conversation, those not asked yet stand under the last answer. On a page that offers none, one line says what the panel is for.
+- **Page labels.** Each question is sent with the page it was asked on. A quiet caption, "On Members", stands over a question when the page is not the one the question before it was asked on. Ask on another page later and the earlier question keeps its label.
 - **Proposals.** A change arrives as a Proposal card in the thread: the title, then what changes, from and to. Pending shows Approve and Dismiss ("Approve and remove" for a removal, which is marked critical). Then the card shows its state: applying, applied, dismissed, failed or expired. Once the answer arrives the assistant continues on its own, and the page refreshes once after a change applies.
 - **Expired.** A change still waiting when the page reloads comes back closed: "The page was reloaded before anyone approved it." Sending a new message while one waits closes it too: "You moved on before approving it." A change approved but reloaded before its result arrived comes back closed as well, so it never runs again on the next message: "The page was reloaded before the change finished. Check the page to see whether it applied."
 - **The thread lasts.** It is kept in this browser's local storage under `<slug>.assistant`, the last 100 messages, and sent nowhere but the assistant route, which receives the same last 100. One thread serves the whole console, for one person and the tenant they act for: `AssistantScope` in `app/(dashboard)/layout.tsx` hands the panel that scope, the thread is stored with it, and a change of person or tenant starts an empty thread and removes the earlier one. Each request names the scope, and the route refuses one of another scope with 409, so a thread held open while someone else signed in from another tab is cleared rather than answered: the panel removes the refused scope's thread and refreshes the route, so the layout resolves the scope of whoever is signed in now and the next question is asked as them. The console records the scope it last loaded for (`<slug>.assistant.scope`), and a tab writes only while that is its own and removes only a thread of its own scope, so a stale tab, whenever its reply lands, never replaces or deletes the conversation the person now signed in stored from another tab. If storage is full the newer half is kept; if storage is unavailable the thread lasts for the visit.
-- **Clear.** Clear conversation empties the thread and removes what was stored.
-- **The Settings switch.** Under Assistant, "Show the assistant" hides the launcher and the panel on this device. The conversation stays. The section appears only where the product has an assistant to switch.
+- **Clear.** Clear conversation empties the thread, removes what was stored and puts the focus in the box a person types in. It is there only while there is a conversation to clear.
+- **The Settings switch.** Under Assistant, "Show the assistant" hides Ask and the panel on this device. The conversation stays. The section appears only where the product has an assistant to switch.
 - **Failures.** A failed turn shows a critical banner with Retry, in one of three sentences, and the thread stays:
   - "The assistant is not set up correctly: its provider refused the key. Ask whoever runs this console."
   - "The assistant's provider is busy. Try again in a minute."

@@ -46,7 +46,7 @@ It has one row per view, and a view is anything a person can reach: every rail r
 worth seeing (a normal record, a failed one, a missing one), every dialog, drawer and sheet, sign-in, not-found, and
 each MCP view under `optional:app/embed/`. A state of a view (empty, loading, error, long text) is scored under that
 view's States row; a different address (a detail record, a missing one) or a dialog is a row of its own. The shell
-(rail, command palette, appearance menu, phone drawer) is one row. Build the list from `app/`, `src/app.config.ts` and
+(the rail as a column of marks and as the side bar, the phone's bar and its More sheet, the command palette) is one row. Build the list from `app/`, `src/app.config.ts` and
 the running product, not from memory. A narrow request ("add a refunds page") still scores every view: the product meets
 the standard as a whole, and a defect you meet on another page is fixed too.
 
@@ -79,7 +79,8 @@ Each floor is measured by a command, and its evidence is the line the command pr
 | Every control pressed and every link followed, mouse at 1440px and taps at 390px, controls inside open shadow roots included; nothing does nothing | `node scripts/interactions.ts` |
 | The whole keyboard path, a visible focus ring (a change on focus) at every stop, and the same stops in reverse with Shift+Tab | `node scripts/keyboard.ts` |
 | The assistant off and on, when the project has it | `node scripts/assistant.ts`; a step it prints as `n/a`, with its reason, is not applicable and does not count against the outcome |
-| Each rail route's shell, data and first interaction arrive within their budgets, on desktop and through the phone drawer | `node scripts/navigate.ts --timing on` (a quiet machine gives truer figures; nobody waits for one; figures are reported with the conditions they were taken in and never block) |
+| The frame at its boundaries: the phone's bar under 744px, the compact rail from 744px, the side bar from 1124px, each place's tooltip, and a page's main action in its head | `node scripts/frame.ts` |
+| Each rail route's shell, data and first interaction arrive within their budgets, on desktop and through More on a phone | `node scripts/navigate.ts --timing on` (a quiet machine gives truer figures; nobody waits for one; figures are reported with the conditions they were taken in and never block) |
 | Live data across tabs, restarts and offline, while the sample Members page it drives is there | `node scripts/live.ts`; a step it prints as `n/a`, with its reason, is not applicable and does not count against the outcome |
 | LCP under 2.5 s, INP under 200 ms, CLS under 0.1 on a mid-range phone | `node scripts/vitals.ts` |
 | Reduced motion shows the final state at once | motion only through `src/styles/motion.css`, whose reduced-motion rule covers it; nothing animates outside it |
@@ -101,7 +102,7 @@ for every route and the gzipped HTML of every page, each then held to 5% growth 
 
 Look at every view rendered, not at the code. Serve a production build — `pnpm build`, then `node_modules/.bin/next start --port 3100` (the port the screenshot and audit
 scripts read; stop it again before `pnpm test:release`, which builds in the same folder) — and run
-`node scripts/shot.ts <routes> --width 1440,390 --theme dark,light --whole-page`, plus 768 and 2560 where the layout depends on
+`node scripts/shot.ts <routes> --width 1440,390 --theme dark,light --whole-page`, plus 768 (the compact rail) and 2560 where the layout depends on
 width (tables, grids, side panels), and open every PNG in `out/shots/`. **A craft screenshot is evidence only from a built app:** under `next dev` a page's browser-side reads can fail to fire, and the render is then a picture of the loading state — which passes every check, because a skeleton has nothing to clip, nothing unnamed and nothing to contrast. A dialog, sheet, menu or popover is shot open:
 `--press "<the name of the control that opens it>"` (the first visible control with that name; give row actions names
 of their own, "Delete order CR-10425"), repeated for a menu item inside it. With a fake API, every server a render or
@@ -120,14 +121,14 @@ evidence.
 |---|---|
 | Fit | The page answers its question from the brief with the person's own data shape, and does what the request asked of it. What they asked for is there; what they did not ask for is gone |
 | Hierarchy | One protagonist the eye lands on first (a featured metric, the table, the form; `node scripts/check.ts` reports a second featured metric); on analytical pages a hierarchy ratio as the register sets it, while a detail page or a form is judged by its protagonist alone; everything else steps back |
-| Typography | Sizes from the scale, with as many sizes per page and weights as the register sets; figures with their unit and fraction stepped down; nothing set smaller to make it fit |
+| Typography | Sizes from the scale, with as many sizes per page and weights as the register sets; a figure with its currency mark, its fraction and its unit at one size; nothing set smaller to make it fit |
 | Whitespace | The 4px scale; cards in a row share a height; gaps even between cards and inside them; one left edge down the page |
 | Colour | Every colour has a job, as the register sets them; nothing coloured for decoration |
-| Motion and response | Every press answers at once (a state, a toast, a sheet); motion from the tokens, quick and interruptible; data arrives once, nothing loops but a spinner, a skeleton and a live dot |
+| Motion and response | Every press answers at once (a state, a toast, a sheet); motion from the tokens, quick and interruptible; a change of place or of period fades and the rail stands still (`node scripts/motion.ts` reports it); data arrives once, nothing loops but a spinner, a skeleton and a live dot |
 | Responsive | Designed at each width, not shrunk: at 390px the protagonist leads, tables become card lists, actions stay reachable, dialogs become sheets |
 | Navigation | The next step is obvious: rows open their record, a link's arrow says where it goes, the rail shows where you are, a dead end offers the way back |
 | Copy | `voice.md`: sentence case, verbs on buttons, a unit and a period on every number; realistic data in the person's domain, never lorem ipsum or "Item 1" |
-| States | Empty (first run and filtered, each with its one action), loading (a skeleton shaped like the page, rarely seen because the page's data is read through `read()` into the prerendered shell; a request-time read costs at least 300 ms a navigation: `cache.md`), error (what failed, and Retry), long text and extreme values (a 60-character name, a zero, a figure in the billions) all designed, and each one seen: a filter that matches nothing, a missing id, sample rows with the long and extreme values so the audit sees them at every width, and the page's `loading.tsx` and `error.tsx` rendered: against the fake API made slow or failing, or, with none, by making the page's read wait or throw for one dev render and reverting it |
+| States | Empty (first run and filtered, each with its one action), loading (a still card in each part's place, so nothing moves when the data arrives, which `node scripts/arrival.ts` reports; rarely seen because the page's data is read through `read()` into the prerendered shell; a request-time read costs at least 300 ms a navigation: `cache.md`), error (what failed, and Retry), long text and extreme values (a 60-character name, a zero, a figure in the billions) all designed, and each one seen: a filter that matches nothing, a missing id, sample rows with the long and extreme values so the audit sees them at every width, and the page's `loading.tsx` and `error.tsx` rendered: against the fake API made slow or failing, or, with none, by making the page's read wait or throw for one dev render and reverting it |
 | Agents | Only when the assistant or MCP views are on: the view shares a context that answers "why?" on its own (`agents.md`), and an agent's write goes through a Proposal with the Agent mark. A product with no agent surface is compliant by having none: no context, no Proposal, and the gate judges nothing there |
 | Originality | One idea the view is remembered by, named in the evidence. The register names its own; a product view earns Strong with one of its own that serves its question. It comes from how the asked-for content is shown, never from adding content nobody asked for |
 

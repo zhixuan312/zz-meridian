@@ -11,7 +11,7 @@ backend answers, the seven direct reads, and the ordered path a project with its
 it before you replace a collection's `rows` with a real query.
 
 `optional:src/data/` is the product's own seam: server pages or logic modules read through it and pass records or computed values into views. Views take only types or the five vocabulary modules allowed by `data-layers.md` from that seam; they never import data-reading modules. Write `src/data/<product>.ts`. The template's
-sample, ZZ Meridian's own dashboard, lives in `optional:src/system/fixtures/`; your pages never import it, but
+sample, Meridian's own dashboard, lives in `optional:src/system/fixtures/`; your pages never import it, but
 `optional:src/data/collections.ts` does, so it stays until each collection's `rows` come from your data (see "The assistant").
 
 A domain change rewrites four of the seam's files together, not one: `collections.ts` (the collections), `access.ts` (the
@@ -77,7 +77,7 @@ is a short string, used only for something that needs attention ("1").
 
 A name is what a person reads for that place in the rail, the phone bar, More, the command palette and the refusal, so
 give it one name and no shorter form for the bar. The phone bar holds four places and More: at 390px each place is 70px
-wide and its label stands whole up to 68px of text (11px medium), about ten characters; at 360px each is 64px wide and
+wide and its label stands whole up to 68px of text (12px medium), about ten characters; at 360px each is 64px wide and
 the limit is 62px. A longer name ends in an ellipsis on the bar and stands whole in More, measured in the bar's own type.
 
 **Sub pages.** An item may be a sub page of another item of the same group: give it `under`, the `href` of its parent.
@@ -95,7 +95,7 @@ navigation with no `under` draws as before. `node scripts/check.ts` refuses, nam
 Use `under` for destinations: pages with their own address, access and place in the palette. Use in-page tabs (`Tabs`)
 instead for the views of one record, under one header. A parent is a page too: for several equal pages under a header
 with no page of its own, give them a group of their own, whose `label` is that header. For a sub page's masthead to show
-its path, pass `<Breadcrumb items={navTrail(href, nav)} />` (from `@/components/patterns/rail/trail`) as the kicker,
+its path (drawn only under a finger in a window from 1024px, since under a mouse the rail shows it), pass `<Breadcrumb items={navTrail(href, nav)} />` (from `@/components/patterns/rail/trail`) as the kicker,
 `href` being the page's own route, or for a detail page the nearest nav item above it; the crumbs are derived from
 `nav`, and `node scripts/check.ts` fails a page or loading file whose literal `navTrail` href is any other, as one left
 behind when its route moved.
@@ -126,11 +126,10 @@ Business, Engineering), a `workspace` on every `nav` entry, and a layout that dr
 places to look (by audience, by team, by job), keep the workspaces; when they did not say, take them out, since one
 navigation is what a product has until somebody asks for more.
 
-**Keep the workspaces** when the destinations fall into a few places to look. Each has a `label`, an `audience` sentence
-and a `homeHref`; give every `nav` entry a `workspace` naming one. Rewrite each `audience` sentence (the Home page, the two
-workspace homes, Revenue and Now, and Usage print `workspaces.<id>.audience` in their description) and move the homes to your own pages. Keep `optional:src/views/workspaces.ts` (`navOf` derives a workspace's
+**Keep the workspaces** when the destinations fall into a few places to look. Each has a `label`
+and a `homeHref`, and nothing else; give every `nav` entry a `workspace` naming one, and move the homes to your own pages. Keep `optional:src/views/workspaces.ts` (`navOf` derives a workspace's
 navigation, `workspaceOf` says which workspace an address belongs to) and `optional:src/views/workspace-chrome.tsx`
-(`WorkspaceRail` and `WorkspacePalette`). The address alone decides the workspace; nothing is stored, and a workspace
+(`WorkspaceRail`, `WorkspaceBar` for the phone and `WorkspacePalette`). The address alone decides the workspace; nothing is stored, and a workspace
 chooses what the rail lists, never what a person may open. Keep a workspace with the key `main`: the adapter and the
 refusal page fall back to it for an address no entry owns. The sample's browser journeys (`optional:journeys/workspaces.ts`)
 also name `business` and `engineering`, so `node scripts/rail.ts --as` fails on a renamed workspace until the journeys are changed
@@ -141,15 +140,17 @@ to all of this.
 `workspace` field of `NavItem` and of every entry. Then, so the gate stays green:
 
 - In `optional:app/(dashboard)/layout.tsx` draw `ConsoleRail` and `ConsolePalette` from `src/views/console-chrome.tsx` in
-  place of `WorkspaceRail` and `WorkspacePalette`, with the same `access`.
+  place of `WorkspaceRail` and `WorkspacePalette`, with the same `access`. `bar` still needs the phone's navigation in
+  place of `WorkspaceBar`, since under 744px the rail is not drawn: a client component of yours that draws `PhoneBar`
+  (`src/components/patterns/phone-bar`) with the whole `nav` filtered by `visible` from `src/views/console-chrome.tsx`,
+  `all` holding that one navigation, the address as `path` and the person as `user`. Copy the shape of `WorkspaceBar`
+  in `optional:src/views/workspace-chrome.tsx` before you delete it: what reads the address waits in a `Suspense` of its own.
 - Delete `optional:src/views/workspace-chrome.tsx`, `optional:src/views/workspaces.ts` and `optional:journeys/workspaces.ts`
   (its entry in `browserChecks` in `scripts/verify.config.ts` goes with it).
 - In `optional:src/views/no-access.tsx` the refusal page's way out reads `navOf` and `workspaces.main`: make it the first
   destination of `nav` the person may open, or `/`.
 - In `optional:app/(dashboard)/error.tsx` the second way out is a nav item of the sample's (`/services`): point it at one
   of `nav` the person may open, or at `/`. A deleted page leaves it naming an address nothing owns.
-- Take `${workspaces.<id>.audience}` out of the descriptions of the Home, Revenue, Usage and Now pages, or delete
-  the pages, and out of `LINE_ROOM` in `optional:src/logic/now-parts.ts`, which keeps room for Engineering's beside Now's line.
 - A clone that keeps the Atlas also changes `optional:src/system/atlas-shell.tsx` and `optional:src/system/strata.tsx`, which
   list the workspaces, and `optional:tests/atlas-layers.test.ts`, which expects three; a created project has no Atlas.
 
@@ -159,13 +160,14 @@ to all of this.
 
 | They need | Copy and adapt | Its protagonist |
 |---|---|---|
-| A summary with one leading figure | `optional:app/(dashboard)/(home)/page.tsx` + `optional:src/views/home.tsx` | Featured metric with its trend |
-| A list of records with filters | `optional:app/(dashboard)/requests/` + `optional:src/views/requests.tsx` | Data table with filter bar |
+| The product's overview, on one conclusion | `optional:app/(dashboard)/(home)/page.tsx` + `optional:src/views/home-overview.tsx`, `optional:src/views/home.tsx` | The Tile, with the scale its figure comes from |
+| One subject over a period, with one leading figure | `optional:app/(dashboard)/business/page.tsx` + `optional:src/views/revenue.tsx` | Featured metric with its trend and up to three figures in its foot |
+| A list of records with filters | `optional:app/(dashboard)/requests/(list)/` + `optional:src/views/requests.tsx` | Data table with filter bar |
 | Summary tiles over a list people only read (what ran, what is going out) | `optional:app/(dashboard)/tests/`, `optional:app/(dashboard)/releases/` + `optional:src/views/tests.tsx`, `optional:src/views/releases.tsx` | Data table under three tiles |
 | One record | `optional:app/(dashboard)/requests/[id]/` + `optional:src/views/request.tsx` | Detail head and key facts |
 | A count over a period, its facts, then breakdowns and patterns over time | `optional:app/(dashboard)/usage/` + `optional:src/views/usage.tsx` | Featured metric of the period's requests with requests a day, then a year of days |
-| Systems and incidents (Services, at `/services`) | `optional:app/(dashboard)/services/` + `optional:src/views/services.tsx` | Featured metric of uptime over 90 days, then a Status list with each service's run beside one list of incidents |
-| Customers, accounts, people | `optional:app/(dashboard)/customers/` + `optional:src/views/customers.tsx` | Data table, a usage sparkline in each row |
+| Systems and incidents (Services, at `/services`) | `optional:app/(dashboard)/services/` + `optional:src/views/services.tsx` | Featured metric of uptime over 90 days, then a Status list with each service's run, then one list of incidents |
+| Customers, accounts, people | `optional:app/(dashboard)/customers/(list)/` + `optional:src/views/customers.tsx` | Data table, a usage sparkline in each row |
 | Keys, tokens, secrets | `optional:app/(dashboard)/keys/` + `optional:src/views/keys.tsx` | Table with masked values |
 | Records people add, edit and remove (also what the assistant reads) | `optional:app/(dashboard)/members/`, `optional:app/(dashboard)/keys/` + `optional:src/views/members.tsx`, `optional:src/views/keys.tsx` | Data table over a collection |
 | Work people create and move along, through a write boundary | `optional:app/(dashboard)/operations-tickets/` + `optional:src/views/tickets.tsx` and `optional:src/data/ticket-mutations.ts` | Data table with New ticket and a row menu |
@@ -187,38 +189,55 @@ is read. `optional:docs/product-workspaces.md` lists each limit.
 
 Rules that make every page look like it belongs:
 
-- **`PageFrame`** with `kicker` (where it sits: "Product · Workspace" or the parent record), `title`, one-sentence
-  `description`, then `meta` (Freshness) and `actions` (one primary at most). A page that leads with figures passes
-  its `name` too and a `title` that is a sentence ("A title that states the figures" below). A dashboard page leaves `width` alone:
+- **`PageFrame`** draws one head on every page: the name with `meta` (Freshness), `actions` and one `primary` on its row,
+  then one line. A list, a form or Settings passes its name as the `title` and what it answers as the one-sentence
+  `description`, drawn under a mouse only (a page with a `back` link, a record, keeps its facts on a phone too). A page that leads with figures passes its `name` and a `title` that is a
+  sentence ("A title that states the figures" below), and no `description`: with `name` it is never drawn. A `kicker` (a
+  record's trail) is drawn only under a finger in a wide window: under a mouse the rail says where the page is. A dashboard page leaves `width` alone:
   `data` fills the canvas, so a wider screen shows more. A page that is mostly a form takes `width="form"`, whose band
-  fills the canvas until the canvas is wider than a form needs and then centres — a field never stretches across a wide
-  screen, and the remainder splits evenly instead of leaving a strip at one side. A page that is one long document takes
+  fills the canvas until the canvas is wider than a form needs and keeps to its left edge from there — a field never
+  stretches across a wide screen, and every page's name starts on one line. A page that is one long document takes
   `width="reading"`. A `loading.tsx` passes the same `width` its page does, or the skeleton moves the page when it arrives.
-- **`Stack` of `Row`s.** Splits are `full`, `1/2`, `2/3`, `1/3` and `tiles`. Cards in a row are the same height; one card
+- **`Stack` of `Row`s.** Splits are `full`, `1/2`, `thirds`, `2/3`, `1/3` and `tiles`. Cards in a row are the same height; one card
   per cell (a column of tiles is fine in a 1/3 cell).
-- **One protagonist.** At most one `FeaturedMetric` per page; everything else is a `MetricTile` or a `Card`.
+- **One protagonist.** At most one `FeaturedMetric` per page, or, on the product's overview alone, the `Tile`; everything
+  else is a `MetricTile` or a `Card`. A named group of figures is `FigureRows`, and facts that read as sentences are
+  `SentenceRows`: the rows of one card, never a card a figure.
+- **What a part explains waits behind its title.** A card's `description` (`CardHeader`) and what a figure counts (`hint`
+  on `MetricTile` and on a figure of the foot) draw nothing at rest: a press on the title shows them, and a second
+  press, Escape or leaving it hides them. Never draw a control whose only job is to explain. What a person must read before acting is not an explanation: it stands in the page, as a
+  `FormSection`'s `description` does.
+- **A change of page names its transition.** The page area fades from one page to the next over 240 ms while the rail
+  stands still, for every press in the rail, the palette and the phone's bar. A link or a push of yours takes part when it
+  names the type, `<Link href="/orders" transitionTypes={['page']}>` or
+  `router.push('/orders', { transitionTypes: ['page'] })`; one that names none changes the page at once.
 - **Charts on one page share one `Meridian`** (wrap the rows in `<Meridian dates={...}>`), so pointing at a day reads it
   everywhere. Two measures of a different size are two charts, never one chart with two axes.
 - **A list of records** is the records template: `Records` from `src/components/templates/records` puts optional summary
   tiles (`summary`) over the Data table and its Filter bar, and keeps no state and reads no data. Its loading twin,
-  `RecordsSkeleton` (`tiles`, `rows`, `filters`), goes inside the page's `LoadingPage`, so the page and its skeleton are
-  spaced the same way.
+  `RecordsSkeleton` (`tiles`, `rows`, and `h` and `hp`, the list's height under a mouse and on a phone), goes inside the
+  page's `LoadingPage`, so the page and its loading state are spaced the same way.
 - **Tables**: mark one column `grow` (the lead), numbers `numeric`, low-value columns `hideBelow`; give `rowHref` so rows
   open their record. A `DataTable` under 640px wide (a phone, or a half-width row on a wide screen) becomes a card list by itself — a markdown table inside `Prose` does not: it keeps its columns and scrolls sideways, so a document meant to be read on a phone wants a list, not a table.
 - **Every state**: loading (`loading.tsx` is a `LoadingPage` from `src/components/patterns/page-loading`, with `name`,
-  `title` and the page's `width`, and `sentence` when the page is headed by one, around skeletons shaped like the page: `TilesSkeleton`, `ChartSkeleton`,
-  `TableSkeleton` or `RecordsSkeleton`; read through `read()` so the page is
+  `title` and the page's `width`, and `sentence` when the page is headed by one, around the first screen's parts as still cards: a `NotYet` in
+  each part's place, or `RecordsSkeleton` for a list; read through `read()` so the page is
   in its prerendered shell and the skeleton is rarely seen, since a request-time read waits at least 300 ms behind it:
   `cache.md`), empty (Empty state with the one action), error (`error.tsx`, what failed and Retry), and partial (a
   part whose read failed keeps its card and its title and says what could not be read, in its own place, while the rest
-  of the page stands; a tile shows a dash). A loading state holds the room of the masthead its page will have, or the
-  body drops when the page arrives: give `LoadingPage` the page's own `kicker` and `meta` when they read no data, `lead`
-  when the sentence under the title is a long one (a line of figures and who the page is for), and `actions` in the
-  controls' own width; the page draws that sentence inside the same `LeadRoom` and gives its own fallbacks the same
-  room. A shorter line keeps a room of its own, and the loading state passes that room as `description`: One
-  customer's line of figures does (`FactsRoom` in `optional:src/views/customer-trail.tsx`). Home and Revenue do all of it
-  (`optional:app/(dashboard)/(home)/loading.tsx`, `optional:app/(dashboard)/business/loading.tsx`,
-  `optional:src/views/period-actions.tsx`). The room is the standard, whatever a page holds. A route that opens with
+  of the page stands; a tile shows a dash). Nothing may move when the page
+  arrives. The head is held by passing `LoadingPage` what the page's own head has: `meta` when it reads no data, `actions`
+  in the controls' own width, and, for a page headed by a sentence, `sentenceRoom={{ h, hp }}`, the height the sentence
+  takes under a mouse and on a phone in whole pixels, which the page passes to `PageFrame` too. A part is held by a still
+  card at its own height, `<NotYet h={451} hp={700} />` (`pigment` for the Tile), in the rows the page uses. The heights
+  are found, never worked out: serve a build and run `node scripts/arrival.ts --base <address> --routes <route>`. An `off`
+  line says how far the part is from its still card (`-2 px in height`: take 2 from `h` at 1440 or from `hp` at 390), and
+  a `bare` line names a part with no still card. When every part is off by one amount, the head is what moved. Find them
+  again when a part changes, and keep them in one place, since the page's own fallback draws the same cards. Home and
+  Revenue do all of it (`optional:app/(dashboard)/(home)/loading.tsx`, `optional:app/(dashboard)/business/loading.tsx`,
+  `optional:src/views/period-actions.tsx`). A list whose records have pages of their own keeps its `page.tsx` and
+  `loading.tsx` in a route group, as `optional:app/(dashboard)/customers/(list)/` does, or a record's page first shows
+  the list's loading state; the address does not change. The room is the standard, whatever a page holds. A route that opens with
   `gate` passes what names its page (`name`, `title`, and a `kicker` or `description` of its own words) through
   `gatedLoading({ … })` from `optional:src/data/refusal.ts`, which reads only the configuration: the loading state is prerendered before the gate answers,
   so under `refusal: 'absent'` it names nothing for anyone, and under `explain` the page's own words stand.
@@ -248,10 +267,10 @@ Rules that make every page look like it belongs:
   The orders still waiting after their pickup time, longest wait first, so a shop calls the right customer next.
 
   ## Structure
-  PageFrame (kicker, title, one sentence, Freshness), then the late list as the protagonist, one row per order.
+  PageFrame (the name with Freshness, then one line), then the late list as the protagonist, one row per order.
 
   ## States
-  Loading: a skeleton shaped like the list. Empty: "No late pickups" with the time it was checked. Error: what did not
+  Loading: a still card at the list's height. Empty: "No late pickups" with the time it was checked. Error: what did not
   load, and Retry. Long names truncate with the full name in a tooltip.
 
   ## Surfaces
@@ -275,7 +294,7 @@ Rules that make every page look like it belongs:
   browser's.
 - **A shared context** for each page (decision 0011): a pure function beside the view builds it from the page's data
   (copy `optional:src/logic/home-context.ts`: scope, freshness, each figure with its unit, change and definition,
-  what `optional:src/lib/insight.ts` finds, what the data cannot say), within 2,600 characters with four to eight
+  what `optional:src/lib/insight.ts` finds, what the data cannot say), within 2,800 characters with four to eight
   times the sample's records and pointed at any day: each list it states keeps the first items its page shows, up to
   a count that holds the budget, and says how many more there are ("and 9 more resolved"; `listed` writes it). The
   view passes it to `useShareView`; a
@@ -293,10 +312,13 @@ orders is the sample's, not the product's.
 
 **The standard. Keep it.**
 
-- **A page that leads with figures is headed by a sentence, with its name kept in the heading.** `PageFrame` takes the
-  page's `name` beside a `title` that is the sentence. The heading reads the name, out of sight, then the sentence; the
-  top bar and the document's title stay the name; the frame holds the sentence's block while the sentence arrives, so
-  nothing under it moves (the Shell's specification, `optional:src/components/base/shell/README.md`, "The title"). A list, a form and Settings keep a name.
+- **A page that leads with figures is headed by its name and one sentence.** `PageFrame` takes the page's `name` beside a
+  `title` that is the sentence. The heading reads the name, then the sentence. Under a mouse the name is drawn above the
+  sentence, which is one line; on a phone the top bar carries the name and the head draws the sentence. Nothing stands
+  under it. The document's title stays the name, and the frame holds the sentence's room (`sentenceRoom`) while it
+  arrives, so nothing under it moves (the Shell's specification, `optional:src/components/base/shell/README.md`, "The
+  title"). A list, a form and Settings keep a name and a line. The sample's Home is the exception: its Tile says the
+  period's record, so its head draws a line only when a service is not operational (`HeadStatus`).
 - **A title is worked out, never written.** A function beside the page's view takes plain figures and returns the
   sentence, with a branch for each thing it may say and a test for every branch. It says what is wrong today in the
   same sentence where its rule has a clause for it, and a page that cannot work its title out is headed by its name.
@@ -319,7 +341,7 @@ orders is the sample's, not the product's.
 - **A figure only some roles read is asked of the policy, not left to fail.** A view's read asks
   `can(await resolveAccess(), '<collection>', 'read')` once, the question `read()` and the assistant's query ask, and
   reads the collection only on a yes. For anyone else the view's data has no key for the figure, the page has no tile
-  in its place and the context and the line under the title say nothing of it: not a dash, not a null. Home does this
+  in its place and the context says nothing of it: not a dash, not a null. Home does this
   for what compute cost (`costs`), so a Member and a Viewer see neither Compute cost nor Gross margin.
 - **A rule may say more of its own fact, never a second rule.** `record` takes the `day` its latest value is about,
   and names it in its line ("on 01 Oct 2026", or "in the week to" it with `week`); `total` takes a `share`, a part of
@@ -366,10 +388,12 @@ orders is the sample's, not the product's.
   choice throws `notFound()` or answers anything but 200, and a person with no session is sent to sign-in under both.
 - **Each page's protagonist hands itself to the agent.** The card worth asking about, the one the page spec names on
   its `Protagonist:` line, is marked `data-protagonist` with that name, on a wrapper whose display is `contents` so the
-  row's grid is unchanged (or, as the wide card of a `2/3` or `1/3` row, on a wrapper that is that grid item), and carries an Ask in its header actions or its Filter bar whose question names what the
+  row's grid is unchanged (or, as the wide card of a `2/3` or `1/3` row, on a wrapper that is that grid item), and is handed an `AskAbout` in its header actions or its Filter bar whose question names what the
   card shows for the period, the filters and the day in view (`AskPeriod` in `optional:src/views/ask-period.tsx` for a
-  card over time, `AskAbout` otherwise). The Ask renders only when the assistant is on.
-- **Every context is held to the budget.** Every view's context fits 2,600 characters and names its address as each
+  card over time, `AskAbout` otherwise). In an MCP host it is a button on the card. On the
+  console it draws nothing there: the page has one Ask, at its top right, and its panel opens on the questions the cards
+  leave. Neither is there while the assistant is off.
+- **Every context is held to the budget.** Every view's context fits 2,800 characters and names its address as each
   person who may read it, at every period, for every record, pointed at every day of a view that takes one, and with
   four to eight times the records there are today. Each list a context states is capped and counted, and the cap is
   never below what the page states with the product's own records. Meridian holds its sample to this with a test of
@@ -390,7 +414,7 @@ orders is the sample's, not the product's.
   shapes and the clock in `optional:src/system/fixtures/sample.ts`, and served by `optional:src/data/collections.ts` as
   each collection's `rows`; `PLANS` and `REGION_NAMES` in `optional:src/data/sample.ts` are its plans and its regions.
   Replace each collection's `rows` with your data ("Data" above).
-- **The three workspaces**: Main, Business and Engineering, their `audience` sentences and their homes (Home at `/`,
+- **The three workspaces**: Main, Business and Engineering, their labels and their homes (Home at `/`,
   Revenue at `/business`, Now at `/engineering`). "Navigation" above says how to declare your own or take them out.
 - **The checks of the sample's pages**: `optional:journeys/workspaces.ts`, which walks every destination of the three
   workspaces as an Owner and as a Viewer, the `navigationChecks`, `detailRoutes`, `browserChecks` and `personas` in
@@ -418,63 +442,59 @@ orders is the sample's, not the product's.
 - **The six title functions and their words**: `homeTitle`, `usageTitle`, `revenueTitle`, `customerTitle`, `nowTitle`
   and `servicesTitle`, each in its view's context file under `optional:src/logic/`, with the functions that call the
   rules for them (`revenueHead`, `titleOf`, `nowHead`, `servicesHead`, Usage's `usageHead` in
-  `optional:src/logic/usage-parts.ts` and Home's `homeHead` in `optional:src/logic/home-parts.ts`) and Home's line under its title (`homeLine`). Write your pages' own, in your
+  `optional:src/logic/usage-parts.ts` and Home's `homeHead` in `optional:src/logic/home-parts.ts`). Write your pages' own, in your
   product's nouns: a release "in testing" is the sample's word for its own releases. A run's "without a mark" is
   written by `run` itself (`src/lib/facts.ts`), so it stays wherever a page states a run.
-- **Home's nine parts and their words**: the head, the revenue card, the three tiles beside it, the row of the days
-  inside the band, compute in use, compute cost and gross margin, the year's card, "A year, counted", revenue a period
-  beside "What we sell", the Business and Engineering cards, and "Worth knowing across the company": what `homeData`
-  in `optional:src/logic/home-parts.ts` works out for them, how `optional:src/views/home.tsx` draws them and how
-  `homeContext` says it. They are the figures of a company that sells tokens, and the titles, labels and lines are
-  its words. Keep the standard they show: one Featured metric, a part's title alone in its element, a list that holds
-  to its stated number whatever the data, the four states, every row of tiles one column on a phone, and the cost
-  rule. Write your own company's parts.
-- **Revenue's six parts and their words**: the head and its line, the Featured metric that leads it (the period's
-  revenue, its record as its finding, revenue a day as its chart, and Against a year ago, Best day yet and Past due at
+- **Home's six parts and their words**: the Tile (the period's revenue, its record or how it moved, and revenue a day as
+  its scale), "The company", "Running it" and "Worth knowing" in one row, the year's card and "A year, counted", under a
+  head that draws a line only for a service that is not operational: what `homeData` in
+  `optional:src/logic/home-parts.ts` works out for them, how `optional:src/views/home-overview.tsx` and
+  `optional:src/views/home.tsx` draw them and how `homeContext` says it. They are the figures of a company that sells
+  tokens, and the titles, labels and lines are its words. Keep the standard they show: one conclusion on the Tile, at
+  most two facts beside it, a group of figures as the rows of one card, a list that holds to its stated number whatever
+  the data, the four states and the cost rule. Write your own company's parts.
+- **Revenue's six parts and their words**: the head's sentence, the Featured metric that leads it (the period's
+  revenue, revenue a day as its chart, and Against a year ago, Best day yet and Past due at
   its foot), "Who pays" beside "What they buy", revenue a period by plan, the wall of "Every customer, the last 14
   days" with its three orders, and "Worth a look": what `revenueData` in `optional:src/logic/revenue-parts.ts` works
   out for them, how `optional:src/views/revenue.tsx` draws them and how `revenueContext` says it. The plans are the
   sample company's. Keep the standard they show: each part about customers names its window, every customer a part
   names opens its page, the period moves only what the daily records answer, and the four states. Write your own.
-- **Usage's parts and their words**: the head and its line (requests a day, the share of errors and the median day's
-  p95), the Featured metric that leads it (the period's requests, its record as its finding, requests a day as its
-  chart), "A year of requests, a day a cell" with its busiest day, "The period, counted" with at most three
+- **Usage's parts and their words**: the head's sentence, the Featured metric that leads it (the period's requests and
+  requests a day as its chart), "A year of requests, a day a cell", "The period, counted" with at most three
   facts, "When they come" with its two choices, "Where from" beside "What is asked for", and "How it was answered":
   what `usageData` and `usageHead` in `optional:src/logic/usage-parts.ts` work out for them, how
   `optional:src/views/usage.tsx` draws them and how `usageContext` says it. The endpoints, regions and status classes
   are the sample company's. Keep the standard they show: a part that does not follow the period names its window, the
   calendar is every day kept and joins the page's Meridian, a ranked list holds to its stated number, status classes
   take status colours, and the four states. Write your own.
-- **One customer's parts and their words**: the head (the trail of Business and Customers, the title, and the line of
-  its plan, what it paid in 30 days with its share of revenue, and its requests), the card of where it stands and since
-  when with its owner on our side, the three tiles (Requests, Paid, Error rate), "What it asks for" and "Its latest
+- **One customer's parts and their words**: the head (its name and the sentence its record gives), the three tiles
+  (Requests, Paid, Error rate), the card of where it stands and since when with its owner on our side, "What it asks for" and "Its latest
   requests": what `readCustomer` in `optional:src/logic/tools.ts` reads for them, how `optional:src/views/customer.tsx`
   draws them and how `customerContext` says it. Keep the standard they show: no period control and every window named,
   a part whose read failed says so in its place, one the reader may not read is absent, and the missing-record page for
   an id that names nobody. Write your own record's page.
-- **Now's parts and their words**: the line under its title, the Featured metric that leads it (the days inside the
-  band, the steady fact as its finding, each complete day's p95 as its chart), the services, the open incidents, the
-  days inside the band with their four facts, the models over the last 30 complete days, compute in use a region on the
-  latest complete day, what ships, the work, the slowest endpoints, the four figures of the last 30 complete days, the
-  runs a day and the latest changes: what `nowData` in `optional:src/logic/now-parts.ts` works out for them from what
-  `nowTool` in `optional:src/logic/tools.ts` reads, each collection apart, how `optional:src/views/now.tsx` draws them,
-  in thirteen parts, and how `nowContext` says it. The parts, their titles and words, the models, the regions, the
-  tickets' priorities, the tiles, the eight services a list holds whole and the three longest runs it keeps past that
-  are the sample company's. Keep the standard they show: each figure names its window, a tile's line fits in 32
-  characters, the day in progress is counted in nothing but the runs a day, the facts Home also states are written by
-  Home's own functions, and a part whose read failed is null, says so in its own place and is named in the context's
+- **Now's parts and their words**: the head's sentence, the Featured metric that leads it (the days inside the band, the
+  days outside it as its caption, each complete day's p95 as its chart with a mark on each day outside), the services,
+  the open incident, the models over the last 30 complete days, compute in use a region on the latest complete day, the
+  work, what ships, the slowest endpoints and the latest changes: what `nowData` in `optional:src/logic/now-parts.ts`
+  works out for them from what `nowTool` in `optional:src/logic/tools.ts` reads, each collection apart, how
+  `optional:src/views/now.tsx` draws them, in nine parts, and how `nowContext` says it. The parts, their titles and
+  words, the models, the regions, the tickets' priorities, the eight services a list holds whole and the three longest
+  runs it keeps past that are the sample company's. Keep the standard they show: each figure names its window, on the card or behind a press on
+  its title, the day in progress is counted in nothing, and a part whose read failed is null, says so in its own place and is named in the context's
   unknowns; a list that never folds is handed what the page's rule keeps (`servicesShown` in
   `optional:src/logic/now-context.ts`) beside a link that counts every one; an incident names its owner and opens its
   ticket; the reader's own record is marked "Yours", worked out on the server from who is reading; a part that changes
   while it is read registers its collection with `useLive` (Home and Revenue register every collection their feature
   needs, and no other); nothing arrived is one card and the page headed by its name. Write your own engineering home.
-- **Services' parts and their words**: the Featured metric that leads it (uptime over 90 days, the run fact as its
-  finding, the share of services operational a day as its chart), "Each service, 90 days" and "Incidents", the page's
+- **Services' parts and their words**: the Featured metric that leads it (uptime over 90 days, the share of
+  services operational a day as its chart, which its caption names), "Each service, 90 days" and "Incidents", the page's
   one sentence, the services,
   their order and their incidents: what `servicesTool` in `optional:src/logic/tools.ts` reads, how
   `optional:src/views/services.tsx` draws them and how `servicesContext` in `optional:src/logic/services-context.ts`
   says it. The six services, their 90 days and the rule an uptime is worked out by are the sample company's. Keep the
-  standard they show: the services in the order the team reads its stack, each with its run (the Status list's `run`);
+  standard they show: the services that are not operational first and the rest in the order the team reads its stack, each with its run (the Status list's `run`);
   one list of incidents, the open ones first in the Incident card's card form with how long each has lasted so far,
   then the resolved in its row form with how long each lasted; an uptime under one never written as a whole one, and
   exactly one written "100%"; incidents that cannot be read leave their part saying so while every service stands; and
@@ -492,7 +512,7 @@ orders is the sample's, not the product's.
   without an error, what customers were billed, the busiest day yet, the first day requests passed a threshold and the
   weekday average when it is the highest yet), on Usage the facts of the period (the busiest day yet, the first day
   requests passed a threshold with how many of the period's days passed it, and the weekday average when it is the
-  highest yet), and the days inside the band on Now and on Services. State the facts your own records hold, from the
+  highest yet), the days inside the band on Now, and the longest run without a mark on Services. State the facts your own records hold, from the
   same rules.
 
 `grep -rn "Title(\|Head(\|facts as rules" src/logic src/views src/data app` finds every title, head and reader of the configuration.
@@ -575,8 +595,9 @@ behind the mark on the install icons (the accent otherwise). If the logo or icon
 background, pass that background's colour as `--icon-ground` and open `/icons/any-512` and `/icons/maskable-512` once to
 see one ground and no inner tile.
 Theme default: `--theme dark|light` sets `theme` in `src/app.config.ts`; it applies before paint and in `Providers`
-until a person chooses another in Settings. With no `theme`, the system theme applies. Density: users pick it in the
-rail's appearance menu and the command palette; compact suits operators who scan many rows.
+until a person chooses another. With no `theme`, the system theme applies. A person sets theme, accent and density in
+Settings, and on a phone in the More sheet too; the command palette sets the theme. Compact density suits operators who
+scan many rows.
 
 ## MCP App views (only if asked)
 
@@ -603,8 +624,6 @@ then stays off without them). Then fix what still points at the sample:
   awaiting it. Its fallback clock stays the sample's fixed one: `new Date()` in a component the build prerenders fails
   `next build` ("encountered the unstable value `new Date()` while prerendering"), and a fallback is what an empty
   project shows first.
-- `optional:src/app.config.ts`: each `audience` sentence in `workspaces` describes the sample and prints on a page's
-  masthead; rewrite it, or take the workspaces out ("Navigation").
 - `optional:app/sign-in/page.tsx`: the headline and lead describe the sample product, and the root layout's
   `description` (`optional:app/layout.tsx`) does too.
 - `optional:src/data/README.md`: it describes the sample's collections; describe your own.

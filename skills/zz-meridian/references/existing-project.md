@@ -48,7 +48,7 @@ Migrate in place, page by page, keeping their data layer.
 
 **Run `adopt`.** Run `npx zz-meridian@latest adopt` in their project, after "Before you change anything", with the
 brand flags the skill's decisions step settles (`--name`, `--hex` or `--accent`, `--logo`, `--icon` with
-`--icon-ground`, `--theme`, `--workspace`, `--timezone`, `--currency`), and commit what it changed as one commit before building on it: that is the diff a reviewer reads to see what Meridian brought. It copies Meridian's tokens, styles, components,
+`--icon-ground`, `--theme`, `--workspace`, `--timezone`, `--currency`), and commit what it changed as one commit before building on it: that is the diff a reviewer reads to see what Meridian brought. It copies Meridian's tokens, styles (with the look's one face, Sora), components,
 gates and scripts in; merges the dependencies and scripts it needs into their `package.json`; adds `@meridian/*`
 (`src/*`) to `tsconfig.json`, keeping theirs as `tsconfig.before.json` when it carries comments or trailing commas,
 which JSON cannot hold; replaces their global stylesheet, keeping theirs beside it as `*.before.css` to port
@@ -73,12 +73,16 @@ Meridian's.
 in `optional:app/(dashboard)/`. Without network access to GitHub, `npx zz-meridian@<version> create /tmp/meridian-ref
 --no-install` writes the same files to a scratch folder.
 
-**Wrap the layout in the shell.** Wrap their root layout like the template's `app/layout.tsx` (fonts, the pre-paint script, `Providers`) and their
+**Wrap the layout in the shell.** Wrap their root layout like the template's `app/layout.tsx` (the one face as `--font-face-sans`, the pre-paint script, `Providers`, and `themeColor` from `groundOf('light')` and `groundOf('dark')` in `src/lib/ground.ts`, never two hex values) and their
 console routes in `AppShell` with the rail, the bell and the command palette (see `optional:app/(dashboard)/layout.tsx`).
 The template's layout hands `AppShell` its tools as `<ShellAlerts alerts={…} />` (`optional:src/views/shell-alerts.tsx`),
 given the promise of `readAlerts()` from `optional:src/logic/alerts.ts`, unawaited and settled on `null` when the read
 fails; the answer carries the alerts and the clock they were read at. Neither file is copied: hand `ShellTools` (the
-pattern `ShellAlerts` renders) their own alerts, an empty list until they have some, and their own clock. The template
+pattern `ShellAlerts` renders) their own alerts, an empty list until they have some, and their own clock. `AppShell` takes
+it twice: `tools`, which the top bar draws under a finger, and `alerts`, the same with `rail`, which stands at the foot of
+the rail under a mouse. Without `alerts` a desktop has no bell, and no check says so. `bar` is the phone's navigation
+(`PhoneBar` from `src/components/patterns/phone-bar`, drawn as the template's `optional:src/views/workspace-chrome.tsx`
+does): under 744px the rail is not drawn, so without it a phone has none. The template
 draws `WorkspaceRail` and `WorkspacePalette`; a console with one navigation draws `ConsoleRail` and `ConsolePalette`
 as below. Give each `nav`
 entry in `src/app.config.ts` its icon and group. The Rail and the palette are rendered from a client module
@@ -151,6 +155,24 @@ rest of the check runs as it always did.
 
 Without the assistant, `node scripts/assistant.ts` skips its walk-through on its own (it runs only when `optional:app/api/assistant/route.ts`
 exists).
+
+## What a later update asks
+
+An update never edits their files. For each interface a release changed where one of their files still has the old
+shape, it reports a migration in `MERGE.md`, with the files it found and what to write (`update.md`, "Resolving a
+migration"). 1.0.0 is a breaking release: updating to it takes the new look, and a project that does not want that look
+stays on 0.44.1. Its six, each listed only for the files it holds for:
+
+| Migration | The edit |
+|---|---|
+| `button-danger-removed` | The button's destructive variant is gone, and the two colours it was drawn in left the look's list: write `variant="primary"`, with a dialog in front of an act that cannot be undone, and read `pigment` and `on-pigment` in a style of theirs |
+| `records-skeleton-filters-removed` | Remove `filters` from `RecordsSkeleton`; `TableSkeleton` keeps it |
+| `key-value-columns-two-removed` | `KeyValue` draws one column or three: write `columns={3}`, or leave `columns` out |
+| `layout-face-and-ground` | A layout that loads the earlier font files fails the build: load the one face, `Sora-Variable.woff2`, as `--font-face-sans`, and take `themeColor` from `groundOf` |
+| `shell-alerts-in-rail` | Pass `alerts` to `AppShell` beside `tools`. No type check, test or build shows a missing bell: look at a page on a desktop |
+| `page-lead-removed` | A page headed by a sentence draws no line under it: delete the `description` passed beside `name`, the function that worked it out, the import it needed, and `lead` on `LoadingPage`. A workspace's audience sentence is read by nothing any more and may go with it |
+
+A project created from Meridian whose layout nobody edited has it replaced, and is not asked for the fourth.
 
 ## Adding the assistant
 

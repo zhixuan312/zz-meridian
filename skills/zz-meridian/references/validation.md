@@ -12,8 +12,8 @@ The test commands are the only test entry points, and none takes an argument. Th
 
 Tier 2 is the file convention `*.perf.test.ts(x)` and the timed browser suites, sizes and contrast; every other test
 under `tests/` is Tier 1. The browser function sweeps are Tier 1 and fail the run — a page that answered an error,
-content nobody can see or reach at all, a control that does nothing, an element a person cannot use — while the audit's
-awkward findings are Tier 2 and reported; sweeps need a build and Chrome, so they run in `test:release` and the
+content nobody can see or reach at all, a control that does nothing, an element a person cannot use, a frame that breaks
+at one of its boundaries — while the audit's awkward findings are Tier 2 and reported; sweeps need a build and Chrome, so they run in `test:release` and the
 after-release sweep jobs, never in `test:t1` or `test:t2`. `tests/deep-*`, the browser-fixture tests of the checks, are
 Tier 1 and run as their own stage, kept out of the main run by their size. `test:t1` never runs a Tier 2 check;
 `test:t2` never runs a Tier 1 check.
@@ -49,10 +49,13 @@ flags at the top of the script:
 | `node scripts/audit.ts [--atlas]` | Every page and embed view at six widths in both themes, for layout, accessibility and contrast defects. |
 | `node scripts/interactions.ts` | Every control pressed and every link followed, on desktop and phone. |
 | `node scripts/keyboard.ts` | Tab through each page and back: focus rings, reach and order. |
+| `node scripts/frame.ts [--routes <a page of each rail>]` | The frame around a page at its boundaries: the phone's bar under 744px, the compact rail from 744px, the side bar from 1124px; at 768px each place's tooltip on hover and on focus, and a page's main action in its head; no sideways scroll at any. Tier 1: it fails, inside the function sweeps. |
 | `node scripts/assistant.ts` | The assistant off, then on against a fake model. |
 | `node scripts/live.ts` | Two tabs, a quiet or restarted stream, a hidden or offline tab and a burst. |
 | `node scripts/navigate.ts` | Navigation readiness of each rail route, judged on function or on its budgets. |
 | `node scripts/vitals.ts [--atlas]` | LCP, INP, CLS and dropped frames on a mid-range phone. |
+| `node scripts/arrival.ts [--routes <routes>]` | Whether each part stands where its still card stood, within 1px, at 1440 and 390px: it names a still card with nothing in its place and how far off the nearest part is, and a card that had no still card. Tier 2: reported, inside the timed suites. |
+| `node scripts/motion.ts [--period-route <route>]` | What a change of place, the assistant opening and a change of period animate, read frame by frame, and that reduced motion runs nothing. Tier 2: reported, inside the timed suites. |
 | `node scripts/sizes.ts` | First-load JS and served HTML of a production build. |
 
 Only a run that judges a time cares about a quiet machine: a quiet machine gives truer figures for such a run, nobody
@@ -93,7 +96,7 @@ Steps in order:
 2. **A production build** (`pnpm test:release` builds; a diagnostic reads a build you made). Then the route
    policy and the size checks: first-load JS per route, and every page's gzipped HTML, each against its own figure in `optional:scripts/verify.baseline.json` (and any absolute cap in `budgets.htmlKb`). Navigation readiness
    (`scripts/navigate.ts`) follows each rail route's shell, data and interaction from a press — on a desktop and through
-   the phone drawer — and judges them on function only. Data and interaction are measured side by side, except that a
+   More on a phone — and judges them on function only. Data and interaction are measured side by side, except that a
    `link` probe is pressed once the data is measured or has failed, since its press leaves the route;
    `--timing on` judges the same times against `budgets.navigation`.
    One entry in `navigationChecks` may carry its own `budget` for one of those figures on one device, which is how a
@@ -125,7 +128,8 @@ Steps in order:
 6. **The whole keyboard path** (`scripts/keyboard.ts`), beside the audit and the presses: Tab through each page until
    focus comes back round, then Shift+Tab back through the stops. The first stop in the shell is "Skip to content", every
    stop shows a focus ring and is not hidden under something such as the sticky top bar, every visible control is reached,
-   and the way back visits the stops in the reverse order. A focus ring is a change: the control's outline, shadow or
+   and the way back visits the stops in the reverse order. From each workspace's home it is walked again at 768px, where the
+   rail is a column of marks, with the frame check (`scripts/frame.ts`) beside it. A focus ring is a change: the control's outline, shadow or
    border (or the frame around it, or any ancestor up to its host inside a shadow root) differs when it has focus. A ring
    that is always there does not count. With them run the
    product's own browser checks (`browserChecks` in `scripts/verify.config.ts`), each given `--base` and the served
@@ -150,6 +154,14 @@ Steps in order:
    one twice is a page that stutters. It runs alone, after the others, since throttling measures the machine too: a
    quiet machine gives truer figures, nobody waits for one, and on a busy machine run it again before believing a near
    miss.
+
+10. **How a page moves** (`scripts/arrival.ts`, `scripts/motion.ts`), last, both reported and never failing. The first
+   measures each page's still cards against the parts that replace them; `customize.md` says how its lines find
+   a still card's height. The second needs the assistant on for one of its steps, so where the project has the assistant
+   and the app is served without it, the runner starts one with the fake model. Its period step presses another period
+   on `/usage`. `motionPeriodRoute` in `scripts/verify.config.ts` names another page whose head has the product's period
+   control, and `motionPeriodRoute: null` says the product has none: the step then reads `n/a` and not `not run` on
+   every run.
 
 A diagnostic that passes leaving less than a fifth of its limit (a navigation time, LCP, INP, CLS, the longest frame)
 prints a `warn` line: it passed, near its line. A slower machine fails such a pass, so before trusting it run the
@@ -224,7 +236,7 @@ These fail the run: content nobody can see or reach at all, or an element a pers
 | `no focus ring: …` | A control with `outline-none` and no ring, or one whose outline, shadow or border is the same with and without focus | Remove `outline-none`, or add `focus-visible:outline-2 focus-visible:outline-accent`. A ring painted permanently is not a focus ring; a specimen that depicts the focus state is drawn inert (`State` with `still`) |
 | `unmeasured: x-card (no open shadow root)` | A custom element shows a box but exposes no open root and no content in the page, so nothing inside it was measured | Attach its root open (`attachShadow({ mode: 'open' })`), or render its content as light DOM in a slot; the audit fails until it can look |
 | `unmeasured: x-card (not defined)` | A custom element was still not registered after the settle wait | Register it (`customElements.define`) before the page settles, or remove the tag from the page |
-| `"Export" does nothing when pressed` | A control with no action, or one that only works on hover | Wire it, or remove it; an info button uses `Tooltip toggle` so a tap opens it |
+| `"Export" does nothing when pressed` | A control with no action, or one that only works on hover | Wire it, or remove it. What a card or a figure means goes behind its title (`description` on `CardHeader`, `hint` on `MetricTile`), which a press opens; a control whose only job is a tooltip takes `toggle` on `Tooltip`, so a tap opens it |
 | `table … > its frame` | A table wider than its card, its last columns clipped with no scroller to reach them | `hideBelow` one more column, or `truncate` a long column. Every column is as wide as its content, the spare sits in the gaps between columns, an equal share in each, and a cut column shrinks only when the table lacks room; a fixed `width` keeps its width, and the `grow` floor is 160px |
 | `<route> answered 404, so what was measured is its error page and not the route`, or `<route> draws the not-found screen ([data-missing-page])` | The route answered an error status or drew the not-found screen, so the audit, the presses, the keyboard walk, the vitals and a shot read that screen in its place: a mistyped id in `detailRoutes`, a record the fake API does not hold, an address given by hand | Fix the id, or give the fake API the record. A record meant not to exist goes in `missingRoutes` |
 | `<route> is in missingRoutes, and it answered 200 and draws no not-found screen` | A route declared missing renders a page, or the product's own not-found screen is not marked | The record came to exist: move it to `detailRoutes`, or name an id nothing holds. A not-found screen of your own carries `data-missing-page` on its root |

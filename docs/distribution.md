@@ -65,7 +65,7 @@ Brings Meridian into the project in the current folder. It refuses, and copies n
 
 Then, in this order:
 
-1. Copies the Route A set: `tokens/`, `src/styles/`, `src/components/` (with each card's `README.md`, without `preview.tsx`),
+1. Copies the Route A set: `tokens/`, `src/styles/` (with the one face the look has, `src/styles/fonts/Sora-Variable.woff2`), `src/components/` (with each card's `README.md`, without `preview.tsx`),
    `src/app.config.ts` (written with the project's own pages as its navigation), `src/views/console-chrome.tsx`, the `src/lib` modules the components import, the three `src/logic/` helpers they import
    (`after-start.ts`, `derivations.ts`, `summarise.ts`), `src/lib/assistant/prompt.ts`,
    `app/icon.ts`, `scripts/`, `tests/setup.ts` and the config files. The list is in `cli/src/ownership.ts` (`adoptSetOf`); the
@@ -195,7 +195,7 @@ module the update replaces already reads as the new release's bytes, and an item
 left for a person to do. A project already on the new shape gets no line. Every entry names the command that proves it — `test:release` where the change reaches the build, `test:t1` where a test run is enough — and its
 instructions name the section of a reference (`cache.md`, `live.md`, `validation.md`, `agents.md`, `customize.md`), of the Start guide or of `docs/assistant.md` to follow.
 
-Thirty-seven arrived after 0.5.0 and are resolved as the skill's `references/update.md` says: `share-view-context` and `agent-reads-section` (0.9.0), `assistant-view-tools` (0.10.0), `nav-needs` (0.13.0), `agent-reads-own-group` (0.15.0), `refusal-declared`, `managed-exports-removed`, `view-tool-page-explore`, `agent-does-here-section` and `sample-pages-renamed` (0.16.0), `marker-measured-on-observe` (0.16.2), `view-page-matched-as-next`, `journey-moved` and `today-in-timezone` (0.16.3), `no-data-mark` (0.19.0), `table-grid` (0.26.0), `four-layers` (0.28.0), which moves thirty-eight modules into `src/logic/`, `env-reset-before-each` (0.29.0), `direct-query-escape` and `app-description` (0.30.0), `live-stream-shutdown` (0.31.1), `missing-routes` and `computed-series-slot` (0.32.0), `use-size-callback-ref` (0.33.0), `self-hosted-fonts` (0.34.0), and `nav-item-fields` and `workspace-homes-moved` (0.36.0), and `proposal-approve-required` and `open-command-moved` (0.37.0), `kept-file-lacks-export` and `explore-filter-type` (0.39.2), `reported-not-blocking` (0.39.5), `test-t2-gate` and `stage-perf-removed` (0.41.0), `offline-install` (0.42.0), and `launch-picture` and `tab-icon-logo` (0.43.0). The ten of 0.5.0 are:
+Forty-three arrived after 0.5.0 and are resolved as the skill's `references/update.md` says: `share-view-context` and `agent-reads-section` (0.9.0), `assistant-view-tools` (0.10.0), `nav-needs` (0.13.0), `agent-reads-own-group` (0.15.0), `refusal-declared`, `managed-exports-removed`, `view-tool-page-explore`, `agent-does-here-section` and `sample-pages-renamed` (0.16.0), `marker-measured-on-observe` (0.16.2), `view-page-matched-as-next`, `journey-moved` and `today-in-timezone` (0.16.3), `no-data-mark` (0.19.0), `table-grid` (0.26.0), `four-layers` (0.28.0), which moves thirty-eight modules into `src/logic/`, `env-reset-before-each` (0.29.0), `direct-query-escape` and `app-description` (0.30.0), `live-stream-shutdown` (0.31.1), `missing-routes` and `computed-series-slot` (0.32.0), `use-size-callback-ref` (0.33.0), `self-hosted-fonts` (0.34.0), and `nav-item-fields` and `workspace-homes-moved` (0.36.0), and `proposal-approve-required` and `open-command-moved` (0.37.0), `kept-file-lacks-export` and `explore-filter-type` (0.39.2), `reported-not-blocking` (0.39.5), `test-t2-gate` and `stage-perf-removed` (0.41.0), `offline-install` (0.42.0), `launch-picture` and `tab-icon-logo` (0.43.0), and the six of 1.0.0 below. The ten of 0.5.0 are:
 
 | Id | Reported when a team-owned file still has | Completion step |
 |----|-------------------------------------------|-----------------|
@@ -209,6 +209,18 @@ Thirty-seven arrived after 0.5.0 and are resolved as the skill's `references/upd
 | `scoped-invalidation` | a `'use server'` file that writes a collection and calls neither `updateTag` nor `revalidateTag` | `cache.md`, "Writes authorize, then invalidate": `updateTag` after the commit |
 | `live-provider` | `src/data/collections.ts` without `src/data/live-actions.ts`, or a dashboard layout with neither `LiveProvider` nor `ConsoleLive` | `live.md`, "The live starters" and "Refreshing": add the five files and the provider |
 | `authorized-endpoints` | `app/api/assistant/route.ts`, or an `actions.ts` Server Action file, without a `resolveAccess` call | `cache.md`, "The assistant route": call `resolveAccess()` first and bring `tools.ts` and `respond.ts` over |
+
+1.0.0 is a breaking release: a project that updates takes the new look, and a project that does not want it stays on
+0.44.1. Its six are reported, like every other, only for the files of the team's own that still have the old shape:
+
+| Id | Reported when a team-owned file still has | What to write instead |
+|----|-------------------------------------------|-----------------------|
+| `button-danger-removed` | a `Button` in the removed destructive variant, or a style that reads one of the two status fill names the look no longer lists | `variant="primary"`, with a dialog in front of an act that cannot be undone; `pigment` and `on-pigment` in the style |
+| `records-skeleton-filters-removed` | `filters` on `RecordsSkeleton` | nothing: remove the attribute (`TableSkeleton` still takes it) |
+| `key-value-columns-two-removed` | `columns={2}` on `KeyValue` | `columns={3}`, or no `columns` for one |
+| `layout-face-and-ground` | a layout that loads a font file the update removes, or writes the old grounds as `themeColor` | the one face, `Sora-Variable.woff2`, as `--font-face-sans`, and `groundOf('light')` and `groundOf('dark')` from `src/lib/ground.ts` |
+| `shell-alerts-in-rail` | an `AppShell` handed `tools` and no `alerts` | `alerts={<ShellAlerts alerts={alerts} rail />}` beside `tools`, or the bell is drawn nowhere under a mouse; no check, test or build says so, so look at a page |
+| `page-lead-removed` | a page that imports the page-loading card's lead room, or a loading state that passes `lead` | nothing: delete the `description` passed beside `name`, the function that worked it out, the import and `lead` |
 
 The consumer smoke (`--update`) updates a project adopted and a project created with each of the newest releases before this one (`--origins`: three in the consumer gate). It resolves the migrations the update reports, as `references/update.md` tells an agent: a created origin, whose files are the template's,
 takes the release's versions of the affected team-owned files (never a test) and the files that arrived with them; an adopted origin,

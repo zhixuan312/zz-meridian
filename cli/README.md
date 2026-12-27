@@ -47,14 +47,15 @@ Brand flags: `--name "Acme Ops"`, `--hex '#2E6BE4'` (or `--hue 250 --chroma 0.14
 `iconGround: '#666197'`, both files in `public/`); giving `--logo` without `--icon` while the icon is still Meridian's
 drawing removes `public/app-icon.svg` and the `icon` and `iconGround` fields in the same step, so the installed icon is
 drawn from the project's logo, while an icon of the project's own stays. A logo or icon path is read from the folder the command runs in; a missing file, a file that is not an SVG
-or an icon that is not square is refused in one sentence before anything is written. `--workspace` sets `app.workspace`, the environment named
-in a page's kicker ("Production"); it does not touch the navigation workspaces.
+or an icon that is not square is refused in one sentence before anything is written. `--workspace` sets `app.workspace`, the environment
+the product runs as ("Production"): the line under the name in a rail with one navigation. It does not touch the
+navigation workspaces.
 `--timezone` must be accepted by `Intl.DateTimeFormat`, for example `UTC` or `Europe/London`; an unsupported zone is refused rather than saved.
 Quoted brand strings remain literal values across repeated rebranding; changing a role does not rewrite the person's existing name.
 Every valued flag needs its own value, including with the standalone `pnpm brand`: missing values and a following flag used as a value are refused before any configuration changes.
 Commands reject extra positional arguments before changing files: only `create` takes a folder argument.
 
-**adopt** copies Meridian's tokens, styles, components, gates and scripts into `src/`, `tokens/` and `scripts/`;
+**adopt** copies Meridian's tokens, styles (with the look's one face, Sora), components, gates and scripts into `src/`, `tokens/` and `scripts/`;
 merges the dependencies and scripts it needs into your `package.json`; adds the `@meridian/*` alias to your
 `tsconfig.json` (yours is kept as `tsconfig.before.json` when it carries comments or trailing commas, which JSON
 cannot hold); replaces your global stylesheet (yours is kept
@@ -102,6 +103,11 @@ writes nothing; run it first.
 - It reports a migration for each interface the release changed where one of your own files still has the old shape,
   such as `cache-components-config` or `nav-needs`. `cli/src/migrations.ts` holds every one; resolve them as the skill's
   `references/update.md` says.
+- 1.0.0 is a breaking release: updating to it takes the new look. A project that wants to keep the look it has stays on
+  0.44.1. The update reports up to six migrations, each only for the files of yours it holds for, with what to write
+  in `MERGE.md`: `button-danger-removed`, `records-skeleton-filters-removed`, `key-value-columns-two-removed`,
+  `layout-face-and-ground`, `shell-alerts-in-rail` (no test shows a missing bell: look at a page on a desktop) and
+  `page-lead-removed`. Your pages are yours: they take the new parts and colours, and keep their own arrangement.
 - A created project receives no test of Meridian's but `tests/setup.ts`, which is managed; `tests/examples/` is the team's starting point and stays the team's. A test an earlier release shipped is deleted when you left it untouched and staged when you edited it.
 - Everything it did and everything left to do is in `.meridian/update/<version>/MERGE.md`. Resolve the items, then run
   the pinned `npx zz-meridian@<version> update --finalize`; `--resume` continues an interrupted run and `--abort` restores

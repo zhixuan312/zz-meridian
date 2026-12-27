@@ -12,13 +12,13 @@ It is written so a new dashboard starts from a running product, not a blank page
 
 These govern every layer. When two choices both fit the specs, pick the one that serves these better.
 
-**One protagonist per view.** Every page leads with the one thing it exists to show: a featured figure, a table, a form. It gets the size, the accent and the light; everything else is the supporting cast in ink and hairlines.
+**One protagonist per view.** Every page leads with the one thing it exists to show: a featured figure, a table, a form. It gets the size and the accent; everything else is the supporting cast in ink and hairlines.
 
 **Colour carries meaning.** The accent marks the primary action, where you are, and the one figure or mark that carries the finding. Positive, warning and critical mean good, attention and bad, and nothing else. Chart hues are identities in a fixed order. A colour keeps its job in both themes; only its value moves.
 
-**Numbers are exact and honest.** A missing value reads as a dash, never as zero. Every figure says its period and its unit; every chart has a table behind it; a stale feed says it is stale. Large figures are set tight, with the unit and the fraction stepped down so the number reads first.
+**Numbers are exact and honest.** A missing value reads as a dash, never as zero. Every figure says its period and its unit; every chart has a table behind it; a stale feed says it is stale. A figure's currency mark, fraction and unit are part of it, at its own size and in its own ink. What a figure counts waits behind a press on its name.
 
-**Calm, then precise.** The ground is quiet and lit; motion explains a change and stops. Data arrives once, in reading order; nothing loops but a spinner, a skeleton and a live dot; reduced motion shows the final state.
+**Calm, then precise.** The ground is quiet and flat; motion explains a change and stops: another place, another period and the assistant opening each move over 240 ms. Data arrives once, in reading order; nothing loops but a spinner, a skeleton and a live dot; reduced motion shows the final state.
 
 **Every surface, every operator.** A view holds on the console, on a phone and as an MCP App in a host. It is addressable, legible to a model, and safe to share with an agent: the agent reads anything, changes nothing without a person, and leaves its name on what it did.
 
@@ -29,7 +29,7 @@ These govern every layer. When two choices both fit the specs, pick the one that
 | Layer | What it holds | Rule | Where |
 |---|---|---|---|
 | 0 Tokens | Values only: colour, type, space, radius, elevation, motion | Named by role, never by value | `tokens/` (DTCG 2025.10), generated into `src/styles/tokens.css` and the Tailwind bridge |
-| 1 Base | The ground and its light, element defaults, text roles, motion, the shell, the surfaces | Uses only tokens | `src/styles/`, `src/components/base/` |
+| 1 Base | The ground, element defaults, text roles, motion, the shell, the surfaces | Uses only tokens | `src/styles/`, `src/components/base/` |
 | 2 Components | Single-purpose parts: button, field, table, dialog, badge, tabs… | Never knows which page it is on | `src/components/ui/` |
 | 3 Patterns | Components composed for one dashboard job: rail, featured metric, Meridian charts, data table, proposal | Uses only the layers below | `src/components/patterns/`, `src/components/charts/` |
 | 4 Pages | Routes on the console and views in an MCP host, and the templates pages share | Adds no styling of its own | `app/(dashboard)/`, `app/embed/`, `src/views/`, `src/components/templates/` |
@@ -43,15 +43,17 @@ The **four data layers** answer a different question: where an answer comes from
 
 | Surface | Where | Navigation |
 |---|---|---|
-| Console | A window 1024px and wider | The rail, the command palette (⌘K) |
-| Mobile | Under 1024px | The phone bar, the command palette |
-| Embed | An MCP App in a host such as a chat client: inline beside a tool result, or fullscreen | None; one view per tool, Expand and Open in the console |
+| Console | A window 744px and wider | The rail: a column of marks 76px wide up to 1123px, the side bar from 1124px; the command palette (⌘K) |
+| Mobile | Under 744px | The phone bar and its More sheet |
+| Embed | An MCP App in a host such as a chat client: inline beside a tool result, or fullscreen | None; one view per tool, Expand and Open in Meridian |
+
+Sizes, type and hover follow the pointer and not the frame: a mouse or trackpad in a window at least 1024px wide gets the denser desk grammar.
 
 People point, tap and type; agents call tools. Both use the same views, under five rules: addressable, legible, consent, provenance and handoff. `docs/surfaces.md` and `docs/agents.md` say how.
 
 ## The assistant
 
-The console has its own assistant: one panel in the dashboard shell that reads whichever page is open, answers questions about what is on screen and proposes changes for the person to approve. It is off until you give it a model with the `ASSISTANT_*` environment variables, and it works on the same collections as your pages (`src/data/collections.ts`). `docs/assistant.md` covers switching it on, pointing it at your data, what keeps it safe, and what it costs.
+The console has its own assistant: one panel, opened by Ask at the top right of the page, that reads whichever page is open, answers questions about what is on screen and proposes changes for the person to approve. It is off until you give it a model with the `ASSISTANT_*` environment variables, and it works on the same collections as your pages (`src/data/collections.ts`). `docs/assistant.md` covers switching it on, pointing it at your data, what keeps it safe, and what it costs.
 
 ## The signature
 
@@ -61,12 +63,14 @@ The console has its own assistant: one panel in the dashboard shell that reads w
 
 Dark is the default, written on `:root`; the light theme follows the operating system or an explicit choice. Five accent presets — Indigo (`meridian`, the default), Azurite, Verdigris, Cobalt violet and Ink — each set a hue and a chroma, and may override the theme's lightness and opacity where their hue needs it. `meridian` is a calm blue-violet without gradients, the same as the product's own mark; `accent-sweep` sets how far an accent's gradients turn in hue and lightness (1 as drawn, 0 flat at one hue), and `on-fill` is the text and icon colour on `accent-fill` (default `on-accent`). Two densities (comfortable, compact) change the control heights and the rhythm, never the type. All three are attributes (`data-theme`, `data-accent`, `data-density`) on the root or on any subtree.
 
+A look is values under a fixed list of 98 names (`tokens/look.schema.json`): paper, ink, lines, the pigment, status and chart colours, shade, glass, the face and the tempo. The default look has one face, Sora. `docs/look.md` says what is the engine's, what is a look's and what is a product's own content.
+
 ## This repository
 
 | Path | What it holds |
 |---|---|
 | `README.md` | This page |
-| `tokens/` | Layer 0: palette, core, the two themes, the accents, the compact density, and the resolver |
+| `tokens/` | Layer 0: palette, core, the two themes, the accents, the face and the tempo (`look.tokens.json`), the compact density, the list of a look's names, and the resolver |
 | `src/styles/` | `tokens.css` and `theme.css` (generated), `base.css`, `motion.css` |
 | `src/components/{base,ui,patterns,charts}/` | Layers 1 to 3: one folder per card, holding the component, its `README.md` specification and its `preview.tsx` |
 | `src/components/templates/` | Layer 4: the arrangements pages share (the Records template), one folder per template with its `README.md` and `preview.tsx` |
@@ -75,9 +79,9 @@ Dark is the default, written on `:root`; the light theme follows the operating s
 | `public/` | Meridian's own logo and app icon, which a new project starts with (`--logo`, `--icon` set your own), and `sw.js` |
 | `app/system/` | The Design Atlas |
 | `src/data/` | Your product's data seam: `collections.ts` is where pages, actions and the assistant read and change records |
-| `src/system/fixtures/` | The sample: ZZ Meridian's own dashboard, which the Atlas, the previews and the sample pages read |
+| `src/system/fixtures/` | The sample: Meridian's own dashboard, which the Atlas, the previews and the sample pages read |
 | `src/lib/` | Formatters, dates, periods, colour maths, the host bridge |
-| `docs/` | Guides: surfaces, agents, the assistant, starting a dashboard, data display, voice, the benchmark |
+| `docs/` | Guides: surfaces, the look, agents, the assistant, starting a dashboard, data display, voice, the benchmark |
 | `decisions/` | One record per lasting decision |
 | `scripts/` | Generators, checks, `brand.ts` and `test-run.ts` (see `CONTRIBUTING.md`) |
 | `skills/zz-meridian/` | The agent skill (Claude Code, Codex) that builds dashboards on this template or brings it into yours, to the standard in `references/standard.md`; how it is evaluated is `docs/skill-evals.md` |
@@ -161,7 +165,7 @@ brief defines — which is also how you tell a wrong rendering from a wrong mode
 Meridian takes nothing from you. The package, the template and the skill have no telemetry, no analytics and no
 account, and the template turns off Next.js's own anonymous telemetry (`next.config.ts`; Meridian's scripts turn it off
 for every `next` they run). What reaches the network is what you would expect: npm, when you run `npx` and when `update`
-reads releases from it, and whatever you configure yourself, such as the assistant's model provider. The typefaces ship
+reads releases from it, and whatever you configure yourself, such as the assistant's model provider. The typeface ships
 with the template (`src/styles/fonts/`), so a build fetches nothing.
 
 The one way to tell us anything is a [GitHub issue](https://github.com/zhixuan312/zz-meridian/issues/new/choose): a

@@ -110,6 +110,9 @@ follow steps 1 to 8: the project is already built.
   team's; an update changes only the first, and a team keeps one of its own on purpose through `optional:.meridian/keep.json`.
   An update across a release that changed an interface reports a migration for each; `references/update.md` says how
   to resolve every one, and `references/cache.md` and `references/live.md` say what the starters they name must do.
+  1.0.0 is a breaking release: a project that updates to it takes the new look, and one that wants to keep the look it
+  has stays on 0.44.1. Say so before the real update; `references/existing-project.md` ("What a later update asks")
+  names its six migrations.
   When the project is already on the running version, `update` prints `already at <version>; nothing to update`:
   say so in a one-line hand-over and stop. After an update that changed files, it is finished when the project meets
   the standard again (`references/standard.md`): run the loop on what it changed.
@@ -194,8 +197,8 @@ drawing, removes `public/app-icon.svg` and the `icon` and `iconGround` fields in
 drawn from the project's logo; an icon of the project's own stays. With no logo given, Meridian's logo and icon stay;
 with neither a logo nor a colour, the default accent (`meridian`) and the system theme stay too.
 
-`--workspace` sets `app.workspace`, the environment line in a page's kicker ("Production"); it is not one of the navigation
-workspaces in `src/app.config.ts` (`references/customize.md`, "Navigation").
+`--workspace` sets `app.workspace`, the environment the product runs as ("Production"): the line under the name in a rail
+with one navigation, and the name Settings starts the workspace with. It is not one of the navigation workspaces in `src/app.config.ts` (`references/customize.md`, "Navigation").
 
 It copies the template, brands it, installs the dependencies, initialises git, installs this skill into the project
 (`optional:.agents/skills/`, `optional:.claude/skills/`) and records every file in `optional:.meridian/manifest.json`. The person gets their
@@ -287,13 +290,17 @@ Read `references/customize.md` and follow it. In short:
   keep them (every new entry names a `workspace`) when the person asked for several places to look, and take them out
   when they did not say (`references/customize.md`, "Navigation" says how). An adopted project has none.
 - **Pages from presets.** Start each page from the closest template page and change what it shows, not how it is laid
-  out. Every page has one protagonist (a featured metric, a table, a form), a kicker, a title and one sentence. A page that
-  leads with figures is headed by a sentence that states them, worked out by a function with a test, and the sample's
-  titles and facts are replaced with the product's own (`references/customize.md`, "A title that states the figures").
+  out. Every page has one protagonist (the overview's Tile, a featured metric, a table, a form), its name with its controls,
+  and one line. On a page that leads with figures that line is a sentence that states them, worked out by a function
+  with a test, with nothing under it, and the sample's titles and facts are replaced with the product's own
+  (`references/customize.md`, "A title that states the figures"). What a card or a figure means waits behind a press on
+  its title (`description`, `hint`), never behind a control of its own. A loading state is still cards in the parts'
+  places, and a link that changes the page names the transition (`references/customize.md`, "Pages").
 - **Remove what they did not ask for**: sample pages, their nav lines, their embed views, their entries in
   `example:src/system/content.ts` (if the Atlas stays), and the links that point at them. Settings is a sample page too:
-  delete it unless asked (theme, accent and density stay in the rail's appearance menu and the command palette), but the
-  assistant's on/off switch ("Show the assistant") lives in Settings: keep the page, or tell the person the switch goes
+  delete it unless asked, but know what goes with it. From 744px it is the one place in the console that sets theme,
+  accent and density (the command palette sets the theme alone, and a phone's More sheet all three), and the
+  assistant's on/off switch ("Show the assistant") lives there: keep the page, or tell the person those controls go
   with it — the panel then has no off switch in the console, and is on wherever the layout's `assistantConfig(process.env)`
   says a model is configured.
   `references/customize.md` has the checklist and the grep that finds what is left.

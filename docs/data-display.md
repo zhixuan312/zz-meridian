@@ -6,9 +6,12 @@ How Meridian shows numbers: which form to use, how colour is assigned, how figur
 
 | The data's job | Form | Card |
 |---|---|---|
+| The one conclusion a product opens on | One figure or short phrase on the brand's colour, with the scale it comes from; a product has one | Tile |
 | One number that matters most | A hero figure in the featured card | Featured metric |
 | Two numbers of equal standing that are never added together | Two hero figures, the halves of the one featured card, each with its own change and chart | Featured metric |
 | A number with its change and shape | A tile | Metric tile |
+| A few figures that belong to one named group | The rows of one card, each a name, a figure and one line | Figure rows |
+| Facts that read as sentences | One sentence a row | Sentence rows |
 | The same number for many things at once (eight customers, six regions), each with its change and shape | A wall of compact tiles: the name, the change, one line and the shape | Metric tile |
 | Change over time | A line or an area on one axis | Trend chart |
 | A few readings over a long time (weekly figures, a handful of samples), one a period | Straight segments with a point on each reading (`curve="linear"`, `points`); a period with no reading is `null`, since a reading stands at its index, not its time | Trend chart |
@@ -52,7 +55,7 @@ Text never wears a series colour; values and labels stay in ink.
 
 ## Marks
 
-- Lines 2px with round joins (a Sparkline's 1.5px); a dashed line 1.5px. The featured series carries a soft glow of its own colour on the dark ground.
+- Lines 2px with round joins (a Sparkline's 1.5px); a dashed line 1.5px. The featured series carries a soft glow of its own colour, stronger on the dark ground.
 - Columns with 2px gaps and 4px rounded data ends, anchored to the baseline; a Bar list's bar is a rounded track. A chart is never wider than its card: a Column chart with more columns than room closes the gap, to 1px and then to none, before it would outgrow it.
 - A label inside a plot stands where no series is drawn. A Trend chart sets its baseline's label beside the dashed line at whichever end is clear, and draws no label when neither is.
 - Gridlines recessive (`chart-grid`), one baseline (`chart-axis`), axis labels at `text-2xs` in `ink-3`. Axis labels are a scale: `$12`, `1.2M`; the exact value is in the tooltip and the table.
@@ -78,18 +81,19 @@ A period still in progress is counted in no total, change or finding. A figure f
 
 ## Figures
 
-- The figure is set tight (the hero figure at `tracking-display`, a card's figure at -0.03em); its unit steps down to half size in `ink-3`; money steps its cents down; compact counts keep their decimal (`2.9M`).
+- The figure is set tight, and its currency mark, its fraction and its unit are part of it: the same size and the same ink, at every size. Compact counts keep their decimal (`2.9M`).
 - Tabular figures where numbers stack or change in place (tables, axes, readouts, and a tile's or the Featured metric's figure, which changes as the Meridian moves); proportional for a standalone figure that stays put.
 - A missing value is a dash, never zero. Every figure names its period and unit somewhere visible.
+- What a figure counts waits behind a press on its name, and what a card explains behind a press on its title: nothing is drawn at rest, a second press, Escape or leaving the title hides it. A card draws no separate control for it. The agent reads every definition in the page's context.
 - A period with no data is a gap in a chart, never a zero and never left out: a `null` keeps its place on the time axis. A Trend chart's and a Sparkline's line breaks at it; a Column chart's column keeps its slot with a dashed hairline on the baseline, never a mark that stands up from it, and reads "No data" (or the product's word, `noData`) at rest, pointed at and in the table, and the scale leaves it out.
 - A Heatmap of hours names the timezone its hours are cut in, in its readout, its announcement and its table: UTC unless the product passes `timezone`. A product that cuts its days at local midnight cuts its hours there too and names the zone, so a local Monday stays in Monday's row. The template's Usage passes the product's reporting timezone, `app.timezone`, as its Heatmap's `timezone` and names it in its cards and its context, so a product that sets that zone keeps its hours cut in it.
 - A delta's arrow carries direction; its colour carries the judgement, which depends on the measure (latency down is good).
 - A change says what it is against, in words beside it: "vs previous period" unless the caller says otherwise ("vs the week before"). The Featured metric and the Metric tile take the words as `compare`. On a wall of compact tiles the card that holds the wall says it once, and a tile draws the change's figure alone.
-- One fact the featured figure does not say goes on one line under its change, beside a neutral dot (`finding`). It is a fact counted by code, not a warning, so the dot is never a status colour there.
+- One fact the featured figure does not say goes on a line of its own under its change (`finding`). It draws no dot, since it is a fact counted by code and not a warning. With a `caption` too, the caption stands first in ink and the finding close under it, quieter.
 - A Metric tile's finding names its tone, and there is no default. A fact ("The busiest day was 1 Oct, with 128K") stands beside the neutral dot; a finding that needs a look ("2.7× usual on 21 and 22 Sept") stands beside the warning dot. The code that counts a finding knows which it is and says so. A fact is never made a warning to draw the eye, and the dot is never the only sign: the words say what was found.
-- A few figures that support the featured one go in its foot: a band inside the lit surface, a label over each figure, and one link. A figure that needs its own change or its own shape is a Metric tile, not a line of the foot.
-- A page has one featured card. Two measures that are peers are its two halves (`peer`): one lit surface and a hairline between, side by side from 42rem of the card's own width (588px) and one above the other below that. Their sum is never drawn.
-- A page that leads with figures leads with its Featured metric, first after the head: Home and Revenue with the period's revenue, Usage with the period's requests, Now with the days inside the band and Services with the uptime of its 90 days. It is the page's protagonist: the page marks it `data-protagonist` with that name, on a wrapper whose display is contents so a row's grid is unchanged (as the wide card of a `2/3` row, Home's and Revenue's, on a wrapper that is itself that grid item, its card stretched to fill it), and it carries an Ask whose question names what it counts. Where its hero rounds a figure to fit ("$3.3M"), the page's context states the figure in full, so an agent quotes it exactly; the caption may say something else, as Home's states a day's average and the best day. No text inside it repeats the title of another part of its page.
+- A few figures that support the featured one go in its foot (`FootFigures`): up to three inside the same card under a hairline, each a name, a figure and one line. A figure that needs its own shape is a Metric tile, not a figure of the foot.
+- A page has one featured card. Two measures that are peers are its two halves (`peer`): one card and a hairline between, side by side from 42rem of the card's own width (588px) and one above the other below that. Their sum is never drawn.
+- A page that leads with figures leads with its Featured metric, first after the head: Revenue with the period's revenue, Usage with the period's requests, Now with the days inside the band and Services with the uptime of its 90 days. Home, the product's overview, opens on the Tile with the period's revenue; its embed view opens on a Featured metric, since an agent's surface never carries the Tile. The leading part is the page's protagonist: the page marks it `data-protagonist` with that name, on a wrapper whose display is contents so a row's grid is unchanged (for the wide card of a `2/3` row, on a wrapper that is itself that grid item, its card stretched to fill it), and it leaves the assistant a question that names what it counts. Where its hero rounds a figure to fit ("$3.3M"), the page's context states the figure in full, so an agent quotes it exactly; the caption may say something else, as the revenue card of Home's embed view states a day's average and the best day. No text inside it repeats the title of another part of its page.
 
 ## Facts
 
@@ -105,20 +109,20 @@ A fact is one thing the product's own records show, found by a rule and written 
 | `all` | Every member of a set did the same thing, written N of N: "24 of 24 Enterprise customers sent more requests in the last 7 days than in the 7 before" | One member short and it is no fact. Tried on the whole set first, then on each named subset in the order given (the sample: each plan, the one that brings the most revenue first) |
 | `total` | The sum of everything recorded, from its first day to its latest: "9,600,136,928 requests answered in 360 days, from 08 Oct 2025 to 02 Oct 2026". Given a `share`, a part of each day's figure, it adds the part's share of the sum: ", 99.62% of them without an error" | Every digit, wherever the page has room for them |
 | `run` | How long a state has held, up to today: "Dashboard has run 69 days without a mark, its longest in 90" | "Its longest" only when no run among the days kept is longer; a run that reaches the earliest day kept reads "at least N days" and is never the longest; nothing when today is not the good state. Worked out by `runOf`, which the Status list draws from the same days (see "Time in an incident, and a run of days") |
-| `steady` | How many complete days were inside the band, and the days outside it by date: "357 of 360 days inside the band of p95 under 350 ms and errors under 1%; outside it on 17 Aug 2026, 21 Sept 2026 and 22 Sept 2026" | The band is `band`: a day is inside when its p95 is under `p95Under` and its errors over its requests under `errorRateUnder`, and a day at an edge is outside. Complete days only. The first three days outside are named, then "and N more" |
+| `steady` | How many complete days were inside the band, and the days outside it by date: "357 of 360 days inside the band of p95 under 350ms and errors under 1%; outside it on 17 Aug 2026, 21 Sept 2026 and 22 Sept 2026" | The band is `band`: a day is inside when its p95 is under `p95Under` and its errors over its requests under `errorRateUnder`, and a day at an edge is outside. Complete days only. The first three days outside are named, then "and N more" |
 
 - The figure is what is said. No line of a rule and no title holds a word of praise: `great`, `excellent`, `amazing`, `impressive`, `outstanding`, `congratulations`, `well done`, `good job`, `healthy`, `strong`, `solid` and `nice`. No test refuses them — the wording of a rule and a title is review's, and this sentence is the rule it is reviewed against.
 - A fact is about a figure the product records, over complete days: the day in progress is in no fact, as it is in no total.
-- What is wrong today is said beside a fact, at the same size. A title carries it as its second clause ("…, and Inference API is degraded"); where a title has no clause for it, as a record's has none, the one sentence under the title says it.
+- What is wrong today is said beside a fact, at the same size. A title says it in a clause ("Inference API is degraded, and 3 releases are in testing" on Now). A record's sentence has no clause for it, and Home says it in its head: one line beside the warning dot, only while a service is not operational.
 
 ## A title that states the figures
 
-A page that leads with figures is headed by what they say: "The highest 30 days yet: $3,300,438.74, the 3rd record in a row", not "Home". A list, a form and Settings keep a name.
+A page that leads with figures is headed by its name and one sentence that says what they say: "All 24 Enterprise customers sent more this week than last, in the highest 30 days yet" on Revenue. The sentence is the head's one line, and nothing stands under it. A list, a form and Settings have a name and one line that says what the page answers. Home draws its name alone, and a line only when a service is not operational: its Tile says the period's record.
 
 - A title is one sentence, worked out by a function beside the page's view from plain figures, with a branch for each thing it may say and a test for every branch. It reads a rule's result, not its line: the fact says "The highest 30 days of revenue yet", the title of a page about revenue says "The highest 30 days yet".
 - It names its period in words ("30 days") and writes money in full, a count at a glance (`1.1B`) and a change as a percentage with one decimal and no sign: "up 5.3%", "23.6% more". A change that rounds to 0.0% reads "level with". A period with no period before it, or one whose figure was zero, is compared with nothing: the title states the figure alone.
-- It has no full stop, as a name has none, and it is balanced over its lines.
-- The page's name stays in the heading, read out and not drawn, and is what the top bar shows. The Shell holds the sentence's block while the sentence arrives, so nothing under it moves (`src/components/base/shell/README.md`, "The title").
+- It has no full stop, as a name has none. Under a mouse or trackpad in a window at least 1024px wide it is one line, cut with an ellipsis past the head's width; otherwise it wraps.
+- The page's name stays in the heading and is read out first. Under a mouse or trackpad it is drawn, at the page-title size, above the sentence; otherwise the top bar shows it and the head draws the sentence alone. The page says how much room its sentence takes (`sentenceRoom`), and the Shell holds that room while the sentence arrives, so nothing under it moves (`src/components/base/shell/README.md`, "The title").
 - A page that cannot work its title out, because the history a record needs could not be read, is headed by its name. A page whose title leaves out a clause it could not read states the rest: Now says what the services are doing when the releases cannot be read, and Services its uptime alone when the days cannot be. The context says what was not read.
 
 ## A wall of many
@@ -127,7 +131,7 @@ The same figure for many things, each with its own change and shape, is a wall o
 
 - A compact tile is four parts: the name, the change's figure, one line that is the figure and then a word or two that sort it ("$41.2K · Scale"), and the Sparkline. It has no figure at the figure size, no hint, no icon and no finding, whatever it is passed. A finding about the wall belongs to the card that holds it.
 - Use it from about six of a kind, where each has a shape worth seeing. Under that, default tiles say more. When only the order matters, a Bar list is the form; when a reader will sort and search, a table.
-- A wall is two tiles to a row on a phone and four on a desk, so eight are two rows. A compact tile is never mixed with default tiles in one row.
+- A wall is the cells of one card, a hairline between them: three to a row under a mouse or trackpad, so six are two rows, and two to a row otherwise. A compact tile is never mixed with default tiles in one row.
 - The change stands where the eye compares it down the wall: at the right of the name's row from 14rem of the tile's own width (196px); in a row of its own under the name on a narrower tile.
 - The card that holds the wall says what the figure is, over which days, and what the change is against. The tiles do not repeat a definition.
 
@@ -154,6 +158,6 @@ The same figure for many things, each with its own change and shape, is a wall o
 
 ## Motion
 
-Data arrives once: a line draws, an area reveals left to right, bars grow from the baseline in order. Nothing animates while someone is reading it. Under reduced motion, the final state is shown at once.
+Data arrives once: a line draws, an area reveals left to right, bars grow from the baseline in order. Nothing animates while someone is reading it. A change of period fades the page from the old figures to the new over 240 ms, and the rows and lines stand still inside that fade. Under reduced motion, the final state is shown at once.
 
 Calendar dates are validated by `src/lib/calendar-date.ts`, shared by date labels and collection aggregates. An impossible day such as February 30 belongs to no time bucket or date window; it remains part of an unwindowed total rather than being silently moved into March.

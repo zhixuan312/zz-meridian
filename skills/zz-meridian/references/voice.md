@@ -10,15 +10,15 @@ How a Meridian dashboard speaks: in titles, labels, buttons, empty states, error
 4. **Numbers carry their unit and period.** "2.94M requests in the last 30 days." A figure without a period is a guess.
 5. **Facts over adjectives.** "Errors rose from 0.6% to 2.1%", not "Errors spiked dramatically".
 6. **One idea per line.** A head-note is one sentence. A hint is one sentence. If it needs two, the second is probably a link.
-7. **The arrow says where a link goes.** → stays in the product ("All endpoints →"); ↗ leaves it, a new tab or the host's browser ("Open in ZZ Meridian ↗" from an embed).
+7. **The arrow says where a link goes.** → stays in the product ("All endpoints →"); ↗ leaves it, a new tab or the host's browser ("Open in Meridian ↗" from an embed).
 
 ## Patterns
 
 | Moment | Write | Not |
 |---|---|---|
 | Page title | Requests · Members · Settings | Request explorer · Team management |
-| Page title, on a page that leads with figures | The highest 30 days yet: $3,300,438.74, the 3rd record in a row | A great month! Revenue is looking strong |
-| Head-note | Traffic, reliability and revenue across every endpoint, for the period you choose. | Welcome to your dashboard! |
+| The sentence under a page's name, on a page that leads with figures | All 24 Enterprise customers sent more this week than last, in the highest 30 days yet | A great month! Revenue is looking strong |
+| Head-note, the one line under the name of a list or a form | The work the team tracks against a service: what is open, what is waiting, and who has it. | Welcome to your dashboard! |
 | Empty, first run | No API keys yet. Create one to start sending requests. | Nothing here. |
 | Empty, filtered | No requests match "status: 5xx" in the last 7 days. Clear filters | No results found. |
 | Error | Requests could not load. The data service did not answer in 10 seconds. Retry | Oops! Something went wrong. |

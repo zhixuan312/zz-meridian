@@ -6,11 +6,11 @@ A Meridian product is made of three layers: the engine, the look and the content
 
 | Layer | Is | Lives in |
 |---|---|---|
-| Engine | What is the same for every product: the shell, the parts, the charts, the assistant, the checks, sizes, corners, spacing, stacking order, how a part is drawn, and every size that applies only under a pointer | `src/components/`, `src/styles/base.css`, `src/styles/motion.css`, `tokens/core.tokens.json`, `tokens/density.compact.tokens.json`, `scripts/` |
+| Engine | What is the same for every product: the shell (the frame every page stands in: its navigation, its top bar and its head), the parts, the charts, the assistant, the checks, sizes, corners, spacing, stacking order, density (comfortable or compact: how high a control is and how close the rows stand), how a part is drawn, and every size that applies only under a pointer | `src/components/`, `src/styles/base.css`, `src/styles/motion.css`, `tokens/core.tokens.json`, `tokens/density.compact.tokens.json`, `scripts/` |
 | Look | Values under a fixed list of names, plus the files that carry the brand | `tokens/palette.tokens.json`, `tokens/theme.dark.tokens.json`, `tokens/theme.light.tokens.json`, `tokens/accent.*.tokens.json`, `tokens/look.tokens.json`, `src/styles/fonts/`, the logo and icon the brand records |
 | Content | The product's own name, places, pages, data and definitions | `src/app.config.ts`, `app/`, `src/views/`, `src/data/`, `src/logic/` |
 
-**Under a pointer** means a mouse or trackpad in a window at least 1024px wide.
+**Under a pointer** means a mouse or trackpad in a window at least 1024px wide. It names a way of drawing the whole page, and never the moment the pointer is over one part: that is *hover*. **Face** means the typeface, and nothing else.
 
 To place a thing, ask these questions in order:
 
@@ -20,37 +20,37 @@ To place a thing, ask these questions in order:
 
 Three cases need care:
 
-- The engine decides **that** something happens and how it moves, and the look decides the values it uses. A switch thumb slides: the sliding is the engine's, and the curve it follows is a look value. A table row lights under the pointer: the row's height is the engine's, and the colour of the light is the look's.
+- The engine decides **that** something happens and how it moves, and the look decides the values it uses. A switch thumb slides: the sliding is the engine's, and the curve it follows is a look value. A table row lights on hover: the row's height is the engine's, and the colour of the light is the look's.
 - How **far** or how **large** something moves is a size, so it is the engine's. The look sets only how long it takes and on which curve.
 - The content decides **which** parts a page holds and what they say, including its definitions: what each figure counts. The engine decides how each part is drawn. On a list of members, the columns are content, and the way a column is drawn is the engine's.
 
 ## What a look may set
 
-The names are in `tokens/look.schema.json`, 100 of them. Each has a group. The group says which files define it.
+The names are in `tokens/look.schema.json`, 98 of them. Each has a group. The group says which files define it.
 
 | Group | Files that define it | Names |
 |---|---|---|
-| `theme` | both theme files, the same names in each | 90 |
+| `theme` | both theme files, the same names in each | 88 |
 | `accent` | every accent file | 2 |
 | `look` | `tokens/look.tokens.json` | 8 |
 
 The `theme` names have one value in the dark theme and one in the light:
 
-- **Paper**: the page's ground, the rail's frame, a card's paper (`surface`), recessed areas, menus and dialogs, tooltips, and the dimming behind a dialog.
+- **Paper**: the page's ground, the rail's ground (`frame`; the rail is the navigation down a page's left side), a card's paper (`surface`), recessed areas, menus and dialogs, tooltips, and the dimming behind a dialog.
 - **Lines**: hairlines, control outlines, chart gridlines and the chart baseline.
-- **Fills**: the wash under the pointer, the pressed wash, and the track of a progress bar or switch.
+- **Fills**: the hover wash, the pressed wash, and the track of a progress bar or switch.
 - **Ink**: the text colours, from titles down to disabled labels and text on a dark surface.
 - **Accent and pigment**: the brand colour in its forms (the colour itself, its hover, its text form, its washes and outlines) and the text that reads on it. The pigment is the one colour that fills: the main button, the Tile (the single part of an overview drawn on the brand colour) and the mark on a still card (a part shown before its data has arrived). This group also holds the values of the edge, halo and glow effects.
-- **Status**: what normal, warning and critical look like.
+- **Status**: what normal, warning and critical look like, each as a mark, as text and as a wash.
 - **Charts**: six series colours, the neutral bars and lines, and the strengths of area, stack and glow effects.
 - **Shade**: the shadow of a card, an overlay, a control and an accent fill, the highlight along a card's top edge, and the shade the Tile casts (`shadow-tile`).
-- **Glass**: the phone bar's glass: its face, blur, edge, shade and the lens that marks the current place.
+- **Glass**: the phone bar's glass: its fill, blur, edge, shade and the lens that marks the current place.
 
 The `accent` names are the brand's hue (`accent-h`) and chroma (`accent-c`). An accent file may also override any `theme` name for either theme, such as the lightness of the accent or the colour of text on it. An override does not change the name's group.
 
 The `look` names are the same in both themes:
 
-- **Face**: the sans for every word and number, and the face for identifiers and code (the default gives it the sans).
+- **Face**: the sans for every word and number, and the face for identifiers and code. The default look has one face, Sora, for both.
 - **Tempo**: how long a press, an entrance and a growing chart take.
 - **Curves**: the three motion curves, for what arrives, what moves and what should feel physical, such as the navigation marker.
 

@@ -9,8 +9,10 @@ the loop or the existing budget-governance policy.
 
 ## Meridian's own choices
 
-Meridian's own choices are deliberate and stay: dark first, the night-sky neutral, one accent with a job, a mono face for
-kickers and identifiers, one protagonist per page, the shared time cursor.
+Meridian's own choices are deliberate and stay: dark first, the night-sky neutral, flat paper with hairlines and no
+shadow under a card, one accent with a job, one face (Sora) for every word, number and identifier, one protagonist per
+page, the shared time cursor. They are values under a fixed list of 98 names, `tokens/look.schema.json`: a project that
+changes its look changes values, never the list.
 
 ## Defaults not to add
 
@@ -28,5 +30,5 @@ These complete the craft criteria of the same names in `standard.md`; the rest o
 |---|---|
 | Colour | Accent on actions and selection only, the status trio on status only, charts from the palette |
 | Typography | Five to eight sizes per page; three weights |
-| Hierarchy | On analytical pages a hierarchy ratio near the template's 4.6× to 6.5× |
+| Hierarchy | On analytical pages a hierarchy ratio near the template's 3.5× to 3.8× |
 | Originality | Meridian's own idea is the time cursor every chart shares |
