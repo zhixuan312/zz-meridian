@@ -2,7 +2,7 @@
 
 import { useSurface } from '@/components/base/surface';
 import { Banner } from '@/components/ui/banner';
-import { Card } from '@/components/ui/card';
+import { Card } from '@/components/ui/card/card';
 import { EmbedFrame } from '@/components/patterns/embed-frame';
 import { Freshness } from '@/components/patterns/freshness';
 import { AskAbout } from '@/components/patterns/ask-about';
@@ -12,13 +12,14 @@ import { ShareContext } from '@/components/base/use-share-view';
 import dynamic from 'next/dynamic';
 import { NOW_PARTS, nothingArrived, nowContext, unpackNow, type PackedNowData } from '@/logic/now-context';
 import { formatRelative } from '@/lib/format-date';
-import { Unread } from '@/views/unread';
 
 // Now's whole body is the fullscreen view, and the inline one only when nothing has arrived: its charts, tables and
 // feed are a chunk of their own, so the inline view a chat shows first downloads the banner and the list alone. In one
 // created project the embed's first-load JS was 820 KiB, at the cap, with the body in it.
 const NowBody = dynamic(() => import('@/views/now').then((m) => m.NowBody));
 const NoServices = dynamic(() => import('@/views/now').then((m) => m.NoServices));
+// Drawn only when the incidents could not be read, and its file holds the metric tile and its chart too.
+const Unread = dynamic(() => import('@/views/unread').then((m) => m.Unread));
 
 /**
  * Inline, the open incident and four services at most, the most severe first, with the rest counted; fullscreen, and inline when nothing has arrived

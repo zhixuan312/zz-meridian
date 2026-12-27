@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { readRequests, REQUEST_PAGE } from '@/data/requests';
 import { DEMO_NOW, DEMO_UPDATED_AT } from '@/data/sample';
 import { CustomersView } from '@/views/customers';
-import { HomeBody } from '@/views/home';
+import { HomeOverview } from '@/views/home-overview';
 import { KeysView } from '@/views/keys';
 import { MembersView } from '@/views/members';
 import { NowBody } from '@/views/now';
@@ -42,7 +42,7 @@ const revenueReads = (empty: boolean): RevenueReads => ({ period: '30d', days: e
 const nowReads = (empty: boolean): NowReads => ({ services: empty ? [] : null, incidents: empty ? [] : null, releases: empty ? [] : null, runs: empty ? [] : null, history: empty ? [] : null, usage: empty ? [] : null, models: empty ? [] : null, compute: empty ? [] : null, endpoints: empty ? [] : null, tickets: empty ? [] : null, activity: empty ? [] : null, reader: 'members_1', updatedAt: UPDATED, now: NOW });
 
 const EMPTY: Record<string, () => Promise<ReactElement>> = {
-  home: async () => <HomeBody {...homeData(homeReads(true))} />,
+  home: async () => <HomeOverview {...homeData(homeReads(true))} />,
   usage: async () => <UsageBody {...usageData(usageReads(true))} />,
   revenue: async () => <RevenueBody {...revenueData(revenueReads(true))} />,
   now: async () => <NowBody {...nowData(nowReads(true))} />,
@@ -61,7 +61,7 @@ const EMPTY: Record<string, () => Promise<ReactElement>> = {
   },
 };
 const UNREAD: Record<string, () => ReactElement> = {
-  home: () => <HomeBody {...homeData(homeReads(false))} />,
+  home: () => <HomeOverview {...homeData(homeReads(false))} />,
   usage: () => <UsageBody {...usageData(usageReads(false))} />,
   revenue: () => <RevenueBody {...revenueData(revenueReads(false))} />,
   now: () => <NowBody {...nowData(nowReads(false))} />,

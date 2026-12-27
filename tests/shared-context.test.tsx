@@ -49,7 +49,7 @@ import { formatDate, formatDay } from '@/lib/format-date';
 import { contextText, freshnessOf, type SharedContext } from '@/lib/shared-context';
 import { systemPrompt } from '@/lib/assistant/prompt';
 import type { Period } from '@/lib/period';
-import { HomeBody } from '@/views/home';
+import { HomeOverview } from '@/views/home-overview';
 import { homeContext, homeLine, unwellNames, type HomeData } from '@/logic/home-context';
 import { homeData, homeHead, type HomeReads } from '@/logic/home-parts';
 import { customersContext } from '@/logic/customers-context';
@@ -341,7 +341,7 @@ describeSample('all time on the Home, which has no period before it', () => {
   const revenue = (c: HTMLElement) => c.querySelector('[data-protagonist="Revenue"]')!;
 
   it('draws no change: each tile with a change says there is no earlier period, and the revenue Tile states none', () => {
-    const all = render(<Tooltip.Provider><HomeBody {...home('all')} /></Tooltip.Provider>);
+    const all = render(<Tooltip.Provider><HomeOverview {...home('all')} /></Tooltip.Provider>);
     expect(all.container.querySelector('[data-change]')).toBeNull();
     // Requests and compute cost, whose change is a percentage, and gross margin, whose change is in points. Compute in
     // use keeps its one line for its fullest region.
@@ -352,13 +352,13 @@ describeSample('all time on the Home, which has no period before it', () => {
     expect(all.container.textContent).not.toMatch(/NaN|Infinity|vs previous period/);
     expect(revenue(all.container)).not.toHaveTextContent('on the period before');
     // A period with days before it states how revenue moved, and every change.
-    const month = render(<Tooltip.Provider><HomeBody {...home('30d')} /></Tooltip.Provider>);
+    const month = render(<Tooltip.Provider><HomeOverview {...home('30d')} /></Tooltip.Provider>);
     expect(revenue(month.container)).toHaveTextContent('on the period before');
     expect(within(month.container).queryByText('No earlier period to compare')).toBeNull();
   });
   it('says a share\'s change in points, in a line short enough for a phone\'s tile', () => {
     const data = home('30d');
-    const { container } = render(<Tooltip.Provider><HomeBody {...data} /></Tooltip.Provider>);
+    const { container } = render(<Tooltip.Provider><HomeOverview {...data} /></Tooltip.Provider>);
     // Gross margin says how far it moved as every tile says a change: against the previous period.
     const notes = [...container.querySelectorAll('span[title]')].map((e) => e.textContent ?? '').filter((t) => / points vs /.test(t));
     expect(notes).toEqual(['up 0.3 points vs previous period']);

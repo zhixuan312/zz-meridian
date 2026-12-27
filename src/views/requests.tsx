@@ -11,22 +11,14 @@ import { useShareView } from '@/components/base/use-share-view';
 import { Records } from '@/components/templates/records';
 import { AskAbout } from '@/components/patterns/ask-about';
 import { ExportButton } from '@/components/patterns/export-button';
-import { REQUEST_METRICS, describeFilters, requestsContext } from '@/logic/requests-context';
+import { REQUEST_FILTERS, REQUEST_METRICS, activeFilters, describeFilters, options, requestsContext } from '@/logic/requests-context';
 import { requestColumns } from '@/system/sample-cells';
 import { requestAddress } from '@/logic/request-context';
 
 type Page = Awaited<ReturnType<typeof readRequests>>;
 
-/** The filters, kept in the address: an agent opens this exact view with the same names as tool arguments. */
-export const REQUEST_FILTERS = { q: '', status: 'all', method: 'all', region: 'all', by: '' };
-
-export const options = (all: string, values: string[]) => [{ value: 'all', label: all }, ...values.map((v) => ({ value: v, label: v }))];
 /** The status classes the filter offers. */
 const STATUS_CLASSES = ['2xx', '3xx', '4xx', '5xx'];
-
-/** The filters that are set, as address parameters: what the export and "Open in the console" carry. */
-export const activeFilters = (f: Pick<Page['state'], 'q' | 'status' | 'method' | 'region'>): Record<string, string> =>
-  Object.fromEntries(Object.entries({ q: f.q, status: f.status, method: f.method, region: f.region }).filter(([, v]) => v && v !== 'all'));
 
 /** The export of what the table lists: the file carries the filters and the sort the address sets, and its name says which filters. */
 export function RequestsExport({ state, size, className }: { state: Pick<Page['state'], 'q' | 'status' | 'method' | 'region' | 'sort' | 'dir'>; /** `sm` in the table's row, beside its filters. */ size?: 'sm' | 'md'; className?: string }) {

@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn';
 import { AppMark } from '@/components/base/app-mark';
 import { Stack } from '@/components/base/shell';
 import { useSurface } from '@/components/base/surface';
-import { Card } from '@/components/ui/card';
+import { Card } from '@/components/ui/card/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
 /**

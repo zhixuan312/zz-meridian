@@ -25,7 +25,7 @@ export function EmbedHome(p: HomeData) {
       {/* The empty state's API-keys link is withheld here: a host frame is not the place to send someone into the console,
           and the embed cannot ask whether this viewer may read the keys — a Viewer it sent there would land on the
           refusal. The frame's own consolePath is the way back. */}
-      {s.mode === 'fullscreen' || isEmpty(p) ? <HomeBody {...p} finding={p.record} lead="card" canOpenKeys={false} /> : <Inline {...p} />}
+      {s.mode === 'fullscreen' || isEmpty(p) ? <HomeBody {...p} lead={<RevenueCard data={p} dates={meridianDates(p)} finding={p.record} />} canOpenKeys={false} /> : <Inline {...p} />}
     </EmbedFrame>
   );
 }

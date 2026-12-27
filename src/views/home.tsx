@@ -15,7 +15,6 @@ import { FeaturedMetric } from '@/components/patterns/featured-metric';
 import { SentenceRows } from '@/components/patterns/sentence-rows';
 import { FigureRows } from '@/components/patterns/figure-rows';
 import { MetricTile } from '@/components/patterns/metric-tile';
-import { Tile } from '@/components/patterns/tile';
 import { AXIS_FORMATTERS, FORMATTERS, changeOf, formatCompact, formatCost, formatPercent } from '@/lib/format';
 import { formatDate, formatDay, formatShortDate } from '@/lib/format-date';
 import { PERIOD_DAYS, PERIOD_LABEL } from '@/lib/period';
@@ -74,54 +73,6 @@ export function RevenueCard({ data, dates, finding, inline }: { data: HomeData; 
           series={[{ key: 'revenue', label: HOME_METRICS.revenue.label, values: points, kind: 'area' }]}
         />
       </FeaturedMetric>
-    </div>
-  );
-}
-
-/**
- * The Tile: the product's overview opens on it. The period's revenue as the conclusion, the record as its one
- * sentence, two facts, and revenue a day as the scale, the day in progress last, under the light and read in its line.
- */
-function HomeTile({ data }: { data: HomeData }) {
-  const r = data.revenue;
-  if (!r) return <Unread title={HOME_METRICS.revenue.label} what="the days" />;
-  const period = PERIOD_LABEL[data.period].toLowerCase();
-  const running = data.running;
-  const days = data.series;
-  const values = running ? [...r.points, running.revenue] : r.points;
-  const change = changeOf(r.value, r.previous);
-  // Two facts and no more (the Tile's rule): how the period moved, and what a day brings. The best day is Revenue's
-  // to say, and today so far is the scale's own line, under the stroke it reads.
-  const moved = change === null || change === undefined ? null : { value: `${change >= 0 ? '+' : '\u2212'}${formatPercent(Math.abs(change), 1)}`, label: 'on the period before' };
-  const record = data.record ? `${data.record.replace(/: \S+?(?=, |$)/, '')}.` : null;
-  // The Tile always says one sentence, so it is filled the same in every period: the record where the period set one,
-  // and otherwise how the period moved, with the best day taking that fact's place under it.
-  const movedSentence = moved ? `${change! >= 0 ? 'Up' : 'Down'} ${formatPercent(Math.abs(change!), 1)} on the ${period.replace(/^last /, '')} before.` : null;
-  // With neither (every day kept has no period before it), what a day brings is the sentence.
-  const sentence = record ?? movedSentence ?? `About ${costCompact(r.average)} a day.`;
-  const facts = [
-    record ? moved : null,
-    record || movedSentence ? { value: costCompact(r.average), label: 'a day on average' } : null,
-    !record && r.best ? { value: costCompact(r.best.value), label: `the best day, ${formatShortDate(r.best.date)}` } : null,
-  ].filter((f): f is { value: string; label: string } => f !== null);
-  const middle = days[Math.floor(days.length / 2)];
-  return (
-    <div data-protagonist="Revenue" className="min-w-0">
-      <Tile
-        kicker={<>{HOME_METRICS.revenue.label} · {period}</>}
-        conclusion={costCompact(r.value)}
-        sentence={sentence}
-        facts={facts}
-        scale={days.length ? {
-          values,
-          // An axis writes a day as every axis does, padded; the sentence beside it writes it as a sentence does.
-          labels: [formatShortDate(days[0].date), middle ? formatShortDate(middle.date) : '', running ? 'Today' : formatShortDate(days[days.length - 1].date)],
-          legend: 'Revenue a day',
-          now: running ? `Today so far ${costCompact(running.revenue)}` : undefined,
-          description: `Revenue a day, ${formatDay(days[0].date)} to ${running ? 'today' : formatDay(days[days.length - 1].date)}: ${formatCost(r.value)} in all`,
-        } : undefined}
-      />
-      <AskPeriod period={period} what="revenue" onDay={(day) => `Why does revenue on ${day} look the way it does?`} />
     </div>
   );
 }
@@ -291,10 +242,11 @@ export const meridianDates = (data: HomeData) => [...data.series.map((d) => d.da
  * The Home's nine parts, in order: the console page and the MCP view in fullscreen. The head is the page frame's. Each
  * part draws what the read handed it and works nothing out; a part whose read failed says so in its own place.
  *
- * `finding` is the record line the revenue card states, and is passed only by a surface with no headline above it to
- * state that record itself. `data.record` is not it: the read always hands the line over, and the surface decides.
+ * `lead` is the part it opens on, and the surface's to choose. The product's overview opens on the Tile, the one part on
+ * the pigment (`home-overview.tsx`). A guest in a host leads with the revenue card on paper, as an agent's surface never
+ * carries the light.
  */
-export function HomeBody(data: HomeData & { finding?: string | null; lead?: 'card'; revisions?: Revisions; canOpenKeys?: boolean }) {
+export function HomeBody({ lead, ...data }: HomeData & { lead: ReactNode; revisions?: Revisions; canOpenKeys?: boolean }) {
   // Exactly the feature's needs (FEATURES.home): /api/live refuses a name the caller may not read, so `costs` is left out.
   useLive(['days', 'usage', 'models', 'compute', 'incidents', 'customers', 'services', 'tickets', 'tests', 'releases'], data.revisions);
   // No complete day kept: one card says nothing has arrived, and no figure is drawn as if it had.
@@ -323,11 +275,9 @@ export function HomeBody(data: HomeData & { finding?: string | null; lead?: 'car
     <Meridian dates={dates} day={data.day}>
       <ShareHome data={data} />
       <Stack>
-        {/* The product's overview opens on the Tile, the one part on the pigment. A guest in a host leads with the card on
-            paper, as an agent's surface never carries the light. Then three parts of four rows each, on the page's three
-            columns: the company's figures, the running of it, and what is worth knowing. Then the year. What we sell and
-            revenue a period are Revenue's, and are read there. */}
-        {data.lead === 'card' ? <RevenueCard data={data} dates={dates} finding={data.finding} /> : <HomeTile data={data} />}
+        {/* Then three parts of four rows each, on the page's three columns: the company's figures, the running of it, and
+            what is worth knowing. Then the year. What we sell and revenue a period are Revenue's, and are read there. */}
+        {lead}
         <Row split="thirds">
           <FigureRows title={`The company, ${PERIOD_LABEL[data.period].toLowerCase()}`}>{[...companyTiles(data), ...marginTile(data)]}</FigureRows>
           <FigureRows title="Running it">{operatingTiles(data)}</FigureRows>

@@ -4,24 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { DescribedTitle } from '@/components/ui/tooltip/described-title';
 import { cn } from '@/lib/cn';
 
-/**
- * The one container for a group of related content. A card sits one step above the canvas on `surface`, outlined by a
- * hairline with a whisper of shadow; on dark, a lit top edge does the shadow's work.
- */
-export function Card({ className, interactive, ...rest }: HTMLAttributes<HTMLDivElement> & { interactive?: boolean }) {
-  return (
-    <div
-      className={cn(
-        // The look is one class in base.css (`.card`): border, fill, radius, shadow, the lit top edge, and the clip a
-        // flush first child needs. Written out as utilities it cost every card about 250 bytes of HTML and payload.
-        'card',
-        interactive && 'edge-lit edge-hover transition-[box-shadow,border-color,transform] duration-(--dur-enter) hover:border-line-strong hover:shadow-raise',
-        className,
-      )}
-      {...rest}
-    />
-  );
-}
+export { Card } from './card';
 
 /**
  * A card's one link, to the page that holds all of what the card shows a part of. It ends the title row and reads

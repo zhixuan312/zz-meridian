@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { UsageBody } from '@/views/usage';
 import { CustomersView } from '@/views/customers';
 import { ServicesBody } from '@/views/services';
-import { HomeBody } from '@/views/home';
+import { HomeOverview } from '@/views/home-overview';
 import { homeData } from '@/logic/home-parts';
 
 const totals = { requests: 0, errorRate: 0, p95: 0, revenue: 0 };
@@ -15,14 +15,14 @@ const runningDay = { date: '2026-10-04', requests: 8_561_561, errors: 0, p95: 0,
 
 describe('a page body with no data shows its empty state, not a route error', () => {
   it('Home, with no complete day kept', () => {
-    const { container } = render(<HomeBody {...homeData({ period: '30d', day: null, days: { series: [], previous: [], totals: { current: totals, previous: null }, running: null }, history: [], customers: [], usage: [], models: [], compute: [], services: [], incidents: [], releases: [], tickets: [], updatedAt: NOW, now: NOW })} />);
+    const { container } = render(<HomeOverview {...homeData({ period: '30d', day: null, days: { series: [], previous: [], totals: { current: totals, previous: null }, running: null }, history: [], customers: [], usage: [], models: [], compute: [], services: [], incidents: [], releases: [], tickets: [], updatedAt: NOW, now: NOW })} />);
     expect(screen.getByText('No requests have arrived yet')).toBeTruthy();
     // Said once, and no figure drawn as if there were one: no revenue of $0, no tile, no chart.
     expect(container.querySelectorAll('h2')).toHaveLength(0);
     expect(container.textContent).not.toMatch(/\$0|Revenue ·|Customers/);
   });
   it('Home, with no complete day but traffic in the day in progress, says so', () => {
-    const { container } = render(<HomeBody {...homeData({ period: '30d', day: null, days: { series: [], previous: [], totals: { current: totals, previous: null }, running: runningDay }, history: [], customers: [], usage: [], models: [], compute: [], services: [], incidents: [], releases: [], tickets: [], updatedAt: NOW, now: NOW })} />);
+    const { container } = render(<HomeOverview {...homeData({ period: '30d', day: null, days: { series: [], previous: [], totals: { current: totals, previous: null }, running: runningDay }, history: [], customers: [], usage: [], models: [], compute: [], services: [], incidents: [], releases: [], tickets: [], updatedAt: NOW, now: NOW })} />);
     expect(screen.getByText('Today is still in progress')).toBeTruthy();
     expect(container.textContent).toMatch(/8\.6M requests so far/);
     expect(container.textContent).not.toMatch(/No requests have arrived yet/);
@@ -32,10 +32,10 @@ describe('a page body with no data shows its empty state, not a route error', ()
   // landed them on the refusal. Reported by the pages review on 2026-11-15.
   it('offers the API keys link to someone who may open it, and never to someone who may not', () => {
     const empty = homeData({ period: '30d', day: null, days: { series: [], previous: [], totals: { current: totals, previous: null }, running: null }, history: [], customers: [], usage: [], models: [], compute: [], services: [], incidents: [], releases: [], tickets: [], updatedAt: NOW, now: NOW });
-    const shown = render(<HomeBody {...empty} />);
+    const shown = render(<HomeOverview {...empty} />);
     expect(shown.getByRole('link', { name: /API keys/ })).toBeTruthy();
     shown.unmount();
-    const withheld = render(<HomeBody {...empty} canOpenKeys={false} />);
+    const withheld = render(<HomeOverview {...empty} canOpenKeys={false} />);
     expect(withheld.queryByRole('link', { name: /API keys/ })).toBeNull();
     // The sentence still says how data arrives; only the door a Viewer cannot open is gone.
     expect(withheld.getByText('No requests have arrived yet')).toBeTruthy();
@@ -86,6 +86,6 @@ describe('a page body with no data shows its empty state, not a route error', ()
 describe('the API-keys link inside an embed', () => {
   it('is never drawn, whatever the viewer may open', () => {
     const view = fs.readFileSync(path.join(path.resolve(import.meta.dirname, '..'), 'app/embed/home/view.tsx'), 'utf8');
-    expect(view).toContain('<HomeBody {...p} finding={p.record} lead="card" canOpenKeys={false} />');
+    expect(view).toMatch(/<HomeBody [^\n]*canOpenKeys=\{false\} \/>/);
   });
 });

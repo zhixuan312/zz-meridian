@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { PageFrame, Row, Stack, type LineRoom, type PageWidth } from '@/components/base/shell';
 import { cn } from '@/lib/cn';
-import { Card } from '@/components/ui/card';
+import { Card } from '@/components/ui/card/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { WhileOffline } from './while-offline';
 

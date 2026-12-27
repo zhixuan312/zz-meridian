@@ -3,7 +3,7 @@ import { PageFrame } from '@/components/base/shell';
 import { Freshness } from '@/components/patterns/freshness';
 import { HeadStatus } from '@/components/patterns/head-status';
 import { PeriodSelect } from '@/components/patterns/period-select';
-import { HomeBody } from '@/views/home';
+import { HomeOverview } from '@/views/home-overview';
 import { PeriodRoom } from '@/views/period-actions';
 import { gate, gatedMetadata, may } from '@/data/access';
 import { RefusalScreen } from '@/views/refusal';
@@ -84,5 +84,5 @@ async function Actions({ searchParams }: { searchParams: SearchParams }) {
 async function Body({ searchParams }: { searchParams: SearchParams }) {
   const { data } = await readHome(searchParams);
   // The empty state's way to make data arrive is a key: offered only to someone who may read the keys.
-  return <HomeBody {...data} canOpenKeys={await may('keys:read')} />;
+  return <HomeOverview {...data} canOpenKeys={await may('keys:read')} />;
 }

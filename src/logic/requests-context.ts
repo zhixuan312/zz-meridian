@@ -20,6 +20,16 @@ export const REQUEST_METRICS = {
   p95: { label: 'Latency p95', hint: '95 of every 100 matching requests finished faster than this.' },
 } as const;
 
+/** The filters, kept in the address: an agent opens this exact view with the same names as tool arguments. */
+export const REQUEST_FILTERS = { q: '', status: 'all', method: 'all', region: 'all', by: '' };
+
+/** A filter's choices: all of them, then each value under its own name. */
+export const options = (all: string, values: string[]) => [{ value: 'all', label: all }, ...values.map((v) => ({ value: v, label: v }))];
+
+/** The filters that are set, as address parameters: what the export and "Open in the console" carry. */
+export const activeFilters = (f: Pick<Read['state'], 'q' | 'status' | 'method' | 'region'>): Record<string, string> =>
+  Object.fromEntries(Object.entries({ q: f.q, status: f.status, method: f.method, region: f.region }).filter(([, v]) => v && v !== 'all'));
+
 /** The filters that are set, in words: "status 5xx, POST, in eu-west-1, matching "orbit"". */
 export function describeFilters(s: Pick<Read['state'], 'q' | 'status' | 'method' | 'region'>): string {
   return [s.status !== 'all' && `status ${s.status}`, s.method !== 'all' && s.method, s.region !== 'all' && `in ${s.region}`, s.q && `matching "${s.q}"`].filter(Boolean).join(', ');

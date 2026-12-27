@@ -14,7 +14,7 @@ import { readTickets } from '@/data/tickets';
 import { CustomerView } from '@/views/customer';
 import { CustomersView } from '@/views/customers';
 import { customerRow } from '@/logic/customers-context';
-import { HomeBody } from '@/views/home';
+import { HomeOverview } from '@/views/home-overview';
 import { KeysView } from '@/views/keys';
 import { MembersView } from '@/views/members';
 import { NowBody } from '@/views/now';
@@ -31,7 +31,7 @@ import { UsageBody } from '@/views/usage';
 /** Each page's protagonist carries an Ask wherever an agent is listening. */
 const none = async () => { throw new Error('not in this test'); };
 const BODIES: Record<string, () => Promise<ReactElement>> = {
-  home: async () => <HomeBody {...(await homeTool.read({ period: '30d' })).data} />,
+  home: async () => <HomeOverview {...(await homeTool.read({ period: '30d' })).data} />,
   revenue: async () => <RevenueBody {...(await revenueTool.read({ period: '30d' })).data} />,
   usage: async () => <UsageBody {...(await usageTool.read({ period: '30d' })).data} />,
   now: async () => <NowBody {...(await nowTool.read({})).data} />,
