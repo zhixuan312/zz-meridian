@@ -96,7 +96,7 @@ const INSTRUMENT = `${DEEP_SOURCE}\n(() => {
         // Only what is on screen and real counts as the data. The router keeps routes it has shown mounted and hidden
         // (Cache Components: display none), so the previous page's rows are still in the document; and a loading.tsx
         // draws rows shaped like the real ones, which would hide the time React holds a shown fallback (300 ms or more).
-        if (s.ready && r.data === undefined && nav.arrived() && deepQueryAll(s.ready).some((el) => el.getClientRects().length > 0 && el.textContent.toLowerCase().includes(s.text) && !el.querySelector('.shimmer') && !el.closest('.shimmer, [aria-busy="true"]'))) r.data = at;
+        if (s.ready && r.data === undefined && nav.arrived() && deepQueryAll(s.ready).some((el) => el.getClientRects().length > 0 && el.textContent.toLowerCase().includes(s.text) && !el.querySelector('.bone') && !el.closest('.bone, [aria-busy="true"]'))) r.data = at;
         // A page whose data arrived empty shows its first-run state instead of the rows: that is its data, ready. Only once
         // nothing in main is still loading, so a side card's empty state cannot stand in for a table on its way.
         else if (s.ready && r.data === undefined && nav.arrived() && deepQueryAll('${FIRST_RUN}').some((el) => el.getClientRects().length > 0)

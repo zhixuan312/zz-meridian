@@ -158,8 +158,8 @@ export function MetricTile({
     );
   }
   return (
-    // v4: a tile that is one count and nothing else (no change, no shape, no finding) says so, and a list page's summary
-    // band draws it one line high under a pointer (src/styles/v5.css).
+    // The card says what the tile holds: `data-plain` for one count and nothing else (no change, no shape, no finding),
+    // `data-shape` for a tile with a shape.
     <Card data-plain={!shape && delta === undefined && !finding ? '' : undefined} data-shape={shape ? '' : undefined} className={cn('gap-0 overflow-hidden px-(--card-pad) pt-[calc(var(--card-pad)-2px)] pb-0 max-sm:px-4 max-sm:pt-3', className)}>
       <div className="flex items-center gap-2">
         {icon ? <span className="text-ink-3 [&_svg]:size-3.5">{icon}</span> : null}

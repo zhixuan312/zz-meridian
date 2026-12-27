@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { Tooltip } from 'radix-ui';
 import { convertToModelMessages, generateText, tool, type UIMessage } from 'ai';
@@ -111,6 +112,19 @@ describe('the panel', () => {
     panel({ onClear, messages: [ask('u1', 'hello')] });
     fireEvent.click(screen.getByRole('button', { name: 'Clear conversation' }));
     expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
+  test('Clear leaves focus on the composer: the pressed button goes with the thread', () => {
+    const Emptied = () => {
+      const [messages, setMessages] = useState<UIMessage[]>([ask('u1', 'hello')]);
+      return <AssistantPanel inline messages={messages} onSend={() => {}} onClose={() => {}} onDecide={() => {}} onClear={() => setMessages([])} />;
+    };
+    render(<Tooltip.Provider><Emptied /></Tooltip.Provider>);
+    const clear = screen.getByRole('button', { name: 'Clear conversation' });
+    clear.focus();
+    fireEvent.click(clear);
+    expect(clear).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveFocus();
   });
 
   test('while it waits for the first words the thread says it is working, and stops once they arrive', () => {

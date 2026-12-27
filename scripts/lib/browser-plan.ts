@@ -25,8 +25,14 @@ export function timedOutcome(status: 'ok' | 'FAIL' | 'not run'): 'ok' | 'reporte
   return status === 'FAIL' ? 'reported' : status;
 }
 
-/** What the product is, read from its files: whether it has an assistant, and its static pages. */
-export type ProductShape = { assistant: boolean; pages: readonly string[] };
+/**
+ * What the product is, read from its files: whether it has an assistant, whether it has a period control
+ * (`motionPeriodRoute` in scripts/verify.config.ts is not `null`), and its static pages.
+ */
+export type ProductShape = { assistant: boolean; period: boolean; pages: readonly string[] };
+
+/** The motion check's arguments for the page that holds the product's period control; none for a product that has none. */
+export const periodArgs = (route: string | null): string[] => (route === null ? [] : ['--period-route', route]);
 
 /**
  * What the arrival or the motion check says, from its exit and its own lines: 0 passed, 2 could not run or left a step
@@ -34,10 +40,11 @@ export type ProductShape = { assistant: boolean; pages: readonly string[] };
  * `not run <step>: <why>` on its output and, where it stopped altogether, `<script>: not run, <why>` on its errors.
  *
  * One exit of 2 is the product's shape and not evidence missing, so it is `n/a`: the only steps the motion check left
- * unrun are the panel's, in a product with no assistant, or the period's, in a product with no page at that route. The
- * files decide that, never the script's words: it says the server has no assistant whenever no launcher is drawn, which
- * in a product that has one is a check that did not run. A route that answers 404 stops the script before its closing
- * line, and before it counts a step that already failed, so a run holding a FAIL is never `n/a` and its reason names it.
+ * unrun are the panel's, in a product with no assistant, or the period's, in a product that says it has no period
+ * control or has no page at that route. The files decide that, never the script's words: it says the server has no
+ * assistant whenever no launcher is drawn, which in a product that has one is a check that did not run. A route that
+ * answers 404 stops the script before its closing line, and before it counts a step that already failed, so a run
+ * holding a FAIL is never `n/a` and its reason names it.
  */
 export function measuredOutcome(
   script: 'arrival' | 'motion',
@@ -50,13 +57,17 @@ export function measuredOutcome(
   const failed = [...out.matchAll(/^FAIL\s+(.+)$/gm)].map((m) => `failed before it stopped: ${m[1]}`);
 
   if (script === 'motion' && !failed.length) {
-    const noPage = (route: string | undefined) => (route && !product.pages.includes(route) ? `this product has no page at ${route}` : null);
+    const noPeriod = (route: string | undefined) => {
+      if (!route) return null;
+      if (!product.period) return 'this product has no period control (motionPeriodRoute in scripts/verify.config.ts)';
+      return product.pages.includes(route) ? null : `this product has no page at ${route}`;
+    };
     const absent = steps.map(({ step, why }) => {
       if (step === 'the panel') return product.assistant ? null : 'this product has no assistant';
-      return step === 'the period' ? noPage(/^no other period to press on (\S+)$/.exec(why)?.[1]) : null;
+      return step === 'the period' ? noPeriod(/^no other period to press on (\S+)$/.exec(why)?.[1]) : null;
     });
     // The period is the last step, so the address that stopped the script is the period's only once the panel has a line.
-    if (stopped) absent.push(/^(ok|FAIL|not run)\s+the panel: /m.test(out) ? noPage(/^https?:\/\/[^/]+(\/\S*) answered 404$/.exec(stopped)?.[1]) : null);
+    if (stopped) absent.push(/^(ok|FAIL|not run)\s+the panel: /m.test(out) ? noPeriod(/^https?:\/\/[^/]+(\/\S*) answered 404$/.exec(stopped)?.[1]) : null);
     if (absent.length && absent.every((a) => a !== null)) return { status: 'n/a', reason: absent.join('; ') };
   }
   const reasons = [...steps.map(({ step, why }) => `${step}: ${why}`), ...(stopped ? [stopped] : []), ...failed];

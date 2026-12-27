@@ -70,7 +70,7 @@ export function StatusList({
 }: {
   /** Draw this many rows at most, the worst first, and count the rest in one line: an agent's card draws four (the family's rule 174). The summary still counts every one. */
   limit?: number;
-  /** v3: one line a service, for a card that lists every service beside another card: the strip alone, the share and the figure at the row's end. */
+  /** One line a service, for a card that lists every service beside another card: the strip alone, the share and the figure at the row's end. */
   compact?: boolean;
   services: Service[];
   /** The last day of the history: today. */
@@ -110,7 +110,7 @@ export function StatusList({
             <li key={svc.name}>
               <div className="min-w-0">
                 <p className="flex items-center gap-2.5">
-                  {/* v4: colour marks only what is not normal, so an operational service's dot is the neutral one. */}
+                  {/* Colour marks only what is not normal, so an operational service's dot is the neutral one. */}
                   <StatusDot tone={svc.status === 'operational' ? 'neutral' : st.tone} live={svc.status !== 'operational'} />
                   <span title={svc.name} className="truncate text-sm font-medium">{svc.name}</span>
                 </p>

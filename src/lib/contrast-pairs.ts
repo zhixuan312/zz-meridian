@@ -38,7 +38,6 @@ export const PAIRS: Pair[] = [
   ['critical-ink', 'surface', TEXT, 'an error message'],
   ['critical-ink', 'ground', TEXT, 'an error under a field on the page'],
   ['critical-ink', ['surface', 'critical-tint'], TEXT, 'a critical badge'],
-  ['on-critical', 'critical-fill', TEXT, 'the destructive button label'],
   ['accent', 'surface', UI, 'focus ring, active marker and the highlighted mark in a card'],
   ['accent', 'ground', UI, 'focus ring on the page'],
   ['line-control', 'surface', UI, 'a checkbox or radio at rest'],

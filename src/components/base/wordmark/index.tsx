@@ -1,3 +1,4 @@
+import { cn } from '@/lib/cn';
 import alphabet from './alphabet.json';
 
 type Side = 'full' | 'round' | 'diagonal' | 'open';
@@ -17,10 +18,18 @@ export const drawable = (name: string) => name.length > 0 && name.length <= 10 &
  * two letters one stroke less what each side's shape allows. Unlit: beside the mark the mark carries the one light.
  * `size` is the letters' height in px. The ink follows `currentColor`; the name is said once, by `label`. The drawing
  * keeps half a stroke of room around the letters; `tight` drops it, so the box is the letters' own and a neighbour can
- * be placed against their edge.
+ * be placed against their edge. A name with a character the alphabet has no glyph for, or an empty one, is not drawn: it is
+ * plain text in the brand's face, as the lockup sets a name it cannot draw.
  */
 export function Wordmark({ name, size = 16, label, tight, className }: { name: string; size?: number; label?: string; tight?: boolean; className?: string }) {
   const chars = [...name.toUpperCase()];
+  if (!chars.length || !chars.every((c) => glyphs[c])) {
+    // Said as the drawing is: by its label, which plain text needs only where it is not the name itself, or not at all.
+    const said = label === undefined ? { 'aria-hidden': true } : label === name ? {} : { role: 'img', 'aria-label': label };
+    return (
+      <span title={name} {...said} className={cn('block truncate text-md font-semibold tracking-[-0.015em] [text-box:trim-both_cap_alphabetic]', className)}>{name}</span>
+    );
+  }
   let x = 0;
   const letters = chars.map((char, i) => {
     const glyph = glyphs[char];

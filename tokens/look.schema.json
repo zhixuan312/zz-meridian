@@ -55,8 +55,6 @@
     { "name": "critical", "group": "theme", "type": "color" },
     { "name": "critical-ink", "group": "theme", "type": "color" },
     { "name": "critical-tint", "group": "theme", "type": "color" },
-    { "name": "on-critical", "group": "theme", "type": "color" },
-    { "name": "critical-fill", "group": "theme", "type": "color" },
     { "name": "series-1", "group": "theme", "type": "color" },
     { "name": "series-2", "group": "theme", "type": "color" },
     { "name": "series-3", "group": "theme", "type": "color" },

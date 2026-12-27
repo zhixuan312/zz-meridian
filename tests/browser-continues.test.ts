@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { afterSetupStep, measuredOutcome } from '../scripts/lib/browser-plan.ts';
+import { afterSetupStep, measuredOutcome, periodArgs } from '../scripts/lib/browser-plan.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SOURCE = fs.readFileSync(path.join(ROOT, 'scripts/browser.ts'), 'utf8');
@@ -55,7 +55,7 @@ describe('a step everything below depends on', () => {
 // not run is evidence missing, a step that ran and found something is a report, and a step about something this product
 // does not have is neither. The lines below are the ones scripts/motion.ts and scripts/arrival.ts print.
 describe('what the arrival and the motion checks say', () => {
-  const template = { assistant: true, pages: ['/', '/usage'] };
+  const template = { assistant: true, period: true, pages: ['/', '/usage'] };
   const PLACE = "ok      a place: the page area's old and new images run m-fade for 240 ms: old(page) m-fade 240 ms";
   const REDUCED = 'ok      reduced: under reduced motion nothing runs for any time: nothing ran';
   const PANEL = "ok      the panel: the page area's group runs for 240 ms from one width to another: group(page) unnamed 240 ms 1200 to 800 wide";
@@ -81,9 +81,9 @@ describe('what the arrival and the motion checks say', () => {
 
   it('is n/a where the only steps unrun are about an assistant or a page this product does not have', () => {
     expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, NO_PANEL]), { ...template, assistant: false })).toEqual({ status: 'n/a', reason: 'this product has no assistant' });
-    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, PANEL], GONE), { assistant: true, pages: ['/'] })).toEqual({ status: 'n/a', reason: 'this product has no page at /usage' });
-    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, PANEL, NO_PERIOD]), { assistant: true, pages: ['/'] }).status).toBe('n/a');
-    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, NO_PANEL], GONE), { assistant: false, pages: ['/'] })).toEqual({ status: 'n/a', reason: 'this product has no assistant; this product has no page at /usage' });
+    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, PANEL], GONE), { ...template, pages: ['/'] })).toEqual({ status: 'n/a', reason: 'this product has no page at /usage' });
+    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, PANEL, NO_PERIOD]), { ...template, pages: ['/'] }).status).toBe('n/a');
+    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, NO_PANEL], GONE), { ...template, assistant: false, pages: ['/'] })).toEqual({ status: 'n/a', reason: 'this product has no assistant; this product has no page at /usage' });
   });
 
   it('is not run where the product has what the step needs, or another step is unrun too', () => {
@@ -93,12 +93,30 @@ describe('what the arrival and the motion checks say', () => {
     expect(measuredOutcome('motion', ran(2, ['not run a place: no place to press in the rail on /', NO_PANEL]), { ...template, assistant: false }).status).toBe('not run');
     expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, NO_PANEL, NO_PERIOD]), { ...template, assistant: false }).status).toBe('not run');
     // A server that stopped, and a first page that is missing, are not the period's page being absent.
-    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, PANEL], 'motion: not run, http://127.0.0.1:4000/usage answered nothing'), { assistant: true, pages: ['/'] }).status).toBe('not run');
-    expect(measuredOutcome('motion', ran(2, [], 'motion: not run, http://127.0.0.1:4000/ answered 404'), { assistant: false, pages: [] }).status).toBe('not run');
+    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, PANEL], 'motion: not run, http://127.0.0.1:4000/usage answered nothing'), { ...template, pages: ['/'] }).status).toBe('not run');
+    expect(measuredOutcome('motion', ran(2, [], 'motion: not run, http://127.0.0.1:4000/ answered 404'), { ...template, assistant: false, pages: [] }).status).toBe('not run');
+  });
+
+  it("is n/a for the period of a product that says it has none, and only for that step", () => {
+    // `motionPeriodRoute: null`: the script still looks on its own default route, and what it says of it is the product's shape.
+    const none = { ...template, period: false };
+    const NONE = 'this product has no period control (motionPeriodRoute in scripts/verify.config.ts)';
+    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, PANEL, NO_PERIOD]), none)).toEqual({ status: 'n/a', reason: NONE });
+    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, PANEL], GONE), none)).toEqual({ status: 'n/a', reason: NONE });
+    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, NO_PANEL, NO_PERIOD]), { ...none, assistant: false })).toEqual({ status: 'n/a', reason: `this product has no assistant; ${NONE}` });
+    // The other steps are still owed, a server that stopped is still a run that stopped, and a failure is still said.
+    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, NO_PANEL, NO_PERIOD]), none).status).toBe('not run');
+    expect(measuredOutcome('motion', ran(2, [PLACE, REDUCED, PANEL], 'motion: not run, http://127.0.0.1:4000/usage answered nothing'), none).status).toBe('not run');
+    expect(measuredOutcome('motion', ran(1, [FAILED, REDUCED, PANEL, NO_PERIOD]), none).status).toBe('reported');
+  });
+
+  it('hands the motion check the route a product names, and nothing where it names none', () => {
+    expect(periodArgs('/revenue')).toEqual(['--period-route', '/revenue']);
+    expect(periodArgs(null)).toEqual([]);
   });
 
   it('names a step that failed before the script stopped, and never calls that run n/a', () => {
-    const { status, reason } = measuredOutcome('motion', ran(2, [FAILED, REDUCED, PANEL], GONE), { assistant: true, pages: ['/'] });
+    const { status, reason } = measuredOutcome('motion', ran(2, [FAILED, REDUCED, PANEL], GONE), { ...template, pages: ['/'] });
     expect(status).toBe('not run');
     expect(reason).toContain('/usage answered 404');
     expect(reason).toContain('failed before it stopped: a place');

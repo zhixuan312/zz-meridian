@@ -104,6 +104,12 @@ type VerifyConfig = {
    */
   timedChecks?: string[];
   /**
+   * The page whose head has the product's period control, by its route: the timed depth presses another period there and
+   * reports what the change animates (`scripts/motion.ts`). `null` says no page has one, and the step is then `n/a`
+   * rather than `not run` on every run. Left out, it is `/usage`.
+   */
+  motionPeriodRoute?: string | null;
+  /**
    * Questions the fake model answers with a call to one of the product's own tools, so a journey can check what the
    * assistant cites. `when` is a case-insensitive regular expression's source, matched against the user's message before
    * the fake model's own branches; the model then calls `tool` with `input` when the request hands that tool, and answers

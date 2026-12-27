@@ -589,14 +589,6 @@
       },
       "$description": "One turn of a spinner."
     },
-    "dur-loop-shimmer": {
-      "$type": "duration",
-      "$value": {
-        "value": 1600,
-        "unit": "ms"
-      },
-      "$description": "One pass of a skeleton's shimmer."
-    },
     "dur-loop-pulse": {
       "$type": "duration",
       "$value": {

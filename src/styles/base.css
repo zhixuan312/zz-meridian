@@ -149,7 +149,7 @@
     line-height: 1; letter-spacing: -0.03em; font-variant-numeric: lining-nums;
   }
   /* A tile's figure fits its tile. Sized for the viewport, "$1,234,567.89" ran past the edge of a tile in a row of four:
-     it keeps the figure size until its characters (--figure-chars, set by the tile; a Geist digit is about 0.6em) would
+     it keeps the figure size until its characters (--figure-chars, set by the tile; a Sora digit takes about 0.65em) would
      not fit the tile's width, then steps down with it. */
   .t-figure[data-fit] { font-size: min(var(--text-2xl), 100cqi * 1.6 / var(--figure-chars)); }
   /* The column it measures. Size containment makes its width the tile's and not the figure's, and would leave a tile
@@ -290,9 +290,6 @@
 
 /* Flat paper: the leading card draws no lit edge; a card that answers the pointer still draws its own. */
 .edge-lit:not(.edge-hover)::after { opacity: 0; }
-
-/* The kicker is words on every surface: no mark before it. */
-.t-kicker::before { display: none; }
 
 /* Pointer grammar: the sizes where a mouse or trackpad points at a console-wide window (`desk:` in utilities). A phone,
    a tablet under a finger and an embed keep the sizes the tokens give them. */

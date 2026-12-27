@@ -581,7 +581,7 @@ export function TrendChart({
       {widened ? <p ref={widenedBox} data-widened className="absolute top-0 right-0 text-2xs text-ink-3" style={{ left: pad.l }}>{widened}</p> : null}
       {showLegend ? (
         <ul ref={legendBox} aria-hidden className="absolute right-0 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2" style={{ left: pad.l, top: lift }}>
-          {/* v3: one series is named by its card; the row then holds only the keys of the marks (the running dash, a marked day). */}
+          {/* One series is named by its card; the row then holds only the keys of the marks (the running dash, a marked day). */}
           {(series.length > 1 ? series : []).map((s, k) => (
             <li key={s.key} className="flex items-center gap-1.5">
               <svg width="14" height="4" className="shrink-0 overflow-visible">

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { HeadStatus } from '@/components/patterns/head-status';
 import { MetricTile } from '@/components/patterns/metric-tile';
 import { ShellTools, type Alert } from '@/components/patterns/shell-tools';
 
@@ -33,6 +34,14 @@ describe('a metric tile finding', () => {
     );
     const button = screen.getByRole('button', { name: /2.7× usual/ });
     expect(button).toHaveAccessibleName('Needs attention: 2.7× usual. Point at 21 Sept 2026');
+  });
+});
+
+describe('the line in a page head', () => {
+  it('names its warning dot by the shared word, before the sentence', () => {
+    render(<HeadStatus href="/services">The Webhooks service is degraded</HeadStatus>);
+    const link = screen.getByRole('link', { name: /^Needs attention\s*The Webhooks service is degraded$/ });
+    expect(namedDot(link)).toHaveAccessibleName('Needs attention');
   });
 });
 

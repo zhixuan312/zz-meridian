@@ -15,13 +15,13 @@ import { WhileOffline } from './while-offline';
  * `width` follows the page it stands in for: a skeleton at another width would move the content when the page arrives.
  *
  * The rest of the masthead is held the same way, for a page that knows it: `kicker` is the page's own (it needs no
- * data), `lead` keeps the room of a long sentence under the title (`LeadRoom`), `description` is the room of a line of
- * the page's own that is not one (One customer's line of figures), `meta` is the page's freshness and `actions` stands
- * where the page's controls will, as wide as they are. A masthead that keeps every one of them is as tall here as on
- * the page, so the body starts where it will stay. `sentenceRoom` is the room the page's sentence takes at each width,
- * and `back` is a record's way back, which also has the frame draw the line of the record's facts on a phone.
+ * data), `description` is the room of the line under the name, which the frame draws only for a page headed by its name,
+ * `meta` is the page's freshness and `actions` stands where the page's controls will, as wide as they are. A masthead
+ * that keeps every one of them is as tall here as on the page, so the body starts where it will stay. `sentenceRoom` is
+ * the room the page's sentence takes at each width, and `back` is a record's way back, which also has the frame draw the
+ * line of the record's facts on a phone.
  */
-export function LoadingPage({ name, title, sentence, sentenceRoom, back, width, kicker, lead, description, meta, actions, children }: {
+export function LoadingPage({ name, title, sentence, sentenceRoom, back, width, kicker, description, meta, actions, children }: {
   name: string;
   title?: string;
   sentence?: boolean;
@@ -32,9 +32,7 @@ export function LoadingPage({ name, title, sentence, sentenceRoom, back, width, 
   width?: PageWidth;
   /** The page's kicker, when it reads no data. A skeleton otherwise. */
   kicker?: ReactNode;
-  /** The sentence under the title is a long one, a line of figures and who the page is for: its room is kept (`LeadRoom`). */
-  lead?: boolean;
-  /** What stands where the page's line under the title will, in its room, for a line the page keeps a room of its own for. */
+  /** What stands where the line under the page's name will, in its room. One bar otherwise; a page headed by a sentence draws neither. */
   description?: ReactNode;
   /** The page's freshness, when it reads no data. */
   meta?: ReactNode;
@@ -51,47 +49,12 @@ export function LoadingPage({ name, title, sentence, sentenceRoom, back, width, 
       {...heading}
       sentenceRoom={sentenceRoom}
       back={back}
-      description={description ?? (lead ? <LeadRoom /> : <Skeleton className="my-1.5 h-3 w-96 max-w-full" />)}
+      description={description ?? <Skeleton className="my-1.5 h-3 w-96 max-w-full" />}
       meta={meta}
       actions={actions}
     >
       <Busy name={name}>{children}</Busy>
     </PageFrame>
-  );
-}
-
-/**
- * The room a long sentence under a page's title takes: a line of the page's figures and who the page is for, up to
- * about 220 characters (Home's, 212 in the sample). The room is kept whether the sentence fills it or not, so the
- * placeholder, the page's own fallback and the sentence are one height, and the body under the masthead does not
- * move when one takes another's place. The page draws its sentence inside it, and its fallback is it, empty.
- *
- * The steps are in ems of the lead's own size, read against the sentence's own column, which is at most 60 characters
- * wide (636px in Geist at 16px): three lines from 34em, four from 25em, five from 21em and six under that. They were
- * worked out from the face's advance widths, breaking lines as a browser does: the sample's longest sentence takes
- * three lines at 636px and 560px, four from 400px to 528px, five from 336px to 380px (a 390px phone is 358px) and six
- * at 320px.
- *
- * The room is its own block formatting context (`flow-root`): the bars' vertical margins stay inside it. As a plain
- * block, the first bar's top margin passed through the room and the paragraph around it and was added to the masthead's
- * row, which made the loading state 7px taller than the page that replaced it.
- */
-const LEAD_ROOM = 'flow-root min-h-[6lh] @min-[21em]:min-h-[5lh] @min-[25em]:min-h-[4lh] @min-[34em]:min-h-[3lh]';
-
-export function LeadRoom({ children }: { children?: ReactNode }) {
-  return (
-    <span data-lead-room className="@container block">
-      <span className={LEAD_ROOM}>
-        {children ?? (
-          <>
-            {/* The sentence on its way: a bar a line, each bar and its margins one line of the lead. */}
-            <Skeleton className="my-[0.3lh] h-[0.4lh] w-full" />
-            <Skeleton className="my-[0.3lh] h-[0.4lh] w-full" />
-            <Skeleton className="my-[0.3lh] h-[0.4lh] w-3/5" />
-          </>
-        )}
-      </span>
-    </span>
   );
 }
 

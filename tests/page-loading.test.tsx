@@ -4,7 +4,7 @@ import path from 'node:path';
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
-import { Busy, ChartSkeleton, LeadRoom, LoadingPage, TableSkeleton, TilesSkeleton } from '@/components/patterns/page-loading';
+import { Busy, ChartSkeleton, LoadingPage, TableSkeleton, TilesSkeleton } from '@/components/patterns/page-loading';
 import { projectAliases } from '../scripts/lib/aliases.ts';
 import { blankedText, resolveSpec, valueImports } from '../scripts/lib/layer-rules.ts';
 
@@ -53,21 +53,21 @@ describe('a page on its way', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('');
   });
 
-  it('holds the masthead its page will have: the kicker, the freshness and where the actions stand, and no room for a lead its two-row head does not draw', () => {
+  it('holds the masthead its page will have: the kicker, the freshness and where the actions stand, and no room for a line its two-row head does not draw', () => {
     const { container } = render(
-      <LoadingPage name="home" title="Home" sentence kicker="ZZ Meridian · Production" lead meta={<span>Updated 4 min ago</span>} actions={<span data-actions-room>Period and Export</span>}>
+      <LoadingPage name="home" title="Home" sentence kicker="ZZ Meridian · Production" meta={<span>Updated 4 min ago</span>} actions={<span data-actions-room>Period and Export</span>}>
         <p>The body</p>
       </LoadingPage>,
     );
     const masthead = container.querySelector('header')!;
     expect(masthead.querySelector('.t-kicker')!.textContent).toBe('ZZ Meridian · Production');
-    expect(masthead.querySelector('[data-lead-room]')).toBeNull();
+    expect(masthead.querySelector('[data-head-line]')).toBeNull();
     expect(masthead.textContent).toContain('Updated 4 min ago');
     expect(masthead.querySelector('[data-actions-room]')).toBeTruthy();
-    // Without them the frame keeps its skeleton kicker, one bar of description and no actions.
+    // Without them the frame keeps its skeleton kicker, one bar for the line under the name and no actions.
     cleanup();
     const bare = render(<LoadingPage name="customers" title="Customers"><p>The body</p></LoadingPage>).container.querySelector('header')!;
-    expect(bare.querySelector('[data-lead-room]')).toBeNull();
+    expect(bare.querySelector('[data-head-line]')!.querySelectorAll('.bone')).toHaveLength(1);
     expect(bare.querySelector('.t-kicker')!.textContent).toBe('');
   });
 
@@ -77,12 +77,6 @@ describe('a page on its way', () => {
     expect([pending.style.getPropertyValue('--h'), pending.style.getPropertyValue('--hp')]).toEqual(['24px', '48px']);
     expect(pending.children).toHaveLength(2);
     expect(screen.getByRole('link', { name: 'Back to Customers' }).getAttribute('href')).toBe('/customers');
-  });
-
-  it('shows the sentence instead of its placeholder once it is given content', () => {
-    const full = render(<p className="t-lead"><LeadRoom>320 customers, and Inference API is degraded.</LeadRoom></p>).container.querySelector('[data-lead-room]')!;
-    expect(full.textContent).toBe('320 customers, and Inference API is degraded.');
-    expect(full.querySelector('span[aria-hidden="true"]')).toBeNull();
   });
 
   it('announces a body that streams under a masthead that is already real', () => {

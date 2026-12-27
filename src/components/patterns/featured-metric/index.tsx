@@ -31,7 +31,7 @@ export type FeaturedFigure = {
   compare?: string;
   /** One line under the figure that makes the period concrete, in words that stay true while a point is read: "The last 30 days averaged 99K a day. The busiest day was 1 Oct, with 128K." */
   caption?: ReactNode;
-  /** One fact the figure does not say, beside a neutral dot: "The highest 30 days yet". Counted by code, never typed in. */
+  /** One fact the figure does not say: "The highest 30 days yet". Counted by code, never typed in. Under a caption it is the quieter of the two lines. */
   finding?: { text: string };
   /** The chart, at `fill` height: a Trend chart, or a Column chart when the points are periods. */
   children?: ReactNode;
@@ -63,7 +63,7 @@ export type FootFigure = { label: string; value: string; line?: ReactNode; hint?
 
 /**
  * The foot's figures: up to three, each a name, a figure and one line, as a cell of the page's figure band is. Under a
- * pointer they stand on the page's three columns with a hairline between them (src/styles/v7.css, `[data-cols]`), so a
+ * pointer they stand on the page's three columns with a hairline between them (src/styles/base.css, `[data-cols]`), so a
  * figure that supports the card's own is part of the card and not a card of its own.
  */
 export function FootFigures({ figures }: { figures: FootFigure[] }) {
@@ -152,14 +152,11 @@ function Figure({
           </div>
         ) : null}
       </div>
-      {/* The card holds one sentence on every size: the finding when there is one, and the caption otherwise. */}
-      {caption ? <p className={cn('t-small pt-3 text-base font-medium text-ink max-sm:order-2 max-sm:pt-0', !finding && 'max-sm:pb-4', finding && 'hidden', half && '@2xl:row-start-4')}>{caption}</p> : null}
+      {/* The caption and the finding are one block, under the change or, on a phone, under the chart: the first line leads
+          it in ink, and a finding under a caption is the quieter line, close beneath it. */}
+      {caption ? <p className={cn('t-small pt-3 text-base font-medium text-ink max-sm:order-2 max-sm:pt-0', !finding && 'max-sm:pb-4', half && '@2xl:row-start-4')}>{caption}</p> : null}
       {finding ? (
-        <p data-finding className={cn('t-small flex items-baseline gap-2 pt-3 text-base font-medium text-ink max-sm:order-3 max-sm:pb-4', half && '@2xl:row-start-5')}>
-          {/* A fact, not a warning: the dot is the neutral one. It stands on the first line's baseline, so a finding that wraps keeps its dot beside its first words. */}
-          
-          <span className="min-w-0 text-pretty">{finding.text}</span>
-        </p>
+        <p data-finding className={cn('t-small text-pretty max-sm:order-3 max-sm:pb-4', caption ? 'pt-1 text-ink-2' : 'pt-3 text-base font-medium text-ink', half && '@2xl:row-start-5')}>{finding.text}</p>
       ) : null}
       {children ? (
         <div className={cn('-mx-2 flex min-h-0 flex-1 flex-col pt-4 pb-3 max-sm:order-1 max-sm:pt-2 max-sm:pb-2 desk:mx-0 desk:pt-3', half && '@2xl:row-start-6')}>{children}</div>

@@ -129,7 +129,9 @@ export function PhoneBar({
     ...tabs.map((t, i) => {
       const Icon = t.icon;
       const on = t.href === litHref;
-      const body = <><Icon strokeWidth={1.75} /><span title={t.label} className="max-w-full truncate px-px leading-none">{t.label}</span></>;
+      // A cut name hides what passes its box, and a line this tight ends above the tail of a "g": the padding is room for
+      // the tail, and the margin takes it back, so nothing moves.
+      const body = <><Icon strokeWidth={1.75} /><span title={t.label} className="-mb-1 max-w-full truncate px-px pb-1 leading-none">{t.label}</span></>;
       return inLens ? (
         <span key={t.href} className={cn(PLACE)}>{body}</span>
       ) : (

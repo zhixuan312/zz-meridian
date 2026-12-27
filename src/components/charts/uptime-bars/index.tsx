@@ -32,7 +32,7 @@ export function UptimeBars({
   className,
   'data-preview-index': previewIndex,
 }: {
-  /** v3: draw the strip alone, without the line under it that says its span and its share; the row beside it says the share. */
+  /** Draw the strip alone, without the line under it that says its span and its share; the row beside it says the share. */
   bare?: boolean;
   /** One state per day, oldest first, ending on `end`. */
   days: DayState[];

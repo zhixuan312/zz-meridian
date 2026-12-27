@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { StatusDot } from '@/components/ui/status-dot';
+import { StatusDot, TONE_WORD } from '@/components/ui/status-dot';
 
 /**
  * A page head's one line when it reports what is not normal: the state's dot with its word for a reader who cannot see
@@ -14,7 +14,7 @@ export function HeadStatus({ href, children }: { href: string; children: ReactNo
     // Not prefetched: the line stands in the first view of the page the product opens on, and a phone at rest fetches no
     // route before a press, as its bar's places do not.
     <Link href={href} prefetch={false} className="row-link inline-flex max-w-full min-w-0 items-start gap-2 hover:text-ink desk:flex desk:w-fit">
-      <StatusDot tone="warning" label="Needs a look" className="mt-[0.55em]" />
+      <StatusDot tone="warning" label={TONE_WORD.warning} className="mt-[0.55em]" />
       <span className="min-w-0 text-pretty desk:truncate">{children}</span>
       <ArrowRight aria-hidden className="mt-[0.4em] size-3.5 shrink-0" />
     </Link>

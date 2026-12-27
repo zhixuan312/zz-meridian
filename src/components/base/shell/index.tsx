@@ -59,7 +59,7 @@ const ShellCtx = createContext<{ tools: ReactNode; ask: ReactNode; alerts: React
  */
 const PrimaryCtx = createContext<ReactNode>(null);
 /** A page's main action, for a list to stand at the end of its own head on a phone, in an element marked
- *  `data-primary-slot`: where a page has one, the frame draws no floating copy (src/styles/v7.css). */
+ *  `data-primary-slot`: where a page has one, the frame draws no floating copy (src/styles/base.css). */
 export function usePagePrimary(): ReactNode {
   return useContext(PrimaryCtx);
 }
@@ -386,7 +386,7 @@ export function PageTitle({ name, title, speaksName, sentenceRoom, ref }: { name
   return (
     <h1 ref={ref} className="@container text-xl">
       {/* The name stays out of sight while a sentence or its placeholder follows it, and heads the page when the sentence came to nothing.
-          v3, desktop: the name always heads the page, and the sentence is the one line under it. */}
+          Under a pointer the name always heads the page, and the sentence is the one line under it. */}
       <span aria-hidden={repeats || undefined} className="t-page sr-only has-[~[data-title]:empty]:not-sr-only desk:!not-sr-only desk:!block">{name}</span>
       <span aria-hidden={repeats || undefined} className="sr-only">: </span>
       {title === undefined ? <SentencePending room={sentenceRoom} /> : (
@@ -441,9 +441,9 @@ export function PageFrame({
   speaksName?: boolean;
   /** The room the page's sentence takes under a pointer and on a phone, so the head is as tall while it is on its way. Found on the page, as a still card's height is. */
   sentenceRoom?: LineRoom;
-  /** One sentence under the title: what this page answers. */
+  /** One sentence under the title: what this page answers, or a record's facts. Drawn only for a page headed by its name: with `name` the sentence is the head's one line. */
   description?: ReactNode;
-  /** The kicker above the title (`t-kicker`): where this page sits ("ZZ Meridian · Production", or the parent record). */
+  /** The kicker above the title (`t-kicker`): where this page sits ("Meridian · Production", or the parent record). */
   kicker?: ReactNode;
   /** Quiet status beside the actions: the freshness stamp. */
   meta?: ReactNode;
@@ -533,7 +533,7 @@ export function PageFrame({
         </div>
       </div>
       {/* Under a pointer Ask stands at the top right of the page, where its panel opens: at rest it ends the head's row,
-          on the cards' edge, and the head keeps room for it (src/styles/v7.css). It takes no room of its own. When the
+          on the cards' edge, and the head keeps room for it (src/styles/base.css). It takes no room of its own. When the
           page scrolls it does not move: the bar that comes in under it is as high as the row it stands in. It stands
           before the head in the markup so that its place does not depend on the head's height. */}
       <div data-frame-ask className="pointer-events-none sticky top-4 z-(--layer-sticky) mt-4 -mb-4 hidden h-0 desk:block">
@@ -543,7 +543,8 @@ export function PageFrame({
         {/* Under a pointer, one head on every page, two rows and no more: the page's name with its controls on the same
             row, level with the sign in the side bar, then one line (the sentence that states the page's figures, what a
             list page answers, or a record's facts). No row stands above the name: the side bar says where the page is,
-            and the stamp stands with the controls. Under a finger the masthead is as it was. */}
+            and the stamp stands with the controls. Under a finger the kicker stands over the heading from 1024 up; below
+            that the top bar carries the page's short name, its workspace and its stamp. */}
         {kicker ? <div className="t-kicker mb-4 max-lg:hidden desk:hidden">{kicker}</div> : null}
         {name === undefined ? (
           // Under a pointer the head is a grid: the name and the page's actions share the first row, and the one line

@@ -118,7 +118,7 @@ export default function MetricTilePreview() {
         <Meridian dates={dates}>
           <div className="grid w-full gap-4 sm:grid-cols-2">
             <State label="A fact: the neutral dot" className="w-full"><MetricTile className="w-full" label="Requests" icon={<Zap />} value={2_943_120} delta={0.057} points={s.map((d) => d.requests)} finding={{ text: `The busiest day was ${formatDay(peak.date)}, with ${formatCompact(peak.requests)}`, day: peak.date, tone: 'neutral' }} format={formatCompact} /></State>
-            <State label="Needs a look: the warning dot" className="w-full"><MetricTile className="w-full" label="Error rate" icon={<AlertTriangle />} value={0.009} delta={0.124} intent="down" points={s.map((d) => d.errors / d.requests)} baseline={0.0081} finding={{ text: '2.7× usual on 21 and 22 Sept', day: dates[18], tone: 'warning' }} format={(n) => formatPercent(n, 2)} /></State>
+            <State label="Needs attention: the warning dot" className="w-full"><MetricTile className="w-full" label="Error rate" icon={<AlertTriangle />} value={0.009} delta={0.124} intent="down" points={s.map((d) => d.errors / d.requests)} baseline={0.0081} finding={{ text: '2.7× usual on 21 and 22 Sept', day: dates[18], tone: 'warning' }} format={(n) => formatPercent(n, 2)} /></State>
           </div>
         </Meridian>
       </Specimen>

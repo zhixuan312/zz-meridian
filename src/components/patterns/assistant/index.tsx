@@ -166,6 +166,7 @@ export function AssistantPanel({
   const setDraft = onDraft ?? setOwn;
   const thread = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
   const phone = usePhoneSheet();
   // What the panel is when it opens is settled before it is drawn, in layout effects here and in the column: the page moves
   // to make room for it in a view transition, and an ordinary effect waits until that has ended. The focus came after what
@@ -208,6 +209,13 @@ export function AssistantPanel({
     }
   };
 
+  // Clear goes with the thread it empties, and the browser would drop its focus to `<body>`: the next thing a person does
+  // is type, so the composer takes it, before the button is gone.
+  const clear = () => {
+    composer.current?.focus();
+    onClear?.();
+  };
+
   const last = messages[messages.length - 1];
   const asked = new Set(messages.filter((m) => m.role === 'user').map((m) => textOf(m)));
   const unasked = (questions ?? []).filter((q) => !asked.has(q));
@@ -220,7 +228,7 @@ export function AssistantPanel({
       <Title title="Assistant" className="t-card min-w-0 flex-1 truncate">Assistant</Title>
       {/* Named on screen, not only to a screen reader: the accessible names begin with the words shown. */}
       {/* Clear is there once there is a conversation to clear; an empty panel offers nothing it cannot do. */}
-      {messages.length ? <Button size="sm" variant="ghost" icon={<Eraser />} aria-label="Clear conversation" onClick={onClear} className="max-lg:h-11">Clear</Button> : null}
+      {messages.length ? <Button size="sm" variant="ghost" icon={<Eraser />} aria-label="Clear conversation" onClick={clear} className="max-lg:h-11">Clear</Button> : null}
       <Button size="sm" variant="ghost" icon={<X />} aria-label="Close assistant" onClick={onClose} className="-mr-2 max-lg:h-11">Close</Button>
     </div>
   );
@@ -312,6 +320,7 @@ export function AssistantPanel({
         }}
       >
         <Textarea
+          ref={composer}
           aria-label="Message"
           placeholder="Ask about this page"
           rows={1}

@@ -94,7 +94,6 @@
   --stagger:45ms;
   --stagger-bar:12ms;
   --dur-loop-spin:800ms;
-  --dur-loop-shimmer:1600ms;
   --dur-loop-pulse:2400ms;
   /* type */
   --font-sans:var(--font-face-sans, "Sora"), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -168,8 +167,6 @@
   --critical:#EF6567;
   --critical-ink:#F8A4A3;
   --critical-tint:oklch(0.68 0.17 22 / 0.13);
-  --on-critical:#FFFFFF;
-  --critical-fill:#BA2A31;
   /* chart */
   --series-1:#747EF1;
   --series-2:#E06E3F;
@@ -197,7 +194,7 @@
   --glass-in:#F2F5FD;
   --glass-in2:#C9CCD6;
   --glass-ac:oklch(var(--accent-l-ink) calc(var(--accent-c) * var(--accent-k-ink)) var(--accent-h));
-  --glass-under:#090A0F;
+  --glass-under:#0B0C10;
   --glass-face:rgba(24,26,33,0.56);
   --glass-face-bottom:rgba(24,26,33,0.56);
   --glass-blur:blur(16px) saturate(2);
@@ -275,8 +272,6 @@
       --critical:#D33944;
       --critical-ink:#B02A2F;
       --critical-tint:oklch(0.58 0.19 22 / 0.09);
-      --on-critical:#FFFFFF;
-      --critical-fill:#B02A2F;
       /* chart */
       --series-1:#5A5CE2;
       --series-2:#E66C39;
@@ -381,8 +376,6 @@
   --critical:#D33944;
   --critical-ink:#B02A2F;
   --critical-tint:oklch(0.58 0.19 22 / 0.09);
-  --on-critical:#FFFFFF;
-  --critical-fill:#B02A2F;
   /* chart */
   --series-1:#5A5CE2;
   --series-2:#E66C39;
@@ -485,8 +478,6 @@
   --critical:#EF6567;
   --critical-ink:#F8A4A3;
   --critical-tint:oklch(0.68 0.17 22 / 0.13);
-  --on-critical:#FFFFFF;
-  --critical-fill:#BA2A31;
   /* chart */
   --series-1:#747EF1;
   --series-2:#E06E3F;
@@ -514,7 +505,7 @@
   --glass-in:#F2F5FD;
   --glass-in2:#C9CCD6;
   --glass-ac:oklch(var(--accent-l-ink) calc(var(--accent-c) * var(--accent-k-ink)) var(--accent-h));
-  --glass-under:#090A0F;
+  --glass-under:#0B0C10;
   --glass-face:rgba(24,26,33,0.56);
   --glass-face-bottom:rgba(24,26,33,0.56);
   --glass-blur:blur(16px) saturate(2);

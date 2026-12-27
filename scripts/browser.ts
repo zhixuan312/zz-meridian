@@ -59,7 +59,7 @@ import { CHROME, launch } from './lib/chrome.ts';
 import { fakeModelArgs, fakeModelProblems, type FakeModelStep } from './lib/config-hooks.ts';
 import { declaredNotRun, selectSmokeRoutes } from './lib/coverage.ts';
 import { browserGone } from './lib/stall.ts';
-import { afterSetupStep, FN_SWEEPS, measuredOutcome, navigationPlan, navigationRuns, sweepsFor, TIMED_SUITES, timedOutcome, timedSuites, type FnSweep, type TimedSuite } from './lib/browser-plan.ts';
+import { afterSetupStep, FN_SWEEPS, measuredOutcome, navigationPlan, navigationRuns, periodArgs, sweepsFor, TIMED_SUITES, timedOutcome, timedSuites, type FnSweep, type TimedSuite } from './lib/browser-plan.ts';
 import { auditFindings } from './lib/audit-findings.ts';
 import { capacityFrom, pool } from './lib/pool.ts';
 import { workspaceHomes } from './lib/journey.ts';
@@ -68,6 +68,7 @@ import { envValues, unsafeDataUrls } from './lib/data-url.ts';
 import { APP_DIR, discover, railRoutes } from './lib/routes.ts';
 import { sampleSurfaces } from './lib/sample.ts';
 import { holdArgs } from './lib/args.ts';
+import { motionPeriodRoute } from './lib/team-config.ts';
 import verifyConfig from './verify.config.ts';
 
 /** The fields of the team's config the browser suites read, each optional: an older product's config has only some. */
@@ -292,8 +293,8 @@ function leftUnrun(name: string, took: number | null, why: string): void {
 
 /** The arrival or the motion check, run against `base` and reported as `measuredOutcome` reads it. */
 async function measure(script: 'arrival' | 'motion', name: string, base: string): Promise<void> {
-  const r = await run(`scripts/${script}.ts`, ['--base', base]);
-  const { status, reason } = measuredOutcome(script, r, { assistant: hasAssistant, pages: discover() });
+  const r = await run(`scripts/${script}.ts`, ['--base', base, ...(script === 'motion' ? periodArgs(motionPeriodRoute) : [])]);
+  const { status, reason } = measuredOutcome(script, r, { assistant: hasAssistant, period: motionPeriodRoute !== null, pages: discover() });
   if (status === 'n/a') phase('n/a', name, r.took, `(${reason})`);
   else if (status === 'not run') leftUnrun(name, r.took, reason);
   else reportTimed(name, r);

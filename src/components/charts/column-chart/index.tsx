@@ -138,7 +138,7 @@ function Columns({
   const value = useCallback((v: number | null, running = false) => (v === null ? (running ? `${noData} so far` : noData) : format(v)), [format, noData]);
   // Each column's figure, formatted when the bars or the format change: the cursor's re-renders only read them.
   const totals = useMemo(() => bars.map((b, i) => value(b.none ? null : b.total, i === soFar)), [bars, value, soFar]);
-  // v4: a value at rest is shown only where every one of them fits its column whole; a figure is never cut to "$1.5…".
+  // A value at rest is shown only where every one of them fits its column whole; a figure is never cut to "$1.5…".
   const rest = column >= Math.max(REST, ...totals.filter((_, i) => !bars[i].none).map((t) => t.length * 8.6 + 4));
   const dense = n > DENSE && !signed;
   // Past 30 columns a plain chart draws its bars as one path per fill inside an inline SVG, not a div a column: a chart

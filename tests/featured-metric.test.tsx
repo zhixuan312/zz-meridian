@@ -31,6 +31,19 @@ describe('the featured metric: one figure', () => {
     expect(b.container.querySelector('[data-finding]')).toBeNull();
   });
 
+  it('draws its caption with a finding too: the two are one block, the caption first, and neither is hidden at any width', () => {
+    const { container } = render(
+      <FeaturedMetric kicker="Revenue · last 30 days" value={1280} format={plain} delta={0.062} caption="About 43 a day." finding={{ text: 'The highest 30 days yet' }}>
+        <span data-chart="revenue" />
+      </FeaturedMetric>,
+    );
+    const caption = screen.getByText('About 43 a day.');
+    const finding = container.querySelector('[data-finding]')!;
+    // jsdom applies no stylesheet, so what would hide a line is read from its utilities, at every width.
+    for (const line of [caption, finding]) expect(line.className.split(/\s+/).filter((c) => /(?:^|:)(?:hidden|sr-only)$/.test(c))).toEqual([]);
+    expect(caption.nextElementSibling).toBe(finding);
+  });
+
   it('keeps its foot inside the lit surface, after the chart', () => {
     const { container } = render(
       <FeaturedMetric kicker="Revenue · last 30 days" value={1280} format={plain} foot={<a href="/business">How revenue is counted</a>}>

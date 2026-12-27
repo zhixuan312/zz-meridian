@@ -6,7 +6,7 @@
  *
  * A control works when pressing it changes something: the address, the page (a dialog, a menu, a sort, a toast, a
  * file download), or opens a tab. Desktop presses with a mouse at 1440px; phones tap at 390px, where there is no hover,
- * so a tooltip-only control counts only on touch, or when it is an info button ("About …").
+ * so a tooltip-only control counts only on touch.
  *
  * The walk enters open shadow roots and follows slots (scripts/lib/deep.ts, injected into every page), so a control inside a
  * custom element is listed, hit-tested and observed like any other, and named with its host: `Save (in x-card)`.
@@ -235,9 +235,8 @@ const walk = async (route: string, width: number) => {
     await press(page, armed.x, armed.y, touch);
     await sleep(600);
     pressed++;
-    const tip = touch || /^About /.test(controls[i]);
     // A press that loads a new document leaves the helper and the counters behind: that page has moved, which is its answer.
-    const look = () => page.eval<{ changes: number; moved: boolean }>(`({ changes: window.__changes + (${tip} && typeof deepAll === 'function' ? deepAll(document.body).filter((n) => n.matches('[role=tooltip]')).length : 0), moved: location.href !== window.__href })`);
+    const look = () => page.eval<{ changes: number; moved: boolean }>(`({ changes: window.__changes + (${touch} && typeof deepAll === 'function' ? deepAll(document.body).filter((n) => n.matches('[role=tooltip]')).length : 0), moved: location.href !== window.__href })`);
     // A file picker answers by opening the system's file chooser, which changes nothing on the page (issue #16).
     let chosen = page.fileChoosers() > choosers;
     let r = chosen ? { changes: 1, moved: false } : await look();

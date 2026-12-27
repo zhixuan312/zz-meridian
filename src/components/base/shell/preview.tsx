@@ -14,13 +14,13 @@ const Cell = ({ label, tall }: { label: string; tall?: boolean }) => (
   </Card>
 );
 
-/** A masthead's text column, drawn with the shell's own heading: the kicker, the heading and the one sentence under it. */
-function Masthead({ name, title, lead }: { name?: string; title?: string | null; lead: string }) {
+/** A masthead's text column, drawn with the shell's own heading: the kicker, the heading and, for a page headed by its name, the one sentence under it. */
+function Masthead({ name, title, lead }: { name?: string; title?: string | null; lead?: string }) {
   return (
     <div className="w-full">
       <p className="t-kicker mb-4">{app.name} · {app.workspace}</p>
       <PageTitle name={name} title={title} />
-      <p className="t-lead mt-3 max-w-[60ch]">{lead}</p>
+      {lead ? <p className="t-lead mt-3 max-w-[60ch]">{lead}</p> : null}
     </div>
   );
 }
@@ -62,16 +62,16 @@ export default function ShellPreview() {
       </Specimen>
       <Specimen label="A page headed by a sentence" note="A page that leads with figures is headed by what they say. The page's name stays in the heading, read out and not drawn, and is what the top bar shows; the sentence is set in the section role, balanced, and its block keeps room for the lines it may wrap to, so nothing under it moves when it arrives.">
         <State label="The sentence · the heading reads &quot;Home: The highest 30 days yet…&quot;" className="w-full">
-          <Masthead name="Home" title="The highest 30 days yet: $3,300,438.74, the 3rd record in a row" lead="Inference API is degraded; every other service is operational." />
+          <Masthead name="Home" title="The highest 30 days yet: $3,300,438.74, the 3rd record in a row" />
         </State>
         <State label="A longer sentence · two lines on a desk, three on a phone" className="w-full">
-          <Masthead name="Revenue" title="All 24 Enterprise customers sent more this week than last, in the highest 30 days yet" lead="The revenue of the last 30 days and who has not paid." />
+          <Masthead name="Revenue" title="All 24 Enterprise customers sent more this week than last, in the highest 30 days yet" />
         </State>
         <State label="On its way · the name is already in the heading, and two bars hold the sentence's block" className="w-full">
-          <Masthead name="Usage" lead="How usage and revenue moved over the period." />
+          <Masthead name="Usage" />
         </State>
         <State label="Came to nothing · the page could not work its sentence out, so its name heads it" className="w-full">
-          <Masthead name="Home" title={null} lead="Traffic, reliability and revenue across every endpoint, for the period you choose." />
+          <Masthead name="Home" title={null} />
         </State>
         <State label="A page headed by its name · a list, a form, Settings" className="w-full">
           <Masthead title="Members" lead="Everyone in the workspace, with their role and when they were last seen." />

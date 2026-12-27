@@ -17,7 +17,7 @@ export type KeyValueItem = {
  * scope and last use. Labels are quiet, values carry the reading; numbers are tabular so a column lines up.
  *
  * `columns={3}` is for a card the width of the page: each fact is a cell, its label over its value, three to a row on
- * the page's columns with a hairline between cells (src/styles/v7.css, `[data-cols]`); under a finger the cells are
+ * the page's columns with a hairline between cells (src/styles/base.css, `[data-cols]`); under a finger the cells are
  * rows. The list then pads itself, so it stands straight inside its card with no body around it. A value a row or a
  * cell cuts keeps the whole of itself in its title.
  */

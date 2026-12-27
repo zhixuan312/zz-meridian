@@ -592,24 +592,6 @@
           "css": "oklch(0.68 0.17 22 / 0.13)"
         }
       }
-    },
-    "on-critical": {
-      "$type": "color",
-      "$value": "{palette.neutral.100}",
-      "$description": "Text on the destructive button."
-    },
-    "critical-fill": {
-      "$type": "color",
-      "$value": {
-        "colorSpace": "oklch",
-        "components": [
-          0.52,
-          0.18,
-          24
-        ],
-        "hex": "#BA2A31"
-      },
-      "$description": "The destructive button: dark enough for white text."
     }
   },
   "chart": {
@@ -1051,12 +1033,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0353,
-          0.0392,
-          0.0588
+          0.0431,
+          0.0471,
+          0.0627
         ],
         "alpha": 1,
-        "hex": "#090A0F"
+        "hex": "#0B0C10"
       },
       "$description": "The darkest content the phone bar's glass can sit over, which its labels are measured against."
     },

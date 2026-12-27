@@ -2,9 +2,8 @@
 
 import { useState } from 'react';
 import { Specimen } from '@/system/specimen';
-import { SurfaceOverride } from '@/components/base/surface';
-import { AskAbout } from '@/components/patterns/ask-about';
 import { Button } from '@/components/ui/button';
+import { CardLink } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -26,12 +25,10 @@ export default function FormSectionPreview() {
           <Field label="Name">{(p) => <Input {...p} defaultValue={`${app.name} ${app.workspace} (EU)`} />}</Field>
         </FormSection>
       </Specimen>
-      <Specimen label="With actions" note="actions: beside the title, on its row on a phone too, as on a card's head. A settings page hands itself to the assistant here: Ask about, in the first section's actions." stack>
-        <SurfaceOverride surface={{ ask: () => {} }}>
-          <FormSection title="Workspace" description={`How this workspace is named across ${app.name}.`} actions={<AskAbout question="What do these settings change for this workspace?" />}>
-            <Field label="Name">{(p) => <Input {...p} defaultValue={`${app.name} ${app.workspace}`} />}</Field>
-          </FormSection>
-        </SurfaceOverride>
+      <Specimen label="With actions" note="actions: beside the title, on its row on a phone too, as on a card's head. Here a card link, to the list the setting is about." stack>
+        <FormSection title="New members" description="The role a person has when they accept an invitation." actions={<CardLink href="/members" label="All members" />}>
+          <Field label="Role">{(p) => <Input {...p} defaultValue="Member" />}</Field>
+        </FormSection>
       </Specimen>
       <Specimen label="Error" note="A failed save keeps the edit and says why, above the fields." stack>
         <FormSection title="Workspace" description={`How this workspace is named across ${app.name}.`} dirty error="The name is taken by another workspace in this organisation. Choose another." onSave={() => {}} onDiscard={() => {}}>
