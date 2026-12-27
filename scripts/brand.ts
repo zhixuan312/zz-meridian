@@ -130,7 +130,7 @@ function loadAsset(flag: '--logo' | '--icon', value: string): { path: string; by
 }
 
 const lookSrc = opt('--look');
-if (lookSrc === 'ours' && worn().name) throw new Error(`this project wears ${worn().name}, and Meridian's own values are no longer in its files: take tokens/ and src/styles/ from the release again`);
+if (lookSrc === 'ours' && worn().name) throw new Error(`this project wears ${worn().name}, and Meridian's own values are no longer in its files: run zz-meridian brand --look ours, which takes them from the release`);
 // Read and checked whole here, before the first write. Loaded only for a look: no other run needs the brand's readers.
 const wear = lookSrc !== undefined && lookSrc !== 'ours' ? await import('./learn/wear.ts') : null;
 const look = wear ? wear.readLook(path.resolve(process.cwd(), lookSrc!)) : null;
@@ -141,7 +141,8 @@ if (iconGround !== undefined && !iconGround.trim()) throw new Error('--icon-grou
 const logo = logoSrc !== undefined ? loadAsset('--logo', logoSrc) : null;
 const icon = iconSrc !== undefined ? loadAsset('--icon', iconSrc) : null;
 const configHasIconGround = (s: string) => /^[ \t]*iconGround\s*:/m.test(s);
-if (icon && !iconGround && !look?.art.iconGround && !configHasIconGround(read('src/app.config.ts'))) {
+// Beside a look the ground in the config is the look's before this one, so only this one's own or a flag's will do.
+if (icon && !iconGround && !(look ? look.art.iconGround : configHasIconGround(read('src/app.config.ts')))) {
   throw new Error('--icon needs --icon-ground, the CSS colour the icon is drawn on');
 }
 

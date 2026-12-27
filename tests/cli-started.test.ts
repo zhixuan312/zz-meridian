@@ -374,7 +374,7 @@ describe('started files on update', () => {
     expect(start(c, OPTS)).toBe(0);
     expect(read(root, 'app/layout.tsx')).toBe(newLayout);
     expect(read(root, 'app/icon.ts')).toBe(newIcon);
-    expect(manifest(root).brand).toEqual(brand);
+    expect(manifest(root).brand).toEqual({ ...brand, look: 'ours' });
     expect(MERGE(root)).not.toContain('migration:tab-icon-logo');
     expect(MERGE(root)).not.toContain('migration:launch-picture');
   }, 60_000);

@@ -13,6 +13,7 @@ import { changedPaths, takeInventory } from './inventory.js';
 import { renderMergeReport } from './merge-report.js';
 import { releaseMigrations } from './migrations.js';
 import { plannedView } from './planned-view.js';
+import { wearsBrand } from './look.js';
 import { hasPprFlags } from './next-config.js';
 import { STARTED, classify, isStartedPath, managedPaths, parseManifest } from './ownership.js';
 import { FRAMEWORK, alreadyAnswered, legacySection, needOf, planAgents, reconcilePackage, satisfies, type AnsweredSession } from './reconcile.js';
@@ -44,6 +45,8 @@ export type Context = {
   interruptAfter?: number;
   /** The accent ids the running release ships, when known: an update carries any other accent the project uses as its own. */
   targetAccents?: () => string[];
+  /** What the running release fills in a brand that was made for an older list of names, as lines to print; none when it fills nothing. */
+  filled?: (look: string) => string[];
 };
 export type StartOptions = { dryRun: boolean; allowDirty: boolean; install: boolean; verbose: boolean };
 
@@ -136,9 +139,11 @@ function accentColour(root: string, name: string): { hue: string; chroma: string
 /**
  * The brand the running release should be replayed with. An accent the project uses (recorded in the manifest, or named
  * by app.accent) that the running release no longer ships is carried over as the project's own: its hue and chroma come
- * from the project's own token file, under the same name, recorded in the manifest so later updates replay it.
+ * from the project's own token file, under the same name, recorded in the manifest so later updates replay it. The one
+ * accent of a brand system the project wears is the brand's, and comes with its folder.
  */
-function targetBrandFor(root: string, manifest: Manifest, shipped: string[] | undefined): Record<string, string> {
+function targetAccentFor(root: string, manifest: Manifest, shipped: string[] | undefined): Record<string, string> {
+  if (wearsBrand(manifest.brand.look) && manifest.brand.accent === undefined) return manifest.brand;
   if (!shipped || manifest.brand.hex !== undefined || manifest.brand.hue !== undefined) return manifest.brand;
   const config = readText(root, 'src/app.config.ts');
   const named = config === null ? null : configString(config, 'accent');
@@ -162,6 +167,9 @@ function targetBrandFor(root: string, manifest: Manifest, shipped: string[] | un
   }
   return manifest.brand;
 }
+
+/** The brand the target is replayed with and the next manifest records. A project from before looks wears Meridian's own, and says so from now on. */
+const targetBrandFor = (root: string, manifest: Manifest, shipped: string[] | undefined): Record<string, string> => ({ ...targetAccentFor(root, manifest, shipped), look: manifest.brand.look ?? 'ours' });
 
 /**
  * The release that replaced the old presets with the flat ones: `--accent-name` arrived in it, and the default accent
@@ -284,7 +292,7 @@ function managedSources(target: Release, managed: ReadonlySet<string>): Map<stri
   return out;
 }
 
-type Plan = { journal: UpdateJournal; texts: Map<string, string>; source: Release; target: Release; packageChanges: string[]; answered: string[] };
+type Plan = { journal: UpdateJournal; texts: Map<string, string>; source: Release; target: Release; packageChanges: string[]; answered: string[]; filled: string[] };
 
 /** Everything the update will do, decided from the recorded release, the running one and the project as it is now. */
 function plan(ctx: Context, manifest: Manifest, startedAt: Date): Plan {
@@ -304,7 +312,8 @@ function plan(ctx: Context, manifest: Manifest, startedAt: Date): Plan {
   } catch (e) {
     const message = (e as Error).message ?? String(e);
     const fails = [...message.matchAll(/^FAIL .*$/gm)].map((m) => m[0]);
-    if (!fails.length) throw e;
+    // A brand's colours are its folder's: no flag of the command line mends them, and the replay names what fails.
+    if (!fails.length || wearsBrand(targetBrand.look)) throw e;
     const fix = fixColourCommand(root, manifest.version, targetBrand, manifest.brand.accent ?? null);
     const rename = fix.renames ? '\nThe command renames the accent to `brand`.' : '';
     throw new Refusal(`the project's own colour cannot pass the contrast gate in ${ctx.version}; nothing was written:\n${fails.join('\n')}\nRun \`${fix.command}\` to keep its hue and chroma with the flat rule, then run update again.${rename}`);
@@ -438,7 +447,8 @@ function plan(ctx: Context, manifest: Manifest, startedAt: Date): Plan {
     operations, migrations, retired, keptDeletions, validation: [], failure: null,
   };
   journal.planHash = planHash(journal);
-  return { journal, texts, source, target, packageChanges: pkg.changes, answered: [...answered] };
+  const filled = wearsBrand(targetBrand.look) ? ctx.filled?.(targetBrand.look) ?? [] : [];
+  return { journal, texts, source, target, packageChanges: pkg.changes, answered: [...answered], filled };
 }
 
 /** The staged copies, the new files and the preimages: everything the session folder holds besides state and the report. */
@@ -470,13 +480,14 @@ export type ResumeOptions = { install: boolean; verbose: boolean };
 const pin = (version: string, flag: string) => `npx zz-meridian@${version} update ${flag}`;
 
 /** The conflict list, the migrations, the timings and, unless `next` is null, the outcome and the next command. */
-function report(ctx: Context, j: UpdateJournal, o: { verbose: boolean; keptDeletions: string[]; packageChanges?: string[]; answered?: string[] }, outcome: string, times: string, next: string | null) {
+function report(ctx: Context, j: UpdateJournal, o: { verbose: boolean; keptDeletions: string[]; packageChanges?: string[]; answered?: string[]; filled?: string[] }, outcome: string, times: string, next: string | null) {
   const { log } = ctx;
   for (const line of formatReport(j.operations.map((x) => ({ path: x.path, disposition: x.disposition, action: x.action, keptChanged: keptChangedByRelease(j.route, x) })), { verbose: o.verbose }).split('\n')) {
     if (line.startsWith('summary:')) {
       for (const d of o.keptDeletions) log(`kept deleted     ${d}`);
       for (const x of j.operations.filter((y) => y.disposition === 'retired-kept')) log(`retired-kept     ${x.path}  left in place; the new release removed it`);
       for (const c of o.packageChanges ?? []) log(`note: package.json ${c}`);
+      for (const f of o.filled ?? []) log(f);
       for (const m of j.migrations) log(`migration  ${m.id}  pending`);
     }
     log(line);
@@ -595,7 +606,7 @@ export function start(ctx: Context, o: StartOptions): number {
     const sessionRel = `.meridian/update/${j.targetVersion}`;
     const keptDeletions = j.keptDeletions.map((k) => `${k.path}: kept deleted — the team removed this managed file, and this update recorded it in .meridian/keep.json. To bring it back, remove its entry and run the update again.`);
 
-    const print = (outcome: Outcome, times: string, next: string) => report(ctx, j, { verbose: o.verbose, keptDeletions, packageChanges: p.packageChanges, answered: p.answered }, outcome, times, next);
+    const print = (outcome: Outcome, times: string, next: string) => report(ctx, j, { verbose: o.verbose, keptDeletions, packageChanges: p.packageChanges, answered: p.answered, filled: p.filled }, outcome, times, next);
     const pinned = (flag: string) => pin(j.targetVersion, flag);
 
     if (o.dryRun) {
@@ -666,7 +677,7 @@ export function start(ctx: Context, o: StartOptions): number {
     const times = `plan ${secs(planned)} · apply ${secs(applyMs)} · ${installNote}`;
     if (!pending && o.install) {
       // Nothing is left to decide and the install ran: finalize in this same command.
-      report(ctx, j, { verbose: o.verbose, keptDeletions, packageChanges: p.packageChanges, answered: p.answered }, outcome, times, null);
+      report(ctx, j, { verbose: o.verbose, keptDeletions, packageChanges: p.packageChanges, answered: p.answered, filled: p.filled }, outcome, times, null);
       const loaded = loadSession(ctx);
       return typeof loaded === 'string' ? refuse(loaded) : finalizeLoaded(ctx, loaded);
     }

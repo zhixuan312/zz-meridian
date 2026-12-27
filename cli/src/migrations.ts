@@ -655,6 +655,16 @@ const recordBesideKept = (root: string): string[] | null =>
     }));
   });
 
+/** Whether a file calls one of these fonts' functions with one of the tokens' two typeface variables as its own `variable`. */
+function handsFace(live: string, functions: string[]): boolean {
+  return functions.some((face) => [...live.matchAll(new RegExp(`(?<![\\w$.])${esc(face)}\\s*\\(`, 'g'))].some((call) => {
+    const open = call.index! + call[0].length - 1;
+    return /\bvariable\s*:\s*(['"`])--font-face-(?:sans|mono)\1/.test(live.slice(open, closeOf(live, open)));
+  }));
+}
+/** The functions a file imports from Google Fonts, by the names it calls them. */
+const googleFaces = (live: string): string[] => [...live.matchAll(/\bimport\s*\{([^}]*)\}\s*from\s*['"]next\/font\/google['"]/g)].flatMap((m) => m[1]!.split(',').map((x) => x.trim().split(/\s+as\s+/).pop()!)).filter(Boolean);
+
 /**
  * Whether a layout still says what 1.0.0 replaced: a face file the update removes, a face from Google Fonts in one of the
  * tokens' two variables (the face's own `variable`, not a mention elsewhere), or one of the old grounds by hand.
@@ -662,13 +672,7 @@ const recordBesideKept = (root: string): string[] | null =>
 function keepsOldFaceOrGround(src: string): boolean {
   const live = uncommented(src);
   if (/\bGeist(?:Mono)?-Variable\.woff2\b/.test(live) || /#(?:EDF0F8|090A0F)\b/i.test(live)) return true;
-  const hosted = [...live.matchAll(/\bimport\s*\{([^}]*)\}\s*from\s*['"]next\/font\/google['"]/g)]
-    .flatMap((m) => m[1]!.split(',').map((s) => s.trim().split(/\s+as\s+/).pop()!))
-    .filter(Boolean);
-  return hosted.some((face) => [...live.matchAll(new RegExp(`(?<![\\w$.])${esc(face)}\\s*\\(`, 'g'))].some((call) => {
-    const open = call.index! + call[0].length - 1;
-    return /\bvariable\s*:\s*(['"`])--font-face-(?:sans|mono)\1/.test(live.slice(open, closeOf(live, open)));
-  }));
+  return handsFace(live, googleFaces(live));
 }
 
 /** The folder of the two font files 1.0.0 removes, and the end of a path to either. */
@@ -693,6 +697,31 @@ function oldFaceOrGround(root: string): string[] | null {
   ]);
   return hits.size > 0 ? [...hits].sort() : null;
 }
+
+/** The release's own face file, which a brand that is worn takes away with the look it belongs to. */
+const SHIPPED_FACE = /(?:^|\/)styles\/fonts\/Sora-Variable\.woff2$/;
+
+/**
+ * 1.10.0: the team's files that hand the tokens a typeface themselves, or load the release's file by its path. The look
+ * says its typeface in `src/styles/face.ts` since, and that module is what changes when a project wears a brand.
+ */
+function faceLoadedByHand(root: string): string[] | null {
+  const hits = new Set([
+    ...matching(root, (rel, src) => {
+      if (rel.startsWith('tests/')) return false;
+      const live = uncommented(src), local = /\bimport\s+([\w$]+)\s+from\s*['"]next\/font\/local['"]/.exec(live)?.[1];
+      return handsFace(live, [...(local ? [local] : []), ...googleFaces(live)]) || stringsOf(src).some(({ value }) => SHIPPED_FACE.test(value));
+    }) ?? [],
+    ...teamSheets(root).filter(({ css }) => [...css.matchAll(/\burl\(\s*['"]?([^'")]+?)['"]?\s*\)/g)].some((m) => SHIPPED_FACE.test(m[1]!))).map(({ rel }) => rel),
+  ]);
+  return hits.size > 0 ? [...hits].sort() : null;
+}
+
+/** The team's stylesheets where `test` holds; the copy `adopt` keeps of a stylesheet it replaced is read by nothing. */
+const sheetsWhere = (root: string, test: (css: string) => boolean): string[] | null => {
+  const hits = teamSheets(root).filter(({ rel, css }) => !/\.before\.\w+$/.test(rel) && test(css)).map(({ rel }) => rel);
+  return hits.length > 0 ? hits : null;
+};
 
 /** Whether an opening tag's text spreads props into the tag itself; a spread inside an attribute's value is not one. */
 function spreadsProps(tag: string): boolean {
@@ -1170,7 +1199,7 @@ export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
     since: '0.34.0',
     applies: (root) => matching(root, (rel, src) => appPath(rel) !== null && SOURCE.test(rel) && /from\s+['"]next\/font\/google['"]/.test(src) && /--font-face-(?:sans|mono)/.test(src)),
     summary: "Meridian's face ships with the release as `src/styles/fonts/Sora-Variable.woff2`: a build loads it from there and fetches nothing from Google Fonts.",
-    instructions: "Your `app/layout.tsx` is yours, so an update does not touch it, and yours hands the tokens their faces through `next/font/google`, which `next build` fetches from fonts.googleapis.com: with that host unreachable and no build cache, the build fails (`Build error occurred`). The update has delivered the one face the release ships, `src/styles/fonts/Sora-Variable.woff2`, with its licence. In the layout, replace the `next/font/google` import with `import localFont from 'next/font/local';` and the sans face's call with `localFont({ src: '../src/styles/fonts/Sora-Variable.woff2', weight: '100 800', variable: '--font-face-sans', display: 'swap' })`. There is no second face: remove the call that filled `--font-face-mono` and its class from the root element. A layout that gives the tokens faces of its own from Google Fonts is the same case: ship the files and load them with `next/font/local`. It is done when the build passes and nothing under `app/` imports `next/font/google` for `--font-face-sans` or `--font-face-mono`.",
+    instructions: "Your `app/layout.tsx` is yours, so an update does not touch it, and yours hands the tokens their faces through `next/font/google`, which `next build` fetches from fonts.googleapis.com: with that host unreachable and no build cache, the build fails (`Build error occurred`). The update has delivered the one face the release ships, `src/styles/fonts/Sora-Variable.woff2`, with its licence. In the layout, replace the `next/font/google` import with `import { face } from '@/styles/face';` (`@meridian/styles/face` in an adopted project), take the sans face's call out and write `className={face.variable}` on the root element. There is no second face: remove the call that filled `--font-face-mono` and its class too. A layout that gives the tokens faces of its own from Google Fonts is the same case: ship the files and load them with `next/font/local`. It is done when the build passes and nothing under `app/` imports `next/font/google` for `--font-face-sans` or `--font-face-mono`.",
     checks: TEST_RELEASE,
   },
   {
@@ -1234,7 +1263,7 @@ export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
     since: '1.0.0',
     applies: oldFaceOrGround,
     summary: "The release ships one face, `src/styles/fonts/Sora-Variable.woff2`, and has a new ground: a file of yours still names an old face or ground.",
-    instructions: "The files listed are yours, so an update does not touch them, but the update removes `src/styles/fonts/Geist-Variable.woff2` and `src/styles/fonts/GeistMono-Variable.woff2`: a layout, a module it imports its faces from or a stylesheet that still loads either fails the build, which cannot find the file. The ground changed too, from `#EDF0F8` and `#090A0F`. In each file listed that loads a face, load the one face with `localFont({ src: '../src/styles/fonts/Sora-Variable.woff2', weight: '100 800', variable: '--font-face-sans', display: 'swap' })` from `next/font/local`, with `src` the path from that file, and remove the second face and its class from the root element. In a stylesheet, point the `@font-face` at `Sora-Variable.woff2` with `font-weight: 100 800` and remove the one of the second face. In the layout, in `viewport.themeColor`, write `groundOf('light')` and `groundOf('dark')` for the two colours, with `import { groundOf } from '@/lib/ground';` (`src/lib/ground.ts`, which the update delivers; `@meridian/lib/ground` in an adopted project). A face of your own from Google Fonts in `--font-face-sans` or `--font-face-mono` is replaced the same way, or shipped as a file and loaded with `next/font/local`. It is done when the build passes and the browser's own bar is the colour of the page.",
+    instructions: "The files listed are yours, so an update does not touch them, but the update removes `src/styles/fonts/Geist-Variable.woff2` and `src/styles/fonts/GeistMono-Variable.woff2`: a layout, a module it imports its faces from or a stylesheet that still loads either fails the build, which cannot find the file. The ground changed too, from `#EDF0F8` and `#090A0F`. In each file listed that loads a face, take the calls out and, in the layout, write `import { face } from '@/styles/face';` (`@meridian/styles/face` in an adopted project) with `className={face.variable}` on the root element: `src/styles/face.ts`, which the update delivers, loads the one face as `--font-face-sans`. In a stylesheet, remove the `@font-face` rules of both faces. In the layout, in `viewport.themeColor`, write `groundOf('light')` and `groundOf('dark')` for the two colours, with `import { groundOf } from '@/lib/ground';` (`src/lib/ground.ts`, which the update delivers; `@meridian/lib/ground` in an adopted project). A face of your own from Google Fonts in `--font-face-sans` or `--font-face-mono` is replaced the same way, or shipped as a file and loaded with `next/font/local`. It is done when the build passes and the browser's own bar is the colour of the page.",
     checks: TEST_RELEASE,
   },
   {
@@ -1275,6 +1304,30 @@ export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
     applies: (root) => matching(root, (_, src) => writesClass(src, 'shimmer')),
     summary: 'The class `shimmer` is gone: a loading state is still, and an element that writes the class draws nothing.',
     instructions: 'Since 1.0.0 a card or a line that is on its way is drawn still, and `src/styles/motion.css` no longer has the class `shimmer`, which painted a grey band and swept a light over it. An element of yours that writes the class keeps its size and draws nothing, and no type check, test or build says so. In each file listed, draw the loading state from the release\'s parts: a card that is on its way is a still card, `NotYet` from `src/components/patterns/page-loading`, at the height the card will have (`h` under a pointer, `hp` on a phone), and a line inside a card is a `Skeleton` from `src/components/ui/skeleton` with the size the element had. Where a stylesheet of your own defines `.shimmer`, or the word is not a class, there is nothing to change. It is done when no element is left with a `shimmer` that nothing defines.',
+    checks: ['test:t1'],
+  },
+  {
+    id: 'layout-face-module',
+    since: '1.10.0',
+    applies: faceLoadedByHand,
+    summary: 'The typeface is part of the look: `src/styles/face.ts` loads it, and a file of yours still loads it by itself.',
+    instructions: "Since 1.10.0 the look says its typeface in `src/styles/face.ts`, a managed file that hands it to the tokens as `--font-face-sans`. The files listed hand the tokens a typeface themselves, or load `src/styles/fonts/Sora-Variable.woff2` by its path. Nothing breaks while the project wears Meridian's own look; when it wears a brand (`zz-meridian brand --look`), that file goes with the look it belongs to and the build cannot find it. In the layout, delete the `localFont` or `next/font/google` call that sets `--font-face-sans` and its import, add `import { face } from '@/styles/face';` (`@meridian/styles/face` in an adopted project), and write `className={face.variable}` on `<html>` in place of the class it had. A module of yours that only made that call is deleted. A stylesheet's `@font-face` for that file is removed. A typeface of your own is a choice you may keep: leave the call and answer `not-applicable` with that reason, and know that the look's widths are then measured on another face; to have it in the look, learn your brand with `--font` and wear it. It is done when `test:t1` passes, the build passes and the words are drawn in the same typeface as before.",
+    checks: TEST_RELEASE,
+  },
+  {
+    id: 'corners-computed',
+    since: '1.10.0',
+    applies: (root) => sheetsWhere(root, (css) => /--radius-(?:xs|sm|md|lg|xl)\s*:/.test(css)),
+    summary: 'A look says three corners, `--radius-control`, `--radius-card` and `--radius-tag`, and the five sizes `--radius-xs` to `--radius-xl` are worked out from them: a stylesheet of yours still sets one of the five.',
+    instructions: 'Since 1.10.0 `--radius-xs`, `--radius-sm`, `--radius-md`, `--radius-lg` and `--radius-xl` are computed, so that a corner always fits the one around it: `--radius-md` is `--radius-control`, `--radius-lg` is `--radius-card`, `--radius-sm` is two pixels under the control, `--radius-xs` is half of it, at most 6px, and `--radius-xl` is one and a half times the card under a finger. A stylesheet that sets one of the five still moves the parts that read that size and leaves the others, so a card and the control in it no longer agree, and no type check, test or build says so. In each file listed, set `--radius-control` where it set `--radius-md`, `--radius-sm` or `--radius-xs`, and `--radius-card` where it set `--radius-lg` or `--radius-xl`; set `--radius-tag` for the corner of a badge. Where the five belong to components of your own that read nothing of Meridian, give them names of their own. It is done when no stylesheet of yours sets one of the five, and you have looked at a card, a field, a button and a dialog.',
+    checks: ['test:t1'],
+  },
+  {
+    id: 'main-button-from-pigment',
+    since: '1.10.0',
+    applies: (root) => sheetsWhere(root, (css) => /--accent-fill\s*:/.test(css) && !/--pigment\s*:/.test(css)),
+    summary: 'The main button takes the colour it has under the pointer from `--pigment`: a stylesheet of yours sets `--accent-fill` and leaves `--pigment` as it was.',
+    instructions: "Since 1.10.0 a main button is `--pigment`, and under the pointer `--pigment-hover`, which is worked out from it. Before, the fill was `--accent-fill` and the pointer darkened whatever that was. A stylesheet that sets `--accent-fill` alone still colours the button at rest, and under the pointer the button turns to the look's own colour; no type check, test or build says so. In each file listed, set `--pigment` to the colour in the same rules and delete `--accent-fill`, which follows it; `--on-fill` stays the words on the button. The Tile is drawn in `--pigment` too: where it should not take the colour, set `--tile` and `--on-tile`. It is done when a main button keeps its colour, one step darker, under the pointer in both themes.",
     checks: ['test:t1'],
   },
 ];

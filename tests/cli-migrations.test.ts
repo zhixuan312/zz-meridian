@@ -1242,3 +1242,45 @@ describe('what the first review of 1.0.0 found an update did not say', () => {
     ]) expect(file(body), body).toBeNull();
   });
 });
+
+describe('the migrations of 1.10.0', () => {
+  const ROOT = path.resolve(import.meta.dirname, '..');
+  const named = (id: string, files: Record<string, string>) => byId(id).applies(project(files), '1.0.1');
+  const IDS = ['corners-computed', 'layout-face-module', 'main-button-from-pigment'];
+
+  it('are three, asked once of a project that crosses 1.10.0, and hold for none of the release’s own files', () => {
+    expect(RELEASE_MIGRATIONS.filter((m) => m.since === '1.10.0').map((m) => m.id).sort()).toEqual(IDS);
+    for (const id of IDS) expect(byId(id).applies(ROOT, '1.0.1'), id).toBeNull();
+    const root = project({ 'src/own.css': ':root { --radius-lg: 4px; --accent-fill: #123456; }\n', 'app/layout.tsx': "import localFont from 'next/font/local';\nconst sans = localFont({ src: './a.woff2', variable: '--font-face-sans' });\n" });
+    const ids = (from: string, to: string) => releaseMigrations(root, from, to).map((m) => m.id).filter((id) => IDS.includes(id)).sort();
+    expect(ids('1.0.1', '1.10.0')).toEqual(IDS);
+    expect(ids('1.10.0', '1.10.1')).toEqual([]);
+    expect(ids('1.0.0', '1.0.1')).toEqual([]);
+  });
+
+  it('names the layout of 1.0.1, a module that makes the call for it, and whatever loads the release’s own file', () => {
+    const id = 'layout-face-module', call = "const sans = localFont({ src: '../src/styles/fonts/Sora-Variable.woff2', weight: '100 800', variable: '--font-face-sans', display: 'swap' });\n", local = "import localFont from 'next/font/local';\n";
+    expect(named(id, { 'app/layout.tsx': local + call })).toEqual(['app/layout.tsx']);
+    expect(named(id, { 'src/app/layout.tsx': "import { sans } from '../fonts';\n", 'src/fonts.ts': `${local}export ${call.replace('../src', '.')}` })).toEqual(['src/fonts.ts']);
+    expect(named(id, { 'app/layout.tsx': "import { Inter as Body } from 'next/font/google';\nconst b = Body({ variable: '--font-face-sans' });\n" })).toEqual(['app/layout.tsx']);
+    expect(named(id, { 'src/own/card.ts': "export const face = readFile('src/styles/fonts/Sora-Variable.woff2');\n" })).toEqual(['src/own/card.ts']);
+    expect(named(id, { 'app/own.css': "@font-face { font-family: S; src: url('../src/styles/fonts/Sora-Variable.woff2'); }\n" })).toEqual(['app/own.css']);
+    // The module, a face for something else, and a comment.
+    expect(named(id, { 'app/layout.tsx': "import { face } from '@/styles/face';\nexport default () => <html className={face.variable} />;\n" })).toBeNull();
+    expect(named(id, { 'app/layout.tsx': `${local}const mono = localFont({ src: './mono.woff2', variable: '--font-code' });\n// ${call}` })).toBeNull();
+  });
+
+  it('names a stylesheet of the team’s that sets a computed corner, or a button’s fill without its colour', () => {
+    const corners = (css: string) => named('corners-computed', { 'src/own.css': css }), fill = (css: string) => named('main-button-from-pigment', { 'src/own.css': css });
+    expect(corners(':root { --radius-md: 4px }')).toEqual(['src/own.css']);
+    expect(corners(':root { --radius-control: 4px; --radius-full: 0; padding: var(--radius-md) } /* --radius-md: 4px */')).toBeNull();
+    expect(named('corners-computed', { 'app/globals.before.css': '@theme { --radius-lg: 4px }' })).toBeNull();
+    expect(fill('.a { --accent-fill: #123456 }')).toEqual(['src/own.css']);
+    expect(fill('.a { --accent-fill: #123456; --pigment: #123456 } .b { background: var(--accent-fill) }')).toBeNull();
+  });
+
+  it('send a layout to the module that exists, and no older migration sends one to the file', () => {
+    expect(fs.readFileSync(path.join(ROOT, 'src/styles/face.ts'), 'utf8')).toMatch(/^export const face = /m);
+    for (const id of ['self-hosted-fonts', 'layout-face-and-ground', 'layout-face-module']) { expect(byId(id).instructions, id).toContain("import { face } from '@/styles/face';"); expect(byId(id).instructions, id).not.toMatch(/localFont\(\{/); }
+  });
+});

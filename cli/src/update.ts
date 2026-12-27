@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { VERSION, accentNames, run, sha256 } from './files.js';
 import { isStartedPath, type Action, type Disposition } from './ownership.js';
+import { filledIn, wornFolder } from './look.js';
 import { fetchRelease, localRelease, replayRelease, runningRelease } from './replay.js';
 import { abort, finalize, resume, start, type Context } from './session.js';
 import type { FileOperation } from './update-session.js';
@@ -167,11 +168,12 @@ export function update({ root, mode, flags }: { root: string; mode: Mode; flags:
         const dir = sub();
         if (local) {
           log(`note: reading release ${m.version} from ${local} (ZZ_MERIDIAN_LOCAL_RELEASES), not from the registry`);
-          return replayRelease(localRelease(local, m.version, dir).pkgRoot, m, sub());
+          return replayRelease(localRelease(local, m.version, dir).pkgRoot, m, sub(), root);
         }
-        return replayRelease(fetchRelease(m.version, dir).pkgRoot, m, sub());
+        return replayRelease(fetchRelease(m.version, dir).pkgRoot, m, sub(), root);
       },
-      target: (m) => replayRelease(runningRelease(), m, sub()),
+      target: (m) => replayRelease(runningRelease(), m, sub(), root),
+      filled: (look) => filledIn(wornFolder(root, look)),
       targetAccents: () => accentNames(),
       run: (cmd, args, cwd) => {
         const r = run(cmd, args, cwd, true);

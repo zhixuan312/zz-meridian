@@ -11,10 +11,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   VERSION, brandArgs, brandDefaults, checkIconGround, checkSkill, configString, effectiveBrand, hasConfigIconGround, inside, installArgs, installSkill, jsoncExtras, manifestBrand, packageManager, payloadBytes, payloadFiles, readJsonc, readPayload, relativeImports, resolveBrandAssets,
-  run, runTool, sha256, writeIn, writeManifest,
+  run, runInstalled, sha256, writeIn, writeManifest,
 } from './files.js';
 import { BRIEF_TEMPLATE, managedBlock, upsertManagedBlock } from './context.js';
 import { aliasesOf } from './imports.js';
+import { askedLook, copyIn, ignoredNote, layCopy, lookName, recordedLook, wearsBrand, withIconGround, type Asked } from './look.js';
 import { FIXED, adoptSetOf, managedPaths, parseManifest } from './ownership.js';
 import { MERIDIAN_SCRIPTS, TOOLCHAIN, compareMinimum, needOf, type Template } from './reconcile.js';
 
@@ -50,8 +51,8 @@ export function adoptExit(types: string): 0 | 1 {
 
 /** Adoption is installed even when a team's existing routes need type repairs; report both diagnostic stages. */
 function adoptionTypes(root: string): string {
-  const route = runTool(root, 'next/dist/bin/next', ['typegen']);
-  const tsc = runTool(root, 'typescript/bin/tsc', ['--noEmit']);
+  const route = runInstalled(root, 'next/dist/bin/next', ['typegen']);
+  const tsc = runInstalled(root, 'typescript/bin/tsc', ['--noEmit']);
   const failures = [['next typegen', route], ['tsc', tsc]] as const;
   const failed = failures.filter(([, result]) => result.status !== 0);
   return failed.length ? `fails:\n${failed.map(([name, result]) => `${name}:\n${(result.stdout + result.stderr).trim().split('\n').slice(0, 30).join('\n')}`).join('\n')}` : 'passes';
@@ -311,7 +312,11 @@ https://github.com/zhixuan312/zz-meridian/blob/master/skills/zz-meridian/referen
   }
 
   let brand: Record<string, string>;
-  try { brand = effectiveBrand(o.brand); } catch (e) { return fail((e as Error).message); }
+  let asked: Asked;
+  try {
+    asked = askedLook(o.brand.look, { cwd: root, useDefault: false });
+    brand = effectiveBrand({ ...o.brand, look: recordedLook(asked) });
+  } catch (e) { return fail((e as Error).message); }
 
   const all = payloadFiles();
   const missing = FIXED.filter((f) => !all.includes(f));
@@ -346,9 +351,19 @@ https://github.com/zhixuan312/zz-meridian/blob/master/skills/zz-meridian/referen
     if (!brand.logo && ownLogoSt?.isFile() && !(defaults.logo && fs.readFileSync(ownLogoAbs).equals(defaults.logo.bytes))) {
       brand = resolveBrandAssets({ ...brand, logo: 'public/logo.svg' }, root);
     }
-    checkIconGround(brand, hasConfigIconGround(config));
+    brand = withIconGround(brand, copyIn(asked));
+    checkIconGround(brand, !copyIn(asked) && hasConfigIconGround(config));
   } catch (e) { return fail((e as Error).message); }
   own('src/app.config.ts', exactImports('src/app.config.ts', config, known));
+  // The drawings of a brand go to `public/`, where the project may hold its own under the same name: another drawing is a
+  // conflict like any other file's, and one the brand has none of stays the project's.
+  const ownDrawings = new Map<string, Buffer>();
+  if (asked && asked !== 'ours') for (const [name, brings] of [['logo-dark.svg', brand.logo ? undefined : asked.copy.files.get('logo-dark.svg')], ['app-icon.svg', asked.copy.files.get('icon.svg')]] as const) {
+    const at = path.join(root, 'public', name);
+    if ((name === 'app-icon.svg' && brand.icon) || !fs.existsSync(at)) continue;
+    if (brings && existingFile(at, brings) === 'conflict') conflicts.push(`public/${name}`);
+    else if (!brings && fs.lstatSync(at).isFile()) ownDrawings.set(`public/${name}`, fs.readFileSync(at));
+  }
   // A new logo replaces the template's own icon, while an icon of the project's own stays. The template's own logo and
   // icon are copied as project-owned files only where the project has none, so update never manages them.
   if (defaults.icon) {
@@ -357,11 +372,11 @@ https://github.com/zhixuan312/zz-meridian/blob/master/skills/zz-meridian/referen
     const st = fs.lstatSync(abs, { throwIfNoEntry: false });
     const stillDefault = configString(config, 'icon') === defaults.icon.path
       && (!st || (st.isFile() && fs.readFileSync(abs).equals(defaults.icon.bytes)));
-    dropDefaultIcon = Boolean(brand.logo && !brand.icon && stillDefault);
+    dropDefaultIcon = Boolean(!wearsBrand(brand.look) && brand.logo && !brand.icon && stillDefault);
   }
   for (const key of ['logo', 'icon'] as const) {
     const def = defaults[key];
-    if (!def || brand[key] || (key === 'icon' && dropDefaultIcon)) continue;
+    if (!def || brand[key] || wearsBrand(brand.look) || (key === 'icon' && dropDefaultIcon)) continue;
     if (configString(config, key) !== def.path) continue;
     const rel = `public/${def.path.replace(/^\/+/, '')}`;
     if (existingFile(path.join(root, rel), def.bytes) === 'absent') writes.set(rel, def.bytes);
@@ -433,6 +448,9 @@ Rename or move them, then run adopt again.`);
     notes.push(`${layout} now imports ./globals.css`);
   }
 
+  // The layout is the team's and is not edited: the one line that hands it the typeface is told instead.
+  if (!/\bstyles\/face\b/.test(layoutSrc)) notes.push(`${layout} is yours: to draw the typeface, add import { face } from '@meridian/styles/face'; and className={face.variable} on <html>, and take out a localFont call or a next/font import that sets --font-face-sans`);
+
   const postcss = ['postcss.config.mjs', 'postcss.config.js', 'postcss.config.cjs'].find((f) => fs.existsSync(path.join(root, f)));
   if (!postcss) writes.set('postcss.config.mjs', readPayload('postcss.config.mjs'));
   else if (!fs.readFileSync(path.join(root, postcss), 'utf8').includes('@tailwindcss/postcss')) {
@@ -466,7 +484,7 @@ Rename or move them, then run adopt again.`);
   const ignore = path.join(root, '.gitignore');
   const ignored = fs.existsSync(ignore) ? fs.readFileSync(ignore, 'utf8') : '';
   // local reports and screenshots, and an update in progress: Meridian's own, never the team's to commit. The manifest,
-  // keep.json and history/ are committed, since the next update reads them.
+  // keep.json, history/ and brand/ are committed, since the next update reads them.
   const bare = (l: string) => l.trim().replace(/^\//, '').replace(/\/$/, '');
   const unignored = ['/out/', '/.meridian/update/', '/.meridian/update.lock'].filter((l) => !ignored.split('\n').some((x) => bare(x) === bare(l)));
   if (unignored.length) writes.set('.gitignore', `${ignored.trimEnd()}\n\n# zz-meridian: local reports and an update in progress\n${unignored.join('\n')}\n`);
@@ -485,6 +503,7 @@ Rename or move them, then run adopt again.`);
 
   const name = brand.name ?? String(pkg.name ?? path.basename(root)).replace(/^@[^/]+\//, '').replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   brand = effectiveBrand({ ...brand, name });
+  if (asked && asked !== 'ours') layCopy(root, asked.copy);
   // The brand outputs this run creates under tokens/ and src/styles/ (absent before it) are Meridian's, so the manifest records them.
   const brandDirs = () => ['tokens', 'src/styles'].flatMap((d) => listFiles(root, d));
   const existed = new Set(brandDirs());
@@ -494,6 +513,9 @@ Rename or move them, then run adopt again.`);
     const back = o.allowDirty ? 'remove what adopt wrote (git status shows it beside your own changes)' : 'put the tree back (git restore . && git clean -fd removes only what adopt wrote, since it started clean)';
     return fail(`scripts/brand.ts failed (above) after the files were copied, and the manifest and agent files are not written. Fix the cause, ${back}, and run zz-meridian adopt again with the same flags`);
   }
+
+  for (const [rel, bytes] of ownDrawings) writeIn(root, rel, bytes);
+  if (wearsBrand(brand.look)) { const ignoredCopy = ignoredNote(root, brand.look); if (ignoredCopy) notes.push(ignoredCopy); }
 
   // The project's own AGENTS.md keeps every byte and gains the managed block; the brief is the team's, written only when absent.
   // Neither is a Meridian file, so neither is recorded in the manifest.
@@ -510,7 +532,8 @@ Rename or move them, then run adopt again.`);
   if (owned.includes('scripts/package.json')) generated.push('scripts/package.json');
   const managed = managedPaths(all, 'adopt', generated);
   const files: Record<string, string> = {};
-  for (const rel of [...owned, ...generated]) if (managed.has(rel)) files[rel] = sha256(fs.readFileSync(inside(root, rel)));
+  // A brand that is worn takes the presets and the typeface it replaces with it: only what stands is recorded.
+  for (const rel of [...owned, ...generated]) if (managed.has(rel) && fs.existsSync(inside(root, rel))) files[rel] = sha256(fs.readFileSync(inside(root, rel)));
   installSkill(root, files);
   writeManifest(root, { version: VERSION, route: 'adopt', brand: manifestBrand(brand), files });
 
@@ -526,6 +549,7 @@ Rename or move them, then run adopt again.`);
   say(`
 Meridian ${VERSION} is in ${root}.
   copied: ${owned.length} files (recorded in .meridian/manifest.json)
+  look: ${wearsBrand(brand.look) ? `${lookName(brand.look)}, kept in ${brand.look}` : "Meridian's own"}
   skill: .agents/skills/zz-meridian (Codex) and .claude/skills/zz-meridian (Claude Code)
   agent context: AGENTS.md has the managed block; docs/brief.md ${briefWritten ? 'is the empty brief to fill in' : 'was kept as it is'}
   types: ${typed}${notes.length ? `\n  notes:\n${notes.map((n) => `    - ${n}`).join('\n')}` : ''}

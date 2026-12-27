@@ -168,7 +168,7 @@ stays on 0.44.1. Its seven, each listed only for the files it holds for:
 | `button-danger-removed` | The button's destructive variant is gone, and the two colours it was drawn in left the look's list: write `variant="primary"`, with a dialog in front of an act that cannot be undone, and read `pigment` and `on-pigment` in a style of theirs |
 | `records-skeleton-filters-removed` | Remove `filters` from `RecordsSkeleton`; `TableSkeleton` keeps it |
 | `key-value-columns-two-removed` | `KeyValue` draws one column or three: leave `columns` out, or write `columns={3}` and take the list out of the `CardBody` around it, since three columns pad themselves |
-| `layout-face-and-ground` | A layout that loads the earlier font files fails the build: load the one face, `Sora-Variable.woff2`, as `--font-face-sans`, and take `themeColor` from `groundOf` |
+| `layout-face-and-ground` | A layout that loads the earlier font files fails the build: take `face` from `src/styles/face.ts`, and `themeColor` from `groundOf` |
 | `shell-alerts-in-rail` | Pass `alerts` to `AppShell` beside `tools`. No type check, test or build shows a missing bell: look at a page on a desktop |
 | `page-lead-removed` | A page headed by a sentence draws no line under it: delete the `description` passed beside `name`, the function that worked it out, the import it needed, and `lead` on `LoadingPage`. A workspace's audience sentence is read by nothing any more and may go with it |
 | `record-beside-removed` | `record` takes no `beside`, and its line always ends with the figure: delete the option, and where the line is drawn beside that same figure, write the line in that file |
@@ -179,6 +179,14 @@ stays on 0.44.1. Its seven, each listed only for the files it holds for:
 |---|---|
 | `tiles-band-draws-no-finding` | A band of tiles draws no `finding` and no sparkline: put what must be read in the tile's `note`, or move the tile into a `Row` with any other `split`. Nothing fails: look at the page |
 | `shimmer-class-removed` | The class draws nothing: use `NotYet` for a card on its way and `Skeleton` for a line |
+
+1.10.0 adds three, for what the look says itself since:
+
+| Migration | The edit |
+|---|---|
+| `layout-face-module` | Take the `next/font` call that sets `--font-face-sans` out of the layout; import `face` from `src/styles/face.ts` and write `className={face.variable}` on `<html>` |
+| `corners-computed` | Set `--radius-control`, `--radius-card` or `--radius-tag` in place of one of `--radius-xs` to `--radius-xl`, which are worked out from them |
+| `main-button-from-pigment` | Set `--pigment` in place of `--accent-fill`, or the main button turns to the look's own colour under the pointer |
 
 A project created from Meridian whose layout nobody edited has it replaced, and is not asked for the fourth.
 

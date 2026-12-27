@@ -69,7 +69,7 @@ describe('replaying a recorded logo and icon', () => {
     fs.writeFileSync(path.join(pkg, 'package.json'), '{"type":"module","version":"0.5.0"}');
     const manifest = { version: '0.5.0', route: 'create' as const, brand: { name: 'Acme', logo: '/logo.svg', icon: '/app-icon.svg', 'icon-ground': '#10131c' }, files: {} };
     const scratch = dir();
-    const r = replayRelease(pkg, manifest, scratch);
+    const r = replayRelease(pkg, manifest, scratch, dir());
     const got = JSON.parse(fs.readFileSync(path.join(r.tree, 'args.json'), 'utf8'));
     expect(got.logo).not.toBe('/logo.svg');
     expect(got.icon).not.toBe('/app-icon.svg');

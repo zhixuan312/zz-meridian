@@ -2,11 +2,14 @@
  * `zz-meridian create <dir>`: a new dashboard from the template, branded as the person's product (scripts/brand.ts
  * --product removes the Design Atlas, the card previews, the page specifications and the design system's own docs; each card's README stays, managed), with the agent skill in
  * the project and every file recorded in the manifest.
+ *
+ * It wears the brand `--look` names, or the default of this computer when nothing is said, and says which.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { managedPaths } from './ownership.js';
 import { BRIEF_TEMPLATE, command, managedBlock, upsertManagedBlock } from './context.js';
+import { askedLook, copyIn, layCopy, recordedLook, wearsBrand, withIconGround, type Asked } from './look.js';
 import { VERSION, brandArgs, brandDefaults, checkIconGround, effectiveBrand, hasCommand, hasConfigIconGround, hasDefaultBrandAsset, inside, installSkill, manifestBrand, payloadBytes, payloadFiles, resolveBrandAssets, run, sha256, writeIn, writeManifest } from './files.js';
 
 export type CreateOptions = { dir: string; brand: Record<string, string>; install: boolean };
@@ -17,10 +20,13 @@ export function create(o: CreateOptions): number {
   if (fs.existsSync(root) && fs.readdirSync(root).length) return fail(`${root} exists and is not empty: name a new folder`);
 
   let brand: Record<string, string>;
+  let asked: Asked;
   try {
-    brand = effectiveBrand(o.brand);
-    brand = resolveBrandAssets(brand, process.cwd());
-    checkIconGround(brand, hasConfigIconGround(payloadBytes('src/app.config.ts').toString('utf8')));
+    // Read whole and checked before anything is written: a default that is broken stops here, never falls back.
+    asked = askedLook(o.brand.look, { cwd: process.cwd(), useDefault: true });
+    brand = effectiveBrand({ ...o.brand, look: recordedLook(asked) });
+    brand = withIconGround(resolveBrandAssets(brand, process.cwd()), copyIn(asked));
+    checkIconGround(brand, !copyIn(asked) && hasConfigIconGround(payloadBytes('src/app.config.ts').toString('utf8')));
   } catch (e) { return fail((e as Error).message); }
 
   for (const rel of payloadFiles()) {
@@ -40,9 +46,11 @@ export function create(o: CreateOptions): number {
 
   const name = brand.name ?? path.basename(root).replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   brand = effectiveBrand({ ...brand, name });
+  if (asked && asked !== 'ours') layCopy(root, asked.copy);
   // A new logo replaces the template's own icon: its file and fields go so the installed icon is drawn from the logo.
+  // A brand that is worn brings its own icon, or takes the template's away.
   const configText = fs.readFileSync(path.join(root, 'src/app.config.ts'), 'utf8');
-  const dropDefaultIcon = Boolean(brand.logo && !brand.icon && hasDefaultBrandAsset(root, configText, brandDefaults(), 'icon'));
+  const dropDefaultIcon = Boolean(!wearsBrand(brand.look) && brand.logo && !brand.icon && hasDefaultBrandAsset(root, configText, brandDefaults(), 'icon'));
   const args = ['scripts/brand.ts', ...brandArgs(brand), ...(dropDefaultIcon ? ['--drop-default-icon'] : []), '--product', '--package-manager', pm];
   if (run(process.execPath, args, root).status !== 0) {
     return fail(`scripts/brand.ts failed (above). ${root} holds the unbranded template and nothing else: fix the cause, delete the folder and run zz-meridian create again with the same flags`);
@@ -77,10 +85,17 @@ export function create(o: CreateOptions): number {
 
   console.log(`
 ${name} is a new Meridian ${VERSION} dashboard in ${root}.
+  look: ${lookLine(asked, o.brand.look)}
   skill: .agents/skills/zz-meridian (Codex) and .claude/skills/zz-meridian (Claude Code)
 
 ${nextStep(pm)}`);
   return 0;
+}
+
+/** Which look a new project wears, and why it is that one when nobody said. */
+function lookLine(asked: Asked, said: string | undefined): string {
+  if (!asked || asked === 'ours') return said === undefined ? "Meridian's own (no brand is the default of this computer)" : "Meridian's own";
+  return `${asked.copy.name}${asked.isDefault && said === undefined ? ', the default brand of this computer (--look ours is Meridian\'s own)' : ''}, kept in ${asked.copy.look}`;
 }
 
 /** What the person does next, with the release command written so their package manager runs it. */

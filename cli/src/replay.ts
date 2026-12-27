@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brandArgs, inside, projectPath, run, sha256, type Manifest } from './files.js';
+import { wearsBrand, wornFolder } from './look.js';
 import type { Release } from './session.js';
 
 /** The package folder of the running CLI: the parent of its `dist/`. */
@@ -133,6 +134,9 @@ function hashTree(root: string): Map<string, string> {
  * Runs the package's own `adopt` (in a synthetic project) or `create` (into a new folder) under `scratch`. Returns the
  * project folder and the hash of every file it holds. A synthetic project with `"type": "module"` makes adopt skip
  * `scripts/package.json`, the way a project of that shape would have.
+ *
+ * `look` in the brand is an absolute folder here, or `ours`. The release runs with an empty store, so what one computer
+ * learned never reaches a project that did not ask for it.
  */
 function replayTree(pkgRoot: string, route: 'adopt' | 'create', brand: Record<string, string>, scratch: string, moduleType: boolean): { project: string; hashes: Map<string, string> } {
   const cli = path.join(pkgRoot, 'dist', 'cli.js');
@@ -168,7 +172,8 @@ function replayTree(pkgRoot: string, route: 'adopt' | 'create', brand: Record<st
     project = path.join(fs.mkdtempSync(path.join(scratch, 'create-')), 'project');
     args = [cli, 'create', project, '--no-install', ...brandArgs(source)];
   }
-  const r = run(process.execPath, args, route === 'adopt' ? project : scratch, true);
+  const store = fs.mkdtempSync(path.join(scratch, 'store-'));
+  const r = run(process.execPath, args, route === 'adopt' ? project : scratch, true, { ...process.env, MERIDIAN_HOME: store });
   const failed = failure(`replayed ${route}`, r);
   if (failed) throw new Error(failed);
   return { project, hashes: hashTree(project) };
@@ -194,16 +199,25 @@ export function payloadList(release: string): string[] {
   return out.sort();
 }
 
+/** Whether a release knows `--look`: 1.10.0 is the first, and it is read from what the package holds. */
+export const wearsLooks = (pkgRoot: string): boolean => fs.existsSync(path.join(pkgRoot, 'payload/scripts/learn/wear.ts'));
+
 const readIf = (file: string) => (fs.lstatSync(file, { throwIfNoEntry: false })?.isFile() ? fs.readFileSync(file, 'utf8') : null);
 
 /**
  * One release replayed with the manifest's brand and project shape: the replayed project, its hashes, and what the
  * update needs from the package (its file list, template package.json and changelog). The project had `scripts/package.json`
  * generated exactly when the recorded manifest holds it, so the replay reproduces that.
+ *
+ * The look the manifest records is a folder of the project at `root`, proven to be the one that was worn and handed over
+ * by its absolute path. A release that cannot wear a brand is not told of one: it drew Meridian's own look, and that is
+ * what its files are.
  */
-export function replayRelease(pkgRoot: string, manifest: Manifest, scratch: string): Release {
+export function replayRelease(pkgRoot: string, manifest: Manifest, scratch: string, root: string): Release {
   const moduleType = manifest.route === 'adopt' && !('scripts/package.json' in manifest.files);
-  const { project, hashes } = replayTree(pkgRoot, manifest.route, manifest.brand, scratch, moduleType);
+  const { look, ...brand } = manifest.brand;
+  if (look !== undefined && wearsLooks(pkgRoot)) brand.look = wearsBrand(look) ? wornFolder(root, look) : look;
+  const { project, hashes } = replayTree(pkgRoot, manifest.route, brand, scratch, moduleType);
   const template = JSON.parse(readIf(path.join(pkgRoot, 'payload', 'package.json')) ?? '{}');
   return {
     version: JSON.parse(fs.readFileSync(path.join(pkgRoot, 'package.json'), 'utf8')).version,

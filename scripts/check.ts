@@ -39,6 +39,7 @@ import { app, nav } from '../src/app.config.ts';
 import { ownershipGuideProblems } from './lib/ownership-guide.ts';
 import { appAccentProblems, appLogoProblems } from './lib/app-config.ts';
 import { partition, type CheckFinding } from './lib/check-findings.ts';
+import { tokenLiterals } from './lib/token-literals.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 /** The project's import aliases, from its tsconfig: `@/` is `src/` in the template and the team's root in an adopted project. */
@@ -153,19 +154,7 @@ for (const f of SPECS) {
 // nineteen of those annotations were left behind, and nothing said so. A token whose FIRST definition is no plain px
 // (a clamp, a var, a calc) has no single number and is skipped, but for a corner the engine works out, whose token
 // states it; a later definition that is a plain px joins the accepted set, so a density variant may be written.
-const LITERAL = new Map<string, Set<number>>();
-{
-  const first = new Map<string, string>();
-  for (const m of read('src/styles/tokens.css').matchAll(/--([a-z0-9-]+)\s*:\s*([^;]+)/g)) {
-    if (!first.has(m[1])) first.set(m[1], m[2].trim());
-    if (/^[0-9.]+px$/.test(m[2].trim())) {
-      if (!LITERAL.has(m[1])) LITERAL.set(m[1], new Set());
-      LITERAL.get(m[1])!.add(Number(m[2].trim().replace('px', '')));
-    }
-  }
-  for (const [name, def] of first) if (!/^[0-9.]+px$/.test(def)) LITERAL.delete(name);
-  if (fs.existsSync(path.join(ROOT, 'tokens/look.tokens.json'))) for (const [name, t] of Object.entries<{ $value: { value: number }; $extensions?: object }>(JSON.parse(read('tokens/look.tokens.json')).radius ?? {})) if (t.$extensions) LITERAL.set(name, new Set([t.$value.value]));
-}
+const LITERAL = tokenLiterals(ROOT);
 for (const f of SPECS) {
   for (const m of read(f).matchAll(/`([a-z][a-z0-9-]*)`[  ]*\(?[  ]*([0-9.]+)px/g)) {
     const values = LITERAL.get(m[1]);

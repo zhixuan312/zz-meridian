@@ -100,14 +100,14 @@ describe('an update carries a dropped accent over as the project’s own', () =>
     const root = project({ name: 'recorded', recorded: { name: 'Acme', accent: 'jade' }, config: 'jade', tokens: { 'tokens/accent.jade.tokens.json': token(162, 0.11) } });
     const r = run(root);
     expect(r.code, r.lines.join('\n')).toBe(0);
-    expect(r.asked).toEqual({ name: 'Acme', hue: '162', chroma: '0.11', 'accent-name': 'jade' });
+    expect(r.asked).toEqual({ name: 'Acme', hue: '162', chroma: '0.11', 'accent-name': 'jade', look: 'ours' });
   });
 
   it('does the same when only src/app.config.ts names it', () => {
     const root = project({ name: 'unset', recorded: { name: 'Acme' }, config: 'graphite', tokens: { 'tokens/accent.graphite.tokens.json': token(275, 0) } });
     const r = run(root);
     expect(r.code, r.lines.join('\n')).toBe(0);
-    expect(r.asked).toEqual({ name: 'Acme', hue: '275', chroma: '0', 'accent-name': 'graphite' });
+    expect(r.asked).toEqual({ name: 'Acme', hue: '275', chroma: '0', 'accent-name': 'graphite', look: 'ours' });
   });
 
   it('leaves src/app.config.ts untouched and writes nothing on a refusal when the colour cannot pass', () => {
@@ -171,28 +171,28 @@ describe('an update carries a dropped accent over as the project’s own', () =>
     const root = project({ name: 'next', recorded: { name: 'Acme', hue: '162', chroma: '0.11', 'accent-name': 'jade' }, config: 'jade' });
     const r = run(root);
     expect(r.code, r.lines.join('\n')).toBe(0);
-    expect(r.asked).toEqual({ name: 'Acme', hue: '162', chroma: '0.11', 'accent-name': 'jade' });
+    expect(r.asked).toEqual({ name: 'Acme', hue: '162', chroma: '0.11', 'accent-name': 'jade', look: 'ours' });
   });
 
   it('leaves a --hex project on its hex colour', () => {
     const root = project({ name: 'hex-keep', recorded: { name: 'Acme', hex: '#E4572E' }, config: 'brand' });
     const r = run(root);
     expect(r.code, r.lines.join('\n')).toBe(0);
-    expect(r.asked).toEqual({ name: 'Acme', hex: '#E4572E' });
+    expect(r.asked).toEqual({ name: 'Acme', hex: '#E4572E', look: 'ours' });
   });
 
   it('takes a shipped accent named in app.config over a dropped one recorded in the manifest', () => {
     const root = project({ name: 'shipped', recorded: { name: 'Acme', accent: 'jade' }, config: 'azurite' });
     const r = run(root);
     expect(r.code, r.lines.join('\n')).toBe(0);
-    expect(r.asked).toEqual({ name: 'Acme', accent: 'azurite' });
+    expect(r.asked).toEqual({ name: 'Acme', accent: 'azurite', look: 'ours' });
   });
 
   it('does not carry an accent the release still ships', () => {
     const root = project({ name: 'still', recorded: { name: 'Acme', accent: 'azurite' }, config: 'azurite' });
     const r = run(root);
     expect(r.code, r.lines.join('\n')).toBe(0);
-    expect(r.asked).toEqual({ name: 'Acme', accent: 'azurite' });
+    expect(r.asked).toEqual({ name: 'Acme', accent: 'azurite', look: 'ours' });
   });
 
   it('refuses, naming the missing token file and writing nothing, when the dropped accent has no colour to carry', () => {

@@ -85,9 +85,9 @@ const OUTPUT = 256 * 1024 * 1024;
  * is a Windows .cmd shim (npm, pnpm, tsc), which Node runs only through a shell: those calls pass fixed arguments
  * only, never a brand flag or a path the person typed; node itself (the brand script) never goes through a shell.
  */
-export function run(cmd: string, args: string[], cwd: string, quiet = false): SpawnSyncReturns<string> {
+export function run(cmd: string, args: string[], cwd: string, quiet = false, env: NodeJS.ProcessEnv = process.env): SpawnSyncReturns<string> {
   const shim = process.platform === 'win32' && cmd !== process.execPath;
-  return spawnSync(shim && cmd.includes(' ') ? `"${cmd}"` : cmd, args, { cwd, encoding: 'utf8', stdio: quiet ? 'pipe' : 'inherit', shell: shim, maxBuffer: OUTPUT });
+  return spawnSync(shim && cmd.includes(' ') ? `"${cmd}"` : cmd, args, { cwd, env, encoding: 'utf8', stdio: quiet ? 'pipe' : 'inherit', shell: shim, maxBuffer: OUTPUT });
 }
 
 /** The package manager a project already uses, from its lockfile; npm when it has none. */
@@ -105,7 +105,7 @@ export function packageManager(root: string): 'pnpm' | 'yarn' | 'bun' | 'npm' {
 export const installArgs = (pm: ReturnType<typeof packageManager>): string[] => (pm === 'pnpm' ? ['install', '--no-frozen-lockfile'] : ['install']);
 
 /** A tool in the project's node_modules, run as `node <its script>`: no shell and no .cmd shim on any platform. */
-export function runTool(root: string, entry: string, args: string[], quiet = true): SpawnSyncReturns<string> {
+export function runInstalled(root: string, entry: string, args: string[], quiet = true): SpawnSyncReturns<string> {
   return spawnSync(process.execPath, [path.join(root, 'node_modules', entry), ...args], { cwd: root, encoding: 'utf8', stdio: quiet ? 'pipe' : 'inherit', maxBuffer: OUTPUT });
 }
 
@@ -193,8 +193,8 @@ export function installSkill(root: string, record?: Record<string, string>) {
   }
 }
 
-/** Brand flags passed through to scripts/brand.ts, in the order it reads them. */
-export const BRAND_FLAGS = ['name', 'workspace', 'timezone', 'currency', 'user', 'role', 'theme', 'accent', 'hex', 'hue', 'chroma', 'accent-name', 'logo', 'icon', 'icon-ground'] as const;
+/** Brand flags passed through to scripts/brand.ts, in the order it reads them. `look` is recorded as the folder of the project's own copy, or `ours` (look.ts). */
+export const BRAND_FLAGS = ['name', 'workspace', 'timezone', 'currency', 'user', 'role', 'theme', 'accent', 'hex', 'hue', 'chroma', 'accent-name', 'logo', 'icon', 'icon-ground', 'look'] as const;
 export const brandArgs = (brand: Record<string, string>) => BRAND_FLAGS.flatMap((k) => (brand[k] ? [`--${k}`, brand[k]] : []));
 
 /** The brand a run effectively applied: one accent choice (hex over hue over a preset), flags in order, empty ones dropped. */

@@ -218,7 +218,7 @@ Forty-six arrived after 0.5.0 and are resolved as the skill's `references/update
 | `button-danger-removed` | a `Button` in the removed destructive variant, an element that writes its class `btn-danger`, or a style that reads one of the two status fill names the look no longer lists | `variant="primary"`, with a dialog in front of an act that cannot be undone; `pigment` and `on-pigment` in the style |
 | `records-skeleton-filters-removed` | `filters` on `RecordsSkeleton` | nothing: remove the attribute (`TableSkeleton` still takes it) |
 | `key-value-columns-two-removed` | `columns={2}` on `KeyValue` | no `columns` for one, or `columns={3}` with the list taken out of its `CardBody`, since three columns pad themselves |
-| `layout-face-and-ground` | a file that loads a font file the update removes, or a layout that writes the old grounds as `themeColor` | the one face, `Sora-Variable.woff2`, as `--font-face-sans`, and `groundOf('light')` and `groundOf('dark')` from `src/lib/ground.ts` |
+| `layout-face-and-ground` | a file that loads a font file the update removes, or a layout that writes the old grounds as `themeColor` | `face` from `src/styles/face.ts`, and `groundOf('light')` and `groundOf('dark')` from `src/lib/ground.ts` |
 | `shell-alerts-in-rail` | an `AppShell`, in any file, handed `tools` and no `alerts` | `alerts={<ShellAlerts alerts={alerts} rail />}` beside `tools`, or the bell is drawn nowhere under a mouse; no check, test or build says so, so look at a page |
 | `page-lead-removed` | a page that imports the page-loading card's lead room, or a loading state that passes `lead` | nothing: delete the `description` passed beside `name`, the function that worked it out, the import and `lead` |
 | `record-beside-removed` | a call of `record` from `src/lib/facts.ts` that passes `beside` | nothing: delete the option; where the line is drawn beside its own figure, write the line in that file |
@@ -229,6 +229,14 @@ Forty-six arrived after 0.5.0 and are resolved as the skill's `references/update
 |----|-------------------------------------------|-----------------------|
 | `tiles-band-draws-no-finding` | a `MetricTile` with `finding` or `points` in a file that draws `<Row split="tiles">` | the words in the tile's `note`, or the tile in a `Row` with any other `split`; no check, test or build says so, so look at the page |
 | `shimmer-class-removed` | the class `shimmer` | `NotYet` for a card on its way, `Skeleton` for a line |
+
+1.10.0 adds three, for what the look says itself since. A project that wears no brand draws the same without them:
+
+| Id | Reported when a team-owned file still has | What to write instead |
+|----|-------------------------------------------|-----------------------|
+| `layout-face-module` | a `next/font` call that sets `--font-face-sans`, or a path to the release's own font file | `face` from `src/styles/face.ts`, and `className={face.variable}` on `<html>` |
+| `corners-computed` | a stylesheet that sets one of `--radius-xs` to `--radius-xl` | `--radius-control`, `--radius-card` or `--radius-tag`, from which the five are worked out |
+| `main-button-from-pigment` | a stylesheet that sets `--accent-fill` and not `--pigment` | `--pigment`, which the fill and the colour under the pointer both follow |
 
 The consumer smoke (`--update`) updates a project adopted and a project created with each of the newest releases before this one (`--origins`: three in the consumer gate). It resolves the migrations the update reports, as `references/update.md` tells an agent: a created origin, whose files are the template's,
 takes the release's versions of the affected team-owned files (never a test) and the files that arrived with them; an adopted origin,

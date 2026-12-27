@@ -63,9 +63,16 @@ const manifest = (root: string) => JSON.parse(fs.readFileSync(path.join(root, '.
 
 describe('mergeBrand', () => {
   it('replaces the whole accent choice and keeps the rest', () => {
-    expect(mergeBrand({ name: 'Acme', accent: 'azurite' }, { hex: '#2E6BE4' })).toEqual({ name: 'Acme', hex: '#2E6BE4' });
-    expect(mergeBrand({ name: 'Acme', hex: '#111111' }, { accent: 'azurite' })).toEqual({ name: 'Acme', accent: 'azurite' });
-    expect(mergeBrand({ name: 'Acme', theme: 'dark' }, { name: 'Beta' })).toEqual({ name: 'Beta', theme: 'dark' });
+    expect(mergeBrand({ name: 'Acme', accent: 'azurite' }, { hex: '#2E6BE4' })).toEqual({ look: 'ours', name: 'Acme', hex: '#2E6BE4' });
+    expect(mergeBrand({ name: 'Acme', hex: '#111111' }, { accent: 'azurite' })).toEqual({ look: 'ours', name: 'Acme', accent: 'azurite' });
+    expect(mergeBrand({ name: 'Acme', theme: 'dark' }, { name: 'Beta' })).toEqual({ look: 'ours', name: 'Beta', theme: 'dark' });
+  });
+  it('lets a brand say the accent, the theme and an icon’s ground, unless a flag says them beside it; what was given as a file stays', () => {
+    const look = '.meridian/brand/acme-0123456789ab', recorded = { name: 'Acme', theme: 'dark', hex: '#111111', logo: '/logo.svg', 'icon-ground': '#222222' };
+    expect(mergeBrand(recorded, { look })).toEqual({ name: 'Acme', logo: '/logo.svg', look });
+    expect(mergeBrand(recorded, { look, theme: 'light', accent: 'ink' })).toEqual({ name: 'Acme', theme: 'light', accent: 'ink', logo: '/logo.svg', look });
+    expect(mergeBrand({ ...recorded, icon: '/app-icon.svg' }, { look })).toEqual({ name: 'Acme', logo: '/logo.svg', icon: '/app-icon.svg', 'icon-ground': '#222222', look });
+    expect(mergeBrand({ ...recorded, look }, { look: 'ours' })).toEqual({ ...recorded, look: 'ours' });
   });
 });
 
@@ -101,7 +108,7 @@ describe('rebrand', () => {
     expect(rebrand(ctx(root), { hex: '#2E6BE4' }, { allowDirty: false })).toBe(0);
     const m = manifest(root);
     const next = files({ name: 'Acme', hex: '#2E6BE4' });
-    expect(m.brand).toEqual({ name: 'Acme', hex: '#2E6BE4' });
+    expect(m.brand).toEqual({ name: 'Acme', hex: '#2E6BE4', look: 'ours' });
     for (const p of ['tokens/zz-meridian.resolver.json', 'src/styles/tokens.css', 'tokens/accent.brand.tokens.json']) {
       expect(m.files[p], p).toBe(sha256(next[p]));
       expect(fs.readFileSync(path.join(root, p), 'utf8'), p).toBe(next[p]);
@@ -238,7 +245,7 @@ describe('brand with no flag and the copied logo and icon', () => {
     expect(seen?.logo).toBe(logo);
     expect(seen?.icon).toBe(icon);
     const m = manifest(root);
-    expect(m.brand).toEqual({ name: 'Acme', accent: 'meridian', logo: '/logo.svg', icon: '/app-icon.svg', 'icon-ground': '#10131c' });
+    expect(m.brand).toEqual({ name: 'Acme', accent: 'meridian', logo: '/logo.svg', icon: '/app-icon.svg', 'icon-ground': '#10131c', look: 'ours' });
     expect(Object.keys(m.files).filter((p) => p.startsWith('public/'))).toEqual([]);
     expect(JSON.stringify(m)).not.toContain(logo);
     expect(said.join('\n')).toContain('added public/logo.svg');
@@ -385,7 +392,7 @@ describe('Meridian\'s own logo and icon in a new project', () => {
     expect(config).not.toMatch(/^ {2}icon:/m);
     expect(config).not.toMatch(/^ {2}iconGround:/m);
     expect(config).toContain("logo: '/logo.svg'");
-    expect(manifest(root).brand).toEqual({ name: 'Acme', accent: 'meridian', logo: '/logo.svg' });
+    expect(manifest(root).brand).toEqual({ name: 'Acme', accent: 'meridian', logo: '/logo.svg', look: 'ours' });
     expect(out.lines.join('\n')).toContain('removed public/app-icon.svg');
     expect(out.lines.join('\n')).toContain('updated public/logo.svg');
   });
@@ -400,7 +407,7 @@ describe('Meridian\'s own logo and icon in a new project', () => {
     const config = fs.readFileSync(path.join(root, 'src/app.config.ts'), 'utf8');
     expect(config).not.toMatch(/^ {2}icon:/m);
     expect(config).toContain("iconGround: '#10131c'");
-    expect(manifest(root).brand).toEqual({ name: 'Acme', accent: 'meridian', logo: '/logo.svg', 'icon-ground': '#10131c' });
+    expect(manifest(root).brand).toEqual({ name: 'Acme', accent: 'meridian', logo: '/logo.svg', 'icon-ground': '#10131c', look: 'ours' });
   });
 
   it('keeps an icon of the project\'s own, its file and its config fields', () => {

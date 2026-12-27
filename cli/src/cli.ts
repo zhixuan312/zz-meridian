@@ -38,10 +38,18 @@ const HELP = `zz-meridian ${VERSION}
   npx zz-meridian@latest skill [--global]
       Install only the agent skill: into this project, or for every project (~/.agents/skills, ~/.claude/skills).
 
+  npx zz-meridian@latest learn <address or file>... --out <folder>
+      Learn a brand once, from its website, pictures or files, into a brand system every dashboard after can wear.
+      learn check, show, use and list go with it: learn --help.
+
 Brand flags: --name "Acme Ops" --workspace Production --timezone Europe/London --currency EUR
              --user "Ada Park" --role Admin --theme dark|light
              --accent ${accentNames().join('|')} | --hex '#2E6BE4' | --hue 250 --chroma 0.14
              --logo logo.svg --icon app-icon.svg --icon-ground '#10131c'
+             --look <kept brand|folder|ours>
+             --look wears a brand system (zz-meridian learn makes one): every colour in both themes, the typeface, the
+             corners, the drawings. create wears the default brand of this computer when --look is left out; ours is
+             Meridian's own look. A flag beside --look wins for what it names.
              --logo and --icon take paths from the folder you run the command in; --icon without --icon-ground is refused
              unless the project already has an iconGround, the CSS colour the icon is drawn on.
 
@@ -63,7 +71,7 @@ const [command, arg] = positionals;
 function main(): number {
   if (flags.version) { console.log(VERSION); return 0; }
   // A brand value is written into TypeScript and JSON; refuse what could end its string before anything is copied.
-  const unsafe = Object.entries(brand).find(([k, v]) => /[\r\n\u2028\u2029]/.test(v) || (k !== 'logo' && k !== 'icon' && v.includes('\\')));
+  const unsafe = Object.entries(brand).find(([k, v]) => /[\r\n\u2028\u2029]/.test(v) || (k !== 'logo' && k !== 'icon' && k !== 'look' && v.includes('\\')));
   if (unsafe) { console.error(`zz-meridian: --${unsafe[0]} may not contain a backslash or a line break`); return 1; }
   if (flags.help || !command) { console.log(HELP); return command || flags.help ? 0 : 1; }
   // A flag a command does not read is refused, never ignored: `adopt --dry-run` wrote the project rather than previewing it.
