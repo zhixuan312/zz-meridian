@@ -2,7 +2,9 @@ import { DEMO_NOW, DEMO_UPDATED_AT } from '@/data/sample';
 import { Freshness } from '@/components/patterns/freshness';
 import { LoadingPage, NotYet } from '@/components/patterns/page-loading';
 import { gatedLoading } from '@/data/refusal';
-import { SERVICES_LINE } from '@/logic/services-context';
+
+/** The room Services' sentence takes, in pixels as a still card's height is said: under a pointer, and on a phone. */
+export const SERVICES_SENTENCE = { h: 24, hp: 48 };
 
 /**
  * Services' first screen, not yet there: the uptime card and each service's 90 days, each a still card at the height
@@ -11,19 +13,19 @@ import { SERVICES_LINE } from '@/logic/services-context';
 export function ServicesSkeleton() {
   return (
     <>
-      <NotYet h={346} hp={337} />
-      <NotYet h={800} hp={1154} />
+      <NotYet h={378} hp={397} />
+      <NotYet h={800} hp={1166} />
     </>
   );
 }
 
 /**
- * Services on its way: the masthead as the page will have it (its kicker, the heading that holds "Services", its one
- * sentence and the freshness; the page has no action), then the parts' shapes.
+ * Services on its way: the masthead as the page will have it (its kicker, the heading that holds "Services", the room
+ * of its sentence and the freshness; the page has no action), then the parts' shapes.
  */
 export default function ServicesLoading() {
   return (
-    <LoadingPage {...gatedLoading({ name: 'services', title: 'Services', description: SERVICES_LINE })} sentence meta={<Freshness updatedAt={DEMO_UPDATED_AT} now={DEMO_NOW} />}>
+    <LoadingPage {...gatedLoading({ name: 'services', title: 'Services' })} sentence sentenceRoom={SERVICES_SENTENCE} meta={<Freshness updatedAt={DEMO_UPDATED_AT} now={DEMO_NOW} />}>
       <ServicesSkeleton />
     </LoadingPage>
   );

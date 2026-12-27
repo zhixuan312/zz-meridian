@@ -7,7 +7,7 @@ import type { CustomerRecord } from '@/data/sample';
 import { CustomersView } from '@/views/customers';
 import { customerRow } from '@/logic/customers-context';
 import { Busy } from '@/components/patterns/page-loading';
-import { RecordsSkeleton } from '@/components/templates/records';
+import { CustomersSkeleton } from './loading';
 
 export function generateMetadata() {
   return gatedMetadata('customers', { title: 'Customers' });
@@ -29,7 +29,7 @@ export default async function CustomersPage() {
       <Suspense
         fallback={
           <Busy name="customers">
-            <RecordsSkeleton tiles={3} rows={16} />
+            <CustomersSkeleton />
           </Busy>
         }
       >

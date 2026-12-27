@@ -96,13 +96,13 @@ const DOCS: { id: string; section: SectionId; file: string; title?: string; summ
 /** The bound pages. `template` names the template entry a page's view is built from; a page that arranges its own patterns names none. */
 export const PAGES: { id: string; title: string; route: string; embed?: string; spec: string; template?: string }[] = [
   { id: 'home', title: 'Home', route: '/', embed: '/embed/home', spec: 'app/(dashboard)/(home)/README.md' },
-  { id: 'requests', title: 'Requests', route: '/requests', embed: '/embed/requests', spec: 'app/(dashboard)/requests/README.md', template: 'template-records' },
+  { id: 'requests', title: 'Requests', route: '/requests', embed: '/embed/requests', spec: 'app/(dashboard)/requests/(list)/README.md', template: 'template-records' },
   { id: 'request', title: 'Request', route: '/requests/req_qmi1vbyi3uqt', spec: 'app/(dashboard)/requests/[id]/README.md' },
   { id: 'revenue', title: 'Revenue', route: '/business', spec: 'app/(dashboard)/business/README.md' },
   { id: 'usage', title: 'Usage', route: '/usage', spec: 'app/(dashboard)/usage/README.md' },
   { id: 'now', title: 'Now', route: '/engineering', embed: '/embed/now', spec: 'app/(dashboard)/engineering/README.md' },
   { id: 'services', title: 'Services', route: '/services', spec: 'app/(dashboard)/services/README.md' },
-  { id: 'customers', title: 'Customers', route: '/customers', spec: 'app/(dashboard)/customers/README.md', template: 'template-records' },
+  { id: 'customers', title: 'Customers', route: '/customers', spec: 'app/(dashboard)/customers/(list)/README.md', template: 'template-records' },
   { id: 'customer', title: 'Customer', route: '/customers/northwind-labs', spec: 'app/(dashboard)/customers/[id]/README.md' },
   { id: 'keys', title: 'API keys', route: '/keys', spec: 'app/(dashboard)/keys/README.md', template: 'template-records' },
   { id: 'tickets', title: 'Tickets', route: '/operations-tickets', spec: 'app/(dashboard)/operations-tickets/README.md', template: 'template-records' },

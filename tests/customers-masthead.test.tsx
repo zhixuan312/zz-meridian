@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace() {}, push() {}, refresh() {} }),
 }));
 
-import CustomersPage from '../app/(dashboard)/customers/page';
+import CustomersPage from '../app/(dashboard)/customers/(list)/page';
 
 // The page asks its feature before it renders (src/data/access.ts's `gate`), so it is asynchronous: the renderer awaits
 // it and renders what it returned. What that returns is the cold load's page — the masthead, with the boundary that

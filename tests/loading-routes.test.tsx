@@ -2,13 +2,13 @@ import { render, screen, cleanup } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import Home from '../app/(dashboard)/(home)/loading';
 import Usage from '../app/(dashboard)/usage/loading';
-import Customers from '../app/(dashboard)/customers/loading';
+import Customers from '../app/(dashboard)/customers/(list)/loading';
 import Services from '../app/(dashboard)/services/loading';
 import Keys from '../app/(dashboard)/keys/loading';
 import Members from '../app/(dashboard)/members/loading';
 import Tickets from '../app/(dashboard)/operations-tickets/loading';
 import Releases from '../app/(dashboard)/releases/loading';
-import Requests from '../app/(dashboard)/requests/loading';
+import Requests from '../app/(dashboard)/requests/(list)/loading';
 import RequestDetail from '../app/(dashboard)/requests/[id]/loading';
 import Settings from '../app/(dashboard)/settings/loading';
 import Tests from '../app/(dashboard)/tests/loading';
@@ -26,6 +26,15 @@ describe('a page headed by a sentence', () => {
       const heading = screen.getByRole('heading', { level: 1 });
       expect(heading.textContent, name).toBe(`${name}: `);
       expect(heading.querySelector('[data-title-pending]'), name).not.toBeNull();
+      cleanup();
+    }
+  });
+
+  it('says the room its sentence takes, so the head is as tall as the page\'s', () => {
+    for (const [name, Loading] of Object.entries({ Home, Usage, Revenue, Customer, Now, Services })) {
+      const { container } = render(<Loading />);
+      const pending = container.querySelector<HTMLElement>('[data-title-pending]')!;
+      for (const room of ['--h', '--hp']) expect(pending.style.getPropertyValue(room), `${name} ${room}`).toMatch(/^\d+px$/);
       cleanup();
     }
   });

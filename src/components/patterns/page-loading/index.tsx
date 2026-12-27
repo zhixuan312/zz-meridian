@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { PageFrame, Row, Stack, type PageWidth } from '@/components/base/shell';
+import { PageFrame, Row, Stack, type LineRoom, type PageWidth } from '@/components/base/shell';
 import { cn } from '@/lib/cn';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -18,12 +18,17 @@ import { WhileOffline } from './while-offline';
  * data), `lead` keeps the room of a long sentence under the title (`LeadRoom`), `description` is the room of a line of
  * the page's own that is not one (One customer's line of figures), `meta` is the page's freshness and `actions` stands
  * where the page's controls will, as wide as they are. A masthead that keeps every one of them is as tall here as on
- * the page, so the body starts where it will stay.
+ * the page, so the body starts where it will stay. `sentenceRoom` is the room the page's sentence takes at each width,
+ * and `back` is a record's way back, which also has the frame draw the line of the record's facts on a phone.
  */
-export function LoadingPage({ name, title, sentence, width, kicker, lead, description, meta, actions, children }: {
+export function LoadingPage({ name, title, sentence, sentenceRoom, back, width, kicker, lead, description, meta, actions, children }: {
   name: string;
   title?: string;
   sentence?: boolean;
+  /** The room the page's sentence takes, `h` under a pointer and `hp` on a phone, so the head is as tall here as on the page. */
+  sentenceRoom?: LineRoom;
+  /** The way back a record's page draws, for a page whose parent needs no data. */
+  back?: { href: string; label: string };
   width?: PageWidth;
   /** The page's kicker, when it reads no data. A skeleton otherwise. */
   kicker?: ReactNode;
@@ -38,13 +43,15 @@ export function LoadingPage({ name, title, sentence, width, kicker, lead, descri
   children: ReactNode;
 }) {
   // A page headed by a sentence gives the frame its name and no title, which is how the frame is asked for the placeholder.
-  const heading = sentence && title ? { name: title } : { title: title ?? <Skeleton className="mt-3 h-10 w-64 rounded-md" /> };
+  const heading = sentence && title ? { name: title } : { title: title ?? <span className="flex h-[1lh] items-center"><Skeleton className="h-[0.7lh] w-64 max-w-full rounded-md" /></span> };
   return (
     <PageFrame
       width={width}
       kicker={kicker ?? <Skeleton className="h-2.5 w-32" />}
       {...heading}
-      description={description ?? (lead ? <LeadRoom /> : <Skeleton className="mt-2 h-3.5 w-96 max-w-full" />)}
+      sentenceRoom={sentenceRoom}
+      back={back}
+      description={description ?? (lead ? <LeadRoom /> : <Skeleton className="my-1.5 h-3 w-96 max-w-full" />)}
       meta={meta}
       actions={actions}
     >
@@ -104,8 +111,9 @@ export function Busy({ name, children }: { name: string; children: ReactNode }) 
 
 /**
  * A part that is not yet there: a still card at its slot's height, with bones at its top (the family's rule 90). `h` is
- * the height the part has under a pointer and `hp` on a phone, both measured on the page it stands for, so the part that
- * arrives stands where this stood and nothing under it moves. `pigment` is the overview's Tile, which is not on paper.
+ * the height the part has under a pointer and `hp` on a phone, both measured on the page it stands for with
+ * `scripts/arrival.ts` (this card's README says how), so the part that arrives stands where this stood and nothing under
+ * it moves. One stands for one part, or for one band of parts that share an edge, never for a column of them. `pigment` is the overview's Tile, which is not on paper.
  * A page's skeleton is its first screen in these, band by band, in the rows the page itself uses.
  */
 export function NotYet({ h, hp = h, pigment, className }: { h: number; hp?: number; pigment?: boolean; className?: string }) {

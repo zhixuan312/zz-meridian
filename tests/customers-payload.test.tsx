@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 const handed = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[] }));
 vi.mock('@/views/customers', () => ({ CustomersView: ({ rows }: { rows: Record<string, unknown>[] }) => { handed.rows = rows; return null; } }));
 
-import CustomersPage from '../app/(dashboard)/customers/page';
+import CustomersPage from '../app/(dashboard)/customers/(list)/page';
 import { collections } from '@/data/collections';
 import { served } from './served';
 

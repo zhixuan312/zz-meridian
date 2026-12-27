@@ -118,8 +118,11 @@ const PHONE_ROLES = [
   // A fact is a flex row of its content and its dot, so the dot stays beside it whatever element the cell renders.
   '@max-[640px]:[&_td[data-mobile=fact]]:order-3 @max-[640px]:[&_td[data-mobile=fact]]:!flex @max-[640px]:[&_td[data-mobile=fact]]:items-center @max-[640px]:[&_td[data-mobile=fact]]:gap-1 @max-[640px]:[&_td[data-mobile=fact]]:max-w-full @max-[640px]:[&_td[data-mobile=fact]]:overflow-hidden @max-[640px]:[&_td[data-mobile=fact]]:whitespace-nowrap @max-[640px]:[&_td[data-mobile=fact]]:!text-left @max-[640px]:[&_td[data-mobile=fact]]:text-xs @max-[640px]:[&_td[data-mobile=fact]]:text-ink-3',
   '@max-[640px]:[&_td[data-mobile=hidden]]:hidden',
-  // The first fact on each visual line drops its leading dot: a wrapped line never starts on a separator.
-  '@max-[640px]:[&_td[data-first-fact]_[data-sep]]:hidden',
+  // The first fact on each visual line shows no leading dot: a wrapped line never starts on a separator. The row's own
+  // first fact has none; one that wrapped keeps its dot's room after it, unseen, so it is as wide as when it wrapped.
+  // Without the room it fitted the line above again, took its dot back, wrapped again, and the row changed height at
+  // every frame.
+  '@max-[640px]:[&_td[data-first-fact=row]_[data-sep]]:hidden @max-[640px]:[&_td[data-first-fact=line]_[data-sep]]:invisible @max-[640px]:[&_td[data-first-fact=line]_[data-sep]]:order-last',
   // On the accent wash of a selected row, a fact steps up to ink-2: ink-3 on it falls under 4.5:1 in light.
   '@max-[640px]:[&_tr[aria-selected]_td[data-mobile=fact]]:text-ink-2',
 ].join(' ');
@@ -372,7 +375,7 @@ export function DataTable<R>({
                       const value = c.cell(r);
                       const content = c === titleColumn && onRowOpen ? <button type="button" onClick={() => onRowOpen(r)}>{value}</button> : c === titleColumn && href ? <Link href={href}>{value}</Link> : value;
                       return (
-                        <td key={c.key} role="cell" data-mobile={role} data-first-fact={role === 'fact' && c === facts[0] ? '' : undefined} data-num={c.numeric ? 'num' : c.align === 'right' ? 'true' : undefined} data-hide-below={c.hideBelow} title={c.title ? c.title(r) : c.truncate && (typeof value === 'string' || typeof value === 'number') ? String(value) : undefined} className={cn(cellClass(c), role === 'title' && ROW_TITLE) || undefined}>
+                        <td key={c.key} role="cell" data-mobile={role} data-first-fact={role === 'fact' && c === facts[0] ? 'row' : undefined} data-num={c.numeric ? 'num' : c.align === 'right' ? 'true' : undefined} data-hide-below={c.hideBelow} title={c.title ? c.title(r) : c.truncate && (typeof value === 'string' || typeof value === 'number') ? String(value) : undefined} className={cn(cellClass(c), role === 'title' && ROW_TITLE) || undefined}>
                           {/* The dot that separates two facts, on a phone only — the table has a column for each of
                               them, where a dot would be noise. It leads the fact it separates, in that fact's own
                               cell: each fact is a flex item, so a line that runs out of room wraps whole ones and a
@@ -402,7 +405,7 @@ export function DataTable<R>({
     );
   }
 
-  // A fact that starts a visual line on the phone card drops its leading dot, so a wrapped line never opens with "·".
+  // A fact that starts a visual line on the phone card shows no leading dot, so a wrapped line never opens with "·".
   // Measured after layout from each fact cell's top against the previous fact's, only while the table's own container is
   // in the phone layout (under 640px), and again whenever that container resizes. Above it the rows are columns and
   // nothing is read; a render that leaves the rows and the fact columns alone re-measures nothing.
@@ -419,7 +422,8 @@ export function DataTable<R>({
         let prev: number | null = null;
         for (const td of cells) {
           const top = Math.round(td.getBoundingClientRect().top);
-          if (prev === null || top !== prev) td.setAttribute('data-first-fact', '');
+          if (prev === null) td.setAttribute('data-first-fact', 'row');
+          else if (top !== prev) td.setAttribute('data-first-fact', 'line');
           else td.removeAttribute('data-first-fact');
           prev = top;
         }

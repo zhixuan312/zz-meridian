@@ -9,7 +9,7 @@ vi.mock('next/headers', () => ({
   headers: async () => new Headers(),
 }));
 
-import CustomersPage from '../app/(dashboard)/customers/page';
+import CustomersPage from '../app/(dashboard)/customers/(list)/page';
 import ServicesPage from '../app/(dashboard)/services/page';
 import { CustomersView } from '@/views/customers';
 import { hasSample } from './sample-present';

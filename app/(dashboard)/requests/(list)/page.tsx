@@ -10,7 +10,7 @@ import { readRequests, REQUEST_PAGE } from '@/data/requests';
 import { DEMO_UPDATED_AT } from '@/data/sample';
 import { RequestsView } from '@/views/requests';
 import { Busy } from '@/components/patterns/page-loading';
-import { RecordsSkeleton } from '@/components/templates/records';
+import { RequestsSkeleton } from './loading';
 
 export function generateMetadata() {
   return gatedMetadata('requests', { title: 'Requests' });
@@ -37,7 +37,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Sea
       <Suspense
         fallback={
           <Busy name="requests">
-            <RecordsSkeleton tiles={3} rows={16} />
+            <RequestsSkeleton />
           </Busy>
         }
       >

@@ -15,7 +15,7 @@ vi.mock('next/navigation', () => ({
 const toasts = vi.hoisted(() => [] as { title: string }[]);
 vi.mock('@/components/ui/toast', () => ({ UNDO_MS: 8000, toast: (t: { title: string }) => { toasts.push(t); } }));
 
-import CustomersPage from '../app/(dashboard)/customers/page';
+import CustomersPage from '../app/(dashboard)/customers/(list)/page';
 import { createTicket } from '../app/(dashboard)/operations-tickets/actions';
 import { readAlerts } from '@/logic/alerts';
 import { collections } from '@/data/collections';

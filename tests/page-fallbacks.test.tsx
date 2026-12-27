@@ -11,9 +11,9 @@ vi.mock('next/navigation', () => ({
 }));
 
 import UsagePage from '../app/(dashboard)/usage/page';
-import CustomersPage from '../app/(dashboard)/customers/page';
+import CustomersPage from '../app/(dashboard)/customers/(list)/page';
 import HomePage from '../app/(dashboard)/(home)/page';
-import RequestsPage from '../app/(dashboard)/requests/page';
+import RequestsPage from '../app/(dashboard)/requests/(list)/page';
 
 /** The first HTML a cold load sends: the shell, with every pending boundary as its fallback. */
 const shell = (el: ReactElement) =>

@@ -1,6 +1,6 @@
 'use client';
 
-import { Children, Suspense, ViewTransition, createContext, use, useCallback, useContext, useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode, type Ref, type SetStateAction } from 'react';
+import { Children, Suspense, ViewTransition, createContext, use, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref, type SetStateAction } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -328,8 +328,27 @@ export type PageWidth = keyof typeof WIDTH;
  */
 const SENTENCE = 'block min-h-6 text-base leading-6 font-regular tracking-[0] text-pretty text-ink-2 desk:mt-0.5';
 
-/** The sentence on its way: two bars in the block it will take, one where the block is one line. Each bar and its margins are one line of the role. */
-function SentencePending() {
+/** The room of a line of the head: its height under a pointer and on a phone, in whole pixels, as a still card's is said (`NotYet`). */
+export type LineRoom = { h: number; hp?: number };
+
+/** One line of the head, in pixels: the sentence's own `leading-6`. */
+const LINE = 24;
+
+/** Text of the head on its way: a bar a line, in exactly the room it is told, so what arrives takes the same place. */
+export function LinesPending({ h, hp = h, className, ...rest }: LineRoom & HTMLAttributes<HTMLSpanElement>) {
+  const lines = (px: number) => Math.max(1, Math.round(px / LINE));
+  return (
+    <span aria-hidden style={{ '--h': `${h}px`, '--hp': `${hp}px` } as CSSProperties} className={cn('flex h-(--h) flex-col overflow-hidden phone:h-(--hp)', className)} {...rest}>
+      {Array.from({ length: Math.max(lines(h), lines(hp)) }, (_, i) => (
+        <Skeleton key={i} className={cn('my-1.5 h-3 shrink-0 rounded-md', 'max-w-[32rem]', i ? 'w-3/5' : 'w-11/12', i >= lines(h) && 'framed:hidden', i >= lines(hp) && 'phone:hidden')} />
+      ))}
+    </span>
+  );
+}
+
+/** The sentence on its way: a bar a line in the room its page says it takes; with none said, two bars, one where the block is one line. */
+function SentencePending({ room }: { room?: LineRoom }) {
+  if (room) return <LinesPending data-title-pending {...room} className="desk:mt-0.5" />;
   return (
     <span aria-hidden data-title-pending className={cn(SENTENCE, 'flow-root')}>
       <Skeleton className="my-[0.2em] h-[0.7em] w-11/12 max-w-[24em] rounded-md desk:my-1.5 desk:h-3 desk:max-w-[32rem]" />
@@ -355,9 +374,9 @@ function opensWith(sentence: string, name: string): boolean {
  * first HTML with the name and a placeholder the size of the sentence's block, and the sentence takes the
  * placeholder's place. A title that comes to nothing (the page could not work it out) leaves the name to head the
  * page, drawn as a page that passes no name draws its title. A loading state passes the name alone and draws the
- * placeholder.
+ * placeholder. `sentenceRoom` is the room the page's sentence takes, which the placeholder then takes exactly.
  */
-export function PageTitle({ name, title, speaksName, ref }: { name?: string; title?: ReactNode; speaksName?: boolean; ref?: Ref<HTMLHeadingElement> }) {
+export function PageTitle({ name, title, speaksName, sentenceRoom, ref }: { name?: string; title?: ReactNode; speaksName?: boolean; sentenceRoom?: LineRoom; ref?: Ref<HTMLHeadingElement> }) {
   if (name === undefined) return <h1 ref={ref} className="t-page">{title}</h1>;
   // A sentence that opens with the name announces it twice (issue #88): "USDC : USDC: no rule met", in a heading and
   // in a screen reader's list of headings. The name stays in the markup either way — the heading is in the prerendered
@@ -370,8 +389,8 @@ export function PageTitle({ name, title, speaksName, ref }: { name?: string; tit
           v3, desktop: the name always heads the page, and the sentence is the one line under it. */}
       <span aria-hidden={repeats || undefined} className="t-page sr-only has-[~[data-title]:empty]:not-sr-only desk:!not-sr-only desk:!block">{name}</span>
       <span aria-hidden={repeats || undefined} className="sr-only">: </span>
-      {title === undefined ? <SentencePending /> : (
-        <Suspense fallback={<SentencePending />}>
+      {title === undefined ? <SentencePending room={sentenceRoom} /> : (
+        <Suspense fallback={<SentencePending room={sentenceRoom} />}>
           <span data-title className={cn(SENTENCE, 'empty:hidden')}>{title}</span>
         </Suspense>
       )}
@@ -395,6 +414,7 @@ export function PageFrame({
   status,
   primary,
   speaksName,
+  sentenceRoom,
   description,
   kicker,
   meta,
@@ -419,6 +439,8 @@ export function PageFrame({
   /** The sentence speaks for the name — it opens with it — so the name is not announced beside it (`PageTitle`). Only
    *  needed when the sentence reads data and cannot be compared with the name until it has arrived. */
   speaksName?: boolean;
+  /** The room the page's sentence takes under a pointer and on a phone, so the head is as tall while it is on its way. Found on the page, as a still card's height is. */
+  sentenceRoom?: LineRoom;
   /** One sentence under the title: what this page answers. */
   description?: ReactNode;
   /** The kicker above the title (`t-kicker`): where this page sits ("ZZ Meridian · Production", or the parent record). */
@@ -541,7 +563,7 @@ export function PageFrame({
             {/* A sentence's heading has a row to itself under a finger, the masthead's whole width: the room its block
                 keeps is read from its width, and beside the meta and the actions that width changed when they arrived. */}
             <div className="desk:col-span-2 desk:col-start-1 desk:row-start-1 desk:min-w-0">
-              <PageTitle ref={head} name={name} title={title} speaksName={speaksName} />
+              <PageTitle ref={head} name={name} title={title} speaksName={speaksName} sentenceRoom={sentenceRoom} />
             </div>
             {/* The description grows, so the meta and the actions end the row on its last line; with no description
                 nothing is left to grow in its place, and they stand at the row's start. */}

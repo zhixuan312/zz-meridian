@@ -71,6 +71,14 @@ describe('a page on its way', () => {
     expect(bare.querySelector('.t-kicker')!.textContent).toBe('');
   });
 
+  it('holds the sentence in the room its page says, a bar a line, and draws a record\'s way back', () => {
+    const { container } = render(<LoadingPage name="customer" title="Customer" sentence sentenceRoom={{ h: 24, hp: 48 }} back={{ href: '/customers', label: 'Customers' }}><p>The body</p></LoadingPage>);
+    const pending = container.querySelector<HTMLElement>('[data-title-pending]')!;
+    expect([pending.style.getPropertyValue('--h'), pending.style.getPropertyValue('--hp')]).toEqual(['24px', '48px']);
+    expect(pending.children).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Back to Customers' }).getAttribute('href')).toBe('/customers');
+  });
+
   it('shows the sentence instead of its placeholder once it is given content', () => {
     const full = render(<p className="t-lead"><LeadRoom>320 customers, and Inference API is degraded.</LeadRoom></p>).container.querySelector('[data-lead-room]')!;
     expect(full.textContent).toBe('320 customers, and Inference API is degraded.');

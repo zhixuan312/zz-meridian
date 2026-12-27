@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { PageFrame } from '@/components/base/shell';
 import { Busy } from '@/components/patterns/page-loading';
-import { RecordsSkeleton } from '@/components/templates/records';
+import { ReleasesSkeleton } from './loading';
 import { gate, gatedMetadata } from '@/data/access';
 import { RefusalScreen } from '@/views/refusal';
 import { readReleases } from '@/data/engineering';
@@ -28,7 +28,7 @@ export default async function ReleasesPage() {
       <Suspense
         fallback={
           <Busy name="releases">
-            <RecordsSkeleton tiles={3} rows={9} />
+            <ReleasesSkeleton />
           </Busy>
         }
       >

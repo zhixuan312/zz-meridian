@@ -1,17 +1,16 @@
 import { Suspense, cache } from 'react';
-import { workspaces } from '@/app.config';
 import { gate, gatedMetadata, may } from '@/data/access';
 import { RefusalScreen } from '@/views/refusal';
 import { DEMO_NOW, DEMO_UPDATED_AT } from '@/data/sample';
 import { PageFrame } from '@/components/base/shell';
 import { Freshness } from '@/components/patterns/freshness';
-import { Busy, LeadRoom } from '@/components/patterns/page-loading';
+import { Busy } from '@/components/patterns/page-loading';
 import { PeriodSelect } from '@/components/patterns/period-select';
 import { parsePeriod } from '@/lib/period';
 import { PeriodRoom } from '@/views/period-actions';
 import { RevenueBody } from '@/views/revenue';
 import { revenueTool } from '@/logic/tools';
-import { RevenueSkeleton } from './loading';
+import { REVENUE_SENTENCE, RevenueSkeleton } from './loading';
 
 export function generateMetadata() {
   return gatedMetadata('revenue', { title: 'Revenue' });
@@ -19,12 +18,12 @@ export function generateMetadata() {
 
 type SearchParams = Promise<{ period?: string }>;
 
-/** The page's one read, through the Revenue tool (`src/logic/tools.ts`), shared by the title, the line, the export and the body. */
+/** The page's one read, through the Revenue tool (`src/logic/tools.ts`), shared by the title and the body. */
 const readPeriod = cache((period: ReturnType<typeof parsePeriod>) => revenueTool.read({ period }));
 
 /**
  * The page asks its feature before it renders — the rail's hiding is presentation, not this gate — then the masthead
- * renders and the title, the line under it, the period select, the export and the body read the address inside their
+ * renders and the title, the period select and the body read the address inside their
  * own boundaries, as Home's do. Each fallback takes the room of what it waits for, and so does `loading.tsx`, so the
  * body starts at one height from the first frame to the last. The eight parts are one boundary. Next always passes the
  * address; the default keeps the component callable with none, which a check that renders it bare relies on.
@@ -36,11 +35,7 @@ export default async function RevenuePage({ searchParams }: { searchParams: Sear
     <PageFrame
       name="Revenue"
       title={<Title searchParams={searchParams} />}
-      description={
-        <Suspense fallback={<LeadRoom />}>
-          <Lead searchParams={searchParams} />
-        </Suspense>
-      }
+      sentenceRoom={REVENUE_SENTENCE}
       meta={<Freshness updatedAt={DEMO_UPDATED_AT} now={DEMO_NOW} />}
       actions={
         <Suspense fallback={<PeriodRoom />}>
@@ -58,12 +53,6 @@ export default async function RevenuePage({ searchParams }: { searchParams: Sear
 /** The page's title, worked out by the read for the period: a sentence, or nothing when it could not be, and the frame then heads the page by its name. */
 async function Title({ searchParams }: { searchParams: SearchParams }) {
   return (await readPeriod(parsePeriod((await searchParams).period))).data.head.title;
-}
-
-/** The line under the title, worked out by the read: the customers by how they stand and the plan that brings the most. Then who Business is for. */
-async function Lead({ searchParams }: { searchParams: SearchParams }) {
-  const { data } = await readPeriod(parsePeriod((await searchParams).period));
-  return <LeadRoom>{data.line ? `${data.line} ` : ''}{workspaces.business.audience}</LeadRoom>;
 }
 
 /** The period control. */

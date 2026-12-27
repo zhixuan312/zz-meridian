@@ -5,11 +5,16 @@ import { LoadingPage } from '@/components/patterns/page-loading';
 import { gatedLoading } from '@/data/refusal';
 import { RecordsSkeleton } from '@/components/templates/records';
 
-/** Requests on its way: three tiles over a few table rows; the page's own fallback is the same, so a navigation does not jump. */
+/** Requests' first screen, not yet there: the tiles, then the table at the height its first page of rows has. The page's own fallback is the same. */
+export function RequestsSkeleton() {
+  return <RecordsSkeleton tiles={3} h={1019} hp={1740} />;
+}
+
+/** Requests on its way: the masthead by its name, then the first screen's parts. */
 export default function RequestsLoading() {
   return (
     <LoadingPage {...gatedLoading({ name: 'requests', title: 'Requests', kicker: <Breadcrumb items={navTrail('/requests', nav)} /> })}>
-      <RecordsSkeleton tiles={3} rows={16} />
+      <RequestsSkeleton />
     </LoadingPage>
   );
 }

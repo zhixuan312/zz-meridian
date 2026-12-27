@@ -30,7 +30,7 @@ vi.mock('@/data/read', async (orig) => {
 
 import CustomerPage from '../app/(dashboard)/customers/[id]/page';
 import CustomerLoading from '../app/(dashboard)/customers/[id]/loading';
-import RequestsPage from '../app/(dashboard)/requests/page';
+import RequestsPage from '../app/(dashboard)/requests/(list)/page';
 import RequestPage from '../app/(dashboard)/requests/[id]/page';
 import RevenuePage from '../app/(dashboard)/business/page';
 import HomePage from '../app/(dashboard)/(home)/page';

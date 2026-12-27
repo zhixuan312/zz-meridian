@@ -18,7 +18,7 @@ The body (rows 1 and 2) is the records template, `Records` from `src/components/
 
 | State | What shows |
 |---|---|
-| Loading | `loading.tsx` and the page's fallback: `RecordsSkeleton` from the records template, three tiles over the filter bar and eight skeleton table rows |
+| Loading | `loading.tsx` and the page's fallback: `CustomersSkeleton`: `RecordsSkeleton` from the records template, a still card for the row of tiles and one for the table at the height its first page of rows has. Both files are in the route group `(list)`, so that this state is the list's own and not a customer's |
 | Default | Sorted by revenue, descending |
 | Past due | The status Badge in `critical`; the sparkline in neutral |
 | Left | A customer that has left is not in the list as it opens, nor in a tile: Status "Left" lists those that have, each with a `neutral` Badge and zeros for its 30 days, and the result reads "9 of 9" |

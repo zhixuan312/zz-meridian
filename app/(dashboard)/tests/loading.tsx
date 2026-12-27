@@ -2,11 +2,16 @@ import { LoadingPage } from '@/components/patterns/page-loading';
 import { gatedLoading } from '@/data/refusal';
 import { RecordsSkeleton } from '@/components/templates/records';
 
-/** Tests on its way: three tiles over the table and its filters. */
+/** Tests' first screen, not yet there: the tiles, then the table at the height its first page of rows has. The page's own fallback is the same. */
+export function TestsSkeleton() {
+  return <RecordsSkeleton tiles={3} h={914} hp={1364} />;
+}
+
+/** Tests on its way: the masthead by its name, then the first screen's parts. */
 export default function TestsLoading() {
   return (
     <LoadingPage {...gatedLoading({ name: 'tests', title: 'Tests' })}>
-      <RecordsSkeleton tiles={3} rows={16} />
+      <TestsSkeleton />
     </LoadingPage>
   );
 }

@@ -43,7 +43,7 @@ const RULES: Rule[] = [
   // Pages.
   { id: 'page spec opens with a name and a sentence', source: '${p}: must open with', batch: 'T', fails: ['app/(dashboard)/keys/README.md: must open with "# Name"'], reported: true },
   { id: 'page spec has its sections', source: '${p}: missing ${s}', batch: 'T', fails: ['app/(dashboard)/members/README.md: missing ## Structure'], reported: true },
-  { id: 'page spec says what the agent reads', source: 'no "### What the agent reads" under ## Agents', batch: 'T', fails: ['app/(dashboard)/services/README.md: no "### What the agent reads" under ## Agents', 'app/(dashboard)/requests/README.md: no "### What the agent reads" under ## Agents'], reported: true },
+  { id: 'page spec says what the agent reads', source: 'no "### What the agent reads" under ## Agents', batch: 'T', fails: ['app/(dashboard)/services/README.md: no "### What the agent reads" under ## Agents', 'app/(dashboard)/requests/(list)/README.md: no "### What the agent reads" under ## Agents'], reported: true },
   { id: 'page with a view tool has the does-here section', source: 'no "### What the agent does here" under ## Agents', pairedIn: { file: AGENT_TESTS, needle: 'What the agent does here' }, reported: true },
   { id: 'does-here section has a protagonist', source: 'has no "Protagonist:', pairedIn: { file: AGENT_TESTS, needle: 'README\\.md: .*Protagonist' }, reported: true },
   { id: 'does-here section has three questions', source: 'of the three questions it needs', pairedIn: { file: AGENT_TESTS, needle: 'README\\.md: .*three' }, reported: true },
@@ -73,7 +73,7 @@ const RULES: Rule[] = [
   { id: 'one protagonist a page', source: 'a second FeaturedMetric', pairedIn: { file: RULE_TESTS, needle: 'a second FeaturedMetric' }, reported: true },
   { id: 'a nav item needs a shape the rail can read', source: 'nav item ${item.href}', pairedIn: { file: RULE_TESTS, needle: 'nav item \\/' } },
   { id: 'a sub page is under an item the rail can draw it under', source: 'navUnderProblems(nav)', batch: 'T', fails: ['src/app.config.ts: nav item /requests is under /nowhere, which is no item of its group'] },
-  { id: "a page's trail is its own route's", source: 'navTrailProblems(walk(APP_DIR', batch: 'T', fails: ["app/(dashboard)/requests/page.tsx: navTrail('/usage') is another page's trail; this file's route is /requests"] },
+  { id: "a page's trail is its own route's", source: 'navTrailProblems(walk(APP_DIR', batch: 'T', fails: ["app/(dashboard)/requests/(list)/page.tsx: navTrail('/usage') is another page's trail; this file's route is /requests"] },
   { id: 'managed code reads an optional app.config export optionally', source: 'imports app.config export ${name} by name', pairedIn: { file: 'tests/cli-check-managed-config-import.test.ts', needle: 'imports app.config export workspaces by name' } },
   // The update session, the keep register and the logo (an adopted project).
   { id: 'a completed history journal reads back', source: '${file}: ${(e as Error)', batch: 'M1', fails: [/\.meridian\/history\/0\.1\.0\/a\/state\.json: state\.json: not valid JSON/] },
@@ -211,12 +211,12 @@ const EDITS: Record<Batch | 'M0', () => void> = {
     edit('app/(dashboard)/members/README.md', (t) => t.replace(/^## Structure$/m, '## Structre'));
     edit('app/(dashboard)/services/README.md', (t) => t.replace(/^### What the agent reads$/m, '### What the agent readz'));
     // The heading under a later section, not under ## Agents.
-    edit('app/(dashboard)/requests/README.md', (t) => `${t.replace(/^### What the agent reads$/m, '### Reads')}\n### What the agent reads\n\nPlanted under ## Content.\n`);
+    edit('app/(dashboard)/requests/(list)/README.md', (t) => `${t.replace(/^### What the agent reads$/m, '### Reads')}\n### What the agent reads\n\nPlanted under ## Content.\n`);
     edit('CONTRIBUTING.md', (t) => `${t}\n\nPlanted: \`ground-nope\`, \`radius-lg\` 99px, \`/embed/nowhere\` and the real \`/embed/requests\`.\n`);
     edit('docs/surfaces.md', (t) => t.replace(/(\| Customers \| List with sparklines \|[^\n]*?\| )Not offered( \|)/, '$1`ghostview`$2'));
     edit('src/styles/motion.css', (t) => `${t}\n.planted { transition: opacity 300ms; }\n`);
     edit('src/app.config.ts', (t) => t.replace("under: '/usage'", "under: '/nowhere'"));
-    edit('app/(dashboard)/requests/page.tsx', (t) => t.replace("navTrail('/requests', nav)", "navTrail('/usage', nav)"));
+    edit('app/(dashboard)/requests/(list)/page.tsx', (t) => t.replace("navTrail('/requests', nav)", "navTrail('/usage', nav)"));
     put('src/lib/planted-lib.ts', 'export const orphanPlanted = 1;\nexport const usedPlanted = 2;\n');
     put('src/views/planted-lint.tsx', [
       "import { MEMBERS } from '@/system/fixtures/sample-members';",

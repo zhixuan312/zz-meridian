@@ -29,13 +29,14 @@ export function Records({ summary, empty = false, children }: {
  * table's card, each a still card at the height the real one has (`NotYet`): the wall is one row of cells under a
  * pointer and a row a tile on a phone, and the table is its head and `rows` rows. It adds no element of its own, so a
  * page puts it where `Records` goes, inside the page's loading frame, and the frame's one stack spaces the pieces
- * exactly as the arrangement will be spaced.
+ * exactly as the arrangement will be spaced. A table is as high as its rows, its filters and its foot make it, so a page
+ * says the height its first page of rows has: `h` under a pointer and `hp` on a phone, found as any still card's is.
  */
-export function RecordsSkeleton({ tiles = 0, rows = 8 }: { tiles?: number; rows?: number }) {
+export function RecordsSkeleton({ tiles = 0, rows = 8, h = 94 + 44 * rows, hp = 640 }: { tiles?: number; rows?: number; h?: number; hp?: number }) {
   return (
     <>
       {tiles > 0 ? <NotYet h={106} hp={64 * tiles + 2} /> : null}
-      <NotYet h={94 + 44 * rows} hp={640} />
+      <NotYet h={h} hp={hp} />
     </>
   );
 }

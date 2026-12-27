@@ -18,17 +18,10 @@ import {
 import { STATUS_TONE } from '@/logic/customers-context';
 import { Unread } from './unread';
 import { requestAddress } from '@/logic/request-context';
-import { CustomerTrail, FactsRoom } from './customer-trail';
+import { CustomerTrail } from './customer-trail';
 
 /** The log's columns a customer's own requests need: the customer is the page's, so its column is left out. */
 const LATEST_COLUMNS = requestColumns.filter((c) => ['request', 'status', 'latency', 'at'].includes(c.key));
-
-/** The line under the title: its plan, what it paid in 30 days and its share of the revenue, and its requests. */
-function facts(data: CustomerData) {
-  const c = data.customer;
-  const share = shareOf(data);
-  return [c.plan, `${formatCost(c.revenue)} in 30 days`, ...(share === null ? [] : [`${formatPercent(share, 1)} of revenue`]), `${formatCompact(c.requests)} requests`].join(' · ');
-}
 
 /** What it was told that the status alone does not say: an invoice overdue, the days a trial has left, a plan it moved to. */
 function standingLine(data: CustomerData) {
@@ -161,7 +154,7 @@ function Latest({ data, rows }: { data: CustomerData; rows: NonNullable<Customer
 }
 
 /**
- * One customer's page: the head (the trail to Business and Customers, the title, the line of its figures), then why
+ * One customer's page: the head (the trail to Business and Customers, and the title), then why
  * it is worth opening, the three tiles, what it asks for and its latest requests. It has no period control: every
  * part names the window it covers. A part whose read failed says so in its place; one its reader may not read is
  * absent.
@@ -171,7 +164,7 @@ export function CustomerView(data: CustomerData) {
   const c = data.customer;
   const latest = data.latest === undefined ? null : data.latest === null ? <Unread title="Its latest requests" what="the sampled log" /> : <Latest data={data} rows={data.latest} />;
   return (
-    <PageFrame kicker={<CustomerTrail />} back={{ href: '/customers', label: 'Customers' }} name={c.name} title={titleOf(c)} description={<FactsRoom>{facts(data)}</FactsRoom>}>
+    <PageFrame kicker={<CustomerTrail />} back={{ href: '/customers', label: 'Customers' }} name={c.name} title={titleOf(c)}>
       <Stack>
         {/* The band is the page's own figures, so it stands first under the head. */}
         <Row split="tiles">{tiles(data)}</Row>

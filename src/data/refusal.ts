@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { refusal } from '@/app.config';
 
 /** What a loading state says of its page: the words `LoadingPage` takes that name it. */
-type LoadingNames = { name: string; title?: string; kicker?: ReactNode; description?: ReactNode };
+type LoadingNames = { name: string; title?: string; back?: { href: string; label: string }; kicker?: ReactNode };
 
 /**
  * The loading state is drawn before `gate` has answered and is prerendered into the route's shell, so it cannot know who

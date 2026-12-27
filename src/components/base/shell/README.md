@@ -37,8 +37,8 @@ The sentence is set in the section role (`t-section`, `text-xl` 24–32px), bala
 | State | The heading |
 |---|---|
 | A sentence | The name, out of sight, then the sentence |
-| On its way | The name, out of sight, then two bars in the sentence's block, hidden from assistive technology. `title` may be a part that reads data: the heading is in the first HTML and the sentence takes the bars' place when it arrives |
-| Loading | A loading state that knows the page will be headed by a sentence passes `name` and no `title`, and draws the same bars. `LoadingPage` does it when given `sentence` (Page loading) |
+| On its way | The name, out of sight, then a bar a line in the room the page says its sentence takes (`sentenceRoom`: `h` under a pointer, `hp` on a phone, in whole pixels), hidden from assistive technology; two bars, one under a pointer, when the page says none. `title` may be a part that reads data: the heading is in the first HTML and the sentence takes the bars' place when it arrives |
+| Loading | A loading state that knows the page will be headed by a sentence passes `name` and no `title`, and draws the same bars in the same `sentenceRoom`. `LoadingPage` does it when given `sentence` (Page loading, which says how the room is found) |
 | Came to nothing | `title` rendered nothing, because the page could not work its sentence out: the name heads the page at the page-title size, as on a page that passes no `name` |
 
 **The sentence's block is held.** It keeps room for the lines a sentence of some eighty characters wraps to, and keeps it whether the sentence fills it or not, with the sentence on the block's last line. So the bars and the sentence are one block, nothing under the heading moves when one takes the other's place, and the body starts at the same height on every page headed by a sentence. The room follows the width of the heading in ems of the role, which is its width in characters; the heading carries the role's size so the steps can be read against it.
