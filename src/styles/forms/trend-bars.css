@@ -3,8 +3,8 @@
   [data-tile] [data-tile-drawing] [data-stroke] { width: 76%; min-width: 3px; border-radius: min(var(--radius-mark), 999px); }
   [data-tile] [data-tile-drawing] [data-stroke='now'] { background: var(--spark); }
   /* So are the columns of a chart of a few. */
-  [data-column] { max-width: 76%; }
+  [data-column-body] { max-width: 76%; }
   /* A full column is no pen stroke: its end is softened, and never a half circle as wide as it is. */
-  [data-column]:is(.rounded-t-mark, :has(> .rounded-t-mark)), [data-column] > .rounded-t-mark { border-top-left-radius: min(var(--radius-mark), 8px); border-top-right-radius: min(var(--radius-mark), 8px); }
-  [data-column]:is(.rounded-b-mark, :has(> .rounded-b-mark)), [data-column] > .rounded-b-mark { border-bottom-left-radius: min(var(--radius-mark), 8px); border-bottom-right-radius: min(var(--radius-mark), 8px); }
+  [data-column-body]:is(.rounded-t-mark, :has(> .rounded-t-mark)), [data-column-body] > .rounded-t-mark { border-top-left-radius: min(var(--radius-mark), 8px); border-top-right-radius: min(var(--radius-mark), 8px); }
+  [data-column-body]:is(.rounded-b-mark, :has(> .rounded-b-mark)), [data-column-body] > .rounded-b-mark { border-bottom-left-radius: min(var(--radius-mark), 8px); border-bottom-right-radius: min(var(--radius-mark), 8px); }
 }

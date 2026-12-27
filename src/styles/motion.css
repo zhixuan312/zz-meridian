@@ -7,6 +7,8 @@
  *   Move    the page area changing: another place, another period, another width beside the assistant
  * Two things loop and no more: a spinner's ring and a live dot's pulse (decision 0006, as
  * amended 2026-10-16). Reduced motion collapses every duration and delay. */
+/* How the look arranges a page: brought in here, after the base, by a file every project has from the release. */
+@import "./forms.css";
 
 @keyframes m-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes m-fade { from { opacity: 0; } to { opacity: 1; } }

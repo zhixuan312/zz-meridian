@@ -109,7 +109,7 @@ beforeAll(async () => {
   const markup = [...six, ...(await Promise.all(Object.values(PREVIEW_LOADERS).map(async (load) => renderToStaticMarkup(createElement(Providers, null, createElement((await load()).default))))))].join('\n');
   document.body.innerHTML = markup;
   const classes = new Set([...document.querySelectorAll('[class]')].flatMap((el) => [...el.classList]));
-  const styles = ['theme', 'tokens', 'base', 'motion'].map((f) => read(`src/styles/${f}.css`)).join('\n');
+  const styles = ['theme', 'tokens', 'base', 'motion'].map((f) => read(`src/styles/${f}.css`)).join('\n').replace('@import "./forms.css";', '');
   const sheet = await compile(`@import "tailwindcss";\n${styles}`, {
     base: ROOT,
     loadStylesheet: async (id) => ({ path: id, base: ROOT, content: read(`node_modules/tailwindcss/${id === 'tailwindcss' ? 'index' : id.replace('./', '').replace(/\.css$/, '')}.css`) }),

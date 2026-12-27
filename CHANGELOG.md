@@ -2,7 +2,7 @@
 
 Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very large feature release, is a major. Whatever the number, an entry says under Breaking what breaks and what to do instead.
 
-## [Unreleased]
+## [1.11.0] · 2026-12-28
 
 A learned brand now changes how a page is put together, not only its colours. Two brands could be told apart by their colour and by little else; now each has its own navigation, its own way to hold a part, its own size of words and its own way to draw days. No page is edited to take them.
 

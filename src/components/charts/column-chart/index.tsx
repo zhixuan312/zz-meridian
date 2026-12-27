@@ -356,7 +356,7 @@ function Columns({
                     <div
                       // An estimate is hatched over its own fill, so in a dense chart it is drawn as an element of its own.
                       data-estimate={plainFill && b.est ? '' : undefined}
-                      data-column
+                      data-column-body
                       className={cn(
                         // A dense chart grows its row as one; a column of its own grows only in a chart that is not.
                         !dense && 'grow-y', 'relative h-full',

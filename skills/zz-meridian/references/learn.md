@@ -71,7 +71,10 @@ again what would not read.
 A name of form takes one of these words: `tag` is `quiet` (a dot and a word), `marked` (a tag only where something needs a
 look), `filled` or `outlined`; `shade` is `none`, `soft` or `lifted`; `glow` is `lit` or `flat`; `rules` is `lines` or
 `room`; `density` is `compact`, `comfortable` or `roomy`; `shell` is `side`, `top` or `inset`; `hold` is `cards`, `open`, `bands` or
-`rows`; `scale` is `even`, `fine`, `loud` or `small`; `trend` is `pen`, `bars` or `line`. `docs/look.md` says what each draws.
+`rows`; `scale` is `even`, `fine`, `loud` or `small`; `trend` is `pen`, `bars` or `line`. The first four in this table arrange the page: `side` is a
+column edge to edge, `top` a bar across the window, `inset` a column with the page as a sheet beside it; `open` draws no box
+and runs hairlines across the page, `bands` lays the parts on large round fields of colour, `rows` gives each a strip with
+its name and dense lines; `fine` is large and light, `loud` as large as the page holds, `small` hardly larger than text.
 
 A picture gives colours and their shares, never what each is for: its JSON in `evidence/` lists every one, so match a part
 you see to the nearest value there and never guess a hex by eye. Give a list and a record of the product as pictures too,

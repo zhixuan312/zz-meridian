@@ -4,7 +4,6 @@
 @import "../src/styles/tokens.css";
 @import "../src/styles/base.css";
 @import "../src/styles/motion.css";
-@import "../src/styles/forms.css";
 
 /* Tailwind finds classes in these folders only; naming them removes any dependence on the enclosing git tree. */
 @source "../app";
