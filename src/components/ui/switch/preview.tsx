@@ -15,6 +15,7 @@ export default function SwitchPreview() {
       </Specimen>
       <Specimen label="States">
         <State label="Off"><Switch aria-label="Off" /></State>
+        <State label="Off, under the pointer" still><Switch aria-label="Off, under the pointer" className="border-ink-3" /></State>
         <State label="On"><Switch aria-label="On" defaultChecked /></State>
         <State label="Focus" still><Switch aria-label="Focus" defaultChecked className="outline-2 outline-offset-2 outline-accent" /></State>
         <State label="Disabled"><Switch aria-label="Disabled" disabled /></State>

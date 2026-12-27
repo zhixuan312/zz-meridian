@@ -6,7 +6,7 @@ Status: beta
 
 ## Structure
 
-For an address outside the console, a standalone screen on the lit ground, from `src/views/standalone.tsx` (shared with Sign in). The sentence, the lead and the footer are prerendered, and the root footer drops the services' state: it keeps the copyright and the Design Atlas link, and reads nothing for the request, so the screen does not keep every route rendering at request time.
+For an address outside the console, a standalone screen on the flat ground, from `src/views/standalone.tsx` (shared with Sign in). The sentence, the lead and the footer are prerendered, and the root footer drops the services' state: it keeps the copyright and the Design Atlas link, and reads nothing for the request, so the screen does not keep every route rendering at request time.
 
 Under the template's `refusal: 'explain'` the address and the ways back depend only on the path that was asked for, so they are resolved in the browser (`RootMissing`). Until the screen mounts it draws `AddressPlace`, the same boxes at the same sizes, so the response is the same for every address, never names `/_not-found` (not even for a moment), and nothing moves when the address arrives. Under `refusal: 'absent'` the address and the ways back stay a server read behind a `<Suspense>` whose fallback is `AddressPlace`, after `connection()`: the walk-back steps past every page the person may not open, and that list must not be sent to the browser. Such a product keeps partial Atlas pages, which is the accepted cost of withholding them.
 

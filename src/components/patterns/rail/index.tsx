@@ -51,8 +51,9 @@ const LINKS = [
 const UNMEASURED = '[&_a[aria-current]]:bg-accent-tint desk:[&_a[aria-current]]:bg-surface [&_a[aria-current]]:ring-1 [&_a[aria-current]]:ring-accent-line desk:[&_a[aria-current]]:ring-line [&_a[aria-current]]:ring-inset';
 
 /**
- * The navigation rail: a translucent wash on the lit ground. The current page is an accent-tinted pill with a lit
- * edge that springs to the item you choose; groups are named in caps; a count is a quiet badge.
+ * The navigation rail, on the page's own flat ground. The current page is marked by one pill that slides to the item you
+ * choose: the card's paper under a pointer, accent-tinted with an accent edge under a finger. A group's name is written as
+ * it is given; a count is a quiet badge.
  *
  * It has two forms, and the window's width chooses (`compact`, src/styles/base.css): the side bar, and from 744 to 1123
  * a column of marks 76 wide, each named by a tooltip. There every mark stands on the column's middle line. The column's

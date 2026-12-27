@@ -10,7 +10,7 @@ import { useMeridianIndex } from '@/components/charts/meridian';
 
 /** One figure of the card: what it is, its value, its change, the line that makes it concrete, one fact and its chart. */
 export type FeaturedFigure = {
-  /** Mono caps: what the number is and over which period: "Requests · last 30 days". */
+  /** What the number is and over which period, as written: "Requests · last 30 days". */
   kicker: ReactNode;
   /** The period's figure; `null` when the period has no number: nothing was recorded, or the read was unavailable. */
   value: number | null;
@@ -38,7 +38,7 @@ export type FeaturedFigure = {
 };
 
 export type FeaturedMetricProps = FeaturedFigure & {
-  /** A second figure of equal standing. The two are halves of the one lit surface, the first figure first; never two cards. */
+  /** A second figure of equal standing. The two are halves of the one card, the first figure first; never two cards. */
   peer?: FeaturedFigure;
   /** How the pill names the pointed point when a point is not a day: "Week of 14 Sept". By default the date. */
   pointLabel?: (date: string) => string;
@@ -168,12 +168,12 @@ function Figure({
 }
 
 /**
- * The page's protagonist: the one number a dashboard leads with, at hero size, in the one card that carries the
- * accent's light. Its chart sits inside it. A page has at most one; every other figure is a Metric tile.
+ * The page's protagonist: the one number a dashboard leads with, at hero size, on the page's largest
+ * card. Its chart sits inside it. A page has at most one; every other figure is a Metric tile.
  * When the Meridian points at a point, the figure reads that point and the pill names it.
  *
  * Two measures of equal standing that are never added together are still one card: `peer` is the second figure, and
- * the two are halves of the one lit surface, divided by a hairline, each with its own kicker, figure, change, caption,
+ * the two are halves of the one card, divided by a hairline, each with its own kicker, figure, change, caption,
  * finding and chart. The card is a container, so it takes its cell's width; it never sizes itself from what it holds.
  */
 export function FeaturedMetric({ peer, pointLabel, foot, actions, className, ...figure }: FeaturedMetricProps) {

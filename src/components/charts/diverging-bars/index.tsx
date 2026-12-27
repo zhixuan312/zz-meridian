@@ -98,7 +98,7 @@ export function DivergingBars({
               <li key={r.key} data-row={r.key} className="group/row col-span-2 grid grid-cols-subgrid items-center" title={[named(r), figure(v), hot ? highlightLabel : null, estimate(r) ? 'estimate' : null].filter(Boolean).join(' · ')}>
                 {r.href ? (
                   // The row's look at rest, the accent under the pointer and the focus ring on the keyboard.
-                  <Link href={r.href} className={cn('hit row-link flex min-w-0 text-sm', hot ? 'font-medium text-ink' : 'text-ink-2')}>
+                  <Link href={r.href} className={cn('hit row-link flex min-w-0 text-sm hover:text-accent-ink', hot ? 'font-medium text-ink' : 'text-ink-2')}>
                     <span className="truncate">{r.label}</span>
                   </Link>
                 ) : (

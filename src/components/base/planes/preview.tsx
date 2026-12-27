@@ -15,7 +15,7 @@ function Scene({ theme }: { theme: 'dark' | 'light' }) {
           <p className="t-caption mt-1">The rail</p>
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
-          <p className="t-eyebrow">ground · the page and its light</p>
+          <p className="t-eyebrow">ground · the page</p>
           <div className="relative rounded-lg border border-line bg-surface p-4 shadow-card before:absolute before:inset-x-3 before:top-0 before:h-px before:bg-highlight-top">
             <p className="text-sm font-semibold">surface</p>
             <p className="t-caption mt-0.5">Cards and tables</p>
@@ -40,18 +40,19 @@ function Scene({ theme }: { theme: 'dark' | 'light' }) {
 export default function PlanesPreview() {
   return (
     <>
-      <Specimen label="Dark (default)" note="A night-sky ground lit by the accent from the top right, a trace of teal from the top left and a violet trace below. Cards are a wash of light, so the light shows through them.">
+      <Specimen label="Dark (default)" note="A flat ground, which the rail shares, parted from the page by a hairline. A card is one step from the ground, with a hairline and no shadow; what floats has one.">
         <div className="w-full"><Scene theme="dark" /></div>
       </Specimen>
-      <Specimen label="Light" note="A pale lavender ground under the same light; cards are white and carry a soft shadow instead of a lit edge.">
+      <Specimen label="Light" note="A flat pale ground and white cards, parted by the same hairlines.">
         <div className="w-full"><Scene theme="light" /></div>
       </Specimen>
-      <Specimen label="Accents light the ground" note="The light is made of the accent, so a rebrand relights every page.">
+      <Specimen label="An accent changes no plane" note="The ground is the same under every accent; the accent is on what is drawn on it.">
         <div className="grid w-full gap-3 sm:grid-cols-4">
           {ACCENTS.map((a) => (
             <div key={a} data-accent={a} className="relative isolate h-28 overflow-hidden rounded-lg border border-line bg-ground p-3">
               <div aria-hidden className="absolute inset-0 -z-10 bg-(image:--glow-ground)" />
               <p className="t-eyebrow">{accentName(a)}</p>
+              <span aria-hidden className="mt-3 block h-2 w-10 rounded-full bg-accent" />
             </div>
           ))}
         </div>

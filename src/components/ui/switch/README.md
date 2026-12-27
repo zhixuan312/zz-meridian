@@ -6,7 +6,7 @@ Status: beta
 
 ## Anatomy
 
-1. **Track**: a pill, 38 by 22px (32 by 18px small), `line-control` at 70% when off, `accent` when on.
+1. **Track**: a pill, 38 by 22px (32 by 18px small), `line-control` when off, `accent` when on.
 2. **Thumb**: an 18px (14px) `on-accent` circle (white, or near-black where the preset's `on-accent` is dark) with a `line` ring.
 3. **Label** (optional): `text-sm` `ink`, left; the switch sits at the right end of the row.
 4. **Description** (optional): `text-xs` `ink-3` under the label. It describes the control (`aria-describedby`); the label alone names it.
@@ -22,13 +22,13 @@ Status: beta
 
 | State | Visual |
 |---|---|
-| Off | track `line-control` at 70% |
-| Off, hover | track `line-control` |
+| Off | track `line-control` |
+| Off, hover | the same track with a 1px `ink-3` edge, as a Checkbox's |
 | On | track `accent`; hover `accent-hover` |
 | Focus (keyboard) | 2px `accent` outline, 2px offset |
 | Disabled | track `fill-track` with an `ink-disabled` thumb (on: an `ink-disabled` track, the thumb flat), the label `ink-disabled` as on a Checkbox, the description still `ink-3` so the reason reads; `not-allowed` cursor |
 
-The thumb slides over `dur-enter` with `ease-spring`, the one place the switch feels physical; the track colour changes over `dur-hover`. Under reduced motion the thumb jumps.
+The thumb slides over `dur-enter` with `ease-spring`, the one place the switch feels physical; the track's colour and its edge change over `dur-hover`. Under reduced motion the thumb jumps.
 
 ## Behaviour
 
@@ -48,7 +48,7 @@ An agent never flips a switch. It proposes the setting; the person approves; the
 ## Accessibility
 
 - Radix Switch: `role="switch"` with `aria-checked`; named by its label.
-- The thumb's position, not only colour, shows the state. The off track, `line-control` at 70% on `surface`, measures 2.64:1 dark and 2.10:1 light at rest, and 4.09:1 and 3.11:1 under the pointer.
+- The thumb's position, not only colour, shows the state. The off track, `line-control` on `surface`, measures 4.09:1 dark and 3.11:1 light at rest; under the pointer its `ink-3` edge measures 6.32:1 and 5.31:1.
 
 ## Content
 

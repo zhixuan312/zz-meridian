@@ -24,7 +24,7 @@ import config from '../scripts/verify.config.ts';
 import * as product from '../src/app.config.ts';
 import { entryFor } from '../src/components/patterns/rail/trail.ts';
 
-type Workspace = { label: string; audience: string; homeHref: string };
+type Workspace = { label: string; homeHref: string };
 const { app, nav } = product;
 const declared = (product as unknown as { workspaces?: Record<string, Workspace> }).workspaces;
 

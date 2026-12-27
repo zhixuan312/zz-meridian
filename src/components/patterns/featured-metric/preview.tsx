@@ -1,10 +1,8 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
 import { demoSeries, demoTotals } from '@/system/fixtures/company';
-import { AXIS_FORMATTERS, formatCompact, formatCost, formatDuration, formatPercent } from '@/lib/format';
+import { AXIS_FORMATTERS, FORMATTERS, formatCompact, formatCost, formatDuration, formatPercent } from '@/lib/format';
 import { formatDay } from '@/lib/format-date';
 import { SurfaceOverride } from '@/components/base/surface';
 import { Meridian } from '@/components/charts/meridian';
@@ -13,13 +11,19 @@ import { TrendChart } from '@/components/charts/trend-chart';
 import { AskAbout } from '@/components/patterns/ask-about';
 import { Plane, Specimen, State } from '@/system/specimen';
 import { TOOLTIP_CONTENT } from '@/components/ui/tooltip';
-import { FeaturedMetric, FootFigures, type FeaturedFigure } from '.';
+import { FeaturedMetric, FootFigures, type FeaturedFigure, type FootFigure } from '.';
 
 const s = demoSeries('30d').current;
 const dates = s.map((d) => d.date);
 const total = s.reduce((a, d) => a + d.requests, 0);
 const before = demoSeries('30d').previous;
-const month = demoTotals('30d').current;
+const { current: month, previous: monthBefore } = demoTotals('30d');
+/** The month's three supporting figures, each with the same figure of the 30 days before in its line. */
+const monthFoot: FootFigure[] = [
+  { label: 'Error rate', value: formatPercent(month.errorRate, 2), line: monthBefore ? `${formatPercent(monthBefore.errorRate, 2)} the period before` : undefined },
+  { label: 'Latency p95', value: formatDuration(month.p95), line: monthBefore ? `${formatDuration(monthBefore.p95)} the period before` : undefined },
+  { label: 'Revenue', value: FORMATTERS['cost-compact'](month.revenue), line: monthBefore ? `${FORMATTERS['cost-compact'](monthBefore.revenue)} the period before` : undefined },
+];
 
 /** A fact counted from the same days as the figure: how many of them were above an average day of the period before. */
 const usual = before.reduce((a, d) => a + d.requests, 0) / before.length;
@@ -50,8 +54,8 @@ const earlier = weeks.slice(0, -1);
 // A caption and a finding stay while another point is read, so each names the period it is about and is true under any week's figure.
 const weekFinding = { text: `Last week was above ${earlier.filter((w) => w.requests < last.requests).length} of the ${earlier.length} weeks before it` };
 
-/** Ask about is drawn only where an agent listens, so a specimen that shows the card's actions stands on a console with an assistant, as Home does. */
-const Asking = ({ children }: { children: ReactNode }) => <SurfaceOverride surface={{ ask: () => {} }}>{children}</SurfaceOverride>;
+/** Ask about draws its button in an embed whose host listens, so a specimen that shows the card's actions stands in one. */
+const Asking = ({ children }: { children: ReactNode }) => <SurfaceOverride surface={{ kind: 'embed', connected: true, ask: () => {} }}>{children}</SurfaceOverride>;
 
 const Chart = () => (
   <TrendChart height="fill" label="Requests per day" dates={dates} series={[{ key: 'r', label: 'Requests', values: s.map((d) => d.requests), kind: 'area' }]} />
@@ -92,16 +96,11 @@ const TwoFigures = ({ className, actions }: { className?: string; actions?: Reac
       {...requestsByWeek}
       pointLabel={week}
       peer={{ ...revenueByWeek, children: <Weeks label="Revenue per week" value={(w) => w.revenue} format={formatCost} axisFormat={AXIS_FORMATTERS.cost} /> }}
-      foot={
-        <>
-          <dl>
-            <div><dt>Error rate</dt><dd>{formatPercent(last.errors / last.requests, 2)}</dd></div>
-            <div><dt>Latency p95</dt><dd>{formatDuration(last.p95)}</dd></div>
-            <div><dt>Revenue per 1K requests</dt><dd>{formatCost((last.revenue / last.requests) * 1000)}</dd></div>
-          </dl>
-          <Link href="/requests" className="row-link inline-flex items-center gap-1 font-medium text-ink hover:text-accent-ink">Every request <ArrowRight className="size-3.5" /></Link>
-        </>
-      }
+      foot={<FootFigures figures={[
+        { label: 'Error rate', value: formatPercent(last.errors / last.requests, 2), line: `${formatPercent(prior.errors / prior.requests, 2)} the week before` },
+        { label: 'Latency p95', value: formatDuration(last.p95), line: `${formatDuration(prior.p95)} the week before` },
+        { label: 'Revenue per 1K', value: formatCost((last.revenue / last.requests) * 1000), line: `${formatCost((prior.revenue / prior.requests) * 1000)} the week before` },
+      ]} />}
     >
       <Weeks label="Requests per week" value={(w) => w.requests} format={formatCompact} axisFormat={AXIS_FORMATTERS.count} />
     </FeaturedMetric>
@@ -111,7 +110,7 @@ const TwoFigures = ({ className, actions }: { className?: string; actions?: Reac
 export default function FeaturedMetricPreview() {
   return (
     <>
-      <Specimen label="With its chart" note="The page's protagonist: one per page, carrying the accent's light. Point at the chart to read a day. Its action is Ask about, as on Home: drawn where an assistant listens, and absent where none does.">
+      <Specimen label="With its chart" note="The page's protagonist: one per page, at hero size on flat paper. Point at the chart to read a day. Its action is Ask about, drawn here as an embed draws it: on the console the card draws no button and leaves its question for the assistant's panel.">
         <Asking>
           <Meridian dates={dates}>
             <FeaturedMetric
@@ -161,7 +160,7 @@ export default function FeaturedMetricPreview() {
           <FeaturedMetric className="w-full" kicker="Spend · this month" value={298.43} format={(n) => `$${n.toFixed(2)}`} delta={-0.081} intent="down" caption="Credits cover the rest until 1 Nov." />
         </State>
       </Specimen>
-      <Specimen label="A finding" note="finding: one fact the figure does not say, under the change and the caption, beside a neutral dot. It is counted from the same data as the figure. It stays while a day is read, as the caption does, so both name what they are about.">
+      <Specimen label="A finding" note="finding: one fact the figure does not say, under the change and the caption, in words alone. It is counted from the same data as the figure. It stays while a day is read, as the caption does, so both name what they are about.">
         <State label="At rest" className="w-full max-w-110">
           <FeaturedMetric className="w-full" kicker="Requests · last 30 days" value={total} format={formatCompact} delta={0.057} caption={monthCaption} finding={monthFinding} />
         </State>
@@ -169,7 +168,7 @@ export default function FeaturedMetricPreview() {
           <FeaturedMetric className="w-full" kicker="Requests · last 30 days" value={total} format={formatCompact} delta={0.057} finding={monthFinding} />
         </State>
       </Specimen>
-      <Specimen label="A foot" wide note="foot: a band inside the lit surface, under the chart and divided from it by a hairline. A dl in it is the supporting figures, a label over each; the one link goes to the far end, and under them on a narrow card.">
+      <Specimen label="A foot" wide note="foot: a band inside the card, under the chart and divided from it by a hairline. It holds FootFigures: up to three supporting figures, each a label, a figure and one line, in cells with a hairline between them. Under a finger the cells are rows.">
         <FeaturedMetric
           className="min-h-130 w-full"
           kicker="Requests · last 30 days"
@@ -178,46 +177,28 @@ export default function FeaturedMetricPreview() {
           delta={0.057}
           caption={monthCaption}
           finding={monthFinding}
-          foot={
-            <>
-              <dl>
-                <div><dt>Error rate</dt><dd>{formatPercent(month.errorRate, 2)}</dd></div>
-                <div><dt>Latency p95</dt><dd>{formatDuration(month.p95)}</dd></div>
-                <div><dt>Revenue</dt><dd>{formatCost(month.revenue)}</dd></div>
-              </dl>
-              <Link href="/usage" className="row-link inline-flex items-center gap-1 font-medium text-ink hover:text-accent-ink">All endpoints <ArrowRight className="size-3.5" /></Link>
-            </>
-          }
+          foot={<FootFigures figures={monthFoot} />}
         >
           <Chart />
         </FeaturedMetric>
-        <State label="Narrow: the link wraps under the figures" className="w-full max-w-110">
+        <State label="Narrow: under a pointer a figure's line wraps under it, and under a finger the cells are rows" className="w-full max-w-120">
           <FeaturedMetric
             className="w-full"
             kicker="Requests · last 30 days"
             value={total}
             format={formatCompact}
             delta={0.057}
-            foot={
-              <>
-                <dl>
-                  <div><dt>Error rate</dt><dd>{formatPercent(month.errorRate, 2)}</dd></div>
-                  <div><dt>Latency p95</dt><dd>{formatDuration(month.p95)}</dd></div>
-                  <div><dt>Revenue</dt><dd>{formatCost(month.revenue)}</dd></div>
-                </dl>
-                <Link href="/usage" className="row-link inline-flex items-center gap-1 font-medium text-ink hover:text-accent-ink">All endpoints <ArrowRight className="size-3.5" /></Link>
-              </>
-            }
+            foot={<FootFigures figures={monthFoot} />}
           />
         </State>
       </Specimen>
       <Specimen label="A foot figure with a hint" note="Nothing is drawn for it. A press on the label shows it; a second press, Escape or focus leaving hides it.">
         <State label="Rest" className="w-full max-w-110">
-          <FootFigures figures={[{ label: 'Error rate', value: formatPercent(month.errorRate, 2), hint: 'Share of requests answered with a 5xx or a 429.' }]} />
+          <FeaturedMetric className="w-full" kicker="Requests · last 30 days" value={total} format={formatCompact} delta={0.057} foot={<FootFigures figures={[{ ...monthFoot[0], hint: 'Share of requests answered with a 5xx or a 429.' }]} />} />
         </State>
         <State label="Open" className="w-full max-w-110">
           <div className={`w-fit ${TOOLTIP_CONTENT}`}>Share of requests answered with a 5xx or a 429.</div>
-          <FootFigures figures={[{ label: 'Error rate', value: formatPercent(month.errorRate, 2) }]} />
+          <FeaturedMetric className="w-full" kicker="Requests · last 30 days" value={total} format={formatCompact} delta={0.057} foot={<FootFigures figures={[monthFoot[0]]} />} />
         </State>
       </Specimen>
       <Specimen label="Points that are weeks" note="points need not be days. compare says what the change is against, in the caller's words, and pointLabel names the pointed point, here a week by its Monday. Without pointLabel the pill gives the date.">
@@ -232,13 +213,13 @@ export default function FeaturedMetricPreview() {
           </Meridian>
         </State>
       </Specimen>
-      <Specimen label="Two figures" wide note="peer: two measures of equal standing, never added together, as two halves of the one lit surface: one edge, one glow, a hairline between. Each half has its own kicker, figure, change, caption, finding and chart; the foot and the actions are the card's, and the actions head it on a row of their own. From 42rem of the card's own width (588px) the halves stand side by side on shared lines.">
+      <Specimen label="Two figures" wide note="peer: two measures of equal standing, never added together, as two halves of the one card: one edge, a hairline between. Each half has its own kicker, figure, change, caption, finding and chart; the foot and the actions are the card's, and the actions head it on a row of their own. From 42rem of the card's own width (588px) the halves stand side by side on shared lines.">
         <Asking>
           <TwoFigures className="min-h-140 w-full" actions={<AskAbout question="What moved requests and revenue last week, and why?" />} />
         </Asking>
       </Specimen>
       <Specimen label="Two figures, narrow" note="Under 42rem of its own width the same card is one column: the first figure, a hairline, the second, each chart at least 220px tall. Nothing is cut.">
-        <Plane className="max-w-110">
+        <Plane className="max-w-132">
           <TwoFigures className="w-full" />
         </Plane>
       </Specimen>

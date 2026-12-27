@@ -22,7 +22,7 @@ export default function CardPreview() {
           <Card className="max-w-md">
             <CardHeader title="Monthly quota" description="Requests used this billing month" actions={<IconButton size="sm" label="More actions" icon={<MoreHorizontal />} />} />
             <CardBody>
-              <p className="t-figure t-num">8.2M<span className="unit">of 10M</span></p>
+              <p className="t-figure t-num">8.2M<span className="unit"> of 10M</span></p>
               <p className="t-caption mt-2">Resets on 1 November</p>
             </CardBody>
             <CardFooter>
@@ -105,21 +105,21 @@ export default function CardPreview() {
           </Card>
         </Plane>
       </Specimen>
-      <Specimen label="Interactive" note="Wrapped in its one link by the caller: the border strengthens and it lifts on hover." stack>
+      <Specimen label="Interactive" note="Wrapped in its one link by the caller: on hover the border strengthens, a lit edge comes in and the card lifts." stack>
         <Plane className="grid gap-4 sm:grid-cols-2">
           <Card interactive className="p-(--card-pad)">
             <p className="t-caption">Rest</p>
             <p className="t-card mt-1">Northwind Labs</p>
             <p className="t-small mt-0.5 text-ink-2">Enterprise · 642K requests</p>
           </Card>
-          <Card interactive className="border-line-strong p-(--card-pad) shadow-raise">
+          <Card interactive className="border-line-strong p-(--card-pad) shadow-raise after:opacity-100">
             <p className="t-caption">Hover</p>
             <p className="t-card mt-1">Halcyon Health</p>
             <p className="t-small mt-0.5 text-ink-2">Enterprise · 391K requests</p>
           </Card>
         </Plane>
       </Specimen>
-      <Specimen label="Planes" note="Frame, canvas, surface: each step is lighter toward the reader. On dark, a lit top edge replaces the shadow." stack>
+      <Specimen label="Planes" note="Frame, canvas, surface. The frame is transparent and the canvas is flat; the card is one step from it, told by its fill and a hairline, with no shadow and no lit edge." stack>
         <Plane on="frame" className="p-3">
           <Plane className="p-5">
             <Card className="p-(--card-pad)">

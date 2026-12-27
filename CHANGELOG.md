@@ -40,6 +40,10 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 
 ### Fixed
 
+- A `Switch` that is off is drawn as a control: its track at rest is `line-control`, 4.09:1 on a dark card and 3.11:1 on a light one, where it was 2.64:1 and 2.10:1, and under the pointer it takes an `ink-3` edge, as a Checkbox does. The pair is in the contrast check.
+- A linked label in a Range strip, in Diverging bars and in an Activity feed changes colour under the pointer, as every other row link does.
+- A Range strip's row with neither end reads "no value", not "up to no value".
+- `node scripts/check.ts` no longer reads the prop names `rail` and `highlight` in a README as token names.
 - A column chart formatted every value on every render; it formats each once.
 - A refused workspace name is announced with its field: the name's input is named by its row's label, and is marked invalid and described by the refusal while it is drawn.
 - A press on the sign-in list, the assistant's launcher and the rail's Search row moves over its duration and no longer jumps.

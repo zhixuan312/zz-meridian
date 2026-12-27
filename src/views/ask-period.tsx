@@ -6,7 +6,8 @@ import { formatDate } from '@/lib/format-date';
 
 /**
  * Ask on a page's protagonist over time: about the day the Meridian points at, or else about the period in view. Home's
- * revenue card, Revenue's revenue by plan and Usage's requests a day each hand the agent what they show this way.
+ * Tile (in an embed, its revenue card) and the Featured metrics of Revenue and Usage each hand the agent what they show
+ * this way.
  */
 export function AskPeriod({ period, what, onDay }: { period: string; what: string; onDay: (day: string) => string }) {
   const { index, dates } = useMeridianIndex();

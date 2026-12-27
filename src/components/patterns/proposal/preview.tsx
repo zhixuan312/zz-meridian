@@ -24,7 +24,7 @@ export default function ProposalPreview() {
       <Specimen label="Waiting for you" note="An agent read, reasoned and proposed. Nothing changes until a person approves. Approve runs it once.">
         <Proposal {...base} className="w-full max-w-140" onApprove={() => new Promise((r) => setTimeout(r, 900))} />
       </Specimen>
-      <Specimen label="Critical" note="A removal, with no reason line: the approve button is danger and says what it does.">
+      <Specimen label="Critical" note="A removal, with no reason line: the approve button says what it does, and stays the primary button.">
         <Proposal {...removal} tone="critical" className="w-full max-w-140" onApprove={() => new Promise((r) => setTimeout(r, 900))} />
       </Specimen>
       <Specimen label="States" stack note="Controlled by the caller: Waiting shows buttons, and Failed does only when the caller can run it again, with the line that says nothing changed. Expired explains itself in its note.">

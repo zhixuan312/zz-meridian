@@ -18,7 +18,7 @@ function Readout() {
     <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
       <div>
         <p className="t-eyebrow">{index !== null ? formatDate(d.date) : 'Today'}</p>
-        <p className="t-figure t-num mt-2">{formatCompact(d.requests)}<span className="unit">requests</span></p>
+        <p className="t-figure t-num mt-2">{formatCompact(d.requests)} <span className="unit">requests</span></p>
       </div>
       <dl className="flex gap-6 pb-1 text-sm">
         <div><dt className="t-caption">Errors</dt><dd className="t-num font-medium">{formatPercent(d.errors / d.requests, 2)}</dd></div>

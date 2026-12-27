@@ -197,7 +197,7 @@ function WorthText({ line }: { line: WorthLine }) {
   return (
     <>
       {line.text.slice(0, at)}
-      <Link href={line.customer.href} className="row-link font-medium text-ink">{line.customer.name}</Link>
+      <Link href={line.customer.href} className="row-link font-medium text-ink hover:text-accent-ink">{line.customer.name}</Link>
       {line.text.slice(at + line.customer.name.length)}
     </>
   );

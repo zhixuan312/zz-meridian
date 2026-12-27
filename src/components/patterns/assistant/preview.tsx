@@ -29,9 +29,11 @@ const proposing = (name: string, preview: object, tool: Record<string, unknown>)
 export default function AssistantPreview() {
   return (
     <>
-      <Specimen label="Launcher" note="In the top bar beside search and alerts. Closed: the panel is not in the page and takes no width.">
-        <State label="Closed"><AssistantLauncher open={false} onClick={noop} /></State>
-        <State label="Open"><AssistantLauncher open onClick={noop} /></State>
+      <Specimen label="Launcher" note="Under a pointer it stands at the page's top right, level with the page's name; under a finger it is first in the top bar's tools. Closed: the panel is not in the page and takes no width.">
+        <State label="Under a pointer, closed"><AssistantLauncher words open={false} onClick={noop} /></State>
+        <State label="Under a pointer, open"><AssistantLauncher words open onClick={noop} /></State>
+        <State label="Under a finger, closed"><AssistantLauncher open={false} onClick={noop} /></State>
+        <State label="Under a finger, open"><AssistantLauncher open onClick={noop} /></State>
       </Specimen>
       <Specimen label="Panel" note="From 1024px a third column at the assistant width; below it the same panel is a sheet over the page, the whole width of a phone. Empty, it offers the questions the page in view shares (SharedContext.questions), and only its line where the page shares none." className="items-start">
         <State label="Empty"><AssistantPanel inline messages={[]} onSend={noop} onClose={noop} onDecide={noop} onClear={noop} className="h-120 rounded-lg border" /></State>

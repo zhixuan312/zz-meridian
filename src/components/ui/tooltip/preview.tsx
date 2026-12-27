@@ -23,7 +23,7 @@ export default function TooltipPreview() {
         <State label="Pointer on it"><h2 className="t-card cursor-pointer underline underline-offset-2">Requests</h2></State>
         <State label="Open"><Open>Every API call that reached the gateway.</Open></State>
       </Specimen>
-      <Specimen label="Live" note="Opens after 300ms on hover, at once on keyboard focus; Escape closes it. The info button also opens on a press or a tap (toggle).">
+      <Specimen label="Live" note="Opens after 300ms on hover, at once on keyboard focus; Escape closes it. A trigger whose only job is the explanation takes toggle, and then a press or a tap opens it too: for touch, where nothing hovers, and only where no title can hold the words.">
         <Tooltip content="Share of requests answered with a 5xx or a 429." toggle>
           <button type="button" aria-label="What error rate counts" className="hit grid size-7 place-items-center rounded-full text-ink-3 hover:bg-fill-hover hover:text-ink-2">
             <Info className="size-4" />

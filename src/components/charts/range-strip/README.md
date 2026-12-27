@@ -9,7 +9,7 @@ Status: draft
 1. **Row**: the label in a column on the left (`text-sm`, `ink-2`; the highlighted row `ink` at `weight-medium`), the plot on the right. The label column takes a third of the width and the plot two thirds, 16px apart.
 2. **Strip**: a range's own segment from its `from` to its `to`, 8px tall, rounded, in `chart-neutral`; the one highlighted row's in `accent`. A row whose ends are equal draws a segment at least half a pixel wide, so a range of one value is still visible.
 3. **Ends**: two 8px marks, one at each end of the strip, in `chart-neutral-strong` ringed in `line-strong`; the highlighted row's in `accent`. An end that is missing has no mark, so a range with one end reads as one.
-4. **Figure**: both values as text at the right of the row, `text-2xs` (12px), tabular, `ink-2`: "180ms to 391ms". One end missing reads "up to 142ms" or "from 210ms", and a row with neither reads "up to no value".
+4. **Figure**: both values as text at the right of the row, `text-2xs` (12px), tabular, `ink-2`: "180ms to 391ms". One end missing reads "up to 142ms" or "from 210ms", and a row with neither reads "no value".
 5. **Reference**: one or two levels every row is read against, each a 1px line in `chart-axis` across the rows, its words under the plot. Named once below the chart as well, in `text-2xs` `ink-3`: "Ceiling at 350ms".
 6. **Axis**: the scale's levels under the plot at `text-2xs` (12px) in `ink-3`, and each reference's value at its line in `ink-2`. A held `domain` draws its own two ends and no level between.
 7. **Widened**: when a value is past a held `domain`, one line above the rows at `text-2xs` in `ink-3`: "Scale widened from 0ms–1,500ms to 0ms–2,000ms".
@@ -38,7 +38,7 @@ Rows are 20px tall and 12px apart; the strip is 8px inside its row; the scale ro
 | Hover (a linked row's label) | The label keeps its colour, and the strip steps up as on any row. |
 | Focus (a linked row) | The label's link shows the 2px `accent` ring. |
 | One end missing | No mark at the absent end, a figure that says which end is absent, and a segment from the plot's edge. |
-| No value at all | The row reads "up to no value" and draws no strip. |
+| No value at all | The row reads "no value" and draws no strip. |
 | Widened | The scale takes every value, and the line above the rows names the range it drew. |
 | Empty | Render the card's Empty state. |
 

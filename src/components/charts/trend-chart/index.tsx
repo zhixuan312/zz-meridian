@@ -422,7 +422,7 @@ export function TrendChart({
         >
           <defs>
             {stacked ? (
-              // The stack fades toward the baseline, as the single-series area does: lit at the total, quiet at zero.
+              // The stack fades toward the baseline by the theme's `chart-stack-fade` (none in dark): full at the total, quieter at zero.
               <linearGradient id={`${gid}-fade`} x1="0" x2="0" y1="0" y2="1">
                 <stop offset="0" stopColor="white" stopOpacity={1} />
                 <stop offset="1" stopColor="white" style={{ stopOpacity: 'var(--chart-stack-fade)' }} />
@@ -491,8 +491,7 @@ export function TrendChart({
                 shapeRendering="crispEdges"
               />
               {/* `ink-2`, not `ink-3` like the axis ticks: this label stands over the band's own fill as often as over the
-                  card, and ink-3 on `fill-track` measures 4.43:1 in light — the one pair the contrast gate did not carry,
-                  because nothing drew text on a track before the band was drawn. The halo lifts it off a gridline; it
+                  card, and ink-3 on `fill-track` barely passes in light, at 4.59:1, where ink-2 holds 6.14:1. The halo lifts it off a gridline; it
                   does not raise the ratio the gate reads. */}
               {r.at ? <text x={r.at.x} y={r.at.y} textAnchor={r.at.anchor} stroke="var(--surface)" strokeWidth={4} strokeLinejoin="round" paintOrder="stroke" className="fill-ink-2 text-2xs tabular-nums">{r.label}</text> : null}
             </g>
@@ -585,10 +584,10 @@ export function TrendChart({
           {(series.length > 1 ? series : []).map((s, k) => (
             <li key={s.key} className="flex items-center gap-1.5">
               <svg width="14" height="4" className="shrink-0 overflow-visible">
-                {/* Stacked, a part can be the accent at 36% toward the surface — as a 4px line on a light card that is a whisper,
-                    and a swatch is the one mark whose whole job is to be seen. The hairline behind it does that without
-                    flattening the tone ordering, which is the rest of what the legend is telling: measured, the palest of four
-                    parts in light sits at 0.83 alpha, in dark at 0.69. */}
+                {/* Stacked, the palest part is the accent at `chart-stack-lo` toward the surface (20% dark, 24% light) — as a 4px
+                    line on a light card that is a whisper, and a swatch is the one mark whose whole job is to be seen. The
+                    hairline behind it does that without flattening the tone ordering, which is the rest of what the legend is
+                    telling. */}
                 {stacked ? <line x1="1" x2="13" y1="2" y2="2" stroke="var(--ink-3)" strokeWidth={6} strokeLinecap="round" /> : null}
                 <line x1="1" x2="13" y1="2" y2="2" stroke={colorOf(s, k)} strokeWidth={stacked ? 4 : 2} strokeLinecap="round" strokeDasharray={s.kind === 'dashed' ? '2 3' : undefined} />
               </svg>

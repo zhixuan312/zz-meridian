@@ -31,22 +31,23 @@ const LeaveQuestion = dynamic(loadLeaveQuestion);
 /**
  * The shell and the layout contract, in one file. src/components/base/shell/README.md is the prose for it.
  *
- *   AppShell             fixed to the viewport: the document never scrolls; the ground and its light show through
- *   ├─ rail              a translucent wash with a hairline edge, its own scroll: marks alone from 744px, the side bar from 1124px
+ *   AppShell             fixed to the viewport: the document never scrolls; the ground shows through
+ *   ├─ rail              on the page's ground with a hairline edge, its own scroll: marks alone from 744px, the side bar from 1124px
  *   ├─ main
  *      ├─ PageFrame      the one scroller on the page, vertical only
- *      │  ├─ top bar     sticky glass: the back link on a detail page, the phone's name and status line, the compact
- *      │  │              title once the masthead leaves, global tools
- *      │  ├─ masthead    kicker, title (a name, or a sentence that states the page's figures), one sentence, meta,
- *      │  │              actions and the primary; scrolls away with the content
+ *      │  ├─ top bar     sticky, glass once scrolled: the back link on a detail page, the phone's name and status line,
+ *      │  │              the compact title once the masthead leaves, and under a finger the global tools
+ *      │  ├─ Ask         under a pointer, the assistant's launcher at the page's top right
+ *      │  ├─ masthead    title (a name, or a sentence that states the page's figures), one line, meta, actions and the
+ *      │  │              primary, and under a finger the kicker; scrolls away with the content
  *      │  └─ Stack       rows, one gap apart
- *      │     └─ Row      one card, or cards split 1/2, 2/3, 1/3, or a row of tiles
+ *      │     └─ Row      one card, or cards split 1/2, thirds, 2/3, 1/3, or a row of tiles
  *      └─ bar            the phone bar below 744px, a floating capsule over the page's foot
  *   └─ assistant         optional, and the person can switch it off: a third column from 1024px, a sheet below; not in the page while closed
  *                        whether it exists arrives as a promise: the layout never waits for it, and its launcher and column resolve it behind their own boundaries
  *
- * Four rules: one scroller; cards are their content's height; four splits; three widths, one per kind of page (data, the
- * whole canvas, for an analytical page; form, a form page's own measure, centred once the canvas is wider than it needs;
+ * Four rules: one scroller; cards are their content's height; a few splits; three widths, one per kind of page (data, the
+ * whole canvas, for an analytical page; form, a form page's own measure, from the same left edge as every other page;
  * reading, 832px and centred, for one long document).
  */
 
@@ -314,17 +315,11 @@ export const WIDTH = { data: 'mx-auto max-w-(--data-width)', reading: 'mx-auto m
 export type PageWidth = keyof typeof WIDTH;
 
 /**
- * The block a title that is a sentence takes: the section role, balanced, with room for the lines a sentence of some
- * eighty characters wraps to in its column, the sentence standing on the block's last line. The room is kept whether
- * the sentence fills it or not, so the placeholder and the sentence are one block, nothing under the heading moves
- * when one takes the other's place, and the body starts at the same height on every page headed by a sentence.
- *
- * The steps are in ems of the role's own size, which the heading carries for them to be read against: the lines a
- * sentence takes follow its width in characters, not in pixels, and the role's size moves with the viewport while the
- * heading's width moves with the rail and the assistant too. Four lines under 14.5em, three from there (a 390px phone
- * is 14.9em), two from 21.5em (1440px with the rail is 35em, and 22em with the assistant open) and one from 42em
- * (1920px is 49em). The heading must be as wide while its page loads as when it has arrived, or the block keeps
- * different room in the two: `PageFrame` gives it the masthead's whole width, with nothing beside it.
+ * The head's one line, a title that is a sentence or a description: running text, 14px on a 24px line in `ink-2`, at
+ * least one line high. The room a sentence takes while it is on its way is the page's to say (`sentenceRoom`), so
+ * nothing under the heading moves when the sentence takes the placeholder's place. The heading must be as wide while its
+ * page loads as when it has arrived, or the sentence wraps differently in the two: `PageFrame` gives it the masthead's
+ * whole width.
  */
 const SENTENCE = 'block min-h-6 text-base leading-6 font-regular tracking-[0] text-pretty text-ink-2 desk:mt-0.5';
 
@@ -346,7 +341,7 @@ export function LinesPending({ h, hp = h, className, ...rest }: LineRoom & HTMLA
   );
 }
 
-/** The sentence on its way: a bar a line in the room its page says it takes; with none said, two bars, one where the block is one line. */
+/** The sentence on its way: a bar a line in the room its page says it takes; with none said, one bar under a pointer and up to two under a finger. */
 function SentencePending({ room }: { room?: LineRoom }) {
   if (room) return <LinesPending data-title-pending {...room} className="desk:mt-0.5" />;
   return (
@@ -368,10 +363,10 @@ function opensWith(sentence: string, name: string): boolean {
 /**
  * A page's heading, the one `h1`. With no `name` it is the title at the page-title size, a name such as "Members".
  *
- * A page whose title is a sentence about its figures passes its `name` beside it. The heading is then the name, read
- * out and not drawn, and the sentence, drawn in the section role; a screen reader's list of headings and whatever
- * finds a page by its heading still have the name. The sentence may be a part that reads data: the heading is in the
- * first HTML with the name and a placeholder the size of the sentence's block, and the sentence takes the
+ * A page whose title is a sentence about its figures passes its `name` beside it. The heading is then the name, drawn
+ * under a pointer and only read out under a finger, and the sentence, one line of running text; a screen reader's list
+ * of headings and whatever finds a page by its heading still have the name. The sentence may be a part that reads data:
+ * the heading is in the first HTML with the name and a placeholder in the sentence's room, and the sentence takes the
  * placeholder's place. A title that comes to nothing (the page could not work it out) leaves the name to head the
  * page, drawn as a page that passes no name draws its title. A loading state passes the name alone and draws the
  * placeholder. `sentenceRoom` is the room the page's sentence takes, which the placeholder then takes exactly.
@@ -399,12 +394,13 @@ export function PageTitle({ name, title, speaksName, sentenceRoom, ref }: { name
 }
 
 /**
- * A page: one scroll region holding a glass top bar, the masthead and the rows. The masthead (kicker, title, one
- * sentence, actions) scrolls away with the content; once the title leaves view, a compact title fades into the top
- * bar, which also carries the global tools. Every band shares the gutter and the width, so the title starts exactly
- * where the first card does. A page headed by a sentence passes its `name` too (`PageTitle`), and the top bar shows
- * the name; its kicker and heading take a row of the masthead's whole width, above the description, the meta and the
- * actions. A page headed by its name keeps them all on one row.
+ * A page: one scroll region holding the top bar, the masthead and the rows. The masthead (title, one line, actions, and
+ * under a finger the kicker) scrolls away with the content; once the title leaves view, a compact title fades into the
+ * top bar, which turns to glass and under a finger also carries the global tools. Every band shares the gutter and the
+ * width, so the title starts exactly where the first card does. A page headed by a sentence passes its `name` too
+ * (`PageTitle`), and the top bar shows the name. Under a pointer the meta and the actions stand on the name's row in both
+ * kinds of page, and the one line has the row under it to itself; under a finger a sentence has a row to itself and they
+ * wrap under it.
  */
 export function PageFrame({
   name,

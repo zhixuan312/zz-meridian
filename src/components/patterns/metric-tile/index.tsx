@@ -32,8 +32,8 @@ const COMPACT_LINE = '@min-[calc(14rem-2px)]:col-span-2 @min-[calc(14rem-2px)]:r
 
 
 /**
- * One number the page exists to show, with its change and its shape. The figure is set at the figure size with
- * its unit and fraction stepped down. When the page's Meridian points at a point, the tile reads that point instead,
+ * One number the page exists to show, with its change and its shape. The figure is set at the figure size,
+ * its unit and fraction with it, in one size and ink. When the page's Meridian points at a point, the tile reads that point instead,
  * as long as its points are the page's: one for each of the Meridian's dates.
  * One tile per row may be `emphasis`: the one figure the page is about — its finding where it has one, and otherwise
  * the figure a person opens the page for (open tickets, revenue, what is live). Its figure takes the accent, as a hero

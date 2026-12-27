@@ -9,7 +9,7 @@ export const TOOLTIP_CONTENT = 'max-w-64 rounded-sm bg-surface-inverse px-2 py-1
 
 /**
  * A short explanation under the pointer or on keyboard focus. Never holds an action, never the only place a fact lives.
- * `toggle` is for a trigger whose only job is the explanation (an info button): a press or a tap opens and closes it,
+ * `toggle` is for a trigger whose only job is the explanation, where a title cannot hold it: a press or a tap opens and closes it,
  * so it works on touch, where there is no hover.
  */
 export function Tooltip({

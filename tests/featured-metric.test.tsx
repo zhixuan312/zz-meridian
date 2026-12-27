@@ -44,7 +44,7 @@ describe('the featured metric: one figure', () => {
     expect(caption.nextElementSibling).toBe(finding);
   });
 
-  it('keeps its foot inside the lit surface, after the chart', () => {
+  it('keeps its foot inside the card, after the chart', () => {
     const { container } = render(
       <FeaturedMetric kicker="Revenue · last 30 days" value={1280} format={plain} foot={<a href="/business">How revenue is counted</a>}>
         <span data-chart="revenue" />
@@ -136,7 +136,7 @@ describe('the featured metric: two figures of equal standing', () => {
     </FeaturedMetric>
   );
 
-  it('draws two halves of one lit surface, each with its own kicker, figure, change, caption, finding and chart', () => {
+  it('draws two halves of one card, each with its own kicker, figure, change, caption, finding and chart', () => {
     const { container } = render(two);
     expect(container.querySelectorAll('section')).toHaveLength(1);
     expect(figures(container)).toHaveLength(2);

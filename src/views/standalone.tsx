@@ -5,7 +5,7 @@ import { AppMark } from '@/components/base/app-mark';
 import { Wordmark, drawable } from '@/components/base/wordmark';
 
 /**
- * A screen outside the shell (sign-in, not found): the lit ground, the mark in the corner, and one sentence at poster
+ * A screen outside the shell (sign-in, not found): the flat ground, the mark in the corner, and one sentence at poster
  * size that ends on an accent full stop: the one place the accent is punctuation.
  */
 export function Standalone({

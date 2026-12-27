@@ -37,7 +37,7 @@ const price = current.map((d, i) => Math.round((1 + Math.sin(i / 3) * 0.0004 + (
 export default function TrendChartPreview() {
   return (
     <>
-      <Specimen label="Area" note="The series the chart is about: a 2px line, a fading area and a soft glow. At most one per chart.">
+      <Specimen label="Area" note="The series the chart is about: a 2px line, an area in a flat wash of its colour and a soft glow. At most one per chart.">
         <Plane on="surface">
           <TrendChart label="Requests per day" dates={dates} series={[{ key: 'r', label: 'Requests', values: current.map((d) => d.requests), kind: 'area' }]} />
         </Plane>

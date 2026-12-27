@@ -63,7 +63,7 @@ export function RangeStrip({
   const figures = items.flatMap((r) => [r.from === null ? '—' : format(r.from), r.to === null ? '—' : format(r.to)]);
   const gutter = Math.max(...figures.map((f) => f.length), 1) * CH + GAP;
   const named = (r: RangeItem) => (typeof r.label === 'string' || typeof r.label === 'number' ? String(r.label) : null);
-  const ends = (r: RangeItem) => (r.from === null ? `up to ${r.to === null ? 'no value' : format(r.to)}` : r.to === null ? `from ${format(r.from)}` : `${format(r.from)} to ${format(r.to)}`);
+  const ends = (r: RangeItem) => (r.from === null ? (r.to === null ? 'no value' : `up to ${format(r.to)}`) : r.to === null ? `from ${format(r.from)}` : `${format(r.from)} to ${format(r.to)}`);
 
   return (
     <div className={cn('flex flex-col gap-3', className)}>
@@ -89,7 +89,7 @@ export function RangeStrip({
             return (
               <li key={r.key} data-row={r.key} className="group/row col-span-2 grid grid-cols-subgrid items-center" title={[named(r), ends(r), hot ? highlightLabel : null].filter(Boolean).join(' · ')}>
                 {r.href ? (
-                  <Link href={r.href} className={cn('hit row-link flex min-w-0 text-sm', hot ? 'font-medium text-ink' : 'text-ink-2')}>
+                  <Link href={r.href} className={cn('hit row-link flex min-w-0 text-sm hover:text-accent-ink', hot ? 'font-medium text-ink' : 'text-ink-2')}>
                     <span className="truncate">{r.label}</span>
                   </Link>
                 ) : (

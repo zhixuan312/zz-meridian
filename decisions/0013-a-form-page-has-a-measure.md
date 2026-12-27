@@ -25,6 +25,7 @@ Settings included, used it.
 - **It fills the canvas until the canvas is wider than a form needs, then centres.** Below about 1470px of window
   nothing changes at all; above it the remainder splits evenly instead of collecting at one side. *Why:* a form's
   parts have a maximum useful width, and centring is what makes the rest read as a margin rather than as a mistake.
+  (Amended 2026-12-27: since 1.0.0 a form page does not centre; past that width it keeps the left edge every other page has.)
 - **`reading-width` says what it is.** One long document, 832px, centred. It never described forms, and nothing
   used it.
 - **The Atlas names every width role in one place.** A seventh token view, **Layout**, draws them to scale

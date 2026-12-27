@@ -6,7 +6,7 @@ Status: beta
 
 ## Structure
 
-A standalone screen outside the shell, on the lit ground:
+A standalone screen outside the shell, on the flat ground:
 
 | Part | Content |
 |---|---|

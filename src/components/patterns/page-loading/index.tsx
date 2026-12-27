@@ -83,8 +83,9 @@ export function NotYet({ h, hp = h, pigment, className }: { h: number; hp?: numb
   return (
     <div
       data-not-yet
+      data-pigment={pigment || undefined}
       style={{ '--h': `${h}px`, '--hp': `${hp}px` } as CSSProperties}
-      className={cn('flex h-(--hp) min-w-0 flex-col gap-3 p-(--card-pad) lg:h-(--h)', pigment ? 'rounded-xl bg-(--pigment) [&_.bone]:bg-(--on-pigment)/20' : 'card', className)}
+      className={cn('flex h-(--hp) min-w-0 flex-col gap-3 p-(--card-pad) lg:h-(--h)', pigment ? 'rounded-xl bg-(--pigment)' : 'card', className)}
     >
       <Skeleton className="w-28" />
       <Skeleton className="w-44 max-w-full" />

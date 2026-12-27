@@ -32,7 +32,7 @@ export type Alert = {
 };
 
 
-/** Under 1024px the alerts open as a sheet from the foot; a media query cannot be read from CSS, so the bell asks here. */
+/** Under 1024px the alerts open in a dialog, a sheet from the foot under 640px and centred from there; a media query cannot be read from CSS, so the bell asks here. */
 const PHONE = '(max-width: 1023px)';
 function subscribePhone(onChange: () => void) {
   const mq = matchMedia(PHONE);

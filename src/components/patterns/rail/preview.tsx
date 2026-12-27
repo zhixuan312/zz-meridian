@@ -66,7 +66,7 @@ function ViewAs() {
 export default function RailPreview() {
   return (
     <>
-      <Specimen label="The side bar" note="260px, from a window 1124 wide, on a translucent wash over the lit ground. The current page is an accent-tinted pill with a lit edge; it springs to the item you choose.">
+      <Specimen label="The side bar" note="260px, from a window 1124 wide, on the page's own ground, parted from the page by a hairline. The current page is marked by one pill that slides to the item you choose: the card's paper with a hairline ring under a pointer, accent-tinted with an accent edge under a finger.">
         <div className="flex flex-wrap gap-6">
           <Column current="/" label="Home is current" />
           <Column current="/services" groups={WITH_COUNT} label="Services is current, with a count badge a product sets on an entry (the sample sets none)" />
@@ -83,7 +83,7 @@ export default function RailPreview() {
       <Specimen label="Sub pages" note="An item that another names with under is drawn as a branch under it, on a guide line, without an icon. The parent is a link to its own page and a button beside it, named Usage pages, opens and closes the branch; a closed branch draws none of its links. Open a column's button to see it move. Every column is the real Rail on a navigation of its own: Revenue, Usage, and Requests under Usage.">
         <div className="flex flex-wrap gap-6">
           <Column groups={BRANCH} current="/business" label="The branch closed, the current page outside it" />
-          <Column groups={BRANCH} current="/requests" label="The branch open, a sub page current: the guide line is lit beside it and the parent's icon takes the accent" />
+          <Column groups={BRANCH} current="/requests" label="The branch open, a sub page current: the guide line beside it takes the accent, and the parent's icon is drawn as a current item's" />
           <Column groups={BRANCH} current="/requests" closeBranch="Usage" label="The branch closed while a sub page is current: the parent carries the pill, so the rail still shows where the person is" />
           <Column groups={WITHOUT_SUBS} current="/usage" label="The person may not open the sub pages: the navigation passed without them, so Usage is a plain item with no button" />
           <Column groups={WITHOUT_PARENT} current="/requests" label="The person may not open the parent: the navigation passed without Usage, so Requests is a plain item with its icon" />

@@ -1,6 +1,7 @@
 'use client';
 
 import { Activity, BarChart3, CircleDollarSign, FileText, FlaskConical, Gauge, KeyRound, LayoutGrid, Radio, Rocket, Settings, Ticket, UserRound, Users } from 'lucide-react';
+import { app } from '@/app.config';
 import type { NavGroup } from '@/lib/app-contract';
 import { Specimen } from '@/system/specimen';
 import { MorePanel, PhoneBar, type BarWorkspace } from '.';
@@ -102,7 +103,7 @@ export default function PhoneBarPreview() {
   }];
   return (
     <>
-      <Specimen label="The bar" note="One floating capsule 16px from the sides and the bottom, 64px high, fully round: four page places and More while the workspace has four pages the person may open. Places 1-3 never move; place 4 is the last top-level page opened from More, or the fourth starting place until then. Icon and name; the lens springs under the page in view and leaves at the press." stack>
+      <Specimen label="The bar" note="One floating capsule 16px from the sides and the bottom, 64px high, fully round: four page places and More while the workspace has four pages the person may open. Places 1-3 never move; place 4 is the last top-level page opened from More, or the fourth starting place until then. Icon and name; the lens slides to the page in view and leaves at the press." stack>
         <div className="flex flex-wrap gap-6">
           <Dot label="Home is current: the first place holds the lens" nav={MAIN} path="/" />
           <Dot label="Requests is a sub page of Usage: the parent's place lights" nav={BUSINESS} path="/requests" />
@@ -125,11 +126,11 @@ export default function PhoneBarPreview() {
       <Specimen label="More, open" note="Drawn inline. With more than one workspace the names run across the top, the current one marked; below them the current workspace's pages in their navigation groups; then the install row, the account with View as beside it, appearance and sign out. Switching workspace keeps the sheet the same height." stack>
         <div className="flex flex-wrap gap-6">
           <div className="w-72 max-w-full rounded-xl border border-line bg-surface-raised p-5 shadow-overlay">
-            <p className="t-section mb-3">ZZ Meridian</p>
+            <p className="t-section mb-3">{app.name}</p>
             <MorePanel all={ALL} path="/business" user={USER} viewAs={VIEW_AS} />
           </div>
           <div className="w-72 max-w-full rounded-xl border border-line bg-surface-raised p-5 shadow-overlay">
-            <p className="t-section mb-3">ZZ Meridian</p>
+            <p className="t-section mb-3">{app.name}</p>
             <MorePanel all={one(BUSINESS, 'business', 'Business', '/business')} path="/requests" user={USER} />
           </div>
         </div>

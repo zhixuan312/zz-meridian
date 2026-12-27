@@ -24,9 +24,9 @@
 @layer base {
   *, *::before, *::after { box-sizing: border-box; }
 
-  /* The ground: the page in either theme, under a light the accent casts from the top right, a trace of teal from the
-     top left and a violet trace below, painted once as the root's background. There is no grain: a repeated texture under
-     translucent cards stalls rasterisation on high-density screens, and the light alone carries the depth. */
+  /* The ground: the page in either theme, one flat colour painted once as the root's background. A look may lay a light
+     over it (`glow-ground`); this one has none. There is no grain: a repeated texture stalls rasterisation on
+     high-density screens. */
   html {
     background-color: var(--ground);
     background-image: var(--glow-ground);
@@ -55,7 +55,7 @@
          classes, and nothing in a frame does, so the frame states 0, once, for good. */
   [data-drawer-frame] { --removed-body-scroll-bar-size: 0px; }
   [data-drawer-frame][data-drawer-open] { pointer-events: auto; }
-  /* A guest in a host: no light; the host's ground shows through. */
+  /* A guest in a host draws no light a look may have: the host's ground shows through. */
   [data-surface='embed'] { background-image: none; }
   /* An estimate: a figure not yet measured is hatched, in the surface's colour over the mark's own fill, so it reads as a
      stand-in in either theme and every accent. It has no fill of its own: the mark keeps the one it states. */
@@ -99,8 +99,8 @@
   :root .t-lead { line-height: round(1.6em, 1px); }
   :root .t-display { line-height: round(0.96em, 1px); }
   :root .t-page { line-height: round(1.02em, 1px); }
-  /* The conclusion's box is one line high whatever unit stands beside the figure: a unit set a size down sits on another
-     baseline and would make the line a fraction taller. */
+  /* The conclusion's box is one line high whatever stands in it: the words of a period with no number are set a size
+     down, sit on another baseline and would make the line a fraction taller. */
   :root .t-hero { line-height: round(0.95em, 1px); height: 1lh; }
   @media (pointer: fine) and (min-width: 1024px) {
     :root body { line-height: 22px; }
@@ -122,8 +122,7 @@
 
 @layer components {
   /* ── Text roles ─────────────────────────────────────────────────────────────────────────────────────
-     One role per job. Titles and figures are set semi-condensed (stretch-figure), so a large number is
-     dense and exact; running text stays at full width. Every size and weight is a token, and that is all. */
+     One role per job, all in the face's own width. Every size and weight is a token, and that is all. */
   .t-display {
     font-size: var(--text-display); font-weight: var(--weight-semibold);
     line-height: 0.96; letter-spacing: var(--tracking-display);
@@ -179,8 +178,8 @@
     overflow-wrap: anywhere;
   }
 
-  /* A card: one step above the canvas on `surface`, a hairline and a whisper of shadow; on dark a lit top edge does the
-     shadow's work. One class rather than a dozen utilities, because every card on every page writes it into the HTML
+  /* A card: one step above the canvas on `surface`, outlined by a hairline. A look may give it a shadow (`shadow-card`)
+     and a line along its top edge (`highlight-top`); this one gives neither. One class rather than a dozen utilities, because every card on every page writes it into the HTML
      and the page payload; a utility on the card still overrides it (utilities come after components). A flush body as
      the first child (a table's header row) fills the corner, so only then does the card clip, to keep it round. */
   .card {
@@ -194,7 +193,7 @@
   .card:has(> [data-flush]:first-child) { overflow: hidden; }
   /* A row of tiles is one instrument, not a row of equal cards: the band has the card's edge and fill, and each tile
      draws the hairline on its left and top, which the band's clip removes at its edge, so the dividers follow the
-     columns at every width. A tile has no fill of its own: the surface is translucent, and a second layer under the
+     columns at every width. A tile has no fill of its own: a host may give a translucent surface, and a second layer under the
      tiles lifted the ground their captions are read on (ink-3 fell to 4.23:1 on an embed's dark host). */
   [data-split='tiles'] > .card { border: 0; border-radius: 0; background: none; box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line); }
   [data-split='tiles'] > .card::before { display: none; }
@@ -207,8 +206,8 @@
     [data-split='tiles']:has(> :nth-child(5)) > :last-child:nth-child(3n+2) { grid-column: span 2; }
   }
 
-  /* A lit edge: a hairline drawn by a masked gradient, brightest where the ground's light comes from. On the featured
-     card it is always on; on an interactive card it fades in under the pointer. It never loops. */
+  /* A lit edge: a hairline drawn by a masked gradient, brightest at the top right. It is drawn where `edge-hover` stands
+     beside it, as on an interactive card, and fades in under the pointer or with focus inside ("Flat paper" below). It never loops. */
   .edge-lit { position: relative; isolation: isolate; }
   .edge-lit::after {
     content: ""; position: absolute; inset: -1px; z-index: 1; border-radius: inherit; padding: 1px; pointer-events: none;
@@ -436,6 +435,8 @@ code, kbd, pre, samp { font-size: 1em; }
 
 /* Not yet: a still card at its slot's height with bones at its top. When a bone comes in is in motion.css. */
 .bone { background: var(--fill-track); }
+/* On the Tile's pigment a bone is the colour of the words there, thinned: the track's grey is darker than a light pigment. */
+[data-not-yet][data-pigment] .bone { background: color-mix(in oklab, var(--on-pigment) 20%, transparent); }
 
 /* A phone's main action is drawn once: where a list on the page holds it in its head, the frame's floating copy is not
    drawn, and a page whose bar has no floating action over it needs no extra room at its foot. */

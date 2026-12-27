@@ -35,7 +35,7 @@ const BRIDGE = [
 export default function SurfacePreview() {
   return (
     <>
-      <Specimen label="Console and embed" note="The same tiles. On the console they sit on the lit ground; in a host they are guests: no light, the host's neutrals.">
+      <Specimen label="Console and embed" note="The same tiles. On the console they sit on Meridian's ground; in a host they are guests: the ground is transparent and the neutrals are the host's.">
         <div className="grid w-full gap-4 md:grid-cols-2">
           <div className="rounded-xl border border-line p-4">
             <p className="t-eyebrow mb-3">Console</p>

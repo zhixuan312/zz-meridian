@@ -2,7 +2,7 @@
  *
  * Every keyframe in the system lives here. Motion has four jobs and no others:
  *   Arrive  data landing: rows rise in reading order, bars grow from their baseline, a line draws, a figure counts
- *   Answer  a control acknowledging the pointer: press, the sliding marker, an underline drawing
+ *   Answer  a control acknowledging the pointer: press, the sliding marker
  *   Float   things above the page: menus, dialogs, toasts entering and leaving
  *   Move    the page area changing: another place, another period, another width beside the assistant
  * Two things loop and no more: a spinner's ring and a live dot's pulse (decision 0006, as

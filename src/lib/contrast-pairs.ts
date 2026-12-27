@@ -41,6 +41,7 @@ export const PAIRS: Pair[] = [
   ['accent', 'surface', UI, 'focus ring, active marker and the highlighted mark in a card'],
   ['accent', 'ground', UI, 'focus ring on the page'],
   ['line-control', 'surface', UI, 'a checkbox or radio at rest'],
+  ['line-control', 'surface', UI, 'the track of a switch that is off, at rest'],
   ['positive', 'surface', UI, 'a positive status dot'],
   ['warning', 'surface', UI, 'a warning status dot'],
   ['critical', 'surface', UI, 'a critical status dot'],

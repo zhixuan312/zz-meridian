@@ -74,6 +74,6 @@ describe('RangeStrip', () => {
   it('draws no strip for a row that measured nothing', () => {
     const { container } = render(<RangeStrip label="Latency" items={[{ key: 'd', label: '/v1/images', from: null, to: null }]} format={ms} />);
     expect(container.querySelector('[data-strip]')).toBeNull();
-    expect(screen.getByRole('listitem').getAttribute('title')).toContain('no value');
+    expect(screen.getByRole('listitem').getAttribute('title')).toBe('/v1/images · no value');
   });
 });

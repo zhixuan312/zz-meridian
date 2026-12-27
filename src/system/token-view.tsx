@@ -316,7 +316,7 @@ function Elevation({ groups }: { groups: TokenGroup[] }) {
     ['shadow-card', 'A card: hairline first'],
     ['shadow-raise', 'An interactive card under the pointer'],
     ['shadow-overlay', 'Menus, dialogs, toasts'],
-    ['shadow-halo', 'The featured card: a faint halo and a lit edge']
+    ['shadow-halo', 'The featured card and a waiting proposal: none in this look, a halo where a look sets one']
   ];
   return (
     <div className="flex flex-col gap-12">
