@@ -217,7 +217,7 @@ Forty-three arrived after 0.5.0 and are resolved as the skill's `references/upda
 |----|-------------------------------------------|-----------------------|
 | `button-danger-removed` | a `Button` in the removed destructive variant, or a style that reads one of the two status fill names the look no longer lists | `variant="primary"`, with a dialog in front of an act that cannot be undone; `pigment` and `on-pigment` in the style |
 | `records-skeleton-filters-removed` | `filters` on `RecordsSkeleton` | nothing: remove the attribute (`TableSkeleton` still takes it) |
-| `key-value-columns-two-removed` | `columns={2}` on `KeyValue` | `columns={3}`, or no `columns` for one |
+| `key-value-columns-two-removed` | `columns={2}` on `KeyValue` | no `columns` for one, or `columns={3}` with the list taken out of its `CardBody`, since three columns pad themselves |
 | `layout-face-and-ground` | a layout that loads a font file the update removes, or writes the old grounds as `themeColor` | the one face, `Sora-Variable.woff2`, as `--font-face-sans`, and `groundOf('light')` and `groundOf('dark')` from `src/lib/ground.ts` |
 | `shell-alerts-in-rail` | an `AppShell` handed `tools` and no `alerts` | `alerts={<ShellAlerts alerts={alerts} rail />}` beside `tools`, or the bell is drawn nowhere under a mouse; no check, test or build says so, so look at a page |
 | `page-lead-removed` | a page that imports the page-loading card's lead room, or a loading state that passes `lead` | nothing: delete the `description` passed beside `name`, the function that worked it out, the import and `lead` |

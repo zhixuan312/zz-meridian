@@ -15,7 +15,7 @@ export default function LockupPreview() {
             <State label="The name alone, centred on the tile"><Lockup /></State>
             <State label="With the workspace under it, as in the side bar"><Lockup line={app.workspace} /></State>
             <State label="28px, for a narrow head"><Lockup size={28} line={app.workspace} /></State>
-            <State label="A name the alphabet cannot draw"><Lockup name="Acme Cloud 2" line={app.workspace} /></State>
+            <State label="A name the alphabet cannot draw, set as text with its descenders whole"><Lockup name="Supply Ops 2" line={app.workspace} /></State>
             <State label="A long line, cut to the room there is">
               <span className="block w-52"><Lockup line="Platform reliability engineering" /></span>
             </State>

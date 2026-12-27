@@ -1148,7 +1148,7 @@ export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
     since: '1.0.0',
     applies: (root) => tagsGiven(root, 'src/components/ui/key-value', 'KeyValue', (attrs) => /(?:^\{|[?:])\s*2\s*(?:\}$|:)/.test(attrs.get('columns') ?? '')),
     summary: "`KeyValue` draws one column or three: `columns={2}` is gone.",
-    instructions: 'Since 1.0.0 `src/components/ui/key-value/index.tsx` types `columns` as `1 | 3`, so `columns={2}` fails the type check. In each file listed, write `columns={3}` on the `KeyValue`, or leave `columns` out for one column. It is done when `test:t1` passes its type check.',
+    instructions: 'Since 1.0.0 `src/components/ui/key-value/index.tsx` types `columns` as `1 | 3`, so `columns={2}` fails the type check. In each file listed, leave `columns` out for one column, or write `columns={3}` on the `KeyValue` and take the list out of the `CardBody` around it: a three-column list pads itself, so inside a `CardBody` its facts stand a second inset in from the title of the card. It is done when `test:t1` passes its type check and the facts start on the same edge as the title.',
     checks: ['test:t1'],
   },
   {
@@ -1172,7 +1172,7 @@ export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
     since: '1.0.0',
     applies: pageLeadKept,
     summary: "A page headed by a sentence draws no line under its title any more, and the room kept for that line is gone: `LeadRoom` is removed and `LoadingPage` no longer takes `lead`.",
-    instructions: 'Since 1.0.0 `PageFrame` draws `description` only on a page headed by its name. A page headed by a sentence passes `name` beside it, and a `description` passed there is never drawn, so `src/components/patterns/page-loading/index.tsx` no longer exports `LeadRoom` and its `LoadingPage` has no `lead` prop: a file of yours that still uses either fails the type check. In each page listed, delete the `description` passed beside `name`, the function that computed it and the import of `LeadRoom`, with any other import only that function read. In each loading state listed, delete `lead` from `LoadingPage`. A page headed by its name keeps its `description`. A workspace\'s `audience`, which only that line read, is no longer in the type either: it breaks nothing where your `src/app.config.ts` keeps it, and may be deleted with every read of it. It is done when `test:t1` passes its type check.',
+    instructions: 'Since 1.0.0 `PageFrame` draws `description` only on a page headed by its name. A page headed by a sentence passes `name` beside it, and a `description` passed there is never drawn, so `src/components/patterns/page-loading/index.tsx` no longer exports `LeadRoom` and its `LoadingPage` has no `lead` prop: a file of yours that still uses either fails the type check. In each page listed, delete the `description` passed beside `name`, the function that computed it and the import of `LeadRoom`, with any other import only that function read. In each loading state listed, delete `lead` from `LoadingPage`. A page headed by its name keeps its `description`. A page of yours that passes `description` beside `name` and never used `LeadRoom` is not listed and still compiles, but its line is no longer drawn: if a person needs what it said, give it a place on the page. A workspace\'s `audience`, which only that line read, is no longer in the type either: it breaks nothing where your `src/app.config.ts` keeps it, and may be deleted with every read of it. It is done when `test:t1` passes its type check.',
     checks: ['test:t1'],
   },
   {
