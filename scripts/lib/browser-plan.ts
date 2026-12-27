@@ -3,7 +3,8 @@
  *
  * The function sweeps are Tier 1 and fail the run. They are four groups, so a person chasing one failure can run one
  * of them (`--only`) instead of the whole set: the audit, the presses, the keyboard walk, and the rest (navigation
- * unjudged, the personas, the assistant walk-throughs, the product's own checks, the build's sizes).
+ * unjudged, the personas, the assistant walk-throughs, the frame at its boundaries, the keyboard path at 768, the product's
+ * own checks, the build's sizes).
  *
  * The timed suites are Tier 2: what they find is reported and never fails the run.
  */

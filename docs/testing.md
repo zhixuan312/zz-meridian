@@ -20,7 +20,7 @@ Three commands exist; none takes an argument; the tool picks tests.
 | `pnpm test:t2` | Tier 2 only: sizes, contrast, timed suites, `*.perf.test.ts(x)`; compared with last run, always exit 0. No Tier 1 test or function sweep. |
 | `pnpm test:release` | Every Tier 1 test once, including browser sweeps and deep tests, then every Tier 2 measurement with lint and types reported. |
 
-**Tier 2 is a convention.** `*.perf.test.ts(x)` is Tier 2 everywhere; here the timed suites (`scripts/browser.ts --depth timed`), sizes and contrast are too. Browser function sweeps (`--depth fn`) are Tier 1 and failing; needing a build and Chrome, they run only in `test:release` and after-release sweeps. `tests/deep-*` are Tier 1, outside the main run by size; other tests under `tests/` are Tier 1. `test:t1` runs no Tier 2 check; `test:t2` runs no Tier 1 check.
+**Tier 2 is a convention.** `*.perf.test.ts(x)` is Tier 2 everywhere; here the timed suites (`scripts/browser.ts --depth timed`), sizes and contrast are too. Browser function sweeps (`--depth fn`) are Tier 1 and failing; needing a build and Chrome, they run only in `test:release` and after-release sweeps. Their `rest` sweep includes the frame at its boundaries (`scripts/frame.ts`) and the keyboard path at 768 (`scripts/keyboard.ts --width 768`), each from every workspace's home. `tests/deep-*` are Tier 1, outside the main run by size; other tests under `tests/` are Tier 1. `test:t1` runs no Tier 2 check; `test:t2` runs no Tier 1 check.
 
 ## When each runs
 

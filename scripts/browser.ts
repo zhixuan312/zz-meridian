@@ -7,15 +7,17 @@
  * `fn` is the function-only set, run by `test:release` and the after-release sweeps:
  * scripts/navigate.ts with its budgets unjudged, the audit of every page at every width in both themes
  * (scripts/audit.ts), every control pressed and every link followed (scripts/interactions.ts), the whole keyboard path
- * (scripts/keyboard.ts), the assistant walk-through (scripts/assistant.ts), the product's own `browserChecks` and the
- * `personas` of scripts/verify.config.ts.
+ * (scripts/keyboard.ts), the assistant walk-through (scripts/assistant.ts), the frame at its boundaries
+ * (scripts/frame.ts), the keyboard path at 768, the product's own `browserChecks` and the `personas` of
+ * scripts/verify.config.ts. The frame and the path at 768 start from every workspace's home, or from the landing route
+ * alone where the product has fewer than two workspaces.
  *
  * `--only` runs one function sweep and is valid only with `fn`: `audit`, `interactions` (every control pressed),
- * `keyboard`, or `rest` (navigation unjudged, the personas, the assistant walk-throughs, the product's own checks and the
- * build's sizes). Where the product has an assistant, each of the first three starts the fake LLM and restarts the server
- * with the `ASSISTANT_*` variables, as the full run does, and prints a `server:` line naming that mode; the sweeps not
- * asked for are printed as declared, left to their own jobs. Without `--only`, every sweep runs, in this one process,
- * holding a ceiling of browsers between them: `--browsers <n>`, and one browser per two cores by default, each check
+ * `keyboard`, or `rest` (navigation unjudged, the personas, the assistant walk-throughs, the frame and the keyboard path
+ * at 768, the product's own checks and the build's sizes). Where the product has an assistant, each of the first three
+ * starts the fake LLM and restarts the server with the `ASSISTANT_*` variables, as the full run does, and prints a
+ * `server:` line naming that mode; the sweeps not asked for are printed as declared, left to their own jobs. Without
+ * `--only`, every sweep runs, in this one process, holding a ceiling of browsers between them: `--browsers <n>`, and one browser per two cores by default, each check
  * weighted by the `browsers` it declares. A check that watches a wall-clock window otherwise judges the machine, not the
  * product — the same page that settles in 12.5 s alone takes 25.4 s beside a dozen browsers.
  *
@@ -56,6 +58,7 @@ import { browserGone } from './lib/stall.ts';
 import { afterSetupStep, FN_SWEEPS, navigationPlan, navigationRuns, sweepsFor, TIMED_SUITES, timedOutcome, timedSuites, type FnSweep, type TimedSuite } from './lib/browser-plan.ts';
 import { auditFindings } from './lib/audit-findings.ts';
 import { capacityFrom, pool } from './lib/pool.ts';
+import { workspaceHomes } from './lib/journey.ts';
 import { clearParts, readParts } from './lib/tier2.ts';
 import { envValues, unsafeDataUrls } from './lib/data-url.ts';
 import { APP_DIR, railRoutes } from './lib/routes.ts';
@@ -550,6 +553,13 @@ if (want('fn')) {
     declared.push(`${s}: left to their own jobs`);
   }
 
+  // The frame around a page and the keyboard path through it, from one page of each rail.
+  let starts = '';
+  if (sweep('rest')) {
+    const homes = [...(await workspaceHomes([])).keys()];
+    starts = (homes.length > 1 ? homes : [(await railRoutes()).landing]).join(',');
+  }
+
   // Every sweep this run was asked for is started through one pool, weighted by the browsers it opens, so a suite of
   // a dozen checks does not put a dozen browsers on a machine of eight cores and have each of them judge the load.
   const jobs: { name: string; weight: number; start: () => Promise<Ran> }[] = [
@@ -557,6 +567,10 @@ if (want('fn')) {
     ...(sweep('interactions') ? [{ name: 'every control pressed and every link followed', weight: 1, start: () => run('scripts/interactions.ts', ['--base', here]) }] : []),
     ...(sweep('keyboard') ? [{ name: 'the whole keyboard path', weight: 1, start: () => run('scripts/keyboard.ts', ['--base', here]) }] : []),
     ...(sweep('rest') ? own.map((c) => ({ name: `the product's check ${c.script}`, weight: c.browsers, start: () => run(c.script, ['--base', here], { ...process.env, VERIFY_BROWSERS: String(Math.min(c.browsers, browsers)) }) })) : []),
+    ...(sweep('rest') ? [
+      { name: 'the frame at its boundaries', weight: 1, start: () => run('scripts/frame.ts', ['--base', here, '--routes', starts]) },
+      { name: 'the keyboard path at 768', weight: 1, start: () => run('scripts/keyboard.ts', ['--base', here, '--width', '768', '--routes', starts]) },
+    ] : []),
   ];
   if (jobs.length > 1) log(`browsers: ${browsers} at a time across ${jobs.length} checks (${availableParallelism()} cores${args.includes('--browsers') ? ', --browsers' : ''})`);
   const results = await pool(jobs, browsers);
