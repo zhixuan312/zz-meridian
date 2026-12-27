@@ -665,6 +665,6 @@ rename your pages. The live checks
 ## Things that render nothing (and fail the gate)
 
 Meridian resets Tailwind's own scales, so only its names exist: `font-regular|medium|semibold`, `rounded-xs…xl|full`,
-`shadow-card|raise|overlay|control|accent|halo`, `text-2xs…2xl|page|hero|display`, and colour roles such as `bg-surface`,
+`shadow-card|raise|overlay|control|accent|halo|tile`, `text-2xs…2xl|page|hero|display`, and colour roles such as `bg-surface`,
 `text-ink-2`, `border-line`, `text-accent-ink`. `font-bold`, `rounded-2xl`, `shadow-lg`, `bg-white`, `text-gray-500` emit
 no CSS. Spacing is the 4px multiplier (`p-6` is 24px).

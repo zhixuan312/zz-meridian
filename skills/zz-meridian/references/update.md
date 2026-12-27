@@ -13,7 +13,7 @@ changed, and close with `pnpm test:release` and the browser diagnostics. A relea
 browser checks now look inside open shadow roots), so a finding that is new after an update may be a page that was never
 measured before; `validation.md` says what each line means.
 
-1.0.0 is a breaking release: the update takes the new look and asks for six edits in the team's own files, each only where
+1.0.0 is a breaking release: the update takes the new look and asks for seven edits in the team's own files, each only where
 it applies. `existing-project.md` ("What a later update asks") names them. A project that wants to keep the look it has
 stays on 0.44.1.
 

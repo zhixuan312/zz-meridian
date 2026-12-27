@@ -211,7 +211,7 @@ Every product name, sample address and MCP tool name follows `--name`, so nothin
 behind. A brand colour goes in as `--hex` and stays your colour: only lightness moves, and only as far as reading needs
 (it solves contrast before writing), with no gradients. In the light theme the main button wears the colour exactly,
 with white or dark words whichever reads; only a colour too pale to stand off the card takes the marks' colour. A
-near-neutral colour (chroma under 0.06) takes Ink's lightness, and `--hue`/`--chroma` alone starts at lightness 0.52 in
+near-neutral colour (chroma under 0.06) that does not read as given takes Ink's lightness, and `--hue`/`--chroma` alone starts at lightness 0.52 in
 light and 0.565 in dark, or at Ink's lightness when the chroma is under 0.06. The accent is registered everywhere and
 checked by the contrast gate in every theme. Its output names the hue; when it warns that the hue is near a status hue,
 the warning never blocks and step 4 says what to run next. To change the brand later, run `npx zz-meridian@<the manifest's version> brand` with the new flags; never `node scripts/brand.ts` by hand: the script is Meridian's and an update re-syncs it, but the edit it makes is in the team's own files, which nothing records.

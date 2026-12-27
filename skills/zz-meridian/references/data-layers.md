@@ -171,7 +171,7 @@ authorization identity, as well as the answer's name. No answer is reused across
 own authorized source before reusing an answer or joining a build. An unchanged revision keeps the answer's build
 moment; concurrent authorized reads share a build even if their observed revisions differ, and a later read can rebuild
 for a changed revision. A source check that overlaps a successfully published build does not replace that answer.
-`optional:app/(dashboard)/services/page.tsx` reads the answer's payload — its data and its `builtAt` — instead of computing an
+`optional:app/(dashboard)/services/page.tsx` reads the answer's payload, its data, instead of computing an
 uptime at render, and a write to any other collection never re-stamps it.
 
 ## Where this sits among the content layers

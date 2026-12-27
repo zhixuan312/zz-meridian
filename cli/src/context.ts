@@ -20,12 +20,13 @@ When it is absent, use the skill's brief template with the person's answers; do 
 - Extend rather than edit: follow \`.agents/skills/zz-meridian/references/customize.md\`.
 - Update: follow \`.agents/skills/zz-meridian/references/update.md\`. Installed files do not mean a completed
   upgrade: resolve the report and run the pinned finalization command.
-- Test runs, and the only test commands: \`pnpm test:t1\` (the Tier 1 tests affected since the last green run),
-  \`pnpm test:t2\` (the affected Tier 2 tests too) and \`pnpm test:release\` (every Tier 1 and Tier 2 test, lint and the
-  type check). The tool picks the tests; never name one. Label every plan phase by its tier — 1 make it work, 2 make it
-  work well, 3 build to last: Tier 1 phases use \`test:t1\`, Tier 2 and Tier 3 phases use \`test:t2\`. Only Tier 1 fails a
-  run: lint, the type check and the contrast pairs run, are reported on the last line as "reported, not failed", and hold
-  nothing. \`test:release\` passes before a release.
+- Test runs, and the only test commands: \`pnpm test:t1\` (the Tier 1 tests affected since the last green run, the
+  static checks, lint and the type check), \`pnpm test:t2\` (every Tier 2 measurement: sizes, contrast and the timed
+  browser suites) and \`pnpm test:release\` (every Tier 1 test once, the browser sweeps among them, then every Tier 2
+  measurement). The tool picks the tests; never name one. Label every plan phase by its tier — 1 make it work, 2 make it
+  work well, 3 build to last: a Tier 1 or Tier 3 phase ends with \`test:t1\` passing, and a Tier 2 phase runs
+  \`test:t2\` when its figures are wanted. Only Tier 1 fails a run: lint, the type check and every Tier 2 value are
+  reported on the last line as "reported, not failed", and hold nothing. \`test:release\` passes before a release.
 - Agents in the product read through authorized collections and write only through an approved Proposal.
 ${END}`;
 

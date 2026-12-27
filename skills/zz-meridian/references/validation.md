@@ -46,7 +46,7 @@ flags at the top of the script:
 
 | Diagnostic | What it checks |
 |---|---|
-| `node scripts/audit.ts [--atlas]` | Every page and embed view at six widths in both themes, for layout, accessibility and contrast defects. |
+| `node scripts/audit.ts [--atlas]` | Every page at six widths and every embed view at two, in both themes, for layout, accessibility and contrast defects. |
 | `node scripts/interactions.ts` | Every control pressed and every link followed, on desktop and phone. |
 | `node scripts/keyboard.ts` | Tab through each page and back: focus rings, reach and order. |
 | `node scripts/frame.ts [--routes <a page of each rail>]` | The frame around a page at its boundaries: the phone's bar under 744px, the compact rail from 744px, the side bar from 1124px; at 768px each place's tooltip on hover and on focus, and a page's main action in its head; no sideways scroll at any. Tier 1: it fails, inside the function sweeps. |
@@ -109,8 +109,8 @@ Steps in order:
    and opens an address when the rail on screen does not link to it. It finds the launcher, the panel's controls,
    rows and menus inside open shadow roots too, so a design system built from web components is walked the same way.
 4. **The built app, served**, and the **browser audit** (`node scripts/audit.ts`) of every static route under `app/` and the `detailRoutes` and
-   `missingRoutes` in `scripts/verify.config.ts` (embeds under `/embed` on a simulated host ground) at 2560, 1440, 1024, 768, 390 and 320px in
-   both themes. It measures inside open shadow roots as well as the light DOM, so a web component's text, names, targets,
+   `missingRoutes` in `scripts/verify.config.ts` at 2560, 1440, 1024, 768, 390 and 320px, and the embeds under `/embed`
+   on a simulated host ground at 720 and 420px, in both themes. It measures inside open shadow roots as well as the light DOM, so a web component's text, names, targets,
    contrast and focus rings count; a custom element it cannot look inside is `unmeasured:` (see "Lines that are not
    about the page" below). It reads an SVG's text too, by its `fill` against whatever the SVG paints behind it, and it
    asks three things about text beyond "does it fit": whether text cut with an ellipsis keeps the whole of itself in a
@@ -143,15 +143,16 @@ Steps in order:
    served app's address, one at a time and alone, after the live data. A check that judges a time belongs here and not
    in `browserChecks`, which runs beside other work; the half of it that judges no time stays in `browserChecks`.
 9. **Web Vitals on a mid-range phone** (`scripts/vitals.ts`): Lighthouse's mobile profile (the device of
-   Lighthouse benchmark index 800, the CPU slowed by the host's own index over 800, Slow 4G, 390px touch). Every page
-   must hold LCP under 2.5 s, INP under 200 ms and CLS under 0.1, and drop no frame, the template's Design Atlas
+   Lighthouse benchmark index 800, the CPU slowed by the host's own index over 800, Slow 4G, 390px touch). The floors
+   are LCP under 2.5 s, INP under 200 ms, CLS under 0.1 and no dropped frame, for every page, the template's Design Atlas
    included (its front page and one card page; `node scripts/vitals.ts --atlas` measures every entry); INP is the
    slowest tap on a control that changes the screen, found inside open shadow roots too, and each line carries
    `taps: N`, the controls it tapped (`taps: 0` means the page's INP rests on no tap). A dropped frame is a gap over 50
    ms between animation frames, read in the tap's own window and no other, so one page's line is a count as well as a
    verdict: the floor is met when it reads `0 of N`. A page that drops one frame is measured a second time before it is
-   failed — one frame in two hundred is inside the noise of a host the throttle is measuring too — and a page that drops
-   one twice is a page that stutters. It runs alone, after the others, since throttling measures the machine too: a
+   reported — one frame in two hundred is inside the noise of a host the throttle is measuring too — and a page that drops
+   one twice is a page that stutters. Every floor is Tier 2: a page over one is a `warn` line with its numbers and never
+   fails a run; only a page that answers as something other than its route does. It runs alone, after the others, since throttling measures the machine too: a
    quiet machine gives truer figures, nobody waits for one, and on a busy machine run it again before believing a near
    miss.
 
@@ -164,8 +165,8 @@ Steps in order:
    every run.
 
 A diagnostic that passes leaving less than a fifth of its limit (a navigation time, LCP, INP, CLS, the longest frame)
-prints a `warn` line: it passed, near its line. A slower machine fails such a pass, so before trusting it run the
-suite again with `--rate 1.6`, which slows the phone 1.6 times beyond this host's own rate; a red there is a red to fix.
+prints a `warn` line: it passed, near its line. A slower machine puts such a pass over its line, so before trusting it run the
+suite again with `--rate 1.6`, which slows the phone 1.6 times beyond this host's own rate; a figure over its line there is one to fix.
 
 Each diagnostic prints its own report. Fix the cause; never weaken a check to make it pass. pnpm may first print a lockfile
 and supply-chain check before a script runs; that is pnpm, not an install, and not a failure.

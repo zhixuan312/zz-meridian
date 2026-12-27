@@ -52,8 +52,8 @@ brand flags the skill's decisions step settles (`--name`, `--hex` or `--accent`,
 gates and scripts in; merges the dependencies and scripts it needs into their `package.json`; adds `@meridian/*`
 (`src/*`) to `tsconfig.json`, keeping theirs as `tsconfig.before.json` when it carries comments or trailing commas,
 which JSON cannot hold; replaces their global stylesheet, keeping theirs beside it as `*.before.css` to port
-from as tokens; writes an `eslint.config.ts` when they have no ESLint configuration at all, since the gate runs
-the lint and a project would otherwise be handed a gate it cannot pass, and keeps a legacy `.eslintrc` with a line
+from as tokens; writes an `eslint.config.ts` when they have no ESLint configuration at all, since the checks run
+the lint, which without a configuration could only report that it has none, and keeps a legacy `.eslintrc` with a line
 saying ESLint 9 no longer reads it; writes a first `nav` from their routes into `src/app.config.ts`; brands it; if they
 bring their own `public/logo.svg` and no `public/app-icon.svg`, points `app.logo` at it and writes no icon file or
 `icon`/`iconGround` fields, keeps a favicon of their own and adds no install routes; writes a managed block

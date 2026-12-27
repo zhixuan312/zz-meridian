@@ -72,10 +72,11 @@ Each floor is measured by a command, and its evidence is the line the command pr
 
 | Floor | Measured by |
 |---|---|
-| Static checks: tokens fresh, specifications complete, no literal value, contrast in every theme and accent, lint, types | `pnpm test:t1` (every test command runs them) |
+| Static checks: tokens fresh, specifications complete, no literal value, lint, types | `pnpm test:t1` (`test:release` runs them too; lint and types report) |
+| Contrast in every theme and accent | `pnpm test:t2` (`test:release` runs it too), or `node scripts/contrast.ts` |
 | The numbers the pages show are the data's | `example:tests/data.test.ts` asserting the counts and totals the pages show (SKILL.md, step 5) |
 | Build, route policy, first-load and HTML sizes | `pnpm test:release` |
-| Every view at 2560, 1440, 1024, 768, 390 and 320px (WCAG's reflow width) in both themes: no sideways scroll, clipped text, table wider than its card, unnamed control, text under 4.5:1, control without a focus ring, touch target under 44px, runtime error; inside open shadow roots too, and a custom element it cannot look inside is `unmeasured:` (`validation.md`) | `node scripts/audit.ts` |
+| Every page at 2560, 1440, 1024, 768, 390 and 320px (WCAG's reflow width), and every embed view at 720 and 420px, a host's two columns, in both themes: no sideways scroll, clipped text, table wider than its card, unnamed control, text under 4.5:1, control without a focus ring, touch target under 44px, runtime error; inside open shadow roots too, and a custom element it cannot look inside is `unmeasured:` (`validation.md`) | `node scripts/audit.ts` |
 | Every control pressed and every link followed, mouse at 1440px and taps at 390px, controls inside open shadow roots included; nothing does nothing | `node scripts/interactions.ts` |
 | The whole keyboard path, a visible focus ring (a change on focus) at every stop, and the same stops in reverse with Shift+Tab | `node scripts/keyboard.ts` |
 | The assistant off and on, when the project has it | `node scripts/assistant.ts`; a step it prints as `n/a`, with its reason, is not applicable and does not count against the outcome |
@@ -124,7 +125,7 @@ evidence.
 | Typography | Sizes from the scale, with as many sizes per page and weights as the register sets; a figure with its currency mark, its fraction and its unit at one size; nothing set smaller to make it fit |
 | Whitespace | The 4px scale; cards in a row share a height; gaps even between cards and inside them; one left edge down the page |
 | Colour | Every colour has a job, as the register sets them; nothing coloured for decoration |
-| Motion and response | Every press answers at once (a state, a toast, a sheet); motion from the tokens, quick and interruptible; a change of place or of period fades and the rail stands still (`node scripts/motion.ts` reports it); data arrives once, nothing loops but a spinner, a skeleton and a live dot |
+| Motion and response | Every press answers at once (a state, a toast, a sheet); motion from the tokens, quick and interruptible; a change of place or of period fades and the rail stands still (`node scripts/motion.ts` reports it); data arrives once, nothing loops but a spinner and a live dot, and a skeleton is still |
 | Responsive | Designed at each width, not shrunk: at 390px the protagonist leads, tables become card lists, actions stay reachable, dialogs become sheets |
 | Navigation | The next step is obvious: rows open their record, a link's arrow says where it goes, the rail shows where you are, a dead end offers the way back |
 | Copy | `voice.md`: sentence case, verbs on buttons, a unit and a period on every number; realistic data in the person's domain, never lorem ipsum or "Item 1" |

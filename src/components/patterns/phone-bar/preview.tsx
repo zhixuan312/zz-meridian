@@ -2,6 +2,7 @@
 
 import { Activity, BarChart3, CircleDollarSign, FileText, FlaskConical, Gauge, KeyRound, LayoutGrid, Radio, Rocket, Settings, Ticket, UserRound, Users } from 'lucide-react';
 import { app } from '@/app.config';
+import { DIALOG_BODY, DIALOG_HEAD } from '@/components/ui/dialog';
 import type { NavGroup } from '@/lib/app-contract';
 import { Specimen } from '@/system/specimen';
 import { MorePanel, PhoneBar, type BarWorkspace } from '.';
@@ -125,13 +126,14 @@ export default function PhoneBarPreview() {
       </Specimen>
       <Specimen label="More, open" note="Drawn inline. With more than one workspace the names run across the top, the current one marked; below them the current workspace's pages in their navigation groups; then the install row, the account with View as beside it, appearance and sign out. Switching workspace keeps the sheet the same height." stack>
         <div className="flex flex-wrap gap-6">
-          <div className="w-72 max-w-full rounded-xl border border-line bg-surface-raised p-5 shadow-overlay">
-            <p className="t-section mb-3">{app.name}</p>
-            <MorePanel all={ALL} path="/business" user={USER} viewAs={VIEW_AS} />
+          {/* A phone's width and the sheet's own insets, so the strip of workspaces ends on the sheet's edges and the account's name has its room. */}
+          <div className="w-[390px] max-w-full overflow-hidden rounded-xl border border-line bg-surface-raised shadow-overlay">
+            <div className={DIALOG_HEAD}><p className="t-section">{app.name}</p></div>
+            <div className={DIALOG_BODY}><MorePanel all={ALL} path="/business" user={USER} viewAs={VIEW_AS} /></div>
           </div>
-          <div className="w-72 max-w-full rounded-xl border border-line bg-surface-raised p-5 shadow-overlay">
-            <p className="t-section mb-3">{app.name}</p>
-            <MorePanel all={one(BUSINESS, 'business', 'Business', '/business')} path="/requests" user={USER} />
+          <div className="w-[390px] max-w-full overflow-hidden rounded-xl border border-line bg-surface-raised shadow-overlay">
+            <div className={DIALOG_HEAD}><p className="t-section">{app.name}</p></div>
+            <div className={DIALOG_BODY}><MorePanel all={one(BUSINESS, 'business', 'Business', '/business')} path="/requests" user={USER} /></div>
           </div>
         </div>
       </Specimen>
