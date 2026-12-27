@@ -50,7 +50,8 @@
   .press { transition: transform var(--dur-press) var(--ease-out); }
 
   /* Float: overlays enter on [data-state=open] and leave on [data-state=closed]. */
-  .float-in[data-state='open'], .float-in:not([data-state]) { animation: m-pop var(--dur-enter) var(--ease-out); }
+  /* `delayed-open` is a tooltip that waited its delay; one that opens at once beside a neighbour (`instant-open`) does not enter again. */
+  .float-in:is([data-state='open'], [data-state='delayed-open']), .float-in:not([data-state]) { animation: m-pop var(--dur-enter) var(--ease-out); }
   .float-in[data-state='closed'] { animation: m-pop-out var(--dur-exit) var(--ease-out) forwards; }
   .dialog-in[data-state='open'] { animation: m-dialog var(--dur-enter) var(--ease-out); }
   .dialog-in[data-state='closed'] { animation: m-pop-out var(--dur-exit) var(--ease-out) forwards; }

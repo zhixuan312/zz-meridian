@@ -81,7 +81,7 @@ export function CardBody({ className, flush, ...rest }: HTMLAttributes<HTMLDivEl
           // without the drop its `border-y` draws a second line directly under the card's own edge — most visible in
           // dark, where both lines are the same colour. DataTable's own section already did this; a plain Card with a
           // Table did not. Only the FIRST table loses its top border: a second one is separated from what is above it.
-          ? 'has-[>div:first-child>table]:overflow-hidden [&>div:first-child>table>thead>tr>th]:border-t-0'
+          ? 'has-[>div:first-child>table]:overflow-hidden [&>div:first-child>table>thead>tr]:border-t-0'
           : 'px-(--card-pad) pt-3 pb-(--card-pad)',
         className,
       )}

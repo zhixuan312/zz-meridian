@@ -91,7 +91,7 @@ export function FormSection({
     // Table component wraps its table in a div, so the table is one level down, and `data-flush` is how the card above
     // knows to clip its own rounded corner.
     flush
-      ? 'has-[>div:first-child>table]:overflow-hidden [&>div:first-child>table>thead>tr>th]:border-t-0'
+      ? 'has-[>div:first-child>table]:overflow-hidden [&>div:first-child>table>thead>tr]:border-t-0'
       : 'gap-5 p-(--card-pad)',
   );
   const inner = (

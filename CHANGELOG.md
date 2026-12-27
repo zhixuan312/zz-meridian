@@ -48,6 +48,8 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 - The sheet that teaches Safari how to install hands focus back to the Install row when it closes; focus was left on the page.
 - A compact Status list writes a service's uptime to three decimals from 99.99%, so 99.995% is no longer written "100.00%".
 - A Status list cut to a few rows keeps a service that is down ahead of a degraded one; it kept them in the order given, and could cut the one that was down.
+- A table first in a flush card body, or in a flush form section, no longer draws a second line under the card's own edge: the border dropped was the header cells', and the line is the header row's.
+- A tooltip that waited its delay enters over `dur-enter`, as a menu does; its entrance never ran, because it was written for a state a tooltip does not have.
 - A column chart formatted every value on every render; it formats each once.
 - A refused workspace name is announced with its field: the name's input is named by its row's label, and is marked invalid and described by the refusal while it is drawn.
 - A press on the sign-in list, the assistant's launcher and the rail's Search row moves over its duration and no longer jumps.
