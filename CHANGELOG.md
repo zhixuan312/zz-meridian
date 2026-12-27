@@ -13,6 +13,9 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 - `groundOf(theme)` in `src/lib/ground.ts`: a theme's ground as a hex, for the browser's colour and the installed app's.
 - `tests/card-files.test.ts` fails when a folder under `src/components/` holds an `index.tsx` without a `README.md` and a `preview.tsx`.
 - `scripts/frame.ts` measures the frame around a page at its boundaries: the phone's bar under 744, the compact rail from 744, the side bar from 1124, each place's tooltip, and a page's main action. `scripts/browser.ts --depth fn` runs it from every workspace's home, with the keyboard path at 768.
+- A change of state moves, each over the tempo (`--dur-enter`, 240 ms). A change of place fades from one page to the other. A change of period fades the same way. From 1024 the assistant's column travels in with the page's edge as the page takes its new width. The side bar, the phone's bar and a toast stand still; Back and Forward change the page at once; a press on a part that is moving reaches the control under it; reduced motion shows the new state at once. The page area is one view transition boundary in `PageFrame`, and a change of route names its type: `<Link transitionTypes={['page']}>` or `router.push(href, { transitionTypes: ['page'] })`. A link or a push of yours that names none changes the page at once, as before.
+- `PageFrame`, `PageTitle` and `LoadingPage` take `sentenceRoom={{ h, hp }}`: the height a page's sentence takes from 744 and under it, so the head is as tall while the sentence is on its way as after. `RecordsSkeleton` takes `h` and `hp` for its list's still card.
+- `scripts/motion.ts` reads the animations a change of place, of the assistant and of the period runs, and `scripts/arrival.ts` measures each page's still cards against the parts that replace them. Both are measurements: `scripts/browser.ts --depth timed` runs them and reports what they find, and neither fails a run.
 
 ### Changed
 
@@ -29,7 +32,10 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 - `themeColor` in the layout and the installed app's colours are read from the theme's ground and no longer written by hand.
 - The Tailwind variants `desk` and `touch` are defined in `src/styles/base.css`.
 - In `MERGE.md`, the line for a managed file you edited and the release changed says what keeping yours whole leaves out.
+- In the sample, every still card stands where its part will, at 1440 and at 390, on the fifteen console pages: nothing under a card moves when its data arrives. A record's page first shows its own still state: the lists of customers and requests moved into a route group, `app/(dashboard)/customers/(list)/` and `app/(dashboard)/requests/(list)/`, so a list's `loading.tsx` no longer wraps the record under it. Your pages are yours and an update moves none of them; a list of yours with a record under it shows the list's still state on the record first until you make the same move, and no address changes when you do. `src/components/patterns/page-loading/README.md` says how a still card's height is found.
 - The demo image no longer renames the product: the template itself is named Meridian.
+- First-load JavaScript, measured against a build of 0.44.1 on one machine: no route grew more than 5 percent, and the largest growth is 2.9 percent, on `/requests`. What grew is the name drawn in strokes, the compact rail and its tooltips, a title that holds its description, and the transitions. Eleven console routes are over the 830 KiB reference; nine were at 0.44.1, and `/members` and `/customers/[id]` now are. Of the four embed routes, `/embed/now` and `/embed/requests` load less than at 0.44.1, `/embed/proposal` 0.2 percent more, and `/embed/home` 2.6 percent more, for the explanations behind its tiles' titles.
+- HTML, gzipped, grew more than 5 percent on fifteen pages: `/sign-in` 34.7, `/keys` 17.9, `/settings` 17.3, `/system/states/error` 15.3, `/offline` 14.4, `/tests` 13.2, `/releases` 13.1, `/requests` 12.7, `/operations-tickets` 12.7, `/services` 12.4, `/members` 12.3, `/embed/proposal` 12.3, `/embed/requests` 8.7, `/system/states/loading` 7.4 and `/embed/now` 6.9. There are two causes. The product's name is drawn as SVG strokes, 600 to 3,000 bytes a page, and every page's payload carries the not-found screen, which draws it. On a console page React streams a longer inline script for the transition boundary, about 1,200 bytes.
 
 ### Fixed
 
@@ -37,6 +43,7 @@ Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fi
 - A refused workspace name is announced with its field: the name's input is named by its row's label, and is marked invalid and described by the refusal while it is drawn.
 - A press on the sign-in list, the assistant's launcher and the rail's Search row moves over its duration and no longer jumps.
 - An open incident on Services says how long it has been open.
+- On a phone, a row of a list whose facts wrap no longer changes height at every frame: a fact that wrapped keeps the room of its dot.
 
 ### Breaking
 
