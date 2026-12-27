@@ -190,8 +190,9 @@ const config: VerifyConfig = {
     // A dynamic route the rail links to: discover() leaves dynamic segments to this list, so the suites visit the Docs
     // page a person reaches from the rail as well as timing the navigation to it.
     '/system/start/start-a-dashboard',
-    '/requests/req_qmi1vbyi3uqt', // GET, 200: no request body, no model
+    // The request first in this list is the one the arrival check opens: the commoner kind, with a model and a body.
     '/requests/req_jqwm3le188pi', // POST /v1/messages, 201: model, tokens and a streamed response
+    '/requests/req_qmi1vbyi3uqt', // GET, 200: no request body, no model
     '/requests/req_p2r91aiimd17', // a request that answered 404: the refused state
     '/customers/northwind-labs', // an active customer: the largest, with a plan, requests and a 14-day trend
     '/customers/lumen-studio', // the past-due customer: the one whose payment has failed
