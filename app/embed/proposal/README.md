@@ -12,7 +12,7 @@ An agent may read anything the person may read. It changes nothing on its own. E
 
 | Part | Content |
 |---|---|
-| Head | The embed frame: mark, "Proposal", Open in ZZ Meridian (no Expand: the card is the whole view) |
+| Head | The embed frame: mark, "Proposal", Open in Meridian (no Expand: the card is the whole view) |
 | Card | "Claude proposes", the title "Raise Northwind Labs' rate limit", the reason (429s rose 14% in 24 hours at the 1,200 rpm limit, the limit the sample's rate-limited requests name; contract allows 3,000), the changes (rate limit 1,200 → 2,400 rpm; burst 1,800 → 3,600 rpm), the impact (all 9 API keys, logged in Activity) |
 | Actions | Dismiss (ghost), Approve (primary) |
 
@@ -42,7 +42,7 @@ In a product, Approve calls the apply tool through the host (`tools/call`) and t
 
 ### What the agent reads
 
-The whole proposal, every time its state changes, because a host keeps only the latest context: what it changes, from and to (or, once applied, the new values and what they were), why it was proposed, what else it touches, and where it stands ("this proposal, which waits for them to approve or dismiss it"). An outcome never travels alone, so the model never loses what was approved. It holds no list: 615 characters pending, 602 applied and 607 dismissed, within the budget of 2,600 every context is held to.
+The whole proposal, every time its state changes, because a host keeps only the latest context: what it changes, from and to (or, once applied, the new values and what they were), why it was proposed, what else it touches, and where it stands ("this proposal, which waits for them to approve or dismiss it"). An outcome never travels alone, so the model never loses what was approved. It holds no list: 615 characters pending, 602 applied and 607 dismissed, within the budget of 2,800 every context is held to.
 
 - **MCP App:** `ui/update-model-context`, on load and on Approve or Dismiss.
 - **Console assistant:** not shown on the console; the console's assistant draws its own Proposals in its thread.

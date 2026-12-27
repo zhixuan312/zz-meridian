@@ -1,6 +1,6 @@
 # Sign in
 
-The sign-in screen is the one screen a visitor sees before they are anyone: one sentence at poster size that says what ZZ Meridian is for, and a panel that signs them in.
+The sign-in screen is the one screen a visitor sees before they are anyone: one sentence at poster size that says what Meridian is for, and a panel that signs them in.
 
 Status: beta
 
@@ -11,7 +11,7 @@ A standalone screen outside the shell, on the lit ground:
 | Part | Content |
 |---|---|
 | Corner | The app mark and the product name, linking home |
-| Left | Kicker "ZZ Meridian · Console"; "Know your API before your customers do" at `text-display`, ending on an accent full stop; one sentence of lead; from 1024px, the requests of the last 30 complete days, their total and a Trend chart on its own Meridian |
+| Left | Kicker "Meridian · Console"; "Know your API before your customers do" at `text-display`, ending on an accent full stop; one sentence of lead; from 1024px, the requests of the last 30 complete days, their total and a Trend chart on its own Meridian |
 | Right | One panel. Without a password, "Sign in as": one row per persona (Avatar, name, role, a forward arrow), each row signing in as that person. With `DEMO_PASSWORD`, "Sign in": the password and "Sign in as" (Field, a native select at `lg`, defaulting to the first active persona, a non-Active persona disabled). There is no email link and no company sign-in: the product sends no message and asks no identity provider, so the page offers neither |
 | Foot | Copyright, a link to the design system, and the live service status (derived, linking to Services) |
 

@@ -6,27 +6,26 @@ Status: beta
 
 ## Structure
 
-| Row | Pattern | Console | Mobile |
+| Row | Pattern | Under a pointer, from 1024px | Phone |
 |---|---|---|---|
-| Masthead | PageFrame: kicker, "Tests", one sentence. No button: the page changes nothing | One band | Stacked |
-| 1 | Three metric tiles: Latest runs, Failing now, Skipped now, each counting every run whatever the filters show | Three across | Stacked |
-| 2 | One caption line naming the release, with a link to all runs, only when the address carries a release | Full width | Full width |
-| 3 | Data table with its Filter bar (search, Verdict, and Runs: all of them, or the latest of each verification, which is what the tiles count): Verification with its endpoint, Release with its service, environment and commit (once the table is wider than 672px), Verdict, Duration (wider than 896px), Started, Why it failed (wider than 896px) | Columns | Cards: verification and verdict, release, duration ("Not run" for a skipped run) and "Started …" |
+| Head | PageFrame: "Tests" and one line, "What ran against each release, what failed and why, and where to look next." No button: the page changes nothing | The name with the line under it | The name in the top bar, the workspace under it; no line is drawn |
+| 1 | Three Metric tiles, one band: Latest runs (of how many runs kept), Failing now and Skipped now (which, and how many more), each counting every run whatever the filters show | Three across | Three rows of one card |
+| 2 | Data table, "Every run", or "Runs of v4.18.2, Edge gateway" when the address carries a release, with how many beside its title, and in the title's row the search, Verdict, and Runs (all of them, or the latest of each verification, which is what the tiles count): Verification with its endpoint, Release with its service, environment and commit (once the table is wider than 672px), Verdict, Duration (wider than 896px), Started, Why it failed (wider than 896px) | Columns | The search and a Filters button, then cards: verification and verdict, release, duration ("Not run" for a skipped run) and "Started …" |
 
-The body (rows 1 to 3, under the masthead) is the records template, `Records` from `src/components/templates/records`. The masthead is drawn by the server page, because nothing on it shares state with the body.
+The body (rows 1 and 2, under the head) is the records template, `Records` from `src/components/templates/records`. The head is drawn by the server page, because nothing on it shares state with the body.
 
 ## States
 
 | State | What shows |
 |---|---|
-| Loading | `loading.tsx`: the template's skeleton, three tiles over a table with its filters |
+| Loading | `loading.tsx`: "Tests" in the head with a bar in its line's room, then the row of tiles and the table, a still card each, and the page's own fallback is the same, at the height the page's first rows have at both widths, so nothing moves when the page arrives |
 | Default | Every run, the most recently started first; the filters live in the address |
-| Filtered | Only the runs that match, and "n of m" in the Filter bar; the tiles keep counting every run |
-| One release | The caption "Runs of v4.18.2" and only that release's runs, reached from the Releases page |
+| Filtered | Only the runs that match, and "n of m" beside the table's title; the tiles keep counting every run |
+| One release | The table is titled "Runs of v4.18.2, Edge gateway" and holds only that release's runs, reached from the Releases page; Clear in its filters returns to every run |
 | No matches | The table's filtered-empty state with Clear filters |
-| No runs | The table's first-run empty state |
+| No runs | The table's first-run empty state; the row of tiles is not drawn |
 | Release unavailable | A run that names no release the page has says "Unavailable" in the table and "Release unavailable" on a card, in place of a version |
-| Failed read | The route's error screen; nothing is shown that was not read |
+| Failed read | Nothing is shown that was not read: `error.tsx`, inside the shell at the data width, like every page: the head says "This view did not load"; one card says retrying usually works and where an incident would show, with Retry (primary), a second way out read from `nav` (Check Services where the product has one, the home page where it does not), and the reference when the error carries one |
 
 ## Data
 
@@ -36,7 +35,7 @@ The page has no action, no server action and no control that reruns anything: th
 
 ## Surfaces
 
-- **Console**: as above. **Mobile**: cards of text; a run's links to its release and to its endpoint's requests are in the table, from tablet width up, because a link one line of caption high is no target for a thumb. **Embed**: not offered.
+- **Console**: as above. Between the two, in a window from 744px to 1023px beside the compact rail, the head is the phone's, the tiles stand two across with the third under them until the page is 48rem wide, and the table keeps its columns while it is 640px wide. **Mobile**: cards of text; a run's links to its release and to its endpoint's requests are in the table, from tablet width up, because a link one line of caption high is no target for a thumb. **Embed**: not offered.
 
 ## Agents
 
@@ -44,7 +43,7 @@ An agent reads the page through the tests view tool and its prepared query, `exp
 
 ### What the agent reads
 
-The three counts, labelled "Latest runs", "Failing now" and "Skipped now", of every run in the workspace; the list the person has filtered to (the context says when it is the latest run of each verification only), with each run's id, suite, endpoint, release, verdict, failure and age, capped at ten; and the latest runs that are failing, with why, the first five. Past each cap it says how many more there are (`explore_tests` finds them). Within its budget of 2,600 characters for every persona: 2,105 in the sample, and 2,258 with four times its runs and releases.
+The three counts, labelled "Latest runs", "Failing now" and "Skipped now", of every run in the workspace; the list the person has filtered to (the context says when it is the latest run of each verification only), with each run's id, suite, endpoint, release, verdict, failure and age, capped at ten; and the latest runs that are failing, with why, the first five. Past each cap it says how many more there are (`explore_tests` finds them). It is 2,114 characters in the sample, within the budget of 2,800 every context is held to, which a test holds with four times its runs and releases too.
 
 - **Console assistant:** this text in its prompt's `<view-context>` block, with the page's address and query, and the page text after it for anything the context does not cover.
 - **MCP App:** no embed view; an MCP server can return this context as a tool's text (`docs/agents.md`).
@@ -53,7 +52,7 @@ The three counts, labelled "Latest runs", "Failing now" and "Skipped now", of ev
 
 Protagonist: Verification runs.
 
-The page marks the list `data-protagonist="Verification runs"` on a wrapper whose display is `contents`; its Ask, in the Filter bar: "What stands out in the verification runs, and why?", or, filtered, "What do the verification runs failed, the latest of each have in common, and why?".
+The page marks the list `data-protagonist="Verification runs"` on a wrapper whose display is `contents`; it leaves its question for the assistant's panel, which opens on it: "What stands out in the verification runs, and why?", or, filtered, "What do the verification runs failed, the latest of each have in common, and why?".
 
 - "How many runs passed in the last seven days?" — the runs of the last 7 complete days by how they ended, against the 7 before
 - "Which suite fails most often, over every complete day kept?" — the failed runs of every complete day kept, by suite

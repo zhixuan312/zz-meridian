@@ -1,6 +1,6 @@
 # Now · MCP view
 
-The Now view is what an assistant shows when asked whether ZZ Meridian is healthy: the open incident and every service's state, small enough to sit in a conversation, and the whole Now page in fullscreen.
+The Now view is what an assistant shows when asked whether Meridian is healthy: the open incident and every service's state, small enough to sit in a conversation, and the whole Now page in fullscreen.
 
 Status: beta
 
@@ -8,8 +8,8 @@ Status: beta
 
 | Mode | Content |
 |---|---|
-| Inline | Embed frame head (mark, "Now", Freshness, Expand, Open in ZZ Meridian); a warning Banner for the open incident, the most severe when several are open, with Ask; the Status list with its summary and without descriptions |
-| Fullscreen | The Now page's body under the embed head: parts 2 to 13, from the Featured metric of the days inside the band to "Changes" (`app/(dashboard)/engineering/README.md`) |
+| Inline | Embed frame head (mark, "Now", Freshness, Expand, Open in Meridian); a warning Banner for the open incident, the most severe when several are open, with Ask; the Status list with its summary, one line a service and at most four of them, the ones not operational first, the rest counted ("2 more, operational") |
+| Fullscreen | The Now page's nine parts under the embed head, from the Featured metric of the days inside the band to "Changes" (`app/(dashboard)/engineering/README.md`) |
 
 ## States
 
@@ -33,7 +33,7 @@ Embed only, at 360 to 760px inline and the host's full panel in fullscreen. The 
 
 ## Agents
 
-The Now page's context (`app/(dashboard)/engineering/README.md` lists it), inline and in fullscreen: it leads with the title the page is headed by and the days inside the band, so the view shares them though its head says "Now". Ask on the banner posts "What is the impact of … on my traffic?".
+The Now page's context (`app/(dashboard)/engineering/README.md` lists it), inline and in fullscreen: its insights lead with the sentence the page's head draws and the days inside the band, so the view shares them though its head says "Now". Ask on the banner posts "What is the impact of … on my traffic?".
 
 ### What the agent reads
 

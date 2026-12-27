@@ -6,32 +6,32 @@ Status: beta
 
 ## Structure
 
-| Row | Pattern | Console | Mobile |
+| Row | Pattern | Under a pointer, from 1024px | Phone |
 |---|---|---|---|
-| Masthead | PageFrame: kicker, "Tickets", one sentence, New ticket (primary, only for someone who may create) | One band | Stacked |
-| 1 | Three metric tiles: Open tickets, Waiting tickets, Closed tickets, each counting every ticket whatever the filters show | Three across | Stacked |
-| 2 | Data table with its Filter bar (search, State, Priority): Ticket with its service, Priority, State, Assigned to and Opened (once the table is wider than 896px), Last changed, and a row menu named "Change state of" and the title | Columns | Cards: the title and its row menu, then the priority with the state ("Normal priority · Open"), the assignee and "Changed …"; for someone who may not change a ticket, the title and its state, then the priority |
+| Head | PageFrame: "Tickets" and one line, "The work the team tracks against a service: what is open, what is waiting, and who has it." New ticket (primary) stands on the name's row, only for someone who may create | The name with the line under it | The name in the top bar, the workspace under it; no line is drawn, and New ticket ends the list's own head |
+| 1 | Three Metric tiles, one band: Open tickets, Waiting tickets, Closed tickets, each counting every ticket whatever the filters show, with how many are high priority | Three across | Three rows of one card |
+| 2 | Data table, "Every ticket" with how many beside its title, and the search, State and Priority in the title's row: Ticket with its service, Priority, State, Assigned to and Opened (once the table is wider than 896px), Last changed, and a row menu named "Change state of" and the title | Columns | The search and a Filters button, then cards: the title and its row menu, then the priority with the state ("Normal priority · Open"), the assignee and "Changed …"; for someone who may not change a ticket, the title and its state, then the priority |
 | Dialog | New ticket: Title (required), Service, Priority, Assignee, Summary (optional); Cancel and Create ticket | Centred | Bottom sheet |
 
-The body (rows 1 and 2, under the masthead) is the records template, `Records` from `src/components/templates/records`, with three tiles over the table. The masthead is drawn by the client view, because its button shares state with the dialog.
+The body (rows 1 and 2, under the head) is the records template, `Records` from `src/components/templates/records`, with three tiles over the table. The head is drawn by the client view, because its button shares state with the dialog.
 
 ## States
 
 | State | What shows |
 |---|---|
-| Loading | `loading.tsx`: the template's skeleton, three tiles over a table with its filters |
+| Loading | `loading.tsx`: "Tickets" in the head with a bar in its line's room, then the row of tiles and the table, a still card each, at the height the page's first rows have at both widths, so nothing moves when the page arrives |
 | Default | Every ticket, the most recently changed first; the filters live in the address |
-| Filtered | Only the tickets that match, and "n of m" in the Filter bar; the tiles keep counting every ticket |
+| Filtered | Only the tickets that match, and "n of m" beside the table's title; the tiles keep counting every ticket |
 | No matches | The table's filtered-empty state with Clear filters |
-| No tickets | The first-run empty state with New ticket, for someone who may create |
+| No tickets | The first-run empty state with New ticket, for someone who may create; the row of tiles is not drawn |
 | No services | Both New ticket entrypoints explain that a service must exist first, ask the workspace administrator to add one, and offer Refresh. No impossible form opens. Once services arrive, opening the form selects an available service; a person who may not create sees neither control nor recovery details |
-| Not created | A critical Banner at the top of the open dialog with the server's sentence; the dialog keeps what was typed and can be submitted again |
+| Not created | A critical Banner at the top of the open dialog, "Ticket not created", with the server's sentence; the dialog keeps what was typed and can be submitted again |
 | Creating | The Create ticket button is busy and cannot be pressed twice |
 | Created | The dialog closes, a toast "Ticket created", and the new ticket and the three tiles show on the refreshed page |
 | Moved | A toast "Moved to waiting" (or open, or closed); the row and the tiles update |
 | Step refused | A critical toast with the server's sentence; nothing changed |
 | Read-only | A Viewer sees every ticket; no New ticket and no row menu, and nothing on the page says who can create or change one |
-| Failed read | The route's error screen; nothing is shown that was not read |
+| Failed read | Nothing is shown that was not read: `error.tsx`, inside the shell at the data width, like every page: the head says "This view did not load"; one card says retrying usually works and where an incident would show, with Retry (primary), a second way out read from `nav` (Check Services where the product has one, the home page where it does not), and the reference when the error carries one |
 
 ## Data
 
@@ -41,7 +41,7 @@ Create and Move are server actions (`actions.ts`) that write through the caller'
 
 ## Surfaces
 
-- **Console**: as above. **Mobile**: cards, and the dialog rises from the bottom. **Embed**: not offered.
+- **Console**: as above. Between the two, in a window from 744px to 1023px beside the compact rail, the head is the phone's with New ticket at its end, the tiles stand two across with the third under them until the page is 48rem wide, and the table keeps its columns while it is 640px wide. **Mobile**: cards, and the dialog rises from the bottom. **Embed**: not offered.
 
 ## Agents
 
@@ -49,7 +49,7 @@ An agent reads the page through the tickets view tool and its prepared query, `e
 
 ### What the agent reads
 
-The three counts, labelled "Open tickets", "Waiting tickets" and "Closed tickets", of every ticket in the workspace; the list the person has filtered to, with each ticket's id, state, priority, service, assignee and age, capped at ten; and what code found: high-priority tickets with no owner and open tickets that have not changed for seven days, the first five of each. Past each cap it says how many more there are (`explore_tickets` finds them). Within its budget of 2,600 characters for every persona: 2,173 in the sample, and 2,535 with four times its tickets. It also says which steps a ticket may take.
+The three counts, labelled "Open tickets", "Waiting tickets" and "Closed tickets", of every ticket in the workspace; the list the person has filtered to, with each ticket's id, state, priority, service, assignee and age, capped at ten; and what code found: high-priority tickets with no owner and open tickets that have not changed for seven days, the first five of each. Past each cap it says how many more there are (`explore_tickets` finds them). It is 2,205 characters in the sample, within the budget of 2,800 every context is held to, which a test holds with four times its tickets too. It also says which steps a ticket may take.
 
 - **Console assistant:** this text in its prompt's `<view-context>` block, with the page's address and query, and the page text after it for anything the context does not cover.
 - **MCP App:** no embed view; an MCP server can return this context as a tool's text (`docs/agents.md`).
@@ -58,7 +58,7 @@ The three counts, labelled "Open tickets", "Waiting tickets" and "Closed tickets
 
 Protagonist: Tickets.
 
-The page marks the list `data-protagonist="Tickets"` on a wrapper whose display is `contents`; its Ask, in the Filter bar: "What stands out in the tickets, and why?", or, filtered, "What do the tickets open, high priority have in common, and why?".
+The page marks the list `data-protagonist="Tickets"` on a wrapper whose display is `contents`; it leaves its question for the assistant's panel, which opens on it: "What stands out in the tickets, and why?", or, filtered, "What do the tickets open, high priority have in common, and why?".
 
 - "How many tickets were closed in the last 30 days, against the 30 before?" — the tickets closed over 30 complete days, by when each was closed, against the 30 days before
 - "Which service had the most tickets opened in the last 90 days?" — the tickets opened over 90 complete days, by service

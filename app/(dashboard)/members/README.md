@@ -6,11 +6,11 @@ Status: beta
 
 ## Structure
 
-| Row | Pattern | Console | Mobile |
+| Row | Pattern | Under a pointer, from 1024px | Phone |
 |---|---|---|---|
-| Masthead | PageFrame: kicker, "Members", one sentence, Invite member (primary), shown only to a person who may invite (`invitableRoles()` is not empty) | One band | Stacked |
-| 1 | Data table headed by its count, with an Ask beside it: Name (avatar and name, grow), Email (from 896px), Role as a person reads it, add-ons and all (as a column from 512px, and on the card at every width below), Team (from 1152px), Status, Joined (from 896px), Last active, and a row action menu | Columns | Cards: name and the menu, then the role with its add-ons, status and last active |
-| 2 | Roles & access matrix: a card whose table ticks each role, main roles first and add-ons after, against every non-public feature and then every action; a legend under it says that an add-on adds to a main role and that the member rules still apply. Generated from `GRANTS`, `FEATURES` and `ACTIONS`, never written by hand; at a phone's width the table scrolls inside its own frame | Columns, scrolling inside the card | The same table, scrolling inside the card |
+| Head | PageFrame: "Members" and one line, "Who is in the workspace, what they can do, and when they last used it." Invite member (primary) stands on the name's row, only for a person who may invite (`invitableRoles()` is not empty) | The name with the line under it | The name in the top bar, the workspace under it; no line is drawn, and Invite member ends the list's own head |
+| 1 | Data table, "Every member" with how many beside its title: Name (avatar and name, grow), Email (from 896px), Role as a person reads it, add-ons and all (as a column from 512px, and on the card at every width below), Team (from 1152px), Status, Joined (from 896px), Last active, and a row action menu | Columns | Cards: name and the menu, then the role with its add-ons, status and last active |
+| 2 | "Roles & access", a matrix: a card whose table ticks each role, main roles first and add-ons after, against every non-public feature and then every action; what the table says waits behind a press on its title. Generated from `GRANTS`, `FEATURES` and `ACTIONS`, never written by hand; at a phone's width the table scrolls inside its own frame | Columns, scrolling inside the card | The same table, scrolling inside the card |
 | Sheet | Invite a member: Name and Email (required), Role, Team; Cancel and Invite | From the right, 440px | From the bottom |
 | Sheet | Change {name}'s role: Role and Add-ons, offering only the choices the row's boundary allowed; a refusal reopens it with the reason in a critical Banner; Cancel and Save role | From the right, 440px | From the bottom |
 | Toast | Remove: the person leaves the table at once and a toast says "{name} removed · They lose access when this closes" with Undo. The removal is sent when the toast closes (8 s, `UNDO_MS`, which wait while the pointer or focus is on it), or at once if the page goes away first; Undo brings them back and sends nothing, and once the removal was sent it says "{name}'s removal was already sent" instead; a refusal brings them back with its reason | Bottom right | Top, full width |
@@ -23,15 +23,15 @@ The body (rows 1 and 2) is the records template, `Records` from `src/components/
 
 | State | What shows |
 |---|---|
-| Loading | `loading.tsx`: the template's skeleton, table rows without tiles; the members are read per request, so the prerendered shell holds none |
+| Loading | `loading.tsx`: "Members" in the head with a bar in its line's room, then the table as one still card, at the height the page's first rows have at both widths, so nothing moves when the page arrives. The members are read per request, so the prerendered shell holds none |
 | Default | Newest members first, as the Joined column beside them shows |
 | Invited | The status Badge in `accent`; Last active reads "Never" in `ink-3`; Change role and Remove for a person who may change members, and no Suspend |
 | Suspended | The status Badge in `warning` |
 | Name or email missing | The field's error under it; nothing is sent |
 | Changed | The page refreshes from the collection and a toast confirms: "Role changed", "Member suspended", "Member reactivated", "Invited {email}", which says the member is listed as Invited (the sample delivers no message, and an invited member has no acceptance step); a removal's toast is its Undo, "{name} removed" |
-| Rejected | The table goes back to what it was. A refused invitation reopens the sheet with what was typed and a critical Banner, "Not invited", with the reason (an address somebody in the workspace already has is one: "Somebody with that address is already in the workspace."); a refused role change reopens the Change role sheet with the draft it was sent from and a critical Banner, "Role not changed", with the reason; a refused status change or removal shows a critical toast with the reason |
+| Rejected | The table goes back to what it was. A refused invitation reopens the sheet with what was typed and a critical Banner, "Invitation needs attention", with the reason (an address somebody in the workspace already has is one: "Somebody with that address is already in the workspace."); a refused role change reopens the Change role sheet with the draft it was sent from and a critical Banner, "Role change needs attention", with the reason; a refused status change or removal shows a critical toast with the reason |
 | No members | The first-run empty state with Invite member |
-| May not invite | No Invite member in the masthead and none in the empty state, because the boundary offers no invitable role |
+| May not invite | No Invite member in the head and none in the empty state, because the boundary offers no invitable role |
 
 ## Data
 
@@ -45,7 +45,7 @@ Not offered. Inviting and removing people are decisions for the console, not a c
 
 ## Surfaces
 
-- **Console**: as above. **Mobile**: cards, the sheets rise from the bottom. **Embed**: not offered.
+- **Console**: as above. Between the two, in a window from 744px to 1023px beside the compact rail, the head is the phone's with Invite member at its end, and the table keeps its columns while it is 640px wide. **Mobile**: cards, the sheets rise from the bottom. **Embed**: not offered.
 
 ## Agents
 
@@ -53,7 +53,7 @@ The assistant reads the page through the members view tool and its prepared quer
 
 ### What the agent reads
 
-Counts by status, role (with what each role may do) and team, everyone with their role, add-ons, team, status and when they were last seen (the first 24 in the page's order, then how many more; `explore_members` finds them), and what code found: active members unseen for 60 days or more and unanswered invitations, the first three of each, and who can change the workspace, the first five, each then counted. It says that "last active" is a console sign-in, not use of the API. Within its budget of 2,600 characters for every persona who may read it: 2,320 in the sample, and 2,511 with four times its members.
+Counts by status, role (with what each role may do) and team, what a tick of the matrix means and the member rules, everyone with their role, add-ons, team, status and when they were last seen (the first 24 in the page's order, then how many more; `explore_members` finds them), and what code found: active members unseen for 60 days or more and unanswered invitations, the first three of each, and who can change the workspace, the first five, each then counted. It says that "last active" is a console sign-in, not use of the API. It is 2,528 characters in the sample, within the budget of 2,800 every context is held to, which a test holds with four times its members too.
 
 ```text
 - 3 active members have not been seen for 60 days or more: Alice Moreno (Viewer, Support, 94 days); Felix Andersson (Viewer, Engineering, 75 days); Ravi Patel (Viewer, Support, 71 days).
@@ -66,7 +66,7 @@ Counts by status, role (with what each role may do) and team, everyone with thei
 
 Protagonist: Members.
 
-The page marks the list `data-protagonist="Members"` on a wrapper whose display is `contents`; the list is headed by its count ("24 members" in the sample), with its Ask beside it: "What stands out in the members, and why?".
+The page marks the list `data-protagonist="Members"` on a wrapper whose display is `contents`; the list leaves its question for the assistant's panel, which opens on it: "What stands out in the members, and why?".
 
 - "How many members does each team have, and how many of them are active?" — the members and the active members, by team
 - "Which active members have not signed in since 1 August?" — the members whose status is Active and whose last sign-in is before 2026-08-01, with up to 20 of them
