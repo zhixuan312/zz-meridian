@@ -37,7 +37,7 @@ export const requestsOf = (name: string) => `/requests?q=${encodeURIComponent(na
 /** The days a customer's figures cover: what it paid and sent is of the last 30 complete days. */
 const CUSTOMER_DAYS = 30;
 /** What the week's requests are and what they are measured against: the page's tile and the context say the same. */
-export const WEEK_REQUESTS_HINT = 'Its requests over the last 7 complete days, against the 7 before, with its last 14 days as the shape.';
+export const WEEK_REQUESTS_HINT = 'Its requests over the last 7 complete days, against the 7 before.';
 /** How many of its requests in the sampled log its page shows, newest first. */
 export const LATEST = 5;
 

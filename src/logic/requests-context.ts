@@ -15,7 +15,7 @@ export type RequestsData = Pick<Read, 'total' | 'summary' | 'state'> & { rows: L
 
 /** The tiles' definitions: a press on a tile's label shows them and the agents read them. */
 export const REQUEST_METRICS = {
-  count: { label: 'Requests', filtered: 'Matching requests', hint: 'Requests that match the filters. The line shows them in 5-minute steps; the change compares the last half hour with the one before.' },
+  count: { label: 'Requests', filtered: 'Matching requests', hint: 'Requests that match the filters. The change compares the last half hour with the one before.' },
   errors: { label: 'Errors and limits', hint: 'Share answered with a 5xx or a 429.' },
   p95: { label: 'Latency p95', hint: '95 of every 100 matching requests finished faster than this.' },
 } as const;

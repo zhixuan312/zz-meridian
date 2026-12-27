@@ -58,7 +58,7 @@ export type NowData = {
     live: { service: string; environment: string; version: string }[];
     checks: { passed: number; required: number };
   } | null;
-  /** At most six tickets in play, in Work's order; how many more; and the address of every ticket. */
+  /** At most seven tickets in play, in Work's order; how many more; and the address of every ticket. */
   work: { tickets: NowTicket[]; more: number; href: string } | null;
   /** Every endpoint, the slowest p95 first, over the 30 days the endpoints cover. */
   endpoints: Endpoint[] | null;
