@@ -111,4 +111,4 @@ One customer's prepared query (`customerExplore` in `src/logic/customer-explore.
 ## Content
 
 - Plans are proper names; statuses are words, never colour alone.
-- Every part names its window: "30 days", "the last 7 complete days", "its 14 days".
+- Every part names its window: "30 days", "the last 7 complete days". The busiest of its 14 days is stated in the context and not drawn: a band of tiles draws no finding.
