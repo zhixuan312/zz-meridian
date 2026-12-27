@@ -98,7 +98,7 @@ function commonest(rows: LoggedRequest[]) {
   return { count: rows.length, route: top((r) => `${r.method} ${r.route}`), customer: top((r) => r.customer), region: top((r) => r.region) };
 }
 
-/** What the tiles draw, worked out on the server: twelve 5-minute buckets, oldest first, and the last half hour against the one before. */
+/** What the tiles draw, worked out on the server: the figures, and the last half hour against the one before. */
 function summarize(rows: LoggedRequest[], total: number, observedAt: string) {
   const B = 12, W = 5 * 60_000, end = new Date(observedAt).getTime();
   const out = Array.from({ length: B }, () => [] as LoggedRequest[]);
@@ -112,7 +112,6 @@ function summarize(rows: LoggedRequest[], total: number, observedAt: string) {
     count: total,
     errorShare: errorShare(rows),
     p95: p95Of(rows),
-    buckets: { count: out.map((b) => b.length), errors: out.map(errorShare), p95: out.map(p95Of) },
     deltas: { count: delta((rs) => rs.length), errors: delta(errorShare), p95: delta(p95Of) },
     /** How many requests each half hour holds: a change between two handfuls is not a trend. */
     halves: { before: half((rs) => rs.length, 0, 6), after: half((rs) => rs.length, 6, 12) },

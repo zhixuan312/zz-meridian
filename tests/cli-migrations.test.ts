@@ -1216,6 +1216,7 @@ describe('what the first review of 1.0.0 found an update did not say', () => {
     expect(file(`${records}export const A = () => <Records summary={<><MetricTile label="R" value={1} points={p} /></>}>x</Records>;\n`)).toEqual(['src/views/a.tsx']);
     expect(file(`${records}export const A = () => <Records summary={<MetricTile label="R" value={1} />}>x</Records>;\n`)).toBeNull();
     expect(file(`${row}const ts = [{ label: 'R', value: 1, finding: { text: 'x' } }];\nexport const A = () => <Row split="tiles">{ts.map((t) => <MetricTile key={t.label} {...t} />)}</Row>;\n`)).toEqual(['src/views/a.tsx']);
+    expect(file(`${row}export const A = ({ finding }) => { const t = { label: 'R', value: 1, finding }; return <Row split="tiles"><MetricTile format={(n) => String(n)} {...t} /></Row>; };\n`)).toEqual(['src/views/a.tsx']);
     expect(file(`${row}const ts = [{ label: 'R', value: 1 }];\nexport const A = () => <Row split="tiles">{ts.map((t) => <MetricTile key={t.label} {...t} />)}</Row>;\n`)).toBeNull();
   });
 

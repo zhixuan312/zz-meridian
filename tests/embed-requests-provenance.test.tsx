@@ -16,7 +16,7 @@ import type { RequestsData } from '@/logic/requests-context';
 import { REQUESTS } from '@/system/fixtures/sample';
 
 const { state } = requestsQuery({ status: '5xx' });
-const summary: RequestsData['summary'] = { count: 0, errorShare: 0, p95: 0, buckets: { count: [], errors: [], p95: [] }, deltas: { count: null, errors: null, p95: null }, halves: { before: 0, after: 0 }, span: null, common: { all: { count: 0, route: null, customer: null, region: null }, errors: { count: 0, route: null, customer: null, region: null } }, rows: 0, partial: false };
+const summary: RequestsData['summary'] = { count: 0, errorShare: 0, p95: 0, deltas: { count: null, errors: null, p95: null }, halves: { before: 0, after: 0 }, span: null, common: { all: { count: 0, route: null, customer: null, region: null }, errors: { count: 0, route: null, customer: null, region: null } }, rows: 0, partial: false };
 const view = () => (
   <SurfaceOverride surface={{ mode: 'fullscreen' }}>
     <EmbedRequests rows={REQUESTS.slice(0, 10)} total={REQUESTS.length} state={state} summary={summary} pageSize={10} updatedAt="2026-10-05T08:56:00.000Z" now="2026-10-05T09:00:00.000Z" />

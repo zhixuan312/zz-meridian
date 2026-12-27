@@ -34,7 +34,7 @@ describe('the summary a page hands the records template', () => {
 
 it.skipIf(!sample)('draws the request summary and each supplied record', () => {
   const { state } = requestsQuery({});
-  const summary: RequestsData['summary'] = { count: 0, errorShare: 0, p95: 0, buckets: { count: [], errors: [], p95: [] }, deltas: { count: null, errors: null, p95: null }, halves: { before: 0, after: 0 }, span: null, common: { all: { count: 0, route: null, customer: null, region: null }, errors: { count: 0, route: null, customer: null, region: null } }, rows: 0, partial: false };
+  const summary: RequestsData['summary'] = { count: 0, errorShare: 0, p95: 0, deltas: { count: null, errors: null, p95: null }, halves: { before: 0, after: 0 }, span: null, common: { all: { count: 0, route: null, customer: null, region: null }, errors: { count: 0, route: null, customer: null, region: null } }, rows: 0, partial: false };
   const { container } = render(<Tooltip.Provider><RequestsView rows={REQUESTS.slice(0, 5)} total={REQUESTS.length} summary={summary} state={state} pageSize={5} updatedAt="2026-10-05T08:56:00.000Z" now="2026-10-05T09:00:00.000Z" /></Tooltip.Provider>);
   expect(container.querySelectorAll('[data-split="tiles"] > *').length).toBe(3);
   expect(container.querySelectorAll('tbody tr').length).toBe(5);

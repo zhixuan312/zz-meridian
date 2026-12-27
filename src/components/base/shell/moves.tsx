@@ -74,10 +74,11 @@ export function useKeptPress(): (e: { nativeEvent: Event }) => void {
   /** Gives `target` a press, and again on each next frame until React has answered it. */
   const give = useCallback(function again(target: Element, e: PointerEvent, frames = GIVEN): void {
     // One that React does not answer must not send the browser anywhere, until the last, which is left to it.
-    if (frames > 0) window.addEventListener(e.type, (x) => { if (x === e && last.current !== e) x.preventDefault(); }, { once: true });
+    if (frames > 0 && target.closest('[data-drawer-frame]')) window.addEventListener(e.type, (x) => { if (x === e && last.current !== e) x.preventDefault(); }, { once: true });
     given.current.add(e);
     target.dispatchEvent(e);
-    if (last.current === e || frames === 0) return;
+    // A press on what stands outside the frame, such as a toast, is not heard here: it is given once.
+    if (last.current === e || frames === 0 || !target.closest('[data-drawer-frame]')) return;
     requestAnimationFrame(() => { if (target.isConnected) again(target, new PointerEvent(e.type, e), frames - 1); });
   }, []);
   usePressThrough(give);

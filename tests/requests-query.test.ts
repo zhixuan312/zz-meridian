@@ -48,10 +48,7 @@ describe('readRequests', () => {
     // measurement this never made. The tiles and the shared context both read these two.
     expect(none.summary.p95).toBeNull();
     expect(none.summary.errorShare).toBeNull();
-    expect(none.summary.buckets.p95.every((v) => v === null)).toBe(true);
-    expect(none.summary.buckets.errors.every((v) => v === null)).toBe(true);
-    // The counts are honest zeros, because those really are none.
+    // The count is an honest zero, because there really are none.
     expect(none.summary.count).toBe(0);
-    expect(none.summary.buckets.count.every((v) => v === 0)).toBe(true);
   });
 });

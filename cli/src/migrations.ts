@@ -612,7 +612,7 @@ const tilesBandLosesParts = (root: string): string[] | null =>
     const band = (row !== null && jsxTagAttrs(live, row).some((attrs) => /(['"`])tiles\1/.test(attrs.get('split') ?? '')))
       || (records !== null && jsxTagAttrs(live, records).some((attrs) => attrs.has('summary')));
     if (!band || tile === null) return false;
-    const spread = new RegExp(`<${esc(tile)}\\b[^<>]*\\{\\s*\\.\\.\\.`).test(live) && /\b(?:finding|points)\s*:/.test(live);
+    const spread = /\b(?:finding|points)\s*[:,}]/.test(live) && jsxTagTexts(live, tile).some(spreadsProps);
     return spread || jsxTagAttrs(live, tile).some((attrs) => (attrs.has('finding') || attrs.has('points')) && !/(['"`])compact\1/.test(attrs.get('size') ?? ''));
   });
 
