@@ -1093,3 +1093,14 @@ describe('the 0.43.0 tab icon migration', () => {
     expect(text).toContain('not-applicable');
   });
 });
+
+describe('the 1.0.0 migrations', () => {
+  it("reads an adopted project's aliased import, and a spread inside a prop does not excuse the shell", () => {
+    const root = project({
+      'src/views/a.tsx': "import { Button as Act } from '@meridian/components/ui/button';\nexport const A = () => <Act icon={<i />} variant={hot ? 'danger' : 'ghost'}>Go</Act>;\n",
+      'app/layout.tsx': "import { AppShell } from '@meridian/components/base/shell';\nexport default () => <AppShell rail={<R {...p} />} tools={<T />}>x</AppShell>;\n",
+    });
+    expect(byId('button-danger-removed').applies(root, '0.44.1')).toEqual(['src/views/a.tsx']);
+    expect(byId('shell-alerts-in-rail').applies(root, '0.44.1')).toEqual(['app/layout.tsx']);
+  });
+});

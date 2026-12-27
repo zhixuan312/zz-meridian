@@ -244,9 +244,9 @@ function tagAttributes(tag: string): Map<string, string> {
   return out;
 }
 
-/** Every opening tag `<name …>` in a source file, as its top-level attributes. */
-function jsxTagAttrs(src: string, name: string): Map<string, string>[] {
-  const out: Map<string, string>[] = [];
+/** Every opening tag `<name …>` in a source file, as the text between the name and its closing `>`. */
+function jsxTagTexts(src: string, name: string): string[] {
+  const out: string[] = [];
   const re = new RegExp(`<${name}\\b`, 'g');
   for (const m of src.matchAll(re)) {
     let i = m.index! + m[0].length;
@@ -258,11 +258,14 @@ function jsxTagAttrs(src: string, name: string): Map<string, string>[] {
       if (ch === '"' || ch === "'" || ch === '`') { quote = ch; continue; }
       if (ch === '{') depth++;
       else if (ch === '}') depth--;
-      else if (ch === '>' && depth === 0) { out.push(tagAttributes(src.slice(m.index! + m[0].length, i))); break; }
+      else if (ch === '>' && depth === 0) { out.push(src.slice(m.index! + m[0].length, i)); break; }
     }
   }
   return out;
 }
+
+/** Every opening tag `<name …>` in a source file, as its top-level attributes. */
+const jsxTagAttrs = (src: string, name: string): Map<string, string>[] => jsxTagTexts(src, name).map(tagAttributes);
 
 /** Whether the project's Next config sets both offline switches: `useOffline` and five-minute `staleTimes`. */
 function setsOfflineFlags(src: string): boolean {
@@ -525,6 +528,58 @@ function viewToolCalls(src: string): Map<string, string | null>[] {
   }
   return out;
 }
+
+/** What a file calls `name` as it imports it from `module`, or null when it does not. */
+const localName = (rel: string, src: string, module: string, name: string): string | null => {
+  for (const { from, names, locals } of importsOf(rel, src)) if (from === module && names.includes(name)) return locals[names.indexOf(name)]!;
+  return null;
+};
+
+/** The team's files that import `name` from `module` and give a tag of it attributes where `test` holds. */
+const tagsGiven = (root: string, module: string, name: string, test: (attrs: Map<string, string>) => boolean): string[] | null =>
+  matching(root, (rel, src) => {
+    const local = localName(rel, src, module, name);
+    return local !== null && jsxTagAttrs(src, local).some(test);
+  });
+
+/**
+ * Whether a layout still says what 1.0.0 replaced: a face file the update removes, a face from Google Fonts in one of the
+ * tokens' two variables (the face's own `variable`, not a mention elsewhere), or one of the old grounds by hand.
+ */
+function keepsOldFaceOrGround(src: string): boolean {
+  const live = uncommented(src);
+  if (/\bGeist(?:Mono)?-Variable\.woff2\b/.test(live) || /#(?:EDF0F8|090A0F)\b/i.test(live)) return true;
+  const hosted = [...live.matchAll(/\bimport\s*\{([^}]*)\}\s*from\s*['"]next\/font\/google['"]/g)]
+    .flatMap((m) => m[1]!.split(',').map((s) => s.trim().split(/\s+as\s+/).pop()!))
+    .filter(Boolean);
+  return hosted.some((face) => [...live.matchAll(new RegExp(`(?<![\\w$.])${esc(face)}\\s*\\(`, 'g'))].some((call) => {
+    const open = call.index! + call[0].length - 1;
+    return /\bvariable\s*:\s*(['"`])--font-face-(?:sans|mono)\1/.test(live.slice(open, closeOf(live, open)));
+  }));
+}
+
+/** Whether an opening tag's text spreads props into the tag itself; a spread inside an attribute's value is not one. */
+function spreadsProps(tag: string): boolean {
+  for (let i = 0; i < tag.length;) {
+    const past = skipLiteral(tag, i);
+    if (past !== i) { i = past; continue; }
+    if (tag[i] !== '{') { i++; continue; }
+    if (!/=\s*$/.test(tag.slice(0, i)) && /^\{\s*\.\.\./.test(tag.slice(i))) return true;
+    i = closeOf(tag, i) + 1;
+  }
+  return false;
+}
+
+/** The team's pages and layouts whose shell is handed the top bar's `tools` and no `alerts`. */
+const shellWithoutAlerts = (root: string): string[] | null =>
+  matching(root, (rel, src) => {
+    if (appPath(rel) === null) return false;
+    const shell = localName(rel, src, 'src/components/base/shell', 'AppShell');
+    return shell !== null && jsxTagTexts(src, shell).some((tag) => {
+      const attrs = tagAttributes(tag);
+      return attrs.has('tools') && !attrs.has('alerts') && !spreadsProps(tag);
+    });
+  });
 
 // ── The registry ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -977,8 +1032,8 @@ export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
     id: 'self-hosted-fonts',
     since: '0.34.0',
     applies: (root) => matching(root, (rel, src) => appPath(rel) !== null && SOURCE.test(rel) && /from\s+['"]next\/font\/google['"]/.test(src) && /--font-face-(?:sans|mono)/.test(src)),
-    summary: "Meridian's faces ship with the release under `src/styles/fonts/`: a build loads them from there and fetches nothing from Google Fonts.",
-    instructions: "Your `app/layout.tsx` is yours, so an update does not touch it, and yours hands `--font-face-sans` and `--font-face-mono` their faces through `next/font/google`, which `next build` fetches from fonts.googleapis.com: with that host unreachable and no build cache, the build fails (`Build error occurred`). The update has delivered the two faces, `src/styles/fonts/Geist-Variable.woff2` and `src/styles/fonts/GeistMono-Variable.woff2`, with their licence. In the layout, replace the `next/font/google` import with `import localFont from 'next/font/local';` and each face's call with `localFont({ src: '../src/styles/fonts/Geist-Variable.woff2', weight: '100 900', variable: '--font-face-sans', display: 'swap' })` and `localFont({ src: '../src/styles/fonts/GeistMono-Variable.woff2', weight: '100 900', variable: '--font-face-mono', display: 'swap' })`, keeping the class names on `<html>` as they are. A layout that gives the tokens faces of its own from Google Fonts is the same case: ship the files and load them with `next/font/local`.",
+    summary: "Meridian's face ships with the release as `src/styles/fonts/Sora-Variable.woff2`: a build loads it from there and fetches nothing from Google Fonts.",
+    instructions: "Your `app/layout.tsx` is yours, so an update does not touch it, and yours hands the tokens their faces through `next/font/google`, which `next build` fetches from fonts.googleapis.com: with that host unreachable and no build cache, the build fails (`Build error occurred`). The update has delivered the one face the release ships, `src/styles/fonts/Sora-Variable.woff2`, with its licence. In the layout, replace the `next/font/google` import with `import localFont from 'next/font/local';` and the sans face's call with `localFont({ src: '../src/styles/fonts/Sora-Variable.woff2', weight: '100 800', variable: '--font-face-sans', display: 'swap' })`. There is no second face: remove the call that filled `--font-face-mono` and its class from the root element. A layout that gives the tokens faces of its own from Google Fonts is the same case: ship the files and load them with `next/font/local`. It is done when the build passes and nothing under `app/` imports `next/font/google` for `--font-face-sans` or `--font-face-mono`.",
     checks: TEST_RELEASE,
   },
   {
@@ -1011,6 +1066,46 @@ export const RELEASE_MIGRATIONS: ReleaseMigration[] = [
     applies: (root) => matching(root, (rel, src) => SOURCE.test(rel) && importsOf(rel, src).some(({ from, names }) => from === 'src/components/patterns/command-palette' && names.some((n) => n === 'openCommand' || n === 'usePaletteKey'))),
     summary: '`openCommand` and `usePaletteKey` moved to `src/components/patterns/command-palette/open.ts`, so the palette can be a chunk of its own.',
     instructions: 'Since 0.37.0 the Command palette loads with `next/dynamic` and is in no page\'s first load, so the two things a page needs before it opens, `openCommand` and `usePaletteKey`, live in `src/components/patterns/command-palette/open.ts` and the palette\'s own file no longer exports them. In each file listed, import them from `@/components/patterns/command-palette/open`. Mount the palette the way `src/views/console-chrome.tsx` does, through `dynamic()`, or importing it puts it back in every page\'s first load.',
+    checks: ['test:t1'],
+  },
+  {
+    id: 'button-danger-removed',
+    since: '1.0.0',
+    applies: (root) => tagsGiven(root, 'src/components/ui/button', 'Button', (attrs) => /(['"`])danger\1/.test(attrs.get('variant') ?? '')),
+    summary: "`Button` has no `danger` variant any more: the button that confirms an act that cannot be undone is `primary`, drawn in the pigment.",
+    instructions: 'Since 1.0.0 `src/components/ui/button/index.tsx` has no `danger` variant, so a `<Button variant="danger">` of your own fails the type check. In each file listed, write `variant="primary"`. An act that cannot be undone is asked in a dialog, and the dialog\'s button that does it is the primary one, drawn in the pigment: where the old button acted on its first press, put that question in front of it. It is done when `test:t1` passes its type check and no `Button` of yours names `danger`.',
+    checks: ['test:t1'],
+  },
+  {
+    id: 'records-skeleton-filters-removed',
+    since: '1.0.0',
+    applies: (root) => tagsGiven(root, 'src/components/templates/records', 'RecordsSkeleton', (attrs) => attrs.has('filters')),
+    summary: "`RecordsSkeleton` no longer takes `filters`: its skeleton has no filter row.",
+    instructions: 'Since 1.0.0 `src/components/templates/records/index.tsx` draws no filter row while it loads, so `RecordsSkeleton` has no `filters` prop and passing it fails the type check. In each file listed, remove the `filters` attribute from `RecordsSkeleton`. `TableSkeleton` still takes `filters`: leave it where it is. It is done when `test:t1` passes its type check.',
+    checks: ['test:t1'],
+  },
+  {
+    id: 'key-value-columns-two-removed',
+    since: '1.0.0',
+    applies: (root) => tagsGiven(root, 'src/components/ui/key-value', 'KeyValue', (attrs) => /(?:^\{|[?:])\s*2\s*(?:\}$|:)/.test(attrs.get('columns') ?? '')),
+    summary: "`KeyValue` draws one column or three: `columns={2}` is gone.",
+    instructions: 'Since 1.0.0 `src/components/ui/key-value/index.tsx` types `columns` as `1 | 3`, so `columns={2}` fails the type check. In each file listed, write `columns={3}` on the `KeyValue`, or leave `columns` out for one column. It is done when `test:t1` passes its type check.',
+    checks: ['test:t1'],
+  },
+  {
+    id: 'layout-face-and-ground',
+    since: '1.0.0',
+    applies: (root) => matching(root, (rel, src) => appPath(rel) !== null && /^layout\.[jt]sx?$/.test(base(rel)) && keepsOldFaceOrGround(src)),
+    summary: "The release ships one face, `src/styles/fonts/Sora-Variable.woff2`, and has a new ground: a layout of yours still names an old face or ground.",
+    instructions: "Your layout is yours, so an update does not touch it, but the update removes `src/styles/fonts/Geist-Variable.woff2` and `src/styles/fonts/GeistMono-Variable.woff2`: a layout that still loads them fails the build with `Font file not found`. The ground changed too, from `#EDF0F8` and `#090A0F`. In each layout listed, load the one face with `localFont({ src: '../src/styles/fonts/Sora-Variable.woff2', weight: '100 800', variable: '--font-face-sans', display: 'swap' })` from `next/font/local`, remove the second face and its class from the root element, and in `viewport.themeColor` write `groundOf('light')` and `groundOf('dark')` for the two colours, with `import { groundOf } from '@/lib/ground';` (`src/lib/ground.ts`, which the update delivers; `@meridian/lib/ground` in an adopted project). A face of your own from Google Fonts in `--font-face-sans` or `--font-face-mono` is replaced the same way, or shipped as a file and loaded with `next/font/local`. It is done when the build passes and the browser's own bar is the colour of the page.",
+    checks: TEST_RELEASE,
+  },
+  {
+    id: 'shell-alerts-in-rail',
+    since: '1.0.0',
+    applies: shellWithoutAlerts,
+    summary: "Under a mouse or trackpad the alerts bell now stands at the foot of the side bar, and your `AppShell` is not handed `alerts`, so no bell is drawn there.",
+    instructions: "Since 1.0.0 the shell hides the top bar's tools under a pointer and draws the alerts bell at the foot of the side bar, and only when `AppShell` is handed `alerts`. Your layout hands it `tools` only, so on a desktop the bell is drawn nowhere. In each file listed, pass `alerts={<ShellAlerts alerts={alerts} rail />}` beside `tools`. `src/views/shell-alerts.tsx` is yours too: give `ShellAlerts` a `rail?: boolean` prop and hand it down to `ShellTools`, through the fallback and the component that reads the alerts, as the release's copy of that file does. No type check, test or build says this is missing: it is done when you have looked at a console page on a desktop with a mouse and the bell is at the foot of the side bar.",
     checks: ['test:t1'],
   },
 ];

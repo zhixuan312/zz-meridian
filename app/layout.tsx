@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Suspense } from 'react';
 import localFont from 'next/font/local';
 import { app } from '@/app.config';
+import { groundOf } from '@/lib/ground';
 import { PREPAINT } from '@/lib/preferences';
 import { KeptRuntime } from '@/lib/kept';
 import { startupImages } from '@/lib/launch';
@@ -23,12 +24,12 @@ export const metadata: Metadata = {
   other: { 'apple-mobile-web-app-capable': 'yes' },
 };
 
-/* The browser chrome's colour is a meta tag, which cannot read a CSS variable: these are the two grounds, by hand. */
+/* The browser chrome's colour is a meta tag, which cannot read a CSS variable: each scheme's ground, from the tokens. */
 export const viewport: Viewport = {
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#EDF0F8' }, // allow-literal-colour: ground, light
-    { media: '(prefers-color-scheme: dark)', color: '#090A0F' }, // allow-literal-colour: ground, dark
+    { media: '(prefers-color-scheme: light)', color: groundOf('light') },
+    { media: '(prefers-color-scheme: dark)', color: groundOf('dark') },
   ],
 };
 

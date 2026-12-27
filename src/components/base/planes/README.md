@@ -18,7 +18,7 @@ Status: beta
 
 | Role | Dark (default) | Light |
 |---|---|---|
-| `ground` | `#090A0F` | `#EDF0F8` |
+| `ground` | `#0B0C10` | `#F1F2F4` |
 | `frame` | black at 22% | white at 42% |
 | `surface` | `#121319` | `#FFFFFF` |
 | `surface-sunk` | `#0C0D12` | `#F2F5FD` |

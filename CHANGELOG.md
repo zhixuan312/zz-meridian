@@ -2,6 +2,50 @@
 
 Every release of ZZ Meridian, newest first. Versions are major.minor.patch: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or infrastructure underneath, or a very large feature release, is a major. Whatever the number, an entry says under Breaking what breaks and what to do instead.
 
+## [1.0.0] · 2026-12-27
+
+### Added
+
+- A look is a list of names. `tokens/look.schema.json` lists the 100 custom properties a look may set: paper, ink, lines, the pigment, status and chart colours, shade, glass, the face and the tempo. `tests/look-contract.test.ts` holds the token files to that list, and `docs/look.md` says what is the engine's, what is a look's and what is a product's own content.
+- `tokens/look.tokens.json` holds the face, the tempo and the curve, the same in every theme and accent.
+- `pigment` and `on-pigment`: the colour the main button, the Tile and a still card's mark are filled with, and the colour of the words on it. `scripts/brand.ts` writes both for a brand given as an exact colour.
+- Six parts, each with its README and preview: `Tile` (what an overview opens on), `FigureRows`, `SentenceRows`, `HeadStatus`, `Lockup` and `Wordmark`.
+- `groundOf(theme)` in `src/lib/ground.ts`: a theme's ground as a hex, for the browser's colour and the installed app's.
+- `tests/card-files.test.ts` fails when a folder under `src/components/` holds an `index.tsx` without a `README.md` and a `preview.tsx`.
+
+### Changed
+
+- The default look is new. One face, Sora, draws every word, number and identifier; there is no monospace face. The grounds are `#0B0C10` in dark and `#F1F2F4` in light. One pigment fills the main button, the Tile and a still card's mark. A control has no shadow.
+- Under a pointer a page's head is two rows: its name with its controls, then one line. The line under a sentence-headed page's sentence is no longer drawn at any width, and a page headed by its name draws no line under a finger.
+- Under a pointer the top bar holds no tools. Search stands in the side bar, the alerts bell at its foot beside the person, and Ask at the top right of the page.
+- What a part says about itself waits behind its title. `CardHeader`'s `description`, `MetricTile`'s `hint` and a featured figure's `hint` draw nothing at rest; a press on the title shows them, and a second press, Escape or leaving the title hides them. A `FormSection`'s description is drawn under its title. The "How it counts" entry is gone from every page.
+- The smallest text size, `text-2xs`, is 12px.
+- A page's shared context may hold 2,800 characters (was 2,600).
+- The sample's pages are redrawn. Home opens on a Tile over three cards of rows. Export stands on Requests only. Revenue has no ladder, and `facts.nextPlanAt` is gone from the sample's `src/app.config.ts`. Usage's four 30-day cards and a customer's breakdown say their window in their titles. Services' leading card says what its line is. These are the sample's content: a project that updates keeps its own pages.
+- `src/styles/fonts/` holds `Sora-Variable.woff2` and its licence, the SIL Open Font License 1.1. The two Geist files are removed.
+- `themeColor` in the layout and the installed app's colours are read from the theme's ground and no longer written by hand.
+- The Tailwind variants `desk` and `touch` are defined in `src/styles/base.css`.
+- In `MERGE.md`, the line for a managed file you edited and the release changed says what keeping yours whole leaves out.
+- The demo image no longer renames the product: the template itself is named Meridian.
+
+### Fixed
+
+- A column chart formatted every value on every render; it formats each once.
+- A refused workspace name is announced with its field: the name's input is named by its row's label, and is marked invalid and described by the refusal while it is drawn.
+- A press on the sign-in list, the assistant's launcher and the rail's Search row moves over its duration and no longer jumps.
+- An open incident on Services says how long it has been open.
+
+### Breaking
+
+- A project that updates takes the new look. To keep the look of 0.44, stay on 0.44.1.
+- An update reports each migration below in `MERGE.md`, for the files of yours it holds for.
+- `button-danger-removed`: `Button` has no `danger` variant. Write `variant="primary"`; an act that cannot be undone is asked in a dialog, and its button is drawn in the pigment.
+- `records-skeleton-filters-removed`: `RecordsSkeleton` no longer takes `filters`. Remove the attribute. `TableSkeleton` still takes it.
+- `key-value-columns-two-removed`: `KeyValue` draws one column or three. Write `columns={3}`, or leave `columns` out for one.
+- `layout-face-and-ground`: an update removes `Geist-Variable.woff2` and `GeistMono-Variable.woff2`, so a layout of yours that still loads them fails the build. Load `../src/styles/fonts/Sora-Variable.woff2` with `weight: '100 800'` as `--font-face-sans`, remove the second face and its class from the root element, and take `themeColor` from `groundOf('light')` and `groundOf('dark')` in place of `#EDF0F8` and `#090A0F`. A layout you never edited is replaced by the update and needs nothing.
+- `shell-alerts-in-rail`: under a pointer the alerts bell is drawn at the foot of the side bar, and only when `AppShell` is handed `alerts`. Pass `alerts={<ShellAlerts alerts={alerts} rail />}` beside `tools` in your `app/(dashboard)/layout.tsx`, and give `ShellAlerts` in your `src/views/shell-alerts.tsx` the `rail` prop the release's file hands down to `ShellTools`. No type check, test or build shows a bell that is not drawn: look at a page on a desktop.
+- `AboutPage`, `AboutNote` and `InfoMark` are deleted, with the classes `btn-danger` and `shimmer`. No file of the 0.44.1 sample uses them.
+
 ## [0.44.1] · 2026-12-22
 
 ### Changed

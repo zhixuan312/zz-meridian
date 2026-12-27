@@ -44,7 +44,7 @@ const json = (v: unknown) => `\`\`\`json\n${JSON.stringify(v, null, 2)}\n\`\`\``
 const copy = (session: string, folder: string, side: FileSide, path: string) => (side.exists ? `\`${session}/${folder}/${path}\`` : '`absent`');
 
 const WHAT: Record<string, string> = {
-  edited: 'You edited this managed file and Meridian changed it too. Combine the two versions.',
+  edited: 'You edited this managed file and Meridian changed it too. Combine the two versions. Keeping yours whole leaves out what the release added to this file, which other managed files may read: the type check at `--finalize` says so.',
   collision: 'Meridian now ships this path and you already have a different file there. Decide which one stays, or combine them.',
   removed: 'Meridian removed this file, and you edited it. Decide whether to delete it or keep it.',
   'local-deletion': 'You deleted this managed file and Meridian still ships it. Decide whether it stays out or comes back.',
