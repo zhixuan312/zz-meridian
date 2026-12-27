@@ -233,7 +233,7 @@ export function AlertsPanel({ alerts, now, read = new Set(), onOpen, onMarkAll, 
                     const isNew = a.unread && !read.has(a.id);
                     return (
                       <li key={a.id}>
-                        <Link href={a.href} onClick={() => onOpen?.(a.id)} className="grid grid-cols-[14px_minmax(0,1fr)] gap-x-3 rounded-md px-2.5 py-2.5 hover:bg-fill-hover">
+                        <Link href={a.href} transitionTypes={['page']} onClick={() => onOpen?.(a.id)} className="grid grid-cols-[14px_minmax(0,1fr)] gap-x-3 rounded-md px-2.5 py-2.5 hover:bg-fill-hover">
                           <span className="mt-1.5 grid size-3.5 place-items-center"><StatusDot tone={a.tone} label={TONE_WORD[a.tone]} live={isNew && a.tone !== 'neutral'} /></span>
                           <span className="min-w-0">
                             <span className={cn('block text-sm', isNew ? 'font-medium text-ink' : 'text-ink-2')}>{a.title}</span>

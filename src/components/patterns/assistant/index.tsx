@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ElementType, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ElementType, type KeyboardEvent } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useChat } from '@ai-sdk/react';
 import { Dialog } from 'radix-ui';
@@ -167,7 +167,10 @@ export function AssistantPanel({
   const thread = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   const phone = usePhoneSheet();
-  useEffect(() => {
+  // What the panel is when it opens is settled before it is drawn, in layout effects here and in the column: the page moves
+  // to make room for it in a view transition, and an ordinary effect waits until that has ended. The focus came after what
+  // the person had pressed since, and a kept thread after an empty panel.
+  useLayoutEffect(() => {
     const el = thread.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages]);
@@ -179,7 +182,7 @@ export function AssistantPanel({
   // user's next Tab starts again at the shell's skip link instead of the launcher that opened the panel — where the
   // phone sheet's dialog puts it. Only when the focus was the panel's (or nowhere): a close caused by pressing something
   // else must not pull focus away from what was pressed.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (inline) return;
     const el = panel.current;
     el?.focus();
@@ -362,7 +365,7 @@ export function AssistantPanel({
       data-assistant
       aria-label="Assistant"
       onKeyDown={(e) => e.key === 'Escape' && !e.nativeEvent.isComposing && onClose()}
-      className={cn('panel-in relative flex h-full min-h-0 w-(--assistant-width) max-w-[calc(100vw-48px)] shrink-0 flex-col border-l border-line bg-frame backdrop-blur-xl backdrop-saturate-150', className)}
+      className={cn('relative flex h-full min-h-0 w-(--assistant-width) max-w-[calc(100vw-48px)] shrink-0 flex-col border-l border-line bg-frame backdrop-blur-xl backdrop-saturate-150', className)}
     >
       {body('h2')}
     </aside>
@@ -396,7 +399,7 @@ export function AssistantColumn({ open, onClose, ask, onAsked }: { open: boolean
   // The questions the page's cards ask (`AskAbout`), in the page's order: an open, empty panel offers them beside the
   // view's own, so it opens on something to press. Read while the panel is open, and again when the page changes.
   const [carded, setCarded] = useState<string[]>([]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     const region = document.querySelector('[data-scroll-region]');
     if (!region) return;
@@ -434,7 +437,7 @@ export function AssistantColumn({ open, onClose, ask, onAsked }: { open: boolean
   const [loaded, setLoaded] = useState<string | null>(null);
   // A change that applied is on the page's data now: refresh once per tool part, never for one that applied before a reload.
   const refreshed = useRef(new Set<string>());
-  useEffect(() => {
+  useLayoutEffect(() => {
     const thread = loadThread(localStorage, scope);
     for (const m of thread) for (const p of m.parts) if (isMutation(p)) refreshed.current.add((p as unknown as ToolPart).toolCallId);
     setMessages(thread);

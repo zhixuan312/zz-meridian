@@ -12,7 +12,7 @@ Status: beta
 
 Segmented. Two ways to hold the period:
 
-- **In the address** (no `onChange`): the control writes `?period=` with `router.replace` (no history entry, no scroll), and the page reads it on the server with `parsePeriod`, which never passes an untrusted value through. It reads the search params, so it sits inside `<Suspense>`.
+- **In the address** (no `onChange`): the control writes `?period=` with `router.replace` (no history entry, no scroll), named `period`, so the page area fades from one period to the other (Shell, Behaviour), and the page reads it on the server with `parsePeriod`, which never passes an untrusted value through. It reads the search params, so it sits inside `<Suspense>`.
 - **In the page** (`value` and `onChange`): the page keeps the period in state or a context and mirrors it into the address as it likes. The control touches no router, so nothing has to suspend.
 
 ## Data
@@ -21,7 +21,7 @@ The vocabulary lives in `src/lib/period.ts`: `PERIODS`, `PERIOD_LABEL`, `PERIOD_
 
 ## States
 
-As Segmented: rest `ink-2`, hover `ink`, chosen on the lifted thumb, focus ring. Changing the period re-renders the page; its rows arrive again in reading order.
+As Segmented: rest `ink-2`, hover `ink`, chosen on the lifted thumb, focus ring. Changing the period re-renders the page: in the address, the page area fades to the new one with its rows standing still, and where the browser runs no view transitions, or the page holds the period itself, the rows arrive again in reading order.
 
 ## Surfaces
 

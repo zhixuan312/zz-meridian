@@ -1,9 +1,10 @@
 /* ZZ Meridian · Layer 1 · Motion
  *
- * Every keyframe in the system lives here. Motion has three jobs and no others:
+ * Every keyframe in the system lives here. Motion has four jobs and no others:
  *   Arrive  data landing: rows rise in reading order, bars grow from their baseline, a line draws, a figure counts
  *   Answer  a control acknowledging the pointer: press, the sliding marker, an underline drawing
  *   Float   things above the page: menus, dialogs, toasts entering and leaving
+ *   Move    the page area changing: another place, another period, another width beside the assistant
  * Two things loop and no more: a spinner's ring and a live dot's pulse (decision 0006, as
  * amended 2026-10-16). Reduced motion collapses every duration and delay. */
 
@@ -40,7 +41,9 @@
   /* Data arrives once: on a page that was already there (reached by a click in the app, or shown again by the router),
      every arrival takes no time and ends where it would have ended. `data-still` is set on the shell's main area when the
      path changes, and on the first page of a visit when it took longer to arrive than the arrival lasts; it lifts once
-     the longest arrival would be over, so a change made on the page afterwards still animates. A duration changed on a running animation applies at once, so one already started ends there too. */
+     the longest arrival would be over, so a change made on the page afterwards still animates. A
+     new period or a new width marks the page area itself (`data-still="move"`): it moves as one, and nothing in it rises
+     or draws again inside the fade. A duration changed on a running animation applies at once, so one already started ends there too. */
   [data-still] :is(.arrive > *, .rise, .fade-in, .grow-x, .grow-y, .draw, .reveal-x) { animation-duration: 0s; animation-delay: 0s; }
 
   /* Answer: a control gives 1px under the pointer. */
@@ -70,17 +73,51 @@
    that arrives at once shows paper and then itself, never a flash of grey. */
 @media (prefers-reduced-motion: no-preference) { .bone { animation: m-fade var(--dur-enter) var(--ease-out) var(--dur-enter) both; } }
 
-/* The assistant's column comes in from the edge it stands on, over one change of view. Reduced motion shows it at once.
-   A page's own arrival is left as it is: its paper stands at once and its content takes its place. Fading the content in
-   would dip each card to the ground first, where a card on its way had already stood. */
-@keyframes m-panel { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: no-preference) { .panel-in { animation: m-panel var(--dur-enter) var(--ease-out) both; } }
+/* Move: the page area is one boundary (`PageFrame`, src/components/base/shell), and a transition says by its type what it
+   runs. `page` (a change of place) and `period` fade from one page area to the other; `panel` (the assistant's column
+   opening or closing, from 1024px) moves the page area from one width to the other. A transition with no type runs
+   nothing here: data taking a still card's place is one, and fading it in would dip each card to the ground first, where
+   a card on its way had already stood. */
+/* The overlay takes no press; one on a moving part is handed on by the shell (`usePressThrough`). */
+::view-transition { pointer-events: none; }
+/* The rest of the window is not part of the move: it is drawn as it is now, at once. */
+::view-transition-group(root), ::view-transition-new(root) { animation: none; }
+::view-transition-old(root) { display: none; }
+
+/* Both images stand on the ground, as the page does. The new one covers the old one as it comes in, so two titles are not
+   read through each other, and nothing under the page area shows in the gaps between its cards. The old one is
+   covered before it has faded, so no card dips on the way. */
+::view-transition-old(.page-fade), ::view-transition-old(.page-narrow) { background: var(--ground); animation: m-fade var(--dur-enter) var(--ease-out) reverse both; }
+::view-transition-new(.page-fade), ::view-transition-new(.page-narrow) { background: var(--ground); animation: m-fade var(--dur-enter) var(--ease-out) both; }
+::view-transition-group(.page-fade), ::view-transition-group(.page-narrow) { animation-duration: var(--dur-enter); animation-timing-function: var(--ease-out); }
+
+/* A change of width reflows the text, so an image scaled to the width on its way would squash it. Each image keeps its own
+   size from the left edge, and the moving edge cuts it. The column travels with that edge, by its own width: the two
+   edges are one at every moment. It is named only while the page moves, and without its blur, which would draw at the
+   column's place while its image is still on the way there. */
+::view-transition-group(.page-narrow) { overflow: clip; }
+::view-transition-old(.page-narrow), ::view-transition-new(.page-narrow) { inline-size: 100%; block-size: 100%; object-fit: none; object-position: left top; }
+@keyframes m-side-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes m-side-out { from { transform: none; } to { transform: translateX(100%); } }
+:root:active-view-transition-type(panel) [data-drawer-frame] > aside[data-assistant] { view-transition-name: assistant; backdrop-filter: none; }
+::view-transition-old(assistant) { animation: m-side-out var(--dur-enter) var(--ease-out) both; }
+::view-transition-new(assistant) { animation: m-side-in var(--dur-enter) var(--ease-out) both; }
+
+/* What stands over the page area stays over its images: the phone's bar and the toasts, drawn as they are now. An image
+   carries no backdrop, so the bar's glass is given it again. */
+:root:active-view-transition-type(page, period, panel) [data-phone-bar]:not([data-bar-form]) .glass { view-transition-name: phone-bar; }
+:root:active-view-transition-type(page, period, panel) [data-toasts] { view-transition-name: toasts; }
+::view-transition-group(phone-bar) { z-index: var(--layer-rail); animation: none; border-radius: var(--radius-full); backdrop-filter: var(--glass-blur); }
+::view-transition-group(toasts) { z-index: var(--layer-toast); animation: none; }
+::view-transition-old(phone-bar), ::view-transition-old(toasts) { display: none; }
+::view-transition-new(phone-bar), ::view-transition-new(toasts) { animation: none; }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { ::view-transition-group(phone-bar) { backdrop-filter: none; } }
 
 /* A page reached by a press does not replay its entrance, and it does not cut in either: each card's paper stands at
    once, where the card on its way stood, and what the card holds comes in over one change of view. The paper never
    leaves, so nothing dips to the ground. A bone keeps its own, later, arrival. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-still] .arrive :is(.card, [data-tile]) > :not(.bone) { animation: m-fade var(--dur-enter) var(--ease-out) both; }
+  [data-still=''] .arrive :is(.card, [data-tile]) > :not(.bone) { animation: m-fade var(--dur-enter) var(--ease-out) both; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -88,6 +125,9 @@
     animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important;
   }
+  /* The rule above reaches no image of a transition: those are stopped here, and the page is the new one at once. */
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  ::view-transition-old(*) { display: none; }
   /* Arrivals show their final state outright: a near-zero animation on an element mounted late can be left at its first frame. */
   .arrive > *, .rise, .fade-in, .grow-x, .grow-y, .draw, .reveal-x, .pulse, .spin { animation: none !important; }
 }

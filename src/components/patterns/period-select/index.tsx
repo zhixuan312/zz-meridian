@@ -48,7 +48,7 @@ function UrlControl<P extends string>({ value, options }: { value: P; options: r
         periodShown.set(path, p);
         const next = new URLSearchParams(params);
         next.set('period', p);
-        router.replace(`${path}?${next}`, { scroll: false });
+        router.replace(`${path}?${next}`, { scroll: false, transitionTypes: ['period'] });
       }}
     />
   );

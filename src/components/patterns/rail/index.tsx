@@ -138,6 +138,7 @@ export function Rail({
     const link = (
       <Link
         href={it.href}
+        transitionTypes={['page']}
         // Under partialPrefetching a link prefetches its route's App Shell only. An item that asks (the Docs
         // item, whose article is its page's URL data) is prefetched in full: from /settings, the start guide's
         // desktop warm shell went from 77-146 ms to 26-27 ms with no request after the press, at the cost of
@@ -232,9 +233,9 @@ export function Rail({
       ) : null}
       {hasSettings || signOut ? <MenuSeparator /> : null}
       <InstallRow className="mx-0 h-8 w-full gap-2.5 rounded-sm px-2 text-ink" />
-      {hasSettings ? <MenuItem onSelect={() => leave(() => router.push('/settings'))}><Settings />Workspace settings</MenuItem> : null}
+      {hasSettings ? <MenuItem onSelect={() => leave(() => router.push('/settings', { transitionTypes: ['page'] }))}><Settings />Workspace settings</MenuItem> : null}
       {/* The assistant's conversation is the signed-in person's: it leaves the browser with them. */}
-      {signOut ? <MenuItem onSelect={() => leave(() => { clearThread(localStorage); if (typeof signOut === 'function') void signOutOnDevice(signOut, () => router.refresh()).catch(() => {}); else router.push(signOut); })}><LogOut />Sign out</MenuItem> : null}
+      {signOut ? <MenuItem onSelect={() => leave(() => { clearThread(localStorage); if (typeof signOut === 'function') void signOutOnDevice(signOut, () => router.refresh()).catch(() => {}); else router.push(signOut, { transitionTypes: ['page'] }); })}><LogOut />Sign out</MenuItem> : null}
       {viewAs ? (
         <>
           <MenuSeparator />

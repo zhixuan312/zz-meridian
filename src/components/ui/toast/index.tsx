@@ -137,6 +137,7 @@ export function Toaster() {
   return (
     <div
       ref={stack}
+      data-toasts
       onPointerEnter={() => hold('pointer', true)}
       onPointerLeave={() => hold('pointer', false)}
       onFocus={() => hold('focus', true)}

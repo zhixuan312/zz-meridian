@@ -52,7 +52,7 @@ export function CommandPalette({ nav }: { /** Every destination the rail offers,
       ...nav.flatMap((g) =>
         g.items.map((it) => {
           const Icon = it.icon;
-          return { id: it.href, group: 'Go to', label: it.label, hint: parentOf(g, it)?.label ?? g.label, icon: <Icon />, run: () => leave(() => router.push(it.href)) };
+          return { id: it.href, group: 'Go to', label: it.label, hint: parentOf(g, it)?.label ?? g.label, icon: <Icon />, run: () => leave(() => router.push(it.href, { transitionTypes: ['page'] })) };
         }),
       ),
       { id: 'theme-light', group: 'Appearance', label: 'Use the light theme', icon: <Sun />, run: () => set({ theme: 'light' }) },

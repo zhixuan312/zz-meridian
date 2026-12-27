@@ -66,7 +66,7 @@ function RailFor({ access, current, signOut }: { access: Promise<ChromeAccess | 
       // Choosing the workspace already in view does nothing, so the page and its filters stay.
       onSelect: () => {
         if (id === current) return;
-        leave(() => router.push(target));
+        leave(() => router.push(target, { transitionTypes: ['page'] }));
       },
     };
   });

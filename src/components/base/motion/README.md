@@ -1,6 +1,6 @@
 # Motion
 
-Motion has three jobs and no others: data arriving, a control answering the pointer, and things floating above the page, with a duration for each job, three curves, three things that loop while they wait, and nothing at all
+Motion has four jobs and no others: data arriving, a control answering the pointer, things floating above the page, and the page area moving from one state to another, with a duration for each job, three curves, three things that loop while they wait, and nothing at all
 under reduced motion.
 
 Status: beta
@@ -18,6 +18,8 @@ Status: beta
 | Float | Menus and popovers drop 4px into place from 97% | `float-in` | `dur-enter` in, `dur-exit` out |
 | Float | Dialogs rise 10px from 98% | `dialog-in` | `dur-enter` in, `dur-exit` out |
 | Float | The drawer slides in from the left | `sheet-in` | `dur-enter` in, `dur-exit-sheet` out |
+| Move | The page area fades to another place or period | `page-fade`, a view transition's class | `dur-enter` · `ease-out` |
+| Move | The page area changes width beside the assistant's column | `page-narrow`, a view transition's class | `dur-enter` · `ease-out` |
 
 ## Curves
 
@@ -30,13 +32,13 @@ Status: beta
 ## Behaviour
 
 - An animation plays when its data lands, once. Nothing moves while it is being read.
-- A page arrives with motion only on the first load of a visit. A page reached by a click in the app, or one the router kept and shows again, is already there: the shell marks its main area `data-still` when the path changes, every arrival inside takes no time and ends in its final state, and the mark lifts after `dur-grow` + `dur-enter` so a change made on the page afterwards (a new period) still animates. A change of query alone is not a navigation.
+- A page arrives with motion only on the first load of a visit. A page reached by a click in the app, or one the router kept and shows again, is already there: the shell marks its main area `data-still` when the path changes, every arrival inside takes no time and ends in its final state, and the mark lifts after `dur-grow` + `dur-enter` so a change made on the page afterwards still animates. A change of query alone is not a navigation. A new period and a new width beside the assistant are moves of the whole page area, which holds its own arrivals still for as long.
 - Three things loop, and only three, each while something waits: a Spinner's ring, a Skeleton's shimmer, and a fresh Freshness dot's pulse.
 - Every keyframe lives in `src/styles/motion.css`.
 
 ## States
 
-Under `prefers-reduced-motion: reduce` every duration and delay collapses, and arrivals (`arrive`, `rise`, `grow-*`, `draw`, `reveal-x`) show their final state outright; all three loops stop.
+Under `prefers-reduced-motion: reduce` every duration and delay collapses, and arrivals (`arrive`, `rise`, `grow-*`, `draw`, `reveal-x`) show their final state outright; all three loops stop, and no image of a view transition runs, so the page area changes at once.
 
 ## Surfaces
 

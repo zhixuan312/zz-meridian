@@ -136,6 +136,7 @@ export function PhoneBar({
         <Link
           key={t.href}
           href={t.href}
+          transitionTypes={['page']}
           prefetch={false}
           draggable={false}
           aria-current={on ? 'page' : undefined}
@@ -183,7 +184,7 @@ export function PhoneBar({
                 const i = Math.round(spot(e.clientX));
                 setHeld(null);
                 if (i === n - 1) setOpen(true);
-                else if (i !== now) leave(() => { go(i); router.push(tabs[i]!.href); });
+                else if (i !== now) leave(() => { go(i); router.push(tabs[i]!.href, { transitionTypes: ['page'] }); });
                 setTimeout(() => { start.current = null; }, 0);
               } else start.current = null;
             }}
@@ -259,7 +260,7 @@ export function MorePanel({
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     if (href === path) { onClose?.(); return; }
-    leave(() => { onRemember?.(href); onClose?.(); router.push(href); });
+    leave(() => { onRemember?.(href); onClose?.(); router.push(href, { transitionTypes: ['page'] }); });
   };
   return (
     <div className="-mx-3 -mt-3 flex flex-col gap-2 [&>section+section]:border-t [&>section+section]:border-line [&>section+section]:pt-2">
@@ -270,6 +271,7 @@ export function MorePanel({
               key={w.id}
               data-workspace={w.id}
               href={w.href}
+              transitionTypes={['page']}
               scroll={false}
               aria-current={w.active ? 'true' : undefined}
               onClick={(e) => { if (w.active) e.preventDefault(); onClose?.(); }}
@@ -347,7 +349,7 @@ export function MorePanel({
             <button
               type="button"
               aria-label="Sign out"
-              onClick={() => leave(() => { clearThread(localStorage); if (typeof signOut === 'function') void signOutOnDevice(signOut, () => router.refresh()).catch(() => {}); else router.push(signOut); })}
+              onClick={() => leave(() => { clearThread(localStorage); if (typeof signOut === 'function') void signOutOnDevice(signOut, () => router.refresh()).catch(() => {}); else router.push(signOut, { transitionTypes: ['page'] }); })}
               className="grid size-11 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-fill-hover hover:text-ink"
             >
               <LogOut className="size-4" strokeWidth={1.75} />

@@ -1,6 +1,6 @@
 'use client';
 
-import { Children, Suspense, createContext, use, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode, type Ref, type RefObject } from 'react';
+import { Children, Suspense, ViewTransition, createContext, use, useCallback, useContext, useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode, type Ref, type SetStateAction } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -12,6 +12,7 @@ import { ConsoleSurface } from '@/components/base/surface';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useConnection, formatShowing } from '@/lib/kept';
 import dynamic from 'next/dynamic';
+import { MOVES, StillOnNavigation, movePage, usePressThrough, useStillMove } from './moves';
 
 // The assistant loads only where it is shown: a product without it, or a person who switched it off, never downloads it.
 // The launcher and the panel are two chunks, and that is the point: the launcher is the only part a page draws while the
@@ -122,7 +123,7 @@ function useLeaveGuard() {
       if (!follow) return;
       e.preventDefault();
       e.stopPropagation();
-      leave(() => router.push(follow));
+      leave(() => router.push(follow, { transitionTypes: ['page'] }));
     };
     const onUnload = (e: Event) => { if (held.current > 0 && !leaving.current) e.preventDefault(); };
     document.addEventListener('click', onClick, true);
@@ -184,46 +185,14 @@ function ResolvedColumn({ assistant, open, used, onClose, ask, onAsked }: { assi
   // what a boundary reveals back for 300 ms after its fallback, so a panel whose chunk had already arrived still came a
   // third of a second after the press (measured: 320 ms with the chunk in hand, one frame this way).
   const [Column, setColumn] = useState<AssistantColumnPart | null>(null);
+  // The page narrows when the column mounts, not at the press, so the first opening's move starts here.
   useEffect(() => {
     if (!wanted || Column) return;
     let live = true;
-    void loadAssistant().then((m) => { if (live) setColumn(() => m.AssistantColumn); });
+    void loadAssistant().then((m) => { if (live) movePage(() => setColumn(() => m.AssistantColumn)); });
     return () => { live = false; };
   }, [wanted, Column]);
   return wanted && Column ? <Column open={open} onClose={onClose} ask={ask} onAsked={onAsked} /> : null;
-}
-
-/**
- * Data arrives once. The first page of a visit rises and grows into place, unless the reader has already waited longer
- * than that arrival lasts: motion after a long wait is no feedback, only a later page, and on a slow phone it held the
- * page's own text back (issue #21). A page reached by a click in the app, or one
- * the router kept and shows again (Cache Components keeps visited routes mounted and hidden, and showing an element
- * again restarts its animations), is already there and must not replay, or a ready page reads as still loading
- * (issue #19). A change of path marks the main area still before paint; the mark lifts once the longest arrival would
- * have ended, so a change made on the page afterwards, such as a new period, still animates. A change of query alone
- * keeps the path, so it is not a navigation here.
- *
- * It reads the address, so it is a part of its own behind its own boundary and draws nothing (see `AppShell`).
- */
-function StillOnNavigation({ main }: { main: RefObject<HTMLElement | null> }) {
-  const path = usePathname();
-  const shown = useRef<string | null>(null);
-  useLayoutEffect(() => {
-    const el = main.current;
-    if (shown.current === path || !el) return;
-    const first = shown.current === null;
-    shown.current = path;
-    const css = getComputedStyle(document.documentElement);
-    // A build may write 820ms as .82s, so read the unit, not only the number.
-    const ms = (name: string) => { const v = css.getPropertyValue(name).trim(); return parseFloat(v) * (v.endsWith('ms') ? 1 : 1000); };
-    const arrival = ms('--dur-grow') + ms('--dur-enter');
-    // `performance.now()` counts from the start of the page load, so on the first page it is how long the reader waited.
-    if (first && !(performance.now() > arrival)) return;
-    el.setAttribute('data-still', '');
-    const t = setTimeout(() => el.removeAttribute('data-still'), arrival);
-    return () => { clearTimeout(t); el.removeAttribute('data-still'); };
-  }, [path, main]);
-  return null;
 }
 
 /**
@@ -255,12 +224,20 @@ export function AppShell({
   children: ReactNode;
 }) {
   const guard = useLeaveGuard();
+  usePressThrough();
   const main = useRef<HTMLElement>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
   // The panel's chunk is a third of a megabyte, so it is NOT in a page's first load: the column mounts the first time
   // somebody opens it, and stays mounted from then on, so closing it and reopening keeps the thread. Before this, a
   // page nobody had asked the assistant on paid for `useChat`, the AI SDK and a markdown renderer anyway (issue #7).
   const [assistantUsed, setAssistantUsed] = useState(false);
+  // The first opening is said at once, by the launcher, and moves the page when the column mounts (`ResolvedColumn`); from
+  // then on the column is there, and opening and closing it are the move.
+  const show = useCallback((open: SetStateAction<boolean>) => {
+    if (assistantUsed) return movePage(() => setAssistantOpen(open));
+    setAssistantUsed(true);
+    setAssistantOpen(open);
+  }, [assistantUsed]);
   const { prefs } = usePreferences();
   // Switching the assistant off closes its panel, so switching it back on does not reopen it.
   const [wasOn, setWasOn] = useState(prefs.assistant);
@@ -277,13 +254,13 @@ export function AppShell({
   }, [assistant]);
   const [pendingAsk, setPendingAsk] = useState<Ask | null>(null);
   const ask = useMemo(
-    () => (available && prefs.assistant ? (text: string) => { setAssistantUsed(true); setAssistantOpen(true); setPendingAsk({ id: Date.now(), text }); } : undefined),
-    [available, prefs.assistant],
+    () => (available && prefs.assistant ? (text: string) => { show(true); setPendingAsk({ id: Date.now(), text }); } : undefined),
+    [available, prefs.assistant, show],
   );
   // The context's value only changes when something it holds does, so the page's masthead does not render again for a
   // change in the top bar's tools.
   const shellValue = useMemo(() => {
-    const toggle = () => { setAssistantUsed(true); setAssistantOpen((o) => !o); };
+    const toggle = () => show((o) => !o);
     return {
       assistant,
       alerts,
@@ -301,7 +278,7 @@ export function AppShell({
         </>
       ),
     };
-  }, [tools, alerts, assistant, assistantOpen]);
+  }, [tools, alerts, assistant, assistantOpen, show]);
   return (
     <LeaveCtx.Provider value={guard.value}>
     <ShellCtx.Provider value={shellValue}>
@@ -322,7 +299,7 @@ export function AppShell({
           <StillOnNavigation main={main} />
         </Suspense>
         <Suspense fallback={null}>
-          <ResolvedColumn assistant={assistant} open={assistantOpen} used={assistantUsed} onClose={() => setAssistantOpen(false)} ask={pendingAsk} onAsked={() => setPendingAsk(null)} />
+          <ResolvedColumn assistant={assistant} open={assistantOpen} used={assistantUsed} onClose={() => show(false)} ask={pendingAsk} onAsked={() => setPendingAsk(null)} />
         </Suspense>
       </div>
       {guard.question}
@@ -459,6 +436,8 @@ export function PageFrame({
   const { tools, ask } = useContext(ShellCtx);
   const { online, updateReady } = useConnection();
   const head = useRef<HTMLHeadingElement>(null);
+  const area = useRef<HTMLDivElement>(null);
+  const onUpdate = useStillMove(area);
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
     const el = head.current;
@@ -497,7 +476,9 @@ export function PageFrame({
     </div>
   );
   return (
+    <ViewTransition enter={MOVES} exit={MOVES} update={MOVES} default="none" onUpdate={onUpdate}>
     <div
+      ref={area}
       data-scroll-region
       className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable] scroll-pt-[calc(4rem+var(--safe-top,0px))] scroll-pb-[calc(8rem+var(--safe-bottom,0px))]"
     >
@@ -513,7 +494,7 @@ export function PageFrame({
             container: the tools fold by the bar's own width, which the assistant's column narrows as much as a phone does. */}
         <div className={cn('@container safe-x flex h-14 w-full items-center gap-3 max-lg:gap-2 desk:h-16', WIDTH.data)}>
           {back ? (
-            <Link href={back.href} aria-label={`Back to ${back.label}`} className="hit -ml-2 grid size-9 shrink-0 place-items-center rounded-md text-ink-2 lg:hidden">
+            <Link href={back.href} transitionTypes={['page']} aria-label={`Back to ${back.label}`} className="hit -ml-2 grid size-9 shrink-0 place-items-center rounded-md text-ink-2 lg:hidden">
               <ChevronLeft className="size-5" strokeWidth={1.75} />
             </Link>
           ) : null}
@@ -573,6 +554,7 @@ export function PageFrame({
         <PrimaryCtx.Provider value={primary ?? null}>{children}</PrimaryCtx.Provider>
       </div>
     </div>
+    </ViewTransition>
   );
 }
 
