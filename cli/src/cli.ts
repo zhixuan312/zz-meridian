@@ -9,6 +9,7 @@ import { adopt } from './adopt.js';
 import { misapplied, readFlags } from './command-flags.js';
 import { create } from './create.js';
 import { BRAND_FLAGS, VERSION, accentNames, installSkill } from './files.js';
+import { learn } from './learn.js';
 import { brandCommand } from './rebrand.js';
 import { update, type Mode } from './update.js';
 
@@ -45,6 +46,9 @@ Brand flags: --name "Acme Ops" --workspace Production --timezone Europe/London -
              unless the project already has an iconGround, the CSS colour the icon is drawn on.
 
 Then give your coding agent the skill: .agents/skills/zz-meridian/SKILL.md.`;
+
+// `learn` has arguments of its own.
+if (process.argv[2] === 'learn') process.exit(learn(process.argv.slice(3)));
 
 const read = readFlags(process.argv.slice(2));
 if ('error' in read) {
