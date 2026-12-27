@@ -98,7 +98,7 @@ export function Tile({ kicker, conclusion, sentence, facts = [], scale, classNam
                   <span key={i} className="flex h-full min-w-0 flex-1 items-end justify-center">
                     <span
                       data-stroke={now ? 'now' : ''}
-                      className={cn('relative block w-1 rounded-mark bg-on-tile', !now && 'opacity-90', share === 0 && 'h-1')}
+                      className={cn('relative block w-1 rounded-mark bg-tile-mark', !now && 'opacity-90', share === 0 && 'h-1')}
                       style={share === 0 ? undefined : { height: `${share * 100}%` }}
                     >
                       {now ? <Light className="absolute top-0 left-1/2 max-w-none -translate-x-1/2 -translate-y-1/2" /> : null}
@@ -113,7 +113,7 @@ export function Tile({ kicker, conclusion, sentence, facts = [], scale, classNam
               <span className="font-semibold">{scale.labels[2]}</span>
             </p>
             <p className="mt-3 flex items-center gap-2 text-xs leading-5 @3xl:text-sm">
-              <span aria-hidden className="block h-3 w-1 shrink-0 rounded-mark bg-on-tile" />
+              <span aria-hidden className="block h-3 w-1 shrink-0 rounded-mark bg-tile-mark" />
               <span className="min-w-0 flex-1">{scale.legend}</span>
               {scale.now ? <span className="t-num shrink-0 font-figure">{scale.now}</span> : null}
             </p>

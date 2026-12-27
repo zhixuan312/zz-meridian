@@ -128,7 +128,7 @@ const FORMS: Record<string, Record<string, Record<string, string>>> = {
   },
   glow: { lit: { glow: '1' }, flat: { glow: '0' } },
   rules: { lines: { 'row-line': '1px' }, room: { 'row-line': '0px' } },
-  density: { compact: { 'row-room': '0px' }, comfortable: { 'row-room': '0px' }, roomy: { 'row-room': '12px' } },
+  density: { compact: { room: '0' }, comfortable: { room: '0' }, roomy: { room: '1' } },
 };
 /**
  * What `shade` puts in place of the theme files' own shades, which are `soft`. The scrim is dark in both themes, so a

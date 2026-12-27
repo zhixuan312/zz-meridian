@@ -271,7 +271,7 @@
     --tag-ground: var(--fill-track); --tag-ink: var(--ink-2); --calm: 0;
     display: inline-flex; flex-shrink: 0; align-items: center; gap: var(--space-1-5); height: 22px;
     padding-inline: calc((var(--space-2) - var(--tag-line)) * (1 - var(--calm)));
-    border: var(--tag-line) solid color-mix(in srgb, var(--tag-ink) 32%, transparent); border-radius: var(--radius-tag);
+    border: var(--tag-line) solid color-mix(in srgb, var(--tag-ink) 24%, transparent); border-radius: var(--radius-tag);
     background: color-mix(in srgb, transparent calc(100% * var(--calm)), var(--tag-ground));
     color: color-mix(in srgb, var(--ink-2) calc(100% * var(--calm)), var(--tag-ink));
     font-weight: calc(var(--weight-label) * (1 - var(--calm)) + var(--weight-regular) * var(--calm)); white-space: nowrap;
@@ -298,9 +298,9 @@
   .tag-word[data-tone='warning'] { background: color-mix(in srgb, transparent calc(100% * var(--tag-quiet)), var(--warning-tint)); }
   .tag-word[data-tone='critical'] { background: color-mix(in srgb, transparent calc(100% * var(--tag-quiet)), var(--critical-tint)); }
 
-  /* A code in a chip (a request's method): a fill, or in the outlined form an edge around none. */
+  /* A code in a chip (a request's method): a fill, or in the outlined form an edge around none. Where every state is a tag, one row holds one shape. */
   .tag-code {
-    border: var(--tag-line) solid var(--line); border-radius: min(var(--radius-xs), var(--radius-tag));
+    border: var(--tag-line) solid var(--line); border-radius: min(calc(var(--radius-xs) + 9999px * (1 - var(--tag-quiet))), var(--radius-tag));
     background: color-mix(in srgb, transparent calc(100% * var(--tag-edge)), var(--fill-track));
   }
 
@@ -314,6 +314,10 @@
      colour on the link, which wins. */
   .row-link { color: var(--link-quiet); transition: color var(--dur-hover) var(--ease-out); }
   .row-link:hover { color: var(--link-hover); }
+  /* A row that is a whole sentence is read, not scanned: it stays ink, and its place in the list says it opens something. */
+  [data-sentence-rows] .row-link:not(:hover) { color: inherit; }
+  /* Its two lines hold the same words in a roomy look, so it takes half that look's step. */
+  [data-sentence-rows] > li { --text-sm: calc(13px + 1px * var(--room)); }
 
   /* A scrolling strip fades out at an edge with more behind it, so a cut-off item reads as "more this way", never as
      broken. The fade follows the strip's own scroll: none at rest when everything fits, none at the end it has reached.
@@ -357,12 +361,14 @@
     /* One ladder: 12 / 13 / 14 / 16 / 20 / 28 / 46. A figure 20, a page's name 28, the one conclusion 46: the family's
        largest step, for the one figure a page is about, on the Tile and on a page's leading card alike. A page that
        stands alone as a poster (sign-in, the Atlas) keeps 56 for its one line. */
-    --text-lg: 16px; --text-xl: 20px; --text-2xl: 20px; --text-page: 28px; --text-hero: 46px; --text-display: 56px;
+    --text-lg: calc(16px + 2px * var(--room)); --text-xl: calc(20px + 2px * var(--room)); --text-2xl: calc(20px + 2px * var(--room)); --text-page: calc(28px + 4px * var(--room)); --text-hero: 46px; --text-display: 56px;
+    /* A roomy look (its word `density`, scripts/tokens.ts sets --room) says its words one step larger, except in a chart. */
+    --text-xs: calc(12px + 1px * var(--room)); --text-sm: calc(13px + 2px * var(--room)); --text-base: calc(14px + 2px * var(--room)); --text-md: calc(16px + 1px * var(--room));
     --gutter: 32px; --pointer: 1;
   }
   /* No heavier than one selector, so a look that starts compact (src/styles/tokens.css) stays so until a person asks. */
   :root:where(:not([data-density="compact"])) {
-    --control-sm: 28px; --control-md: 32px; --control-lg: 36px; --row-height: calc(44px + var(--row-room)); --card-pad: 20px; --stack-gap: 16px;
+    --control-sm: calc(28px + 8px * var(--room)); --control-md: calc(32px + 8px * var(--room)); --control-lg: calc(36px + 12px * var(--room)); --row-height: calc(44px + 12px * var(--room)); --card-pad: 20px; --stack-gap: 16px;
   }
 }
 

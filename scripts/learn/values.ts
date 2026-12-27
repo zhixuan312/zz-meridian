@@ -6,7 +6,7 @@
  * Nothing is invented here. A name no source shows is left out, for `rules.ts` to fill. A name whose evidence says two
  * things, or says a colour and not its part, is set to null and listed with what was seen, for somebody to choose.
  */
-import type { Colour, Evidence, Role, Theme } from './evidence.ts';
+import type { Density, Colour, Evidence, Role, Theme } from './evidence.ts';
 import { cleanName } from './evidence.ts';
 import { chooseFace } from './faces.ts';
 import { fill, isGrey, isRed } from './rules.ts';
@@ -178,9 +178,9 @@ function coloursFrom(sources: Source[], theme: Theme, out: Record<string, Value>
   // The place a person is on is only itself in a product's own navigation; a campaign marks a slide with the same signs.
   const place = first((s) => (s.as === 'marketing' ? null : { fill: groups(of(s, ['place'], ['fill']), area)[0], words: groups(of(s, ['place'], ['words']), count)[0] }));
   if (place?.words) { set('on-place', place.words.best); set('place', place.fill?.best); }
-  // A Tile takes the brand's colour, or its pale paper, where the brand paints large things in one.
+  // A Tile takes the brand's colour, or its pale paper, where the brand's own product paints large things in one: a campaign's panels are a campaign's.
   if (main && !isGrey(main)) {
-    const big = first((s) => groups(of(s, ['card', 'section'], ['fill']).filter((c) => turn(lch(c.value).h, lch(main).h) < 20 && lch(c.value).C > 0.028), area)[0]);
+    const big = first((s) => (s.as === 'marketing' ? null : groups(of(s, ['card', 'section'], ['fill']).filter((c) => turn(lch(c.value).h, lch(main).h) < 20 && lch(c.value).C > 0.028), area)[0]));
     if (big && big.weight > 0.01) set('tile', big.best, 'the brand paints a large part of its page in it');
   }
   statesFrom(sources, of, out);
@@ -280,7 +280,7 @@ function formsFrom(sources: Source[], system: BrandSystem, open: Open[]): void {
     const best = [...some].sort((a, b) => b.count - a.count || a.px - b.px)[0];
     return best ? { value: best.round && role !== 'card' ? ROUND : Math.min(most, Math.round(best.px)), seen: best.seen, why: `${best.count} of ${total} ${role === 'main-button' ? 'main buttons' : `${role}s`} have it${best.round ? ', fully round' : ''}` } : null;
   });
-  put('radius-control', corner('main-button', 40) ?? corner('input', 40)); put('radius-card', corner('card', 28)); put('radius-tag', corner('tag', 40));
+  put('radius-control', corner('main-button', 40) ?? corner('input', 40)); put('radius-card', corner('card', 16)); put('radius-tag', corner('tag', 40));
 
   const lead = sources.map((s) => ({ s, face: chooseFace(s.e.faces) })).find((x) => x.face);
   // A file names its typeface and cannot say how dark it looks; a page that sets the same one can.
@@ -291,7 +291,9 @@ function formsFrom(sources: Source[], system: BrandSystem, open: Open[]): void {
     // A campaign shouts in weights that a page of small words cannot carry, so each part has a most.
     const weight = (name: string, roles: Role[], near: number, most: number) => { const w = face.weigh(roles, near); if (w) { const seen = seenOf(w.setting); out[name] = { value: Math.min(most, w.weight), from: seen && w.setting.darkness !== null ? 'measured' : 'read', why: plain(w.weight > most ? `${w.why}; ${most} is the most this part carries` : w.why), ...(seen ? { seen } : {}) }; } return w; };
     const title = weight('weight-title', ['title', 'heading'], 40, 700);
-    weight('weight-card', ['heading'], 19, 660); weight('weight-label', ['tag', 'table-head', 'frame'], 13, 550); weight('weight-action', ['main-button', 'second-button'], 15, 660); weight('weight-head', ['table-head'], 14, 660);
+    // Nothing on the page is heavier than its title by more than a step: a brand that whispers its titles does not shout its rows.
+    const most = Math.min(660, Math.max(500, Number(out['weight-title']?.value ?? 640) + 20));
+    weight('weight-card', ['heading'], 19, most); weight('weight-label', ['tag', 'table-head', 'frame'], 13, Math.min(500, most - 40)); weight('weight-action', ['main-button', 'second-button'], 15, most); weight('weight-head', ['table-head'], 14, most);
     if (title) {
       // Meridian's own title is set at -0.02 em; what is added is the difference.
       const add = Math.min(0.03, Math.max(-0.03, Math.round((title.setting.track + 0.02) * 1000) / 1000)), seen = seenOf(title.setting);
@@ -313,11 +315,17 @@ function formsFrom(sources: Source[], system: BrandSystem, open: Open[]): void {
     if (some && (tags.s.as !== 'marketing' || hues.size > 1)) put('tag', n(tags.lines) >= n(tags.fills) * 0.6 && tags.lines.length ? { value: 'outlined', seen: tags.lines[0]!.seen, why: `${n(tags.lines)} tags have an edge and ${n(tags.fills)} a fill` } : { value: 'filled', seen: some.seen, why: `${n(tags.fills)} tags have a fill and ${n(tags.lines)} an edge` });
     else if (some) open.push({ theme: 'both', name: 'tag', unset: false, why: "The page shows a label or two and no states: look at the brand's product for how a state is drawn.", candidates: [...tags.fills, ...tags.lines].map(noteOf).slice(0, 5) });
   }
+  // How large things are: by the height of its controls, which every page shows, and of its rows, where a table is seen.
+  const part = (ask: (d: Density) => boolean) => first((s) => { const d = s.e.density.find((x) => x.width >= 1000 && ask(x)); return d ? { s, d } : null; });
+  const control = part((d) => d.part === 'main-button') ?? part((d) => d.part === 'input' || d.part === 'second-button'), row = part((d) => d.part === 'row' && d.count >= 3);
+  if (control || row) {
+    const c = control?.d.px, r = row?.d.px, at = (row ?? control)!, high = (c ?? 0) >= 44 || (r ?? 0) >= 58, low = (c ?? 34) <= 34 && (r ?? 46) <= 46;
+    put('density', { value: high ? 'roomy' : low ? 'compact' : 'comfortable', seen: at.s.e.corners[0]?.seen ?? { file: at.s.e.pictures[0] ?? null, theme: system.themes.default }, why: [c ? `a control is ${Math.round(c)}px high` : '', r ? `a row is ${Math.round(r)}px high` : ''].filter(Boolean).join(', ') });
+  }
   const rows = first((s) => { const r = s.e.density.find((d) => d.part === 'row' && d.width >= 1000 && d.count >= 3); return r ? { s, r } : null; });
   if (rows) {
     const { s, r } = rows, seen = s.e.lines[0]?.seen ?? { file: s.e.pictures[0] ?? null, theme: system.themes.default }, lines = s.e.lines.filter((l) => l.role === 'line').reduce((n, l) => n + l.count, 0);
     put('rules', { value: lines >= r.count * 0.3 ? 'lines' : 'room', seen, why: `${lines} lines for ${r.count} rows` });
-    put('density', { value: r.px <= 38 ? 'compact' : r.px < 58 ? 'comfortable' : 'roomy', seen, why: `a row is ${Math.round(r.px)}px high` });
   }
 }
 

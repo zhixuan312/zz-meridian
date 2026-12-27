@@ -127,7 +127,7 @@ describe('four real brands', () => {
 
   it('Singpass: a red brand whose states, links and people raise no alarm', () => {
     const { system: s, open } = made.singpass, hue = (name: string) => lch(String(s.light[name]!.value)).h;
-    expect(v(s, 'light', 'ground', 'surface', 'frame', 'pigment', 'on-pigment', 'pigment-hover', 'tile', 'ink')).toEqual(['#FFFBF8', '#FFFFFF', '#FFFFFF', '#D93841', '#FFFFFF', '#B0262D', '#FDDCDD', '#141414']);
+    expect(v(s, 'light', 'ground', 'surface', 'frame', 'pigment', 'on-pigment', 'pigment-hover', 'tile', 'ink')).toEqual(['#FFFBF8', '#FFFFFF', '#FFFFFF', '#D93841', '#FFFFFF', '#B0262D', '#FFFFFF', '#141414']);
     expect(hue('info')).toBeGreaterThan(220); expect(hue('info')).toBeLessThan(275);
     // Wrong is still a red, and not the brand's: another hue, and well apart to the eye.
     expect(isRed(hue('critical')) && turn(hue('critical'), lch('#D93841').h) > 10).toBe(true);
@@ -135,7 +135,7 @@ describe('four real brands', () => {
     expect(v(s, 'light', 'link')).toEqual(['#141414']);
     expect(open.find((o) => o.name === 'link')).toMatchObject({ unset: false, candidates: [{ value: '#D93841' }] });
     for (const theme of ['light', 'dark'] as const) for (let i = 1; i <= 6; i++) { const a = lch(String(s[theme][`avatar-${i}`]!.value)); expect(isRed(a.h) && a.C > 0.035, `avatar-${i}`).toBe(false); }
-    expect(v(s, 'both', 'radius-control', 'radius-card', 'radius-tag', 'radius-mark')).toEqual([ROUND, 24, ROUND, ROUND]);
+    expect(v(s, 'both', 'radius-control', 'radius-card', 'radius-tag', 'radius-mark')).toEqual([ROUND, 16, ROUND, ROUND]);
     expect(s.face).toMatchObject({ name: 'Poppins', standIn: 'Sora' });
   });
 
@@ -250,9 +250,9 @@ describe('the rules', () => {
     for (const n of [...colours, ...both]) expect(table).toContain(`| \`${n.name}\` |`);
     expect(table).not.toContain('No rule');
   });
-  it('give a Tile the main colour, but never a neon, a red or a large block for a brand of greys', () => {
-    const tile = (pigment: string) => { const c = fill(valuesFrom([], { light: { ground: '#FFFFFF', pigment } }).system).light; return c.tile!.value === c.surface!.value ? 'paper' : c.tile!.value; };
-    expect(['#0F62FE', '#BFD9F2', '#FFD400', '#39FF14', '#E60023', '#111111'].map(tile)).toEqual(['#0F62FE', '#BFD9F2', '#FFD400', 'paper', 'paper', 'paper']);
+  it('give a Tile the card\'s paper, and spend the brand\'s colour on its strokes: the ink for a brand of greys', () => {
+    const tile = (pigment: string) => { const c = fill(valuesFrom([], { light: { ground: '#FFFFFF', pigment } }).system).light; expect(c.tile!.value).toBe(c.surface!.value); return c['tile-mark']!.value === c.accent!.value ? 'accent' : c['tile-mark']!.value === c.ink!.value ? 'ink' : 'other'; };
+    expect(['#0F62FE', '#BFD9F2', '#FFD400', '#39FF14', '#E60023', '#111111'].map(tile)).toEqual(['accent', 'accent', 'accent', 'accent', 'accent', 'ink']);
   });
   it('fill what is unset and change nothing that is set', () => {
     const before = valuesFrom([sgds], { brand: 'SGDS' }).system, after = fill(before);

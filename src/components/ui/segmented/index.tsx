@@ -81,7 +81,7 @@ export function Segmented<V extends string>({
       {spot ? (
         <span
           aria-hidden
-          className="absolute top-0.5 bottom-0.5 rounded-sm bg-surface shadow-control ring-1 ring-line transition-[transform,width] duration-(--dur-enter) ease-out"
+          className="absolute top-0.5 bottom-0.5 rounded-[max(0px,calc(var(--radius-control)-2px))] bg-chosen shadow-control ring-1 ring-chosen-line transition-[transform,width] duration-(--dur-enter) ease-out"
           style={{ transform: `translateX(${spot.left - PAD}px)`, width: spot.width, left: PAD }}
         />
       ) : null}
@@ -91,7 +91,7 @@ export function Segmented<V extends string>({
           value={o.value}
           title={o.title}
           className={cn(
-            'hit relative z-10 inline-flex items-center justify-center gap-1.5 rounded-sm px-2.5 font-medium whitespace-nowrap pointer-coarse:min-w-[44px] text-ink-2 transition-colors duration-(--dur-hover)',
+            'hit relative z-10 inline-flex items-center justify-center gap-1.5 rounded-[max(0px,calc(var(--radius-control)-2px))] px-2.5 font-medium whitespace-nowrap pointer-coarse:min-w-[44px] text-ink-2 transition-colors duration-(--dur-hover)',
             'hover:text-ink data-[state=on]:text-ink focus-visible:outline-offset-0',
             size === 'sm' ? 'h-[calc(var(--control-sm)-4px)] text-xs' : 'h-[calc(var(--control-md)-4px)] text-sm',
           )}

@@ -37,7 +37,7 @@ describe('the names a look may set are one frozen list', () => {
     const set = schema.names.filter((n) => n.by === 'set');
     // Colours are given for each theme and everything else once.
     for (const n of set) expect(n.group, n.name).toBe(n.type === 'color' ? 'theme' : 'look');
-    expect(set.length).toBe(77);
+    expect(set.length).toBe(80);
   });
 
   it('holds each form to its words', () => {

@@ -198,6 +198,19 @@
         }
       }
     },
+    "radius-place": {
+      "$type": "dimension",
+      "$value": {
+        "value": 10,
+        "unit": "px"
+      },
+      "$description": "The current place in the rail: a control's corner, and never a pill, since a place is a row.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "min(var(--radius-control), 10px)"
+        }
+      }
+    },
     "radius-pill": {
       "$type": "dimension",
       "$value": {
@@ -237,7 +250,7 @@
     "density": {
       "$type": "string",
       "$value": "comfortable",
-      "$description": "How close the rows stand for a person who has not chosen: compact, comfortable, or roomy (comfortable with rows 12px higher). A person's own choice stays theirs."
+      "$description": "How large and how close things are for a person who has not chosen: compact, comfortable, or roomy (under a pointer: words one step larger, controls 36 to 48px, rows 56px). A person's own choice stays theirs."
     }
   },
   "motion": {

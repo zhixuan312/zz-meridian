@@ -39,7 +39,7 @@ export function AppMark({ size = 24, className, label }: { size?: 20 | 24 | 28 |
   if (logo) return <Drawing src={logo} dark={WORDMARK ? null : logoSource(cfg.logoDark)} width={size} height={size} label={label} className={cn(WORDMARK > 0 && 'rounded-sm', className)} />;
   if (BRAND) {
     return (
-      <span {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} data-mark-letter className={cn('grid shrink-0 place-items-center rounded-sm bg-pigment leading-none font-title text-on-pigment', className)} style={{ width: size, height: size, fontSize: size * 0.53 }}>
+      <span {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} data-mark-letter className={cn('grid shrink-0 place-items-center rounded-sm bg-pigment leading-none text-on-pigment', className)} style={{ width: size, height: size, fontSize: size * 0.53, fontWeight: 'max(600, var(--weight-title))' }}>
         <span className="[text-box:trim-both_cap_alphabetic]">{initialOf(cfg.name)}</span>
       </span>
     );

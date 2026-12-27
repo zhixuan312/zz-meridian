@@ -65,7 +65,7 @@
   --control-sm:32px;
   --control-md:38px;
   --control-lg:46px;
-  --row-height:calc(52px + var(--row-room));
+  --row-height:calc(52px + 12px * var(--room));
   --card-pad:clamp(20px, 1.9vw, 28px);
   --stack-gap:clamp(14px, 1.4vw, 20px);
   /* layout */
@@ -115,6 +115,7 @@
   --radius-md:var(--radius-control);
   --radius-lg:var(--radius-card);
   --radius-xl:min(calc(var(--radius-card) * (1.5 - 0.5 * var(--pointer))), 32px);
+  --radius-place:min(var(--radius-control), 10px);
   --radius-pill:calc(var(--radius-control) * 4);
   /* form */
   --shade:soft;
@@ -136,7 +137,7 @@
   --tag-dot:inline-block;
   --glow:1;
   --row-line:1px;
-  --row-room:0px;
+  --room:0;
   /* surface */
   --ground:#0B0C10;
   --frame:rgba(0,0,0,0);
@@ -152,6 +153,8 @@
   --line-control:rgba(255,255,255,0.42);
   --on-button:var(--ink);
   --button-line:var(--line-strong);
+  --chosen:var(--surface);
+  --chosen-line:var(--line);
   --chart-grid:rgba(255,255,255,0.06);
   --chart-axis:rgba(255,255,255,0.16);
   /* fill */
@@ -203,6 +206,7 @@
   --tile:var(--pigment);
   --on-tile:var(--on-pigment);
   --tile-line:rgba(255,255,255,0);
+  --tile-mark:var(--on-tile);
   --spark:#E3B56D;
   --spark-r:227;
   --spark-g:181;
@@ -292,6 +296,8 @@
       --line-control:rgba(16,18,28,0.46);
       --on-button:var(--ink);
       --button-line:var(--line-strong);
+      --chosen:var(--surface);
+      --chosen-line:var(--line);
       --chart-grid:rgba(16,18,28,0.07);
       --chart-axis:rgba(16,18,28,0.2);
       /* fill */
@@ -343,6 +349,7 @@
       --tile:var(--pigment);
       --on-tile:var(--on-pigment);
       --tile-line:rgba(255,255,255,0);
+      --tile-mark:var(--on-tile);
       --spark:#E3B56D;
       --spark-r:227;
       --spark-g:181;
@@ -431,6 +438,8 @@
   --line-control:rgba(16,18,28,0.46);
   --on-button:var(--ink);
   --button-line:var(--line-strong);
+  --chosen:var(--surface);
+  --chosen-line:var(--line);
   --chart-grid:rgba(16,18,28,0.07);
   --chart-axis:rgba(16,18,28,0.2);
   /* fill */
@@ -482,6 +491,7 @@
   --tile:var(--pigment);
   --on-tile:var(--on-pigment);
   --tile-line:rgba(255,255,255,0);
+  --tile-mark:var(--on-tile);
   --spark:#E3B56D;
   --spark-r:227;
   --spark-g:181;
@@ -568,6 +578,8 @@
   --line-control:rgba(255,255,255,0.42);
   --on-button:var(--ink);
   --button-line:var(--line-strong);
+  --chosen:var(--surface);
+  --chosen-line:var(--line);
   --chart-grid:rgba(255,255,255,0.06);
   --chart-axis:rgba(255,255,255,0.16);
   /* fill */
@@ -619,6 +631,7 @@
   --tile:var(--pigment);
   --on-tile:var(--on-pigment);
   --tile-line:rgba(255,255,255,0);
+  --tile-mark:var(--on-tile);
   --spark:#E3B56D;
   --spark-r:227;
   --spark-g:181;
@@ -1686,6 +1699,7 @@
   /* tile */
   --tile:var(--pigment);
   --on-tile:var(--on-pigment);
+  --tile-mark:var(--on-tile);
   /* place */
   --place:color-mix(in srgb, var(--surface) calc(100% * var(--pointer)), var(--accent-tint));
   --place-line:color-mix(in srgb, var(--line) calc(100% * var(--pointer)), var(--accent-line));

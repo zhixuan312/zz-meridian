@@ -284,7 +284,7 @@ function Columns({
                                 : 'font-medium whitespace-nowrap text-ink',
                           )}
                         >
-                          <span data-value>{text}</span>
+                          <span data-value className={tip ? undefined : 'bg-surface'}>{text}</span>
                           {tip && unfinished && !b.none ? ' · so far' : null}
                           {tip && b.est ? ' · estimate' : null}
                         </span>

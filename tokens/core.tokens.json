@@ -368,7 +368,7 @@
       "$description": "A table row, with the room the look's density adds.",
       "$extensions": {
         "dev.zz.meridian": {
-          "css": "calc(52px + var(--row-room))"
+          "css": "calc(52px + 12px * var(--room))"
         }
       }
     },

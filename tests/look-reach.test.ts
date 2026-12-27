@@ -148,7 +148,10 @@ describe('every name of the look reaches a part', () => {
       }
     });
     const out = drawnWith(css);
-    expect([...planted].filter(([, p]) => !out.includes(p.seek)).map(([name]) => name)).toEqual([]);
+    // A switch draws its chosen option once it has been measured, which no static page is: that its part asks for the two names is read in the source.
+    const measured = ['chosen', 'chosen-line'], source = read('src/components/ui/segmented/index.tsx');
+    expect(source).toMatch(/\bbg-chosen\b[^']*\bring-chosen-line\b/);
+    expect([...planted].filter(([, p]) => !out.includes(p.seek)).map(([name]) => name)).toEqual(measured);
   });
 
   it('each word of a form changes what a part draws', () => {

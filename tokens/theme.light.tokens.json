@@ -149,6 +149,35 @@
         }
       }
     },
+    "chosen": {
+      "$type": "color",
+      "$value": "{palette.neutral.100}",
+      "$description": "The paper of the chosen option of a switch.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--surface)"
+        }
+      }
+    },
+    "chosen-line": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0627,
+          0.0706,
+          0.1098
+        ],
+        "alpha": 0.08,
+        "hex": "#10121C"
+      },
+      "$description": "Its edge.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--line)"
+        }
+      }
+    },
     "chart-grid": {
       "$type": "color",
       "$value": {
@@ -735,6 +764,25 @@
         "hex": "#FFFFFF"
       },
       "$description": "The Tile's edge: none in this look. A Tile on a card's paper needs one."
+    },
+    "tile-mark": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1,
+          1,
+          1
+        ],
+        "alpha": 1,
+        "hex": "#FFFFFF"
+      },
+      "$description": "The strokes of the Tile's scale.",
+      "$extensions": {
+        "dev.zz.meridian": {
+          "css": "var(--on-tile)"
+        }
+      }
     },
     "spark": {
       "$type": "color",

@@ -363,8 +363,12 @@ export const CUSTOMERS: CustomerRecord[] = (() => {
   for (const c of drafts) c.requests = sum(Object.values(c.byEndpoint));
   // Tokens go with what a customer pays: its mix of models moves the price of a token a little either way.
   split(sum(MONTH.map((d) => d.tokens)), drafts.map((c) => cents(c.revenue) * (0.8 + rand() * 0.4))).forEach((n, i) => (drafts[i].tokens = n));
-  // The last 14 days: each day's requests divided among the customers, so their trends sum to the days.
-  DAYS.slice(-14).forEach((d, k) => split(d.requests, drafts.map((c) => c.requests * (1 + (c.slope * (k - 6.5)) / 7))).forEach((n, i) => drafts[i].trend.push(n)));
+  // The last 14 days: each day's requests divided among the customers, so their trends sum to the days. Each has days of
+  // its own (some work weekends, some run a large job), counted from its place and not from `rand`, so nothing after moves.
+  // A week of its own days averages to 1, so what a customer sent this week against last stays what its slope says.
+  const chance = (i: number, k: number) => { const t = Math.sin((i + 1) * 78.233 + (k + 1) * 12.9898) * 43758.5453; return t - Math.floor(t); };
+  const own = drafts.map((_, i) => { const days = DAYS.slice(-14).map((_, k) => (0.75 + 0.5 * chance(i, k)) * (k % 7 >= 5 ? 0.7 + 0.8 * chance(i, 99) : 1)); return days.map((n, k) => (n * 7) / sum(days.slice(k < 7 ? 0 : 7, k < 7 ? 7 : 14))); });
+  DAYS.slice(-14).forEach((d, k) => split(d.requests, drafts.map((c, i) => c.requests * (1 + (c.slope * (k - 6.5)) / 7) * own[i][k])).forEach((n, i) => drafts[i].trend.push(n)));
 
   // The nine that left during the year, each more than 30 days before the clock: the 30 days hold nothing of theirs.
   for (let i = 0; i < 9; i++) {

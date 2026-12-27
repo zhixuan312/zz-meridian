@@ -23,6 +23,8 @@ export const PAIRS: Pair[] = [
   ['on-head', 'head', TEXT, 'a table head'],
   ['ink-3', 'surface-raised', TEXT, 'a shortcut hint in a menu'],
   ['ink', ['surface', 'fill-hover'], TEXT, 'a row under the pointer'],
+  ['tile-mark', 'tile', UI, 'a stroke of the Tile\'s scale'],
+  ['ink', 'chosen', TEXT, 'the chosen option of a switch'],
   ['on-button', 'surface', TEXT, 'a button that is not the main one'],
   ['on-button', 'surface-sunk', TEXT, 'a button that is not the main one, under the pointer'],
   ['ink-inverse', 'surface-inverse', TEXT, 'tooltip text'],
