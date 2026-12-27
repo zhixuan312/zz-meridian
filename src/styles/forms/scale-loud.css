@@ -1,0 +1,10 @@
+/* Words as large as the page holds (the look's word `scale`: loud). */
+.t-hero { height: auto; }
+[data-tile] .t-hero { font-size: clamp(64px, 100cqi * 0.8 / (var(--figure-chars, 5) * var(--face-width)), 200px); line-height: 0.86; margin-block: 0.12em 0.14em; margin-left: -0.045em; letter-spacing: calc(-0.05em + var(--track-figure)); }
+@media (pointer: fine) and (min-width: 1024px) {
+  :root { --text-page: 40px; }
+  .t-hero { font-size: 88px; line-height: 84px; letter-spacing: calc(-0.05em + var(--track-figure)); }
+  .t-page { line-height: 44px; letter-spacing: calc(-0.035em + var(--track-title)); }
+  .t-card { font-size: 26px; line-height: 30px; letter-spacing: calc(-0.03em + var(--track-title)); }
+  .t-figure[data-fit], .t-figure, [data-page-width] [data-figure-rows] [data-value], [data-page-width] [data-split='tiles'] > .card .t-figure[data-fit] { font-size: 48px; line-height: 48px; letter-spacing: calc(-0.045em + var(--track-figure)); }
+}

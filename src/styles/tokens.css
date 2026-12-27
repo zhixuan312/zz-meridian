@@ -125,6 +125,10 @@
   --tag:quiet;
   --rules:lines;
   --density:comfortable;
+  --shell:side;
+  --hold:cards;
+  --scale:even;
+  --trend:pen;
   /* motion */
   --dur-press:100ms;
   --dur-enter:240ms;

@@ -279,7 +279,7 @@ export function AppShell({
   return (
     <LeaveCtx.Provider value={guard.value}>
     <ShellCtx.Provider value={shellValue}>
-      <div data-drawer-frame onPointerDownCapture={heard} onClickCapture={heard} className="fixed inset-0 isolate flex overflow-hidden">
+      <div data-drawer-frame data-shell onPointerDownCapture={heard} onClickCapture={heard} className="fixed inset-0 isolate flex overflow-hidden">
         {/* The first stop for a keyboard: past the rail and the top bar, straight to the page's masthead (PageFrame). */}
         <a
           href="#content"
@@ -550,11 +550,11 @@ export function PageFrame({
           // has the row under it to itself, the page's whole width, so the actions never narrow it.
           <div className="flex flex-wrap items-end gap-x-8 gap-y-3 lg:gap-y-5 desk:grid desk:grid-cols-[minmax(0,1fr)_auto] desk:items-start desk:gap-y-0">
             <div className="min-w-0 flex-1 basis-[28rem] desk:contents">
-              <div className="max-lg:sr-only desk:col-start-1 desk:row-start-1 desk:min-w-0"><PageTitle ref={head} title={title} /></div>
+              <div data-head-name className="max-lg:sr-only desk:col-start-1 desk:row-start-1 desk:min-w-0"><PageTitle ref={head} title={title} /></div>
               {/* A page headed by its name keeps one line under it: what the page answers, or a record's facts. */}
               {description ? <div data-head-line title={typeof description === 'string' ? description : undefined} className={cn(SENTENCE, 'desk:col-span-2 desk:row-start-2 desk:truncate', !back && 'touch:hidden')}>{description}</div> : null}
             </div>
-            <div className="touch:contents desk:col-start-2 desk:row-start-1">{beside}</div>
+            <div data-head-beside className="touch:contents desk:col-start-2 desk:row-start-1">{beside}</div>
           </div>
         ) : (
           // Under a pointer the heading takes the head's whole width, so its one sentence is never narrowed by the page's
@@ -562,7 +562,7 @@ export function PageFrame({
           <div className="desk:grid desk:grid-cols-[minmax(0,1fr)_auto] desk:items-start">
             {/* A sentence's heading has a row to itself under a finger, the masthead's whole width: the room its block
                 keeps is read from its width, and beside the meta and the actions that width changed when they arrived. */}
-            <div className="desk:col-span-2 desk:col-start-1 desk:row-start-1 desk:min-w-0">
+            <div data-frame-heading className="desk:col-span-2 desk:col-start-1 desk:row-start-1 desk:min-w-0">
               <PageTitle ref={head} name={name} title={title} speaksName={speaksName} sentenceRoom={sentenceRoom} />
             </div>
             {/* The description grows, so the meta and the actions end the row on its last line; with no description
@@ -652,7 +652,7 @@ function StatusLineText({ meta, status, where = false, label }: { meta?: ReactNo
 
 /** A page body: rows, top to bottom, one gap apart, arriving in reading order. */
 export function Stack({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('arrive flex min-w-0 flex-col gap-(--stack-gap)', className)} {...rest} />;
+  return <div data-stack className={cn('arrive flex min-w-0 flex-col gap-(--stack-gap)', className)} {...rest} />;
 }
 
 const SPLIT = {

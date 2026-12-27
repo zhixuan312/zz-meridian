@@ -1,0 +1,7 @@
+/* A large word is hardly larger than a small one (the look's word `scale`: small). */
+@media (pointer: fine) and (min-width: 1024px) {
+  :root { --text-page: 16px; --text-md: 14px; --text-xl: 16px; --text-2xl: 16px; --text-lg: 14px; --text-base: 13px; }
+  .t-hero { font-size: 26px; line-height: 32px; letter-spacing: calc(-0.02em + var(--track-figure)); }
+  .t-page { line-height: 24px; }
+  .t-figure { line-height: 22px; }
+}

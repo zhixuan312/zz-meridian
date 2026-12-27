@@ -1,0 +1,38 @@
+@import "./figures-across.css";
+/* A part is a field of colour (the look's word `hold`: bands): large and rounded, close to the window's edge, with
+   paper cards in it. The leading figure stands on the brand's own colour, and the second group of figures on its pair. */
+:root { --band-radius: calc(var(--radius-card) * 1.5); }
+[data-shell] > main, [data-shell] > aside[aria-label='Primary'] { background: var(--surface); }
+[data-shell] > aside[aria-label='Primary'] { border-color: transparent; }
+[data-page-width] { --stack-gap: 12px; }
+@media (min-width: 744px) { [data-page-width] { --gutter: 16px; --card-pad: 28px; } [data-page-width='data'] { max-width: none; } }
+[data-page-width] :is(:is([data-stack], [data-split]) > .card, [data-lead]) { border: 0; border-radius: var(--band-radius); background: var(--surface-sunk); box-shadow: none; }
+[data-page-width] [data-split='tiles'] { border: 0; border-radius: var(--band-radius); background: var(--surface-sunk); box-shadow: none; }
+[data-page-width] [data-split='tiles'] > .card { border-radius: 0; background: none; box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line); }
+/* A table keeps the paper its rows are read on, with the band's edge around it. */
+[data-page-width] :is([data-stack], [data-split]) > .card:has(table:not(.sr-only)) { border: 2px solid var(--surface-sunk); background: var(--surface); overflow: hidden; }
+.card:has(> [data-card-body] > [data-figure-rows]) > [data-card-body] { padding-top: 16px; }
+[data-figure-rows] { gap: 12px; }
+@media (max-width: 743.98px) { [data-page-width] { --card-pad: 14px; } }
+[data-page-width] [data-figure-rows] > .card { padding: 18px clamp(14px, 4cqi, 20px); border-radius: var(--radius-card); background: var(--surface); }
+[data-figure-rows] > .card > :first-child h2 { color: var(--ink); font-weight: var(--weight-label); }
+[data-figure-rows] [data-value] { margin-block: 14px 8px; }
+/* The pair: the brand's colour and the words on it, changed about. */
+[data-split] > .card:has([data-figure-rows]) + .card:has([data-figure-rows]) {
+  --surface-sunk: var(--on-tile); --surface: color-mix(in oklab, var(--tile) 14%, var(--on-tile)); --ink: var(--tile); --ink-2: color-mix(in oklab, var(--tile) 70%, white); --ink-3: var(--ink-2);
+  --warning-ink: var(--tile); --positive-ink: var(--tile); --critical-ink: var(--tile); color: var(--tile);
+}
+[data-page-width] [data-sentence-rows] { display: grid; gap: 8px; }
+@media (min-width: 1024px) { [data-page-width] [data-sentence-rows] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+[data-page-width] [data-sentence-rows] > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+[data-page-width] [data-sentence-rows] > li { border: 0; border-radius: var(--radius-card); background: var(--surface); padding: 8px 20px; font-weight: var(--weight-label); }
+/* The leading figure. */
+[data-page-width] [data-tile] { padding: 32px 36px; border-radius: var(--band-radius); box-shadow: none; }
+[data-tile] [data-tile-grid] { column-gap: 40px; }
+[data-tile] [data-tile-kicker] { font-size: var(--text-base); line-height: 20px; font-weight: var(--weight-label); }
+[data-tile] [data-tile-sentence] { font-size: 22px; line-height: 26px; font-weight: var(--weight-card); letter-spacing: -0.02em; text-wrap: balance; }
+[data-tile] [data-tile-drawing] { flex: 1; min-height: 160px; height: auto; }
+[data-tile] [data-tile-scale] { justify-content: stretch; }
+/* On the bar, the place in view is a pill of the pair. */
+[data-top-place]:is([aria-current='page'], [data-holds]) { height: 40px; padding-inline: 16px; border-radius: var(--radius-pill); background: var(--on-tile); color: var(--tile); }
+[data-top-place]:is([aria-current='page'], [data-holds])::after { display: none; }

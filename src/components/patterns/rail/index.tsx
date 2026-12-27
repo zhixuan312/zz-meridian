@@ -19,6 +19,8 @@ import { toast } from '@/components/ui/toast';
 import { RAIL_GAP, RailTip, SearchRow, useRailForm } from '@/components/patterns/shell-tools';
 import { InstallRow } from '@/components/patterns/install-row';
 import { clearThread } from '@/components/patterns/assistant/thread';
+import { SHELL } from '@/styles/look';
+import { TopBar } from './top';
 import { entryFor, parentOf } from './trail';
 
 /**
@@ -251,6 +253,9 @@ export function Rail({
       ) : null}
     </MenuContent>
   );
+
+  // A look may lay the navigation across the window instead; a preview that states a form draws the side bar it names.
+  if (SHELL === 'top' && !form) return <TopBar nav={nav} here={here} nameOf={nameOf} workspace={workspace} switcher={switcher} menu={menu()} onMenu={onMenu} user={user} alerts={alerts} />;
 
   return (
     <div data-rail-form={form} className="flex h-full w-full flex-col compact:pl-px">

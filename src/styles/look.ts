@@ -10,3 +10,8 @@ export const START_DENSITY: 'comfortable' | 'compact' = 'comfortable';
 export const BRAND: string = "";
 /** How many times as wide as high the brand's logo is, where it is a wordmark; 0 where it is a square mark or there is none. */
 export const WORDMARK: number = 0;
+/** How the look arranges a page, for the parts whose elements differ; everything else is a sheet in src/styles/forms. */
+export const SHELL: 'side' | 'top' | 'inset' = 'side';
+export const HOLD: 'cards' | 'open' | 'bands' | 'rows' = 'cards';
+export const SCALE: 'even' | 'fine' | 'loud' | 'small' = 'even';
+export const TREND: 'pen' | 'bars' | 'line' = 'pen';

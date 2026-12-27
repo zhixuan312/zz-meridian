@@ -1,0 +1,6 @@
+/* The navigation stands on the ground and the page is a sheet of paper laid beside it (the look's word `shell`: inset). */
+@media (min-width: 744px) {
+  [data-shell] { background: var(--frame); }
+  [data-shell] > aside[aria-label='Primary'] { border-right: 0; background: none; }
+  [data-shell] > main { margin: 8px 8px 8px 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
+}

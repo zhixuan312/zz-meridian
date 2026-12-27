@@ -5,6 +5,8 @@ import { Suspense, use, type ComponentProps } from 'react';
 import { nav } from '@/app.config';
 import type { NavGroup } from '@/lib/app-contract';
 import { Rail } from '@/components/patterns/rail';
+import { TopBarPending } from '@/components/patterns/rail/top';
+import { SHELL } from '@/styles/look';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { ChromeAccess } from '@/lib/collection';
 
@@ -56,6 +58,7 @@ type RailProps = Omit<ComponentProps<typeof Rail>, 'nav' | 'user' | 'viewAs'> & 
  * A group's name is not known here, so in a rail that opens with one a block stands where the name will.
  */
 export function RailPending() {
+  if (SHELL === 'top') return <TopBarPending />;
   return (
     <div aria-hidden className="flex h-full w-full flex-col compact:pl-px">
       <div className="flex h-16 items-center px-4 compact:px-2.75">

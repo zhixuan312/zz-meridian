@@ -277,6 +277,26 @@
       "$type": "string",
       "$value": "comfortable",
       "$description": "How large and how close things are for a person who has not chosen: compact, comfortable, or roomy (under a pointer: words one step larger, controls 40 to 48px, rows 64px). A person's own choice stays theirs."
+    },
+    "shell": {
+      "$type": "string",
+      "$value": "side",
+      "$description": "Where the navigation stands beside a page: side (a column at the left, edge to edge), top (a bar across the window) or inset (a column on the ground, and the page a sheet of paper laid beside it). The phone keeps its bar at the foot in all three."
+    },
+    "hold": {
+      "$type": "string",
+      "$value": "cards",
+      "$description": "What holds the parts of a page: cards (a box each, a gap between them), open (no box: hairlines across the whole page), bands (large rounded fields of colour with paper cards in them) or rows (no box: each part a strip with its name and dense lines under it)."
+    },
+    "scale": {
+      "$type": "string",
+      "$value": "even",
+      "$description": "How far the large words stand from the small ones: even (a figure is three times a word), fine (large and set light), loud (as large as the page holds) or small (hardly larger, told by weight)."
+    },
+    "trend": {
+      "$type": "string",
+      "$value": "pen",
+      "$description": "How the leading figure's days are drawn: pen (thin strokes), bars (columns that fill their width) or line (a line over a wash)."
     }
   },
   "motion": {

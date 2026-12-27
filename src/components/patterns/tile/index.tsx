@@ -1,5 +1,6 @@
-import { useId, type ReactNode } from 'react';
+import { useId, type CSSProperties, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { TREND } from '@/styles/look';
 import light from './light.json';
 
 /** Each layer's stops: where, how strong, and how far each channel is lit over the look's `spark` toward white. */
@@ -27,6 +28,35 @@ function Light({ className }: { className?: string }) {
         {light.layers.map((l) => <circle key={l.name} r={l.r} fill={`url(#${id}-${l.name})`} />)}
         <circle r={3} fill="none" className="light-heart" />
       </g>
+    </svg>
+  );
+}
+
+/**
+ * The days as one line over a wash, for a look whose word `trend` is `line`: the same values, a smooth curve that never
+ * passes a value it does not have, drawn to the scale's whole width. A day with no value parts the line.
+ */
+function TrendLine({ values, top, running }: { values: (number | null)[]; top: number; /** The last value is still being counted: the line to it is dashed, as the Trend chart draws a day in progress. */ running: boolean }) {
+  const id = useId().replace(/[^A-Za-z0-9_-]/g, '');
+  const at = (v: number) => 98 - (top > 0 ? (v / top) * 94 : 0);
+  const step = values.length > 1 ? 100 / (values.length - 1) : 100;
+  const runs: [number, number][][] = [];
+  (running ? values.slice(0, -1) : values).forEach((v, i) => { if (v === null) return; if (i === 0 || values[i - 1] === null) runs.push([]); runs.at(-1)!.push([i * step, at(v)]); });
+  const n = (x: number) => Number(x.toFixed(2));
+  const paths = runs.map((run) => ({ run, d: run.map(([x, y], i) => { if (!i) return `M${n(x)} ${n(y)}`; const [px, py] = run[i - 1]!; const m = n((px + x) / 2); return `C${m} ${n(py)} ${m} ${n(y)} ${n(x)} ${n(y)}`; }).join('') }));
+  return (
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden data-trend-line className="h-full w-full overflow-visible">
+      <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".18" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
+      {paths.map(({ run, d }, i) => (
+        <g key={i}>
+          <path d={`${d}L${n(run.at(-1)![0])} 100L${n(run[0]![0])} 100Z`} fill={`url(#${id})`} />
+          <path d={d} fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        </g>
+      ))}
+      {running && values.length > 1 && values.at(-2) != null ? (() => {
+        const x = 100 - step, y = at(values.at(-2)!), end = at(values.at(-1) ?? 0), m = n(100 - step / 2);
+        return <path d={`M${n(x)} ${n(y)}C${m} ${n(y)} ${m} ${n(end)} 100 ${n(end)}`} fill="none" stroke="currentColor" strokeWidth={2} strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />;
+      })() : null}
     </svg>
   );
 }
@@ -70,13 +100,13 @@ export function Tile({ kicker, conclusion, sentence, facts = [], scale, classNam
   const top = scale ? Math.max(...scale.values.map((v) => v ?? 0), 0) : 0;
   return (
     <section data-tile aria-labelledby={kickerId} className={cn('@container min-w-0 rounded-xl bg-tile px-[calc(var(--card-pad)+1px)] py-5 text-on-tile desk:py-6', className)}>
-      <div className="grid min-w-0 gap-6 @3xl:min-h-43 @3xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] @3xl:gap-12">
+      <div data-tile-grid className="grid min-w-0 gap-6 @3xl:min-h-43 @3xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] @3xl:gap-12">
         <div className="flex min-w-0 flex-col">
-          <p id={kickerId} className="text-xs leading-4 font-medium">{kicker}</p>
-          <p data-conclusion className="t-hero t-num mt-2 text-on-tile desk:mt-1.5">{conclusion}</p>
-          {sentence ? <p className="mt-2 text-base leading-6 font-medium text-balance desk:mt-1.5">{sentence}</p> : null}
+          <p id={kickerId} data-tile-kicker className="text-xs leading-4 font-medium">{kicker}</p>
+          <p data-conclusion style={typeof conclusion === 'string' ? ({ '--figure-chars': conclusion.length } as CSSProperties) : undefined} className="t-hero t-num mt-2 text-on-tile desk:mt-1.5">{conclusion}</p>
+          {sentence ? <p data-tile-sentence className="mt-2 text-base leading-6 font-medium text-balance desk:mt-1.5">{sentence}</p> : null}
           {facts.length ? (
-            <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm leading-5 @3xl:mt-auto @3xl:pt-4">
+            <dl data-tile-facts className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm leading-5 @3xl:mt-auto @3xl:pt-4">
               {facts.slice(0, 2).map((f, i) => (
                 <div key={i} className="flex min-w-0 items-baseline gap-1.5">
                   {/* The term first in the markup, as a list of terms is read; the figure first where it is drawn. */}
@@ -88,9 +118,9 @@ export function Tile({ kicker, conclusion, sentence, facts = [], scale, classNam
           ) : null}
         </div>
         {scale ? (
-          <div className="flex min-w-0 flex-col @3xl:justify-end">
-            <div role="img" aria-label={scale.description} className="flex h-24 items-end">
-              {scale.values.map((v, i) => {
+          <div data-tile-scale className="flex min-w-0 flex-col @3xl:justify-end">
+            <div role="img" aria-label={scale.description} data-tile-drawing className="flex h-24 items-end">
+              {TREND === 'line' ? <TrendLine values={scale.values} top={top} running={Boolean(scale.now)} /> : scale.values.map((v, i) => {
                 const now = i === scale.values.length - 1;
                 const share = top > 0 && v ? Math.max(v / top, 0.05) : 0;
                 return (
@@ -106,12 +136,12 @@ export function Tile({ kicker, conclusion, sentence, facts = [], scale, classNam
                 );
               })}
             </div>
-            <p className="mt-2 flex justify-between gap-4 text-xs leading-4">
+            <p data-tile-axis className="mt-2 flex justify-between gap-4 text-xs leading-4">
               <span>{scale.labels[0]}</span>
               <span>{scale.labels[1]}</span>
               <span className="font-semibold">{scale.labels[2]}</span>
             </p>
-            <p className="mt-3 flex items-center gap-2 text-xs leading-5 @3xl:text-sm">
+            <p data-tile-legend className="mt-3 flex items-center gap-2 text-xs leading-5 @3xl:text-sm">
               <span aria-hidden className="block h-3 w-1 shrink-0 rounded-mark bg-tile-mark" />
               <span className="min-w-0 flex-1">{scale.legend}</span>
               {scale.now ? <span className="t-num shrink-0 font-figure">{scale.now}</span> : null}

@@ -6,6 +6,7 @@ import { Bell, Search } from 'lucide-react';
 import { Slot } from 'radix-ui';
 import { slug } from '@/app.config';
 import { cn } from '@/lib/cn';
+import { SHELL } from '@/styles/look';
 import { formatDateTime, formatRelative } from '@/lib/format-date';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { Kbd } from '@/components/ui/kbd';
@@ -55,7 +56,7 @@ function subscribeCompact(onChange: () => void) {
  * either form draws, and the variant alone decides what is seen.
  */
 export function useRailForm(): 'compact' | 'wide' | null {
-  return useSyncExternalStore(subscribeCompact, () => (matchMedia(COMPACT).matches ? 'compact' : 'wide'), () => null);
+  return useSyncExternalStore(subscribeCompact, () => (SHELL !== 'top' && matchMedia(COMPACT).matches ? 'compact' : 'wide'), () => null);
 }
 
 /** From a mark's target to a menu or a panel beside the compact rail: the 12 of the rail past the target, and 6 clear of it. */
@@ -160,7 +161,7 @@ export function ShellTools({ alerts = [], now, rail }: { alerts?: Alert[]; /** T
       ) : (
         <Popover open={open} onOpenChange={setOpen}>
           <RailTip on={compact} name={name}><PopoverTrigger asChild>{bell}</PopoverTrigger></RailTip>
-          <PopoverContent side={compact ? 'right' : rail ? 'top' : undefined} sideOffset={compact ? RAIL_GAP : undefined} align="end" className="w-88 p-0" aria-label="Alerts">
+          <PopoverContent side={compact ? 'right' : rail && SHELL !== 'top' ? 'top' : undefined} sideOffset={compact ? RAIL_GAP : undefined} align="end" className="w-88 p-0" aria-label="Alerts">
             <AlertsPanel alerts={alerts} now={now} read={read} onOpen={onOpen} onMarkAll={markAll} />
           </PopoverContent>
         </Popover>

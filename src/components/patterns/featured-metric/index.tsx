@@ -179,6 +179,7 @@ function Figure({
 export function FeaturedMetric({ peer, pointLabel, foot, actions, className, ...figure }: FeaturedMetricProps) {
   return (
     <section
+      data-lead
       className={cn(
         '@container edge-lit relative isolate flex min-w-0 flex-col rounded-xl border border-line bg-surface shadow-halo',
         'before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:bg-(image:--glow-feature)',
