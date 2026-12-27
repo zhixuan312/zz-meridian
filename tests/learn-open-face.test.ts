@@ -16,7 +16,7 @@ import { findOpenFace, keepOpenFace, openFaceFor, slugsOf } from '../scripts/lea
 import { checkSystem, faultLines, writeSystem } from '../scripts/learn/system.ts';
 import { designSystem } from '../scripts/learn/values.ts';
 import { faceModule } from '../scripts/learn/wear.ts';
-import { fontWeights } from '../scripts/lib/font-width.ts';
+import { fontWeights, evenDigits } from '../scripts/lib/font-width.ts';
 
 const FONTS = path.resolve(import.meta.dirname, '../scripts/learn/fonts');
 const inter = fs.readFileSync(path.join(FONTS, 'Inter.woff2')), figtree = fs.readFileSync(path.join(FONTS, 'Figtree.woff2'));
@@ -173,6 +173,13 @@ describe('a brand set in an open typeface', () => {
   });
 });
 
+describe('digits that stand under each other', () => {
+  it('are told from the font file: every face we hold has them', () => {
+    const dir = path.join(import.meta.dirname, '../scripts/learn/fonts');
+    for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.woff2'))) expect(evenDigits(fs.readFileSync(path.join(dir, f))), f).toBe(true);
+  });
+});
+
 describe('a stand-in for a typeface people know', () => {
   const standsFor = (name: string, over: Partial<Face> = {}) => chooseFace([row({ name, drawn: null, widthPerEm: 0.46, darkness: 0.21, ...over })])!;
   it('is of its kind, before width and darkness are asked', () => {
@@ -203,6 +210,10 @@ describe('the weights of a face', () => {
   it('are handed to the build as literals: one file, or a list', () => {
     const one = faceModule({ name: 'Halyard', files: [{ name: 'halyard.woff2', weights: [100, 900] }], licence: 'fonts/halyard-LICENSE.txt' });
     expect(one).toContain("localFont({ src: './fonts/halyard.woff2', weight: '100 900', variable: '--font-face-sans', display: 'swap' });");
+    // A face whose digits are of many widths lends a table's digits from another, and still hands over one `face.variable`.
+    const lent = faceModule({ name: 'Halyard', files: [{ name: 'halyard.woff2', weights: [100, 900] }], licence: null, figures: { name: 'Figtree', file: 'Figtree.woff2', licence: 'fonts/Figtree-OFL.txt', weights: [300, 900] } });
+    expect(lent).toMatch(/const figures = localFont\(\{ src: '\.\/fonts\/Figtree\.woff2'.*adjustFontFallback: false.*U\+0030-0039/); expect(lent).toContain('export const face = { variable: `${own.variable} ${figures.variable}` };');
+    expect(one).not.toContain('figures');
     const four = faceModule({ name: 'Halyard', files: [400, 500, 600, 700].map((w) => ({ name: `halyard-${w}.woff2`, weights: [w, w] })), licence: null });
     expect(four).toContain("localFont({ src: [\n  { path: './fonts/halyard-400.woff2', weight: '400', style: 'normal' },\n");
     expect(four.match(/path: '\.\/fonts\/halyard-\d00\.woff2'/g)).toHaveLength(4);

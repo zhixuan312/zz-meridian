@@ -5,7 +5,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fontWidth } from '../lib/font-width.ts';
+import { evenDigits, fontWidth } from '../lib/font-width.ts';
 import { NS } from '../tokens.ts';
 import type { Theme } from './evidence.ts';
 import { DRAWN, STAND_INS, drawnAs } from './faces.ts';
@@ -19,14 +19,15 @@ const THEMES: Theme[] = ['light', 'dark'];
 
 /** The width of a word in Sora, which `face-width` counts from: `fontWidth` of the file, and the table's at 400. */
 const SORA = 0.5175;
-export type Face = { name: string; kind: 'sans' | 'serif'; width: number; files: { name: string; weights: [number, number]; bytes: Buffer }[]; licence: { name: string; bytes: Buffer } | { words: string } | null };
+export type Face = { name: string; kind: 'sans' | 'serif'; width: number; files: { name: string; weights: [number, number]; bytes: Buffer }[]; licence: { name: string; bytes: Buffer } | { words: string } | null; /** A face whose digits are of many widths lends the digits of a table's columns from this one. */ figures: Figures | null };
+type Figures = { name: string; weights: [number, number]; file: { name: string; bytes: Buffer }; licence: { name: string; bytes: Buffer } };
 export type Look = { system: BrandSystem; filled: string[]; face: Face; art: { logo: Buffer | null; logoDark: Buffer | null; icon: Buffer | null; iconGround: string | null } };
 
 export function faceOf(folder: string, { face }: BrandSystem): Face {
   if (face.standIn) {
     const s = STAND_INS[face.standIn], four = (400 - s.weights[0]) / 100;
     const read = (file: string) => ({ name: path.basename(file), bytes: fs.readFileSync(file) });
-    return { name: face.standIn, kind: s.kind, width: DRAWN[face.standIn].wide[four]! / DRAWN.Sora.wide[3]!, files: [{ ...read(s.file), weights: s.weights }], licence: read(s.licence) };
+    return { name: face.standIn, kind: s.kind, width: DRAWN[face.standIn].wide[four]! / DRAWN.Sora.wide[3]!, files: [{ ...read(s.file), weights: s.weights }], licence: read(s.licence), figures: null };
   }
   const files = face.files!.map((f) => ({ name: path.basename(f.file), weights: f.weights, bytes: fs.readFileSync(path.join(folder, f.file)) })).sort((a, b) => a.weights[0] - b.weights[0]);
   const said = face.licence, beside = said && LICENCE.test(said) ? path.join(folder, said) : null;
@@ -36,7 +37,9 @@ export function faceOf(folder: string, { face }: BrandSystem): Face {
   // A licence is a file of the folder, copied beside the face, or words, written into the module that loads it.
   const licence = beside && fs.lstatSync(beside, { throwIfNoEntry: false })?.isFile() ? { name: path.basename(beside), bytes: fs.readFileSync(beside) } : said ? { words: plain(said, 160) } : null;
   // The family's name goes into a stylesheet between quotes: what a name does not hold stays out.
-  return { name: plain(face.name, 60).replace(/["';,*/]/g, '').trim() || 'Brand', kind: face.kind ?? 'sans', width, files, licence };
+  const lends = face.kind === 'serif' ? 'Source Serif 4' : 'Figtree', from = STAND_INS[lends], at = (p: string) => ({ name: path.basename(p), bytes: fs.readFileSync(p) });
+  const figures = files.every((f) => evenDigits(f.bytes)) ? null : { name: lends, weights: from.weights, file: at(from.file), licence: at(from.licence) };
+  return { name: plain(face.name, 60).replace(/["';,*/]/g, '').trim() || 'Brand', kind: face.kind ?? 'sans', width, files, licence, figures };
 }
 
 /** Reads and checks a folder, and changes nothing: a fault stops the run by name before a file is written. */
@@ -147,7 +150,7 @@ export function wearTokens(root: string, look: Look, options: WearOptions): void
 }
 
 /** `src/styles/face.ts` for a face. Its call is all literals, since Next reads it without running it. */
-export function faceModule(face: { name: string; files: { name: string; weights: [number, number] }[]; licence: string | null }): string {
+export function faceModule(face: { name: string; files: { name: string; weights: [number, number] }[]; licence: string | null; figures?: { name: string; file: string; licence: string; weights: [number, number] } | null }): string {
   const weight = ([low, high]: [number, number]) => `weight: '${low === high ? low : `${low} ${high}`}'`, [first, ...rest] = face.files;
   const src = rest.length ? `src: [\n${face.files.map((f) => `  { path: './fonts/${f.name}', ${weight(f.weights)}, style: 'normal' },\n`).join('')}]` : `src: './fonts/${first!.name}', ${weight(first!.weights)}`;
   return `/**
@@ -157,8 +160,13 @@ export function faceModule(face: { name: string; files: { name: string; weights:
  */
 import localFont from 'next/font/local';
 
-export const face = localFont({ ${src}, variable: '--font-face-sans', display: 'swap' });
-`;
+${face.figures ? 'const own' : 'export const face'} = localFont({ ${src}, variable: '--font-face-sans', display: 'swap' });
+${face.figures ? `
+/** The digits of a table's columns, from ${face.figures.name} (licence: ${face.figures.licence}): this face's own are of many widths, and a column of them does not line up. */
+const figures = localFont({ src: './fonts/${face.figures.file}', ${weight(face.figures.weights)}, variable: '--font-face-figures', display: 'swap', adjustFontFallback: false, declarations: [{ prop: 'unicode-range', value: 'U+0024-0025, U+002B-002E, U+0030-0039' }] });
+
+export const face = { variable: \`\${own.variable} \${figures.variable}\` };
+` : ''}`;
 }
 function wearFace(root: string, face: Face): void {
   const loader = path.join(root, 'src/styles/face.ts'), folder = path.join(root, 'src/styles/fonts');
@@ -169,5 +177,6 @@ function wearFace(root: string, face: Face): void {
   for (const f of before) fs.rmSync(path.join(folder, f), { force: true });
   for (const f of face.files) fs.writeFileSync(path.join(folder, f.name), f.bytes);
   if (licence) fs.writeFileSync(path.join(folder, licence.name), licence.bytes);
-  fs.writeFileSync(loader, faceModule({ name: face.name, files: face.files, licence: licence ? `fonts/${licence.name}` : face.licence && 'words' in face.licence ? face.licence.words : null }));
+  if (face.figures) for (const f of [face.figures.file, face.figures.licence]) fs.writeFileSync(path.join(folder, f.name), f.bytes);
+  fs.writeFileSync(loader, faceModule({ name: face.name, files: face.files, licence: licence ? `fonts/${licence.name}` : face.licence && 'words' in face.licence ? face.licence.words : null, figures: face.figures && { name: face.figures.name, file: face.figures.file.name, licence: `fonts/${face.figures.licence.name}`, weights: face.figures.weights } }));
 }

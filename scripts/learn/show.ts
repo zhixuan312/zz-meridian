@@ -81,7 +81,8 @@ function wornCss(system: BrandSystem, face: Face, logo: Buffer | null): string {
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 const TYPES: Record<string, string> = { '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf' };
-const fontCss = (face: Face): string => face.files.map((f) => `@font-face{font-family:"${face.name.replace(/[<>\\"]/g, '')}";font-weight:${f.weights[0]} ${f.weights[1]};font-display:block;src:url(data:${TYPES[path.extname(f.name).toLowerCase()] ?? 'font/woff2'};base64,${f.bytes.toString('base64')})}`).join('');
+const fontCss = (face: Face): string => face.files.map((f) => `@font-face{font-family:"${face.name.replace(/[<>\\"]/g, '')}";font-weight:${f.weights[0]} ${f.weights[1]};font-display:block;src:url(data:${TYPES[path.extname(f.name).toLowerCase()] ?? 'font/woff2'};base64,${f.bytes.toString('base64')})}`).join('')
+  + (face.figures ? `@font-face{font-family:"Figures";font-weight:${face.figures.weights[0]} ${face.figures.weights[1]};font-display:block;unicode-range:U+0024-0025,U+002B-002E,U+0030-0039;src:url(data:font/woff2;base64,${face.figures.file.bytes.toString('base64')})}:root{--font-face-figures:"Figures"}` : '');
 
 // ---- the product's sign --------------------------------------------------------------------------------------------
 

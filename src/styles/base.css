@@ -506,6 +506,8 @@
 
 /* No monospace face: an ID, a key, a path and a line of code are the sans with tabular figures, at the size of the words
    beside them, so a page loads one font file and a row's own name is never smaller than its neighbours. */
+/* A column of figures lines up digit under digit. A look whose typeface has no digits of one width names another's for them. */
+td.t-num { font-family: var(--font-face-figures, var(--font-sans)), var(--font-sans); }
 .font-mono, .t-mono, .t-code, code, kbd, pre, samp { font-variant-numeric: tabular-nums lining-nums; letter-spacing: 0; }
 code, kbd, pre, samp { font-size: 1em; }
 .font-mono.text-xs, .t-mono { font-size: var(--text-sm); line-height: round(1.55em, 1px); }

@@ -89,6 +89,16 @@ export function fontWeights(bytes: Buffer): [number, number] | null {
   return null;
 }
 
+/** Whether ten digits can stand under ten others: they are of one width as they come, or the font has a set that is (`tnum`). */
+export function evenDigits(bytes: Buffer): boolean {
+  const t = tablesOf(bytes);
+  if (t.get('GSUB')?.includes('tnum')) return true;
+  const [hhea, cmap, changed, hmtx] = [t.get('hhea'), t.get('cmap'), t.get('hmtx*'), t.get('hmtx')];
+  if (!hhea || !cmap || !(hmtx || changed)) return false;
+  const count = hhea.readUInt16BE(34), glyph = glyphs(cmap), width = (g: number) => { const i = Math.min(g, count - 1); return changed ? changed.readUInt16BE(1 + i * 2) : hmtx!.readUInt16BE(i * 4); };
+  return new Set([...'0123456789'].map((c) => width(glyph(c.codePointAt(0)!)))).size === 1;
+}
+
 /** The mean advance of a letter, in em. Throws, with the reason, where the bytes are not a font this reads. */
 export function fontWidth(bytes: Buffer): number {
   const t = tablesOf(bytes);
