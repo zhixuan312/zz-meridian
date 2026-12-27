@@ -47,10 +47,20 @@ const wordsOf = (e: Evidence) => { const { system, open } = designSystem([e]); r
 describe('the words that arrange a page', () => {
   it('follow from what the pages hold many of, and how large their words are', () => {
     expect(wordsOf(site('light', { title: 104, weight: 800, body: 20, fields: 3 })).words).toBe('top bands loud bars');
-    expect(wordsOf(site('light', { title: 56, weight: 300, lines: 11 })).words).toBe('side open fine line');
+    expect(wordsOf(site('light', { title: 56, weight: 300, lines: 11 })).words).toBe('side open fine pen');
     expect(wordsOf(site('dark', { title: 44, weight: 590, body: 15 }, { rows: 57 })).words).toBe('inset rows small line');
     expect(wordsOf(site('light', { title: 60, weight: 600, body: 18, boxed: 12 })).words).toBe('top cards even bars');
     expect(wordsOf(site('light', { title: 80, weight: 500, boxed: 20 })).words).toBe('top cards fine bars');
+  });
+  it('draw the days of a brand that washes its pages in colour as a line over a wash', () => {
+    const washed = site('light', { title: 56, weight: 300, lines: 11 });
+    washed.colours = [{ value: '#F582F5', paint: 'gradient', area: 0.07, role: 'other', on: null, count: 1, seen }];
+    expect(wordsOf(washed).words).toBe('side open fine line');
+    washed.colours[0]!.value = '#F4F4F4';
+    expect(wordsOf(washed).words).toBe('side open fine pen');
+  });
+  it('weigh the first page over one deep in the site', () => {
+    expect(wordsOf(site('light', { title: 64, weight: 400, boxed: 4 }, { lines: 5 })).words).toBe('top cards fine bars');
   });
   it('take a loud brand with no field of colour to cards, and one page behind a question for no page', () => {
     expect(wordsOf(site('light', { title: 64, weight: 700, body: 17 })).words).toBe('top cards loud bars');

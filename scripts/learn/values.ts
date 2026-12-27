@@ -402,27 +402,31 @@ function arrangeFrom(sources: Source[], system: BrandSystem, open: Open[], put: 
   const { title: px, weight, body } = lead, words = `its largest words are ${px}px at ${weight}, beside text of ${body}px`;
   const scale = (px >= 56 && weight >= 700) || (px >= 48 && weight >= 800) ? 'loud' : (px >= 40 && weight <= 420) || (px >= 64 && weight <= 520) ? 'fine' : px / body <= 2.2 || (px <= 48 && body <= 15) ? 'small' : 'even';
   put('scale', { value: scale, seen: lead.seen, why: words });
+  // What the first page is laid on counts most: a line or a box deep in a site may be one table of its prices.
   const most = (of: 'fields' | 'boxed' | 'lines' | 'rows') => pages.reduce((a, b) => (b[of] > a[of] ? b : a));
-  const fields = most('fields'), boxed = most('boxed'), lines = most('lines'), rows = most('rows'), 
-    // Small words beside large controls are a shop's and not a tool's.
-    large = sources.some((s) => s.e.density.some((d) => d.part === 'main-button' && d.width >= 1000 && d.px >= 44)), dense = rows.rows > 0 || system.themes.default === 'dark' || !large,
-    leans = { loud: fields.fields >= 2 ? 'bands' : 'cards', fine: 'open', small: dense ? 'rows' : 'cards', even: 'cards' }[scale];
+  const fields = most('fields'), boxed = most('boxed'), lines = most('lines'), rows = most('rows'), dark = system.themes.default === 'dark';
+  // Small words beside large controls are a shop's and not a tool's.
+  const large = sources.some((s) => s.e.density.some((d) => d.part === 'main-button' && d.width >= 1000 && d.px >= 44)), tool = body <= 15 && !large;
+  const leans = { loud: 'cards', fine: 'open', small: rows.rows > 0 || dark || !large ? 'rows' : 'cards', even: 'cards' }[scale];
   const votes = ([
-    ['bands', (fields.fields >= 2 ? 2 : fields.fields * 0.5), fields, `${many(fields.fields, 'field')} of colour larger than a card on one page`],
-    ['open', (lines.lines >= 8 ? 2 : lines.lines / 8) + (lines.lines >= 5 && lead.boxed < 3 ? 1 : 0), lines, `${many(lines.lines, 'hairline')} across a page, and ${many(lead.boxed, 'box', 'es')} on the first`],
-    ['cards', (boxed.boxed >= 6 ? 2 : boxed.boxed / 6), boxed, `${many(boxed.boxed, 'box', 'es')} with an edge or a shade on one page`],
-    ['rows', (rows.rows >= 20 ? 1.5 : 0) + (body <= 15 ? 0.5 : 0) + (system.themes.default === 'dark' ? 0.5 : 0), rows, `${many(rows.rows, 'row')} on one page, beside text of ${body}px`],
-  ] as const).map(([value, n, at, why]) => ({ value, n: n + (value === leans ? 1 : 0), at, why })).sort((a, b) => b.n - a.n);
+    ['cards', Math.min(2.5, lead.boxed / 3) + Math.min(1, boxed.boxed / 12), boxed, `${many(boxed.boxed, 'box', 'es')} with an edge or a shade on one page`],
+    ['bands', fields.fields >= 2 ? Math.min(3.9, fields.fields * 1.3) : fields.fields * 0.4, fields, `${many(fields.fields, 'field')} of colour larger than a card on one page`],
+    ['open', (lines.lines < 4 ? 0 : Math.min(2.5, lead.lines / 4) + Math.min(1, lines.lines / 12)) - lead.boxed * 0.3 - lead.fields * 0.5, lines, `${many(lines.lines, 'hairline')} across a page, and ${many(lead.boxed, 'box', 'es')} on the first`],
+    ['rows', (rows.rows >= 20 ? 1.5 : 0) + (tool ? 0.5 : 0) + (dark ? 0.5 : 0), rows, `${many(rows.rows, 'row')} on one page, beside text of ${body}px`],
+  ] as const).map(([value, n, at, why]) => ({ value, n: n + (value === leans ? 0.5 : 0), at, why: n > 0.6 ? why : `${why}: it goes with the size of the words` })).sort((a, b) => b.n - a.n);
   const [won, next] = votes;
   put('hold', { value: won!.value, seen: won!.at.seen, why: won!.why });
   // Where the parts lie on fields of colour, the leading figure lies on the brand's largest.
   if (won!.value === 'bands' && fields.fill) for (const theme of ['light', 'dark'] as const) if (fields.seen.theme === theme && !system[theme].tile) {
     const seen = seenOf(fields); system[theme].tile = { value: fields.fill, from: seen ? 'measured' : 'read', why: 'the largest field of colour on its pages', ...(seen ? { seen } : {}) };
   }
+  // A brand that washes its pages in colour draws its days as a line over a wash.
+  const washes = sources.flatMap((s) => s.e.colours).filter((c) => c.paint === 'gradient' && (c.area ?? 0) >= 0.02 && lch(c.value).C > 0.06);
+  if (won!.value === 'open' && washes[0]) put('trend', { value: 'line', seen: washes[0].seen, why: 'its pages are washed in gradients' });
   const side = pages.find((p) => p.side);
   if (side) put('shell', { value: side.side === 'inset' ? 'inset' : 'side', seen: side.seen, why: 'a column of places stands at the left of its product' });
   const file = (p: Arrangement) => (p.seen.file ? { seen: { file: p.seen.file } } : {});
-  if (won!.n - next!.n < 1) open.push({ theme: 'both', name: 'hold', unset: false, why: 'What holds the parts of a page is close: look at the pictures, and at the product if it can be seen.', candidates: votes.slice(0, 2).map((v) => ({ value: v.value, note: plain(v.why), ...file(v.at) })) });
+  if (won!.n - next!.n < 0.6) open.push({ theme: 'both', name: 'hold', unset: false, why: 'What holds the parts of a page is close: look at the pictures, and at the product if it can be seen.', candidates: votes.slice(0, 2).map((v) => ({ value: v.value, note: plain(v.why), ...file(v.at) })) });
   if (!side) open.push({ theme: 'both', name: 'shell', unset: false, why: "No page showed the brand's product at work: look at one for where its navigation stands.", candidates: [['top', 'a bar across the window'], ['side', 'a column at the left, edge to edge'], ['inset', 'a column on the ground, and the page a sheet beside it']].map(([value, note]) => ({ value: value!, note: note! })) });
 }
 

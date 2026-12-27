@@ -43,8 +43,8 @@ describe('the names a look may set are one frozen list', () => {
   it('holds each form to its words', () => {
     const look = tokens('look.tokens.json');
     const forms = schema.names.filter((n) => n.words);
-    expect(forms.map((n) => n.name)).toEqual(['shade', 'glow', 'tag', 'rules', 'density', 'shell', 'hold', 'scale', 'trend']);
-    expect(forms.map((n) => look.get(n.name)!.$value)).toEqual(['soft', 'lit', 'quiet', 'lines', 'comfortable', 'side', 'cards', 'even', 'pen']);
+    expect(forms.map((n) => n.name)).toEqual(['shade', 'glow', 'tag', 'rules', 'density', 'scale', 'hold', 'shell', 'trend']);
+    expect(forms.map((n) => look.get(n.name)!.$value)).toEqual(['soft', 'lit', 'quiet', 'lines', 'comfortable', 'even', 'cards', 'side', 'pen']);
     for (const n of forms) expect(n.words, n.name).toContain(look.get(n.name)!.$value);
   });
 

@@ -27,6 +27,7 @@
   [data-tile] [data-tile-facts] { margin-top: 0; padding-top: 16px; color: var(--ink-2); }
   [data-tile] [data-tile-facts] dd { color: var(--ink); }
   [data-tile] [data-tile-drawing] { height: 176px; padding-right: 4px; color: var(--accent); }
+  [data-tile] [data-tile-drawing]:not(:has([data-trend-line])) { padding-inline: var(--gutter); }
   [data-tile] [data-tile-axis] { color: var(--ink-3); }
   [data-tile] [data-tile-legend] { margin-top: 4px; padding-bottom: 16px; color: var(--ink-3); }
   [data-tile] [data-tile-legend] > :first-child { background: var(--accent); }

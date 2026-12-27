@@ -203,9 +203,9 @@ const BOTH: Record<string, { rule: string; make: (form: (name: string) => string
   rules: { rule: 'Lines', make: () => ['lines', 'no table was seen: a line is the safer way to hold a row'] },
   density: { rule: 'Comfortable', make: () => ['comfortable', 'no table was seen'] },
   scale: { rule: 'Even', make: () => ['even', 'no page and no title was seen'] },
-  hold: { rule: "What goes with the size of the words: bands beside loud ones, no boxes beside fine ones, rows beside small ones, else cards", make: (f) => [({ loud: 'bands', fine: 'open', small: 'rows' } as Record<string, string>)[String(f('scale'))] ?? 'cards', 'no page was seen: it goes with the size of the words'] },
-  shell: { rule: 'What goes with the parts: a bar over cards and bands, a column beside open parts, an inset sheet around rows', make: (f) => [({ open: 'side', rows: 'inset' } as Record<string, string>)[String(f('hold'))] ?? 'top', 'its product was not seen: it goes with what holds the parts'] },
-  trend: { rule: 'What goes with the parts: a line where they have no box, else bars', make: (f) => [/^(?:open|rows)$/.test(String(f('hold'))) ? 'line' : 'bars', 'it goes with what holds the parts'] },
+  hold: { rule: 'What goes with the size of the words: bands beside loud ones, no boxes beside fine ones, rows beside small ones, else cards', make: (f) => [({ loud: 'bands', fine: 'open', small: 'rows' } as Record<string, string>)[String(f('scale'))] ?? 'cards', 'no page was seen: it goes with the size of the words'] },
+  shell: { rule: 'What goes with the parts: an inset sheet around rows; beside open parts a column, or a bar where the controls are large; a bar over cards and bands', make: (f) => [f('hold') === 'rows' ? 'inset' : f('hold') === 'open' && f('density') !== 'roomy' ? 'side' : 'top', 'its product was not seen: it goes with what holds the parts and how large the controls are'] },
+  trend: { rule: 'What goes with the parts: a line in rows, strokes where the parts are open, else bars', make: (f) => [({ rows: 'line', open: 'pen' } as Record<string, string>)[String(f('hold'))] ?? 'bars', 'it goes with what holds the parts'] },
 };
 
 /** The rules, for the documents: one row a name. */
