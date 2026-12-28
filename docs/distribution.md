@@ -333,7 +333,7 @@ Modelled on the release pipeline of the owner's earlier packages, one package in
    with the release before (it compares the running package with the registry's only once that one exists). A failure here is an unsuccessful release, not a rollback: the version stays published and untagged
    until a fix is released.
 7. **Tag `v<version>` last**, then the GitHub Release with the version's `CHANGELOG.md` section as its body.
-8. **The public demo** is then deployed from that tag at https://meridian.zz.place; `.claude/commands/release.md` says how the demo moves to the tag and is checked, and `.github/workflows/demo.yml` builds and deploys the image, refusing a commit the tag does not point to.
+8. **The public demo** is then deployed from that tag at https://demo.meridian.zz.place; `.claude/commands/release.md` says how the demo moves to the tag and is checked, and `.github/workflows/demo.yml` builds and deploys the image, refusing a commit the tag does not point to.
 
 `dry_run` stops before publishing. No release starts `after-release.yml`; it never touches the tag or npm.
 

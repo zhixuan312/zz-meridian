@@ -4,7 +4,8 @@ Bring [ZZ Meridian](https://github.com/zhixuan312/zz-meridian), a dashboard desi
 project, or start a new dashboard on it. The package copies the files in and installs the agent skill; nothing in your
 dashboard depends on it afterwards.
 
-See what it builds at [meridian.zz.place](https://meridian.zz.place), the open, read-only demo of the template and its Design Atlas.
+See what it builds at [meridian.zz.place](https://meridian.zz.place), and open the template and its Design Atlas in the
+read-only demo at [demo.meridian.zz.place](https://demo.meridian.zz.place).
 
 ## The one sentence
 

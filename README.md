@@ -6,7 +6,7 @@ ZZ Meridian (Meridian, for short) is the ZZ family's design system for dashboard
 
 It is written so a new dashboard starts from a running product, not a blank page: clone it, rename it in one command, add one data module, and the rails, charts, tables, states, themes and the agent surface are already there and already consistent. The Design Atlas at `/system` is the specification, read from this repository; the template at `/` is the proof.
 
-**See it running:** [meridian.zz.place](https://meridian.zz.place) is the open, read-only demo of this repository: the template at `/` and the Design Atlas at `/system`. Pick who to view it as, try it at a desk and on a phone, and install it like an app. Installed on iPhone, the app opens on its own icon on the page's ground.
+**See it running:** [demo.meridian.zz.place](https://demo.meridian.zz.place) is the open, read-only demo of this repository: the template at `/` and the Design Atlas at `/system`. Pick who to view it as, try it at a desk and on a phone, and install it like an app. Installed on iPhone, the app opens on its own icon on the page's ground. What Meridian is, and one dashboard in seven looks, is at [meridian.zz.place](https://meridian.zz.place).
 
 ## Principles
 

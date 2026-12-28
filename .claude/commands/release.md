@@ -9,7 +9,7 @@ Repository: GitHub `zhixuan312/zz-meridian`, released from `master`. The package
 `cli/`; what it ships is the template at the release commit (decision 0009, `docs/distribution.md`). Your part is the
 judgement: the version, the changelog, the docs, the cheap local checks. `.github/workflows/release.yml` does the rest on
 GitHub's runners: nothing is published from a laptop, and the tag is created last. The public demo at
-https://meridian.zz.place then moves to that tag (step 5).
+https://demo.meridian.zz.place then moves to that tag (step 5).
 
 **$ARGUMENTS** is the version. Without it, read `npm view zz-meridian version` and choose by the rule at the top of
 `CHANGELOG.md`: a fix is a patch; a feature, or several released together, is a minor; a change of the framework or
@@ -23,7 +23,7 @@ node -p "require('./cli/package.json').version + ' / ' + require('./package.json
 npm view zz-meridian version          # what consumers get today
 git tag -l 'v*' | tail -3
 gh run list --workflow=release.yml -L 3
-curl -s https://meridian.zz.place/health # what the public demo answers today
+curl -s https://demo.meridian.zz.place/health # what the public demo answers today
 ```
 
 - Versions equal npm's, no tag for the next one: a new release (steps 2 to 4, then the demo in step 5).
@@ -88,7 +88,7 @@ started by a release: it takes about an hour, and is run only when the owner ask
 
 ## 5. Move the public demo
 
-The demo at https://meridian.zz.place runs a released version only: `.github/workflows/demo.yml` refuses to build a
+The demo at https://demo.meridian.zz.place runs a released version only: `.github/workflows/demo.yml` refuses to build a
 commit that the tag `v<version>` does not point to. Once the release workflow has published, tagged and written the
 GitHub Release, move the demo's branch to the commit the tag points to, as a plain fast-forward push:
 
@@ -105,10 +105,10 @@ Then wait at most 20 minutes until the demo answers the released version:
 
 ```bash
 for i in $(seq 1 120); do
-  [ "$(curl -s https://meridian.zz.place/health)" = '{"ok":true,"release":"<v>"}' ] && break
+  [ "$(curl -s https://demo.meridian.zz.place/health)" = '{"ok":true,"release":"<v>"}' ] && break
   sleep 10
 done
-curl -s https://meridian.zz.place/health   # must be {"ok":true,"release":"<v>"}
+curl -s https://demo.meridian.zz.place/health   # must be {"ok":true,"release":"<v>"}
 ```
 
 Signed out, open the released pages on the demo: the Home page (`/`), Members (`/members`) and try one save, which must
@@ -122,7 +122,7 @@ version and its tag are never reused.
 ```bash
 npm view zz-meridian@<v> version dist.attestations.provenance
 gh release view v<v>
-curl -s https://meridian.zz.place/health
+curl -s https://demo.meridian.zz.place/health
 ```
 
 Say: the version, the run URL, whether provenance is attached
