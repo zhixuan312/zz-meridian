@@ -25,7 +25,6 @@ A learned brand now changes how a page is put together, not only its colours. Tw
 - A page that had drawn no words when it was read is left out, so the page `learn show` draws holds no blank picture.
 - With the assistant open in a narrower window, a page's head gives its controls a row of their own. The time of the last update was drawn over the page's name, and Ask over the last period.
 - The alerts panel cuts its list at its own round corners.
-
 - A logo whose animation brings an outside address in `image-set()` or in escapes is refused.
 - A failed step of `navigate.ts` says why the link could not be pressed: it is not there, it has not hydrated, or something lies on it.
 
