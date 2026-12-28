@@ -35,7 +35,7 @@ export function TopBar({ nav, here, nameOf, workspace, switcher, menu, onMenu, u
 }) {
   const places = nav.flatMap((g, gi) => g.items.map((it, i) => ({ it, opens: gi > 0 && i === 0 })));
   const line = useRef<HTMLUListElement>(null);
-  const more = useRef<HTMLButtonElement>(null), left = useRef(false);
+  const more = useRef<HTMLButtonElement>(null), left = useRef<'line' | 'more' | null>(null);
   const [fits, setFits] = useState<number | null>(null);
   useEffect(() => {
     const ul = line.current;
@@ -44,14 +44,19 @@ export function TopBar({ nav, here, nameOf, workspace, switcher, menu, onMenu, u
       const items = [...ul.children] as HTMLElement[];
       const shown = items.filter((li) => li.offsetTop === items[0]!.offsetTop).length;
       // A place that leaves the line takes the keyboard's place with it: the focus goes on to More, which holds it now.
-      left.current = items.slice(shown).some((li) => li.contains(document.activeElement));
+      // And back, to the place in view, where More goes because everything fits.
+      left.current = items.slice(shown).some((li) => li.contains(document.activeElement)) ? 'line' : shown === items.length && more.current && more.current === document.activeElement ? 'more' : null;
       setFits(shown);
     };
     const ro = new ResizeObserver(measure);
     ro.observe(ul);
     return () => ro.disconnect();
   }, [nav]);
-  useEffect(() => { if (left.current) { left.current = false; more.current?.focus(); } }, [fits]);
+  useEffect(() => {
+    const from = left.current; left.current = null;
+    if (from === 'line') more.current?.focus();
+    else if (from === 'more') (line.current?.querySelector<HTMLElement>('[aria-current]') ?? line.current?.querySelector('a'))?.focus();
+  }, [fits]);
   const rest = fits === null ? [] : places.slice(fits);
   return (
     <div data-rail-form="wide" data-top-bar className="flex h-16 w-full items-center gap-2 px-(--gutter)">

@@ -23,7 +23,7 @@ A new page is also added to `PAGES` in `src/system/content.ts`, which the Atlas 
 
 | Layer | Folder | Holds |
 |---|---|---|
-| 0 Tokens | `tokens/` | DTCG 2025.10 files; `scripts/tokens.ts` generates `src/styles/tokens.css` and the Tailwind bridge `src/styles/theme.css` |
+| 0 Tokens | `tokens/` | DTCG 2025.10 files; `scripts/tokens.ts` generates `src/styles/tokens.css`, the Tailwind bridge `theme.css`, `forms.css` (the look's arrangement) and `look.ts` |
 | 1 Base | `src/styles/base.css`, `src/styles/motion.css`, `src/components/base/` | Element defaults, text roles, motion, the shell, surfaces, the app mark |
 | 2 Components | `src/components/ui/` | Single-purpose parts |
 | 3 Patterns | `src/components/patterns/`, `src/components/charts/` | Components composed for one dashboard job |

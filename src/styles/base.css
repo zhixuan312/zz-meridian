@@ -501,6 +501,14 @@
   @container head (max-width: 659.98px) {
     header#content > div:has(> :is([data-frame-heading], [data-head-name])) { grid-template-columns: minmax(0, 1fr); }
     header#content > div > :is([data-frame-beside], [data-head-beside]) { grid-column: 1; grid-row: 3; justify-self: start; margin-top: 8px; }
+    header#content > div > :is([data-frame-beside], [data-head-beside]):not(:has([data-head-tools] > *)) { display: none; }
+    /* The controls kept the room Ask stands in; without them beside it, the name does. */
+    [data-scroll-region]:has([data-frame-ask] button) :is([data-head-name], [data-frame-heading] .t-page) { padding-right: 88px; }
+  }
+  /* Three figures in so narrow a page would be cut: two stand beside each other, and the third under them. */
+  @container head (max-width: 519.98px) {
+    [data-page-width] [data-split='tiles']:has(> :nth-child(3):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-page-width] [data-split='tiles'] > .card:nth-child(3):last-child { grid-column: 1 / -1; padding-left: var(--card-pad); }
   }
   /* Ask is pinned at the end of the head's row. The head's own controls end 12 before it, so nothing stands under it. */
   [data-scroll-region]:has([data-frame-ask] button) [data-head-tools] { padding-right: 88px; }

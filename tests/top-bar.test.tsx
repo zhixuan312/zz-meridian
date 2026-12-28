@@ -37,10 +37,12 @@ describe('the navigation as a bar', () => {
     await narrow(2);
     expect(screen.getByRole('button', { name: 'More' })).toHaveAttribute('aria-current', 'true');
   });
-  it('hands the focus on to More with the place that leaves', async () => {
+  it('hands the focus on to More with the place that leaves, and back when all of them fit', async () => {
     bar();
     screen.getByRole('link', { name: 'Customers' }).focus();
     await narrow(1);
     expect(screen.getByRole('button', { name: 'More' })).toHaveFocus();
+    await narrow(3);
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveFocus();
   });
 });

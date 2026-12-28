@@ -5,5 +5,7 @@
     .t-hero { font-size: 26px; line-height: 32px; letter-spacing: calc(-0.02em + var(--track-figure)); }
     .t-page { line-height: 24px; }
     .t-figure { line-height: 22px; }
+    /* So small a name ends above the foot of Ask: the line under it starts below, where the two are rows. */
+    :where(header#content) :where([data-title], [data-head-line]) { margin-top: 12px; }
   }
 }
