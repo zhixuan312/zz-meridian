@@ -1,6 +1,5 @@
-# What runs after a release (decision 0010, docs/distribution.md): the checks a patch can take back. release.yml
-# dispatches this workflow once it has tagged, with the tag as `ref`; it can also be dispatched by hand for any tag or
-# commit. It never touches the tag or npm: it only reads, measures, reports, and attaches the Tier 2 table to the
+# The checks a patch can take back (decision 0010, docs/distribution.md), by hand only: it takes about an hour, so nothing
+# starts it by itself. `gh workflow run after-release.yml -f ref=v<version>` checks a release, and any tag or commit works. It never touches the tag or npm: it only reads, measures, reports, and attaches the Tier 2 table to the
 # Release of the version it checks.
 #
 # Jobs:

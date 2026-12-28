@@ -23,7 +23,8 @@ machine and the history as much as the code.
   adopts, creates and updates from the last three releases; `recovery` runs the update recovery and failure cases.
   *Why:* these prove the package can be installed, built and moved forward, failures a patch cannot undo because the
   version and tag are already public.
-- **Everything else runs after the release.** `.github/workflows/after-release.yml` runs the four browser sweeps, the
+- **Everything else is outside the release.** Since 2026-12-28 no release starts it: it takes about an hour, blocks
+  nothing, and the owner asks for it when it is worth that. `.github/workflows/after-release.yml` runs the four browser sweeps, the
   deep tests a change reaches, the created dashboard's rest sweep, the Postgres fixture and the Tier 2 measurements,
   never touching the tag or npm. Its summary names every check that failed or did not run and opens with
   `v<version> is released.` for a tag or `Commit <sha7> is not a release.` for another ref. *Why:* these find work that

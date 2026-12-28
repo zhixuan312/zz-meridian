@@ -41,7 +41,7 @@ describe('the release workflow', () => {
     }
     expect(publish.permissions?.['id-token']).toBe('write');
     expect(publish.environment).toBe('npm');
-    expect(jobs.release!.permissions).toMatchObject({ contents: 'write', actions: 'write' });
+    expect(jobs.release!.permissions).toEqual({ contents: 'write' });
   });
 
   it("keeps a failed consumer or recovery run's own output, so a red names its cause", () => {

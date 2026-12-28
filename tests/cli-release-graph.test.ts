@@ -113,23 +113,14 @@ describe('a release gates publish on exactly the four checks it cannot take back
     for (const [name, job] of Object.entries(release)) expect(runs(job), name).not.toMatch(/test:release|test-run\.ts release/);
   });
 
-  it('dispatches after-release.yml after tagging, with the tag as ref, and not on a dry run', () => {
+  it('tags, writes the Release and ends: nothing starts the hour of after-release.yml by itself', () => {
     expect(needs(release.release!)).toContain('publish');
-    expect(release.release!.permissions).toMatchObject({ contents: 'write', actions: 'write' });
-    const steps = release.release!.steps ?? [];
-    const names = steps.map((s) => s.name ?? '');
-    const tagAt = names.findIndex((n) => n === 'Tag, last');
-    const relAt = names.findIndex((n) => n === 'GitHub Release, with the changelog section');
-    const dispatchAt = names.findIndex((n) => /Dispatch/i.test(n));
+    expect(release.release!.permissions).toEqual({ contents: 'write' });
+    const names = (release.release!.steps ?? []).map((s) => s.name ?? ''), tagAt = names.indexOf('Tag, last');
     expect(tagAt).toBeGreaterThanOrEqual(0);
-    expect(relAt).toBeGreaterThan(tagAt);
-    expect(dispatchAt).toBeGreaterThan(relAt);
-    const dispatch = steps[dispatchAt]!;
-    expect(dispatch.if).toBe('${{ inputs.dry_run == false }}');
-    expect(dispatch.run).toContain('gh workflow run after-release.yml');
-    expect(dispatch.run).toContain('-f "ref=v$VERSION"');
-    // Nothing dispatches before the tag step has run.
-    for (const step of steps.slice(0, tagAt)) expect(step.run ?? '', step.name).not.toContain('after-release.yml');
+    expect(names.indexOf('GitHub Release, with the changelog section')).toBe(names.length - 1);
+    expect(names.length - 1).toBeGreaterThan(tagAt);
+    for (const [name, job] of Object.entries(release)) expect(runs(job), name).not.toMatch(/gh workflow run/);
   });
 });
 

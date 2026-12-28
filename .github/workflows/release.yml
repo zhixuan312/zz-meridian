@@ -1,6 +1,6 @@
 # Release the zz-meridian package (decisions 0009 and 0010, docs/distribution.md): the checks a patch cannot take back,
 # the pack, the consumer path, the recovery cases, then publish with provenance and tag LAST. The checks a patch can
-# take back run after the tag in `.github/workflows/after-release.yml`, dispatched from here with the tag as `ref`.
+# take back are `.github/workflows/after-release.yml`'s, which a person dispatches when its hour is worth it.
 #
 # WHAT GATES A RELEASE. `publish` needs exactly four jobs, each once, each on its own clock:
 # - `build`: makes the tarball with nothing but Node, git and a pinned TypeScript installed without its scripts, and
@@ -12,8 +12,8 @@
 #   update to finalize from each of the last three releases, both adopted and created.
 # - `recovery`: the update smoke's recovery and failure cases (`--update-all`): the interrupted update, failed install,
 #   type error, abort, dirty tree and rebrand.
-# Tier 2, the four browser sweeps, the deep tests and the created dashboard's rest sweep are reported or run after the
-# release by `after-release.yml`; a red there is fixed in the next patch. The old weekly workflow is deleted: nothing is
+# Tier 2, the four browser sweeps, the deep tests and the created dashboard's rest sweep are `after-release.yml`'s, by
+# hand only; a red there is fixed in the next patch. The old weekly workflow is deleted: nothing is
 # scheduled in its place.
 # After publishing, the registry's tarball is compared byte for byte with the tested one; identical bytes are not tested
 # twice. Two short steps run against the registry, since they behave differently once the version is published: create
@@ -21,7 +21,7 @@
 #
 # WHY THESE JOBS. `publish` installs nothing, checks the hash, and is the only job with id-token: write, inside the
 # `npm` environment, which only master may use. `release` checks the registry serves the tested tarball with provenance,
-# then tags and writes the Release, without the publishing token; last it dispatches `after-release.yml` with the tag.
+# then tags and writes the Release, without the publishing token.
 #
 # WHY THE TAG IS LAST. The tag proves a finished release. Nothing is tagged until the package is on the registry and a
 # consumer has run it, so "tagged but not on npm" cannot happen. It never waits for Tier 2.
@@ -316,7 +316,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write   # the tag and the Release, both last
-      actions: write    # dispatching after-release.yml with the tag, after tagging
     env:
       VERSION: ${{ inputs.version }}
       SHA256: ${{ needs.build.outputs.sha256 }}
@@ -371,8 +370,8 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/v$VERSION" -f "sha=$GITHUB_SHA" >/dev/null
           echo "tagged v$VERSION at $GITHUB_SHA"
 
-      # The Release carries the changelog section only here. The Tier 2 table and history are added by `tier2-attach`
-      # in after-release.yml once the timing run is done; the tag never waits for them.
+      # The Release carries the changelog section only here. Where somebody runs after-release.yml for the tag, its
+      # `tier2-attach` adds the Tier 2 table.
       - name: GitHub Release, with the changelog section
         env:
           GH_TOKEN: ${{ github.token }}
@@ -381,14 +380,3 @@ jobs:
           awk -v v="$VERSION" 'index($0, "## [" v "]")==1 {on=1; next} /^## \[/ {if (on) exit} on' CHANGELOG.md > /tmp/notes.md
           printf '\n---\nnpm: https://www.npmjs.com/package/zz-meridian/v/%s\n' "$VERSION" >> /tmp/notes.md
           gh release create "v$VERSION" --title "v$VERSION" --notes-file /tmp/notes.md --verify-tag
-
-      # After the release job has tagged, the checks a patch can take back run in after-release.yml with the tag as its
-      # ref. A dry run does not dispatch.
-      - name: Dispatch the checks after release, with the tag as its ref
-        if: ${{ inputs.dry_run == false }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh workflow run after-release.yml --ref master -f "ref=v$VERSION"
-          echo "dispatched after-release.yml with ref=v$VERSION"
